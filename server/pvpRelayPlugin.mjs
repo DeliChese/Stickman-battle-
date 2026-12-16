@@ -1,0 +1,653 @@
+import crypto from 'node:crypto';
+import os from 'node:os';
+
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const DRAFT_SECONDS = 25;
+const REVEAL_MS = 2300;
+const ROOM_IDLE_TTL_MS = 1000 * 60 * 30;
+
+/**
+ * Minimal, rock-solid RFC 6455 WebSocket wrapper over raw Node net.Socket
+ * with TCP_NODELAY enabled for sub-millisecond LAN PvP packet delivery.
+ */
+class RawWsClient {
+  constructor(socket) {
+    this.socket = socket;
+    this.id = crypto.randomBytes(6).toString('hex');
+    this.open = true;
+    this.buffer = Buffer.alloc(0);
+    this.roomId = null;
+    this.slot = null;
+    this.onMessage = null;
+    this.onClose = null;
+
+    socket.setNoDelay(true);
+    socket.setKeepAlive(true, 15000);
+
+    socket.on('data', (chunk) => this._handleData(chunk));
+    socket.on('close', () => this._cleanup());
+    socket.on('end', () => this._cleanup());
+    socket.on('error', () => this._cleanup());
+  }
+
+  _cleanup() {
+    if (!this.open) return;
+    this.open = false;
+    try {
+      this.socket.destroy();
+    } catch {
+      // ignore
+    }
+    if (this.onClose) this.onClose();
+  }
+
+  _handleData(chunk) {
+    if (!this.open) return;
+    this.buffer = this.buffer.length === 0 ? chunk : Buffer.concat([this.buffer, chunk]);
+
+    while (this.buffer.length >= 2) {
+      const b0 = this.buffer[0];
+      const b1 = this.buffer[1];
+      const opcode = b0 & 0x0f;
+      const masked = (b1 & 0x80) !== 0;
+      let payloadLen = b1 & 0x7f;
+      let offset = 2;
+
+      if (payloadLen === 126) {
+        if (this.buffer.length < 4) return;
+        payloadLen = this.buffer.readUInt16BE(2);
+        offset = 4;
+      } else if (payloadLen === 127) {
+        if (this.buffer.length < 10) return;
+        const hi = this.buffer.readUInt32BE(2);
+        const lo = this.buffer.readUInt32BE(6);
+        payloadLen = hi * 0x100000000 + lo;
+        offset = 10;
+      }
+
+      const maskLen = masked ? 4 : 0;
+      const frameLen = offset + maskLen + payloadLen;
+      if (this.buffer.length < frameLen) return;
+
+      if (payloadLen > 1024 * 512) {
+        this.close();
+        return;
+      }
+
+      let payload;
+      if (masked) {
+        const mask = this.buffer.subarray(offset, offset + 4);
+        payload = Buffer.allocUnsafe(payloadLen);
+        const start = offset + 4;
+        for (let i = 0; i < payloadLen; i++) {
+          payload[i] = this.buffer[start + i] ^ mask[i & 3];
+        }
+      } else {
+        payload = this.buffer.subarray(offset, offset + payloadLen);
+      }
+
+      this.buffer = this.buffer.subarray(frameLen);
+
+      if (opcode === 0x8) {
+        // Close
+        this.close();
+        return;
+      }
+      if (opcode === 0x9) {
+        // Ping -> Pong
+        this._sendFrame(0x0a, payload);
+        continue;
+      }
+      if (opcode === 0x0a) {
+        // Pong
+        continue;
+      }
+      if (opcode === 0x1 || opcode === 0x2) {
+        if (this.onMessage) {
+          try {
+            const parsed = JSON.parse(payload.toString('utf8'));
+            this.onMessage(parsed);
+          } catch {
+            // ignore malformed JSON
+          }
+        }
+      }
+    }
+  }
+
+  _sendFrame(opcode, dataBuf) {
+    if (!this.open || this.socket.destroyed) return;
+    const len = dataBuf.length;
+    let header;
+    if (len < 126) {
+      header = Buffer.allocUnsafe(2);
+      header[0] = 0x80 | opcode;
+      header[1] = len;
+    } else if (len < 65536) {
+      header = Buffer.allocUnsafe(4);
+      header[0] = 0x80 | opcode;
+      header[1] = 126;
+      header.writeUInt16BE(len, 2);
+    } else {
+      header = Buffer.allocUnsafe(10);
+      header[0] = 0x80 | opcode;
+      header[1] = 127;
+      header.writeUInt32BE(Math.floor(len / 0x100000000), 2);
+      header.writeUInt32BE(len >>> 0, 6);
+    }
+    try {
+      this.socket.write(Buffer.concat([header, dataBuf]));
+    } catch {
+      this._cleanup();
+    }
+  }
+
+  send(obj) {
+    if (!this.open) return;
+    const buf = Buffer.from(JSON.stringify(obj), 'utf8');
+    this._sendFrame(0x1, buf);
+  }
+
+  close() {
+    if (!this.open) return;
+    try {
+      this._sendFrame(0x8, Buffer.alloc(0));
+    } catch {
+      // ignore
+    }
+    this._cleanup();
+  }
+}
+
+function getLanIps() {
+  const ifaces = os.networkInterfaces();
+  const ips = [];
+  for (const list of Object.values(ifaces)) {
+    if (!list) continue;
+    for (const info of list) {
+      if (info.family === 'IPv4' && !info.internal) {
+        ips.push(info.address);
+      }
+    }
+  }
+  return ips;
+}
+
+function sanitizeName(raw, fallback) {
+  const cleaned = String(raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16);
+  return cleaned || fallback;
+}
+
+class PvpRoomHub {
+  constructor() {
+    /** @type {Map<string, any>} */
+    this.rooms = new Map();
+    setInterval(() => this._sweepIdleRooms(), 60_000).unref?.();
+  }
+
+  _sweepIdleRooms() {
+    const now = Date.now();
+    for (const [id, room] of this.rooms) {
+      if (now - room.updatedAt > ROOM_IDLE_TTL_MS && !room.p1 && !room.p2) {
+        this._clearRoomTimers(room);
+        this.rooms.delete(id);
+      }
+    }
+  }
+
+  _clearRoomTimers(room) {
+    if (room.draftTimer) {
+      clearInterval(room.draftTimer);
+      room.draftTimer = null;
+    }
+    if (room.revealTimer) {
+      clearTimeout(room.revealTimer);
+      room.revealTimer = null;
+    }
+  }
+
+  _genRoomId() {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
+      }
+      if (!this.rooms.has(code)) return code;
+    }
+    return crypto.randomBytes(2).toString('hex').toUpperCase();
+  }
+
+  getPublicOpenRooms() {
+    const out = [];
+    for (const room of this.rooms.values()) {
+      if (room.phase === 'waiting' && room.p1 && !room.p2) {
+        out.push({
+          roomId: room.id,
+          hostName: room.p1.name,
+          arenaTheme: room.arenaTheme,
+          bestOf: room.bestOf,
+          createdAt: room.createdAt,
+        });
+      }
+    }
+    return out;
+  }
+
+  attachClient(client) {
+    client.onMessage = (msg) => this._handleMessage(client, msg);
+    client.onClose = () => this._handleDisconnect(client);
+    client.send({ type: 'welcome', clientId: client.id });
+  }
+
+  _buildRoomViewFor(room, viewerSlot) {
+    const me = viewerSlot === 'p1' ? room.p1 : room.p2;
+    const opp = viewerSlot === 'p1' ? room.p2 : room.p1;
+    const revealOpponentHero = room.phase === 'reveal' || room.phase === 'playing';
+
+    return {
+      type: 'room_update',
+      room: {
+        roomId: room.id,
+        phase: room.phase,
+        arenaTheme: room.arenaTheme,
+        bestOf: room.bestOf,
+        draftSecondsLeft: room.draftSecondsLeft,
+        mySlot: viewerSlot,
+        me: me
+          ? {
+              name: me.name,
+              heroId: me.heroId,
+              locked: me.locked,
+              connected: true,
+            }
+          : null,
+        opponent: opp
+          ? {
+              name: opp.name,
+              // STRICT BLIND PICK: NEVER leak opponent's heroId until BOTH players lock in!
+              heroId: revealOpponentHero ? opp.heroId : null,
+              hasPicked: Boolean(opp.heroId),
+              locked: opp.locked,
+              connected: true,
+            }
+          : null,
+      },
+    };
+  }
+
+  _broadcastRoom(room) {
+    room.updatedAt = Date.now();
+    if (room.p1?.client?.open) {
+      room.p1.client.send(this._buildRoomViewFor(room, 'p1'));
+    }
+    if (room.p2?.client?.open) {
+      room.p2.client.send(this._buildRoomViewFor(room, 'p2'));
+    }
+  }
+
+  _startDraft(room) {
+    this._clearRoomTimers(room);
+    room.phase = 'draft';
+    room.draftSecondsLeft = DRAFT_SECONDS;
+    if (room.p1) {
+      room.p1.locked = false;
+      room.p1.heroId = room.p1.heroId || 'ronin';
+    }
+    if (room.p2) {
+      room.p2.locked = false;
+      room.p2.heroId = room.p2.heroId || 'denrai';
+    }
+    this._broadcastRoom(room);
+
+    room.draftTimer = setInterval(() => {
+      if (room.phase !== 'draft') {
+        this._clearRoomTimers(room);
+        return;
+      }
+      room.draftSecondsLeft = Math.max(0, room.draftSecondsLeft - 1);
+      if (room.draftSecondsLeft <= 0) {
+        // Auto-lock both players if time expires
+        if (room.p1 && !room.p1.locked) {
+          room.p1.heroId = room.p1.heroId || 'ronin';
+          room.p1.locked = true;
+        }
+        if (room.p2 && !room.p2.locked) {
+          room.p2.heroId = room.p2.heroId || 'denrai';
+          room.p2.locked = true;
+        }
+        this._triggerRevealIfReady(room);
+      } else {
+        this._broadcastRoom(room);
+      }
+    }, 1000);
+  }
+
+  _triggerRevealIfReady(room) {
+    if (room.phase !== 'draft') return;
+    if (!room.p1 || !room.p2) return;
+    if (!room.p1.locked || !room.p2.locked) {
+      this._broadcastRoom(room);
+      return;
+    }
+
+    this._clearRoomTimers(room);
+    room.phase = 'reveal';
+    this._broadcastRoom(room);
+
+    room.revealTimer = setTimeout(() => {
+      if (room.phase !== 'reveal' || !room.p1 || !room.p2) return;
+      room.phase = 'playing';
+      this._broadcastRoom(room);
+
+      const startPayload = {
+        type: 'match_start',
+        roomId: room.id,
+        arenaTheme: room.arenaTheme,
+        bestOf: room.bestOf,
+        p1: {
+          name: room.p1.name,
+          heroId: room.p1.heroId,
+          loadout: room.p1.loadout ?? null,
+        },
+        p2: {
+          name: room.p2.name,
+          heroId: room.p2.heroId,
+          loadout: room.p2.loadout ?? null,
+        },
+      };
+      room.p1.client.send({ ...startPayload, mySlot: 'p1' });
+      room.p2.client.send({ ...startPayload, mySlot: 'p2' });
+    }, REVEAL_MS);
+  }
+
+  _getPeerClient(client) {
+    if (!client.roomId) return null;
+    const room = this.rooms.get(client.roomId);
+    if (!room) return null;
+    return client.slot === 'p1' ? room.p2?.client ?? null : room.p1?.client ?? null;
+  }
+
+  _leaveCurrentRoom(client, notifyPeer = true) {
+    if (!client.roomId) return;
+    const room = this.rooms.get(client.roomId);
+    const prevSlot = client.slot;
+    client.roomId = null;
+    client.slot = null;
+    if (!room) return;
+
+    if (prevSlot === 'p1') room.p1 = null;
+    if (prevSlot === 'p2') room.p2 = null;
+
+    this._clearRoomTimers(room);
+
+    const remaining = room.p1 || room.p2;
+    if (!remaining) {
+      this.rooms.delete(room.id);
+      return;
+    }
+
+    // Promote remaining player to p1 host and return room to waiting state
+    if (room.p2 && !room.p1) {
+      room.p1 = room.p2;
+      room.p2 = null;
+      room.p1.client.slot = 'p1';
+    }
+    room.phase = 'waiting';
+    if (room.p1) {
+      room.p1.locked = false;
+    }
+    if (notifyPeer && room.p1?.client?.open) {
+      room.p1.client.send({
+        type: 'peer_left',
+        message: 'Đối thủ đã rời phòng. Bạn đang giữ phòng và chờ người chơi mới.',
+      });
+      this._broadcastRoom(room);
+    }
+  }
+
+  _handleDisconnect(client) {
+    this._leaveCurrentRoom(client, true);
+  }
+
+  _handleMessage(client, msg) {
+    if (!msg || typeof msg.type !== 'string') return;
+
+    switch (msg.type) {
+      case 'ping': {
+        client.send({ type: 'pong', t: msg.t ?? Date.now() });
+        return;
+      }
+
+      case 'create_room': {
+        this._leaveCurrentRoom(client, true);
+        const roomId = this._genRoomId();
+        const playerName = sanitizeName(msg.playerName, 'Player 1');
+        const arenaTheme = msg.arenaTheme || 'crimson_moon';
+        const bestOf = [1, 3, 5].includes(msg.bestOf) ? msg.bestOf : 3;
+        const room = {
+          id: roomId,
+          phase: 'waiting',
+          arenaTheme,
+          bestOf,
+          draftSecondsLeft: DRAFT_SECONDS,
+          draftTimer: null,
+          revealTimer: null,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          p1: {
+            client,
+            name: playerName,
+            heroId: msg.heroId || 'ronin',
+            loadout: msg.loadout ?? null,
+            locked: false,
+          },
+          p2: null,
+        };
+        this.rooms.set(roomId, room);
+        client.roomId = roomId;
+        client.slot = 'p1';
+        this._broadcastRoom(room);
+        return;
+      }
+
+      case 'join_room': {
+        const roomId = String(msg.roomId ?? '')
+          .trim()
+          .toUpperCase();
+        const room = this.rooms.get(roomId);
+        if (!room) {
+          client.send({ type: 'room_error', message: `Không tìm thấy phòng "${roomId}". Kiểm tra lại mã ID!` });
+          return;
+        }
+        if (room.p1 && room.p2) {
+          client.send({ type: 'room_error', message: `Phòng ${roomId} đã đủ 2 người chơi!` });
+          return;
+        }
+        this._leaveCurrentRoom(client, true);
+        const playerName = sanitizeName(msg.playerName, 'Player 2');
+        const slot = room.p1 ? 'p2' : 'p1';
+        room[slot] = {
+          client,
+          name: playerName,
+          heroId: msg.heroId || 'denrai',
+          loadout: msg.loadout ?? null,
+          locked: false,
+        };
+        client.roomId = roomId;
+        client.slot = slot;
+
+        // Immediately enter Mini-LoL Fast Blind Pick Draft!
+        this._startDraft(room);
+        return;
+      }
+
+      case 'leave_room': {
+        this._leaveCurrentRoom(client, true);
+        client.send({ type: 'left_room' });
+        return;
+      }
+
+      case 'update_room_config': {
+        if (!client.roomId || client.slot !== 'p1') return;
+        const room = this.rooms.get(client.roomId);
+        if (!room || room.phase === 'playing') return;
+        if (msg.arenaTheme) room.arenaTheme = msg.arenaTheme;
+        if ([1, 3, 5].includes(msg.bestOf)) room.bestOf = msg.bestOf;
+        this._broadcastRoom(room);
+        return;
+      }
+
+      case 'draft_select': {
+        if (!client.roomId) return;
+        const room = this.rooms.get(client.roomId);
+        if (!room || room.phase !== 'draft') return;
+        const player = room[client.slot];
+        if (!player || player.locked) return;
+        if (typeof msg.heroId === 'string') {
+          player.heroId = msg.heroId;
+        }
+        if (msg.loadout) {
+          player.loadout = msg.loadout;
+        }
+        // Broadcast updates ONLY my own heroId to me, and keeps opponent blind!
+        this._broadcastRoom(room);
+        return;
+      }
+
+      case 'draft_lock': {
+        if (!client.roomId) return;
+        const room = this.rooms.get(client.roomId);
+        if (!room || room.phase !== 'draft') return;
+        const player = room[client.slot];
+        if (!player) return;
+        if (typeof msg.heroId === 'string') {
+          player.heroId = msg.heroId;
+        }
+        if (msg.loadout) {
+          player.loadout = msg.loadout;
+        }
+        player.locked = true;
+        this._triggerRevealIfReady(room);
+        return;
+      }
+
+      case 'request_redraft': {
+        if (!client.roomId) return;
+        const room = this.rooms.get(client.roomId);
+        if (!room || !room.p1 || !room.p2) return;
+        this._startDraft(room);
+        return;
+      }
+
+      case 'request_rematch': {
+        if (!client.roomId) return;
+        const room = this.rooms.get(client.roomId);
+        if (!room || !room.p1 || !room.p2) return;
+        room.phase = 'playing';
+        const startPayload = {
+          type: 'match_start',
+          roomId: room.id,
+          arenaTheme: room.arenaTheme,
+          bestOf: room.bestOf,
+          p1: {
+            name: room.p1.name,
+            heroId: room.p1.heroId,
+            loadout: room.p1.loadout ?? null,
+          },
+          p2: {
+            name: room.p2.name,
+            heroId: room.p2.heroId,
+            loadout: room.p2.loadout ?? null,
+          },
+        };
+        room.p1.client.send({ ...startPayload, mySlot: 'p1' });
+        room.p2.client.send({ ...startPayload, mySlot: 'p2' });
+        return;
+      }
+
+      // Ultra-low-latency direct peer combat relay packets
+      case 'pvp_state':
+      case 'pvp_action':
+      case 'pvp_hit':
+      case 'pvp_vfx':
+      case 'pvp_evade':
+      case 'pvp_parry':
+      case 'pvp_reflect':
+      case 'pvp_ko':
+      case 'pvp_round_sync': {
+        const peer = this._getPeerClient(client);
+        if (peer && peer.open) {
+          peer.send(msg);
+        }
+        return;
+      }
+
+      default:
+        return;
+    }
+  }
+}
+
+export function pvpLocalRelayPlugin() {
+  const hub = new PvpRoomHub();
+
+  function attachToServer(httpServer, middlewares) {
+    middlewares.use('/api/pvp-network', (req, res) => {
+      const hostHeader = req.headers.host || 'localhost:5173';
+      const portMatch = String(hostHeader).match(/:(\d+)$/);
+      const port = portMatch ? Number(portMatch[1]) : 5173;
+      const body = JSON.stringify({
+        lanIps: getLanIps(),
+        port,
+        openRooms: hub.getPublicOpenRooms(),
+      });
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(body);
+    });
+
+    if (!httpServer) return;
+
+    httpServer.on('upgrade', (req, socket) => {
+      const url = req.url || '';
+      if (!url.startsWith('/ws/pvp')) return;
+
+      const key = req.headers['sec-websocket-key'];
+      if (!key) {
+        socket.destroy();
+        return;
+      }
+
+      const accept = crypto
+        .createHash('sha1')
+        .update(String(key) + WS_GUID)
+        .digest('base64');
+
+      const responseHeaders = [
+        'HTTP/1.1 101 Switching Protocols',
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        `Sec-WebSocket-Accept: ${accept}`,
+        '\r\n',
+      ].join('\r\n');
+
+      socket.write(responseHeaders);
+      const client = new RawWsClient(socket);
+      hub.attachClient(client);
+    });
+  }
+
+  return {
+    name: 'stickman-pvp-local-relay',
+    configureServer(server) {
+      attachToServer(server.httpServer, server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachToServer(server.httpServer, server.middlewares);
+    },
+  };
+}

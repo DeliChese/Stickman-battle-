@@ -1,0 +1,226 @@
+import { ArenaThemeId, CharacterId, FighterState } from '../types';
+import { HeroLoadout } from './gearTypes';
+
+export type PvpSlot = 'p1' | 'p2';
+export type PvpRoomPhase = 'waiting' | 'draft' | 'reveal' | 'playing';
+export type PvpTransportKind = 'ws' | 'broadcast' | 'disconnected';
+
+export interface PvpOpenRoomInfo {
+  roomId: string;
+  hostName: string;
+  arenaTheme: ArenaThemeId;
+  bestOf: 1 | 3 | 5;
+  createdAt: number;
+}
+
+export interface PvpNetworkInfo {
+  lanIps: string[];
+  port: number;
+  openRooms: PvpOpenRoomInfo[];
+}
+
+export interface PvpRoomView {
+  roomId: string;
+  phase: PvpRoomPhase;
+  arenaTheme: ArenaThemeId;
+  bestOf: 1 | 3 | 5;
+  draftSecondsLeft: number;
+  mySlot: PvpSlot;
+  me: {
+    name: string;
+    heroId: CharacterId;
+    locked: boolean;
+    connected: boolean;
+  } | null;
+  opponent: {
+    name: string;
+    /** Strictly NULL during 'waiting' and 'draft' (Server-Enforced Blind Pick!) */
+    heroId: CharacterId | null;
+    hasPicked: boolean;
+    locked: boolean;
+    connected: boolean;
+  } | null;
+}
+
+export interface PvpMatchStartPayload {
+  roomId: string;
+  arenaTheme: ArenaThemeId;
+  bestOf: 1 | 3 | 5;
+  mySlot: PvpSlot;
+  p1: {
+    name: string;
+    heroId: CharacterId;
+    loadout: HeroLoadout | null;
+  };
+  p2: {
+    name: string;
+    heroId: CharacterId;
+    loadout: HeroLoadout | null;
+  };
+}
+
+export interface PvpHeroVisualMeta {
+  chindAberration?: boolean;
+  chindSwordMode?: boolean;
+  takayoRobot?: boolean;
+  aetherStorm?: boolean;
+  alkoneBloodRage?: boolean;
+  denraiStealth?: boolean;
+  juraenForm?: 'lance' | 'cannon';
+  juraenHasLance?: boolean;
+  tfuneonStance?: 'melee' | 'ranged';
+  tfuneonFortifying?: boolean;
+  kenseiParry?: boolean;
+  kenseiDomain?: boolean;
+  zhimingDrunk?: boolean;
+  statusTag?: string | null;
+}
+
+export type PvpLiveFxItem =
+  | { k: 'tornado'; x: number; y: number; r: number }
+  | { k: 'cyclone'; x: number; y: number; f: 1 | -1; r: number }
+  | { k: 'dragon'; pts: number[]; prog: number }
+  | { k: 'drawPath'; pts: number[]; c: number }
+  | { k: 'flame'; x: number; y: number; a: number; len: number; emp: boolean }
+  | { k: 'sword'; x: number; y: number; a: number }
+  | { k: 'fwave'; x: number; y: number; f: 1 | -1; r: number; c: number }
+  | { k: 'dagger'; x: number; y: number }
+  | { k: 'bullet'; x: number; y: number; c: number; r: number }
+  | { k: 'coin'; x: number; y: number }
+  | { k: 'chain'; x1: number; y1: number; x2: number; y2: number; c: number; w: number; jag?: boolean }
+  | { k: 'petal'; x: number; y: number }
+  | { k: 'bolt'; x: number; strike: boolean }
+  | { k: 'puppet'; x: number; y: number; ox: number; oy: number; stg: boolean }
+  | { k: 'spear'; x: number; y: number; a: number }
+  | { k: 'shark'; x: number; y: number; f: 1 | -1 }
+  | { k: 'clone'; x: number; y: number; f: 1 | -1 }
+  | { k: 'domain'; x: number; y: number; r: number; c: number; clock?: boolean };
+
+export interface PvpStatePacket {
+  type: 'pvp_state';
+  seq: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  scale: number;
+  state: FighterState;
+  stateTime: number;
+  stateDuration: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  energy: number;
+  invincible: boolean;
+  stunTimer: number;
+  slowTimer: number;
+  flashTimer: number;
+  meta?: PvpHeroVisualMeta;
+  fx?: PvpLiveFxItem[];
+  domainSlow?: number;
+  domainColor?: number;
+}
+
+export interface PvpActionPacket {
+  type: 'pvp_action';
+  heroId: CharacterId;
+  state: FighterState;
+  duration: number;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  aimX: number;
+  aimY: number;
+  heavy: boolean;
+  /** Optional exact curve/stroke coordinates for ZhiMing Q dragon path or Mujinkafu Q slash web */
+  pathPts?: number[];
+  strokesPts?: number[][];
+}
+
+export interface PvpHitPacket {
+  type: 'pvp_hit';
+  dmg: number;
+  heavy: boolean;
+  isCrit: boolean;
+  isPhysical: boolean;
+  dir: 1 | -1;
+  kbX: number;
+  kbY: number;
+  stunSec: number;
+  slowSec: number;
+  burnDps: number;
+  burnSec: number;
+  poisonSec: number;
+  atkDebuffSec: number;
+  physVulnSec: number;
+  combatWeakenSec: number;
+  tag?: string;
+}
+
+export interface PvpVfxPacket {
+  type: 'pvp_vfx';
+  kind: 'slash' | 'aura' | 'beam' | 'explosion' | 'dodge' | 'callout';
+  x: number;
+  y: number;
+  x2?: number;
+  y2?: number;
+  color: number;
+  coreColor?: number;
+  radius?: number;
+  startAngle?: number;
+  endAngle?: number;
+  style?: 'arc' | 'pierce' | 'dive' | 'ultimate';
+  vfxScale?: number;
+  dir?: 1 | -1;
+  heavy?: boolean;
+  text?: string;
+}
+
+export interface PvpEvadePacket {
+  type: 'pvp_evade';
+  x: number;
+  y: number;
+  perfect: boolean;
+}
+
+export interface PvpParryPacket {
+  type: 'pvp_parry';
+  x: number;
+  y: number;
+  counterDmg: number;
+}
+
+export interface PvpReflectPacket {
+  type: 'pvp_reflect';
+  dmg: number;
+  x: number;
+  y: number;
+}
+
+export interface PvpKoPacket {
+  type: 'pvp_ko';
+  loserSlot: PvpSlot;
+  roundNumber: number;
+}
+
+export interface PvpRoundSyncPacket {
+  type: 'pvp_round_sync';
+  action: 'round_end' | 'next_round' | 'match_end';
+  p1Rounds: number;
+  p2Rounds: number;
+  roundNumber: number;
+  winnerSlot?: PvpSlot;
+  banner: string;
+}
+
+export type PvpCombatPacket =
+  | PvpStatePacket
+  | PvpActionPacket
+  | PvpHitPacket
+  | PvpVfxPacket
+  | PvpEvadePacket
+  | PvpParryPacket
+  | PvpReflectPacket
+  | PvpKoPacket
+  | PvpRoundSyncPacket;

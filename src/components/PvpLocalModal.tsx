@@ -1,0 +1,738 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Copy,
+  HelpCircle,
+  Lock,
+  Radio,
+  RefreshCw,
+  Shield,
+  Shuffle,
+  Star,
+  Swords,
+  User,
+  Wifi,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { ARENA_THEMES } from '../game/arena';
+import {
+  CHARACTER_DEFINITIONS,
+  CHARACTER_LIST,
+  HERO_ROLE_FILTERS,
+  MAX_DIFFICULTY_STARS,
+} from '../game/classes';
+import { computeHeroStatsWithLoadout } from '../game/features/gearEngine';
+import { HeroLoadout } from '../game/features/gearTypes';
+import { localPvpClient } from '../game/features/localPvpClient';
+import {
+  PvpNetworkInfo,
+  PvpRoomView,
+  PvpTransportKind,
+} from '../game/features/localPvpTypes';
+import { ArenaThemeId, CharacterId, HeroRole } from '../game/types';
+
+interface PvpLocalModalProps {
+  open: boolean;
+  room: PvpRoomView | null;
+  transport: PvpTransportKind;
+  pingMs: number;
+  errorMsg: string | null;
+  defaultHeroId: CharacterId;
+  defaultArenaTheme: ArenaThemeId;
+  initialJoinRoomId?: string;
+  getLoadoutForHero: (heroId: CharacterId) => HeroLoadout | null;
+  onClearError: () => void;
+  onClose: () => void;
+}
+
+const NAME_STORAGE_KEY = 'stickman_pvp_player_name_v1';
+
+function loadSavedPlayerName(): string {
+  try {
+    const saved = localStorage.getItem(NAME_STORAGE_KEY);
+    if (saved && saved.trim()) return saved.trim().slice(0, 16);
+  } catch {
+    // ignore
+  }
+  return `ChiếnBinh${Math.floor(10 + Math.random() * 89)}`;
+}
+
+export function PvpLocalModal({
+  open,
+  room,
+  transport,
+  pingMs,
+  errorMsg,
+  defaultHeroId,
+  defaultArenaTheme,
+  initialJoinRoomId,
+  getLoadoutForHero,
+  onClearError,
+  onClose,
+}: PvpLocalModalProps) {
+  const [playerName, setPlayerName] = useState<string>(() => loadSavedPlayerName());
+  const [joinCode, setJoinCode] = useState<string>(initialJoinRoomId ?? '');
+  const [selectedArena, setSelectedArena] = useState<ArenaThemeId>(defaultArenaTheme);
+  const [bestOf, setBestOf] = useState<1 | 3 | 5>(3);
+  const [networkInfo, setNetworkInfo] = useState<PvpNetworkInfo | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // Mini-LoL Draft local state
+  const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
+  const [draftHeroId, setDraftHeroId] = useState<CharacterId>(defaultHeroId);
+
+  useEffect(() => {
+    if (initialJoinRoomId) {
+      setJoinCode(initialJoinRoomId.toUpperCase());
+    }
+  }, [initialJoinRoomId]);
+
+  useEffect(() => {
+    if (room?.me?.heroId) {
+      setDraftHeroId(room.me.heroId);
+    }
+  }, [room?.me?.heroId]);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const poll = async () => {
+      const info = await localPvpClient.fetchNetworkInfo();
+      if (alive && info) setNetworkInfo(info);
+    };
+    void poll();
+    const timer = window.setInterval(poll, 3200);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [open, room?.roomId]);
+
+  const playableHeroes = useMemo(
+    () =>
+      CHARACTER_LIST.filter(
+        (c) => c.playable && (roleFilter === 'all' || c.role === roleFilter)
+      ),
+    [roleFilter]
+  );
+
+  const selectedDef = CHARACTER_DEFINITIONS[draftHeroId];
+  const selectedStats = useMemo(
+    () => computeHeroStatsWithLoadout(draftHeroId, getLoadoutForHero(draftHeroId)),
+    [draftHeroId, getLoadoutForHero]
+  );
+
+  const lanUrl = useMemo(() => {
+    if (!room?.roomId) return '';
+    const ip = networkInfo?.lanIps?.[0];
+    const port = networkInfo?.port || Number(window.location.port) || 5173;
+    if (ip) return `http://${ip}:${port}/?room=${room.roomId}`;
+    return `${window.location.origin}/?room=${room.roomId}`;
+  }, [networkInfo, room?.roomId]);
+
+  if (!open) return null;
+
+  const saveName = (next: string) => {
+    const trimmed = next.slice(0, 16);
+    setPlayerName(trimmed);
+    try {
+      localStorage.setItem(NAME_STORAGE_KEY, trimmed);
+    } catch {
+      // ignore
+    }
+  };
+
+  const copyText = (text: string, kind: 'id' | 'link') => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    if (kind === 'id') {
+      setCopiedId(true);
+      window.setTimeout(() => setCopiedId(false), 1600);
+    } else {
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1600);
+    }
+  };
+
+  const handleCreateRoom = () => {
+    onClearError();
+    const cleanName = playerName.trim() || 'Player 1';
+    localPvpClient.createRoom(
+      cleanName,
+      defaultHeroId,
+      selectedArena,
+      bestOf,
+      getLoadoutForHero(defaultHeroId)
+    );
+  };
+
+  const handleJoinRoom = (overrideCode?: string) => {
+    onClearError();
+    const target = (overrideCode ?? joinCode).trim().toUpperCase();
+    const cleanName = playerName.trim() || 'Player 2';
+    localPvpClient.joinRoom(target, cleanName, defaultHeroId, getLoadoutForHero(defaultHeroId));
+  };
+
+  const handlePickHero = (heroId: CharacterId) => {
+    if (room?.me?.locked) return;
+    setDraftHeroId(heroId);
+    localPvpClient.selectDraftHero(heroId, getLoadoutForHero(heroId));
+  };
+
+  const handleRandomHero = () => {
+    if (room?.me?.locked) return;
+    const pool = CHARACTER_LIST.filter((c) => c.playable);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick) handlePickHero(pick.id);
+  };
+
+  const handleLockIn = () => {
+    if (!room || room.me?.locked) return;
+    localPvpClient.lockDraftHero(draftHeroId, getLoadoutForHero(draftHeroId));
+  };
+
+  const handleLeaveOrClose = () => {
+    if (room) {
+      localPvpClient.leaveRoom();
+    }
+    onClose();
+  };
+
+  const transportBadge =
+    transport === 'ws' ? (
+      <span className="pvp-net-badge ok font-display">
+        <Wifi size={12} /> LAN REALTIME • {pingMs}ms
+      </span>
+    ) : transport === 'broadcast' ? (
+      <span className="pvp-net-badge local font-display">
+        <Radio size={12} /> LOCAL 2-TAB • 1ms
+      </span>
+    ) : (
+      <span className="pvp-net-badge off font-display">
+        <WifiOff size={12} /> ĐANG KẾT NỐI...
+      </span>
+    );
+
+  // ==================== STAGE 3: DRAMATIC VS REVEAL ====================
+  if (room && room.phase === 'reveal' && room.me && room.opponent && room.opponent.heroId) {
+    const myHero = CHARACTER_DEFINITIONS[room.me.heroId];
+    const oppHero = CHARACTER_DEFINITIONS[room.opponent.heroId];
+    return (
+      <div className="pvp-overlay">
+        <div className="pvp-reveal-stage">
+          <div className="pvp-reveal-top font-display">
+            PHÒNG {room.roomId} • LỘ DIỆN ĐỐI THỦ — CHUẨN BỊ VÀO ĐẤU TRƯỜNG!
+          </div>
+          <div className="pvp-reveal-cards">
+            <div
+              className="pvp-reveal-card blue"
+              style={{
+                borderColor: myHero.accentHex,
+                boxShadow: `0 0 40px ${myHero.accentHex}55`,
+              }}
+            >
+              <div className="pvp-reveal-side font-display">BẠN • {room.mySlot.toUpperCase()}</div>
+              <div className="pvp-reveal-player font-display">{room.me.name}</div>
+              <div className="pvp-reveal-hero font-display" style={{ color: myHero.accentHex }}>
+                {myHero.name}
+              </div>
+              <div className="pvp-reveal-sub">{myHero.titleVi} • {myHero.roleLabelVi}</div>
+            </div>
+
+            <div className="pvp-reveal-vs font-display">VS</div>
+
+            <div
+              className="pvp-reveal-card red"
+              style={{
+                borderColor: oppHero.accentHex,
+                boxShadow: `0 0 40px ${oppHero.accentHex}55`,
+              }}
+            >
+              <div className="pvp-reveal-side font-display">
+                ĐỐI THỦ • {room.mySlot === 'p1' ? 'P2' : 'P1'}
+              </div>
+              <div className="pvp-reveal-player font-display">{room.opponent.name}</div>
+              <div className="pvp-reveal-hero font-display" style={{ color: oppHero.accentHex }}>
+                {oppHero.name}
+              </div>
+              <div className="pvp-reveal-sub">{oppHero.titleVi} • {oppHero.roleLabelVi}</div>
+            </div>
+          </div>
+          <div className="pvp-reveal-loader">
+            <div className="pvp-reveal-loader-bar" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== STAGE 2: MINI-LOL FAST BLIND PICK DRAFT ====================
+  if (room && room.phase === 'draft' && room.me) {
+    const myLocked = room.me.locked;
+    const oppLocked = Boolean(room.opponent?.locked);
+    const urgentTimer = room.draftSecondsLeft <= 7;
+
+    return (
+      <div className="pvp-overlay">
+        <div className="pvp-draft-shell">
+          {/* Mini-LoL Top Bar with Slanted Countdown Timer */}
+          <div className="pvp-draft-topbar">
+            <div className="pvp-draft-meta">
+              <span className="pvp-room-chip font-display">PHÒNG #{room.roomId}</span>
+              <span className="pvp-bo-chip font-display">BO{room.bestOf} • CHỌN ẨN</span>
+              {transportBadge}
+            </div>
+
+            <div className={`pvp-draft-timer font-display ${urgentTimer ? 'urgent' : ''}`}>
+              <span className="pvp-draft-timer-label">CHỌN TƯỚNG NHANH</span>
+              <span className="pvp-draft-timer-num">{room.draftSecondsLeft}s</span>
+            </div>
+
+            <button className="util-btn" onClick={handleLeaveOrClose}>
+              <X size={14} /> Rời Phòng
+            </button>
+          </div>
+
+          {/* 3-Column Mini-LoL Body */}
+          <div className="pvp-draft-body">
+            {/* LEFT: BLUE SIDE (YOU) */}
+            <div
+              className={`pvp-side-panel blue ${myLocked ? 'locked' : ''}`}
+              style={{ borderColor: `${selectedDef.accentHex}88` }}
+            >
+              <div className="pvp-side-header font-display">
+                <span className="pvp-side-tag blue">BẠN ({room.mySlot.toUpperCase()})</span>
+                <span className={`pvp-lock-pill ${myLocked ? 'done' : ''}`}>
+                  {myLocked ? '✓ ĐÃ KHÓA' : 'ĐANG CHỌN'}
+                </span>
+              </div>
+              <div className="pvp-player-banner font-display">
+                <User size={14} /> {room.me.name}
+              </div>
+
+              <div
+                className="pvp-hero-splash"
+                style={{
+                  background: `radial-gradient(circle at 50% 25%, ${selectedDef.accentHex}38, rgba(9, 11, 22, 0.94) 72%)`,
+                  borderColor: `${selectedDef.accentHex}66`,
+                }}
+              >
+                <div className="pvp-hero-role font-display" style={{ color: selectedDef.accentHex }}>
+                  {selectedDef.roleLabelVi}
+                </div>
+                <div className="pvp-hero-big-name font-display" style={{ color: selectedDef.accentHex }}>
+                  {selectedDef.name}
+                </div>
+                <div className="pvp-hero-sub">{selectedDef.titleVi}</div>
+                <div className="pvp-hero-stars">
+                  {Array.from({ length: MAX_DIFFICULTY_STARS }).map((_, idx) => (
+                    <Star
+                      key={idx}
+                      size={11}
+                      className={`diff-star ${idx < selectedDef.difficultyStars ? 'filled' : ''} ${
+                        selectedDef.difficultyStars >= 6 ? 'extreme' : ''
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="pvp-mini-stats font-display">
+                <div><span>HP</span><strong style={{ color: '#4ade80' }}>{Math.round(selectedStats.maxHp * 3.2)}</strong></div>
+                <div><span>ATK</span><strong style={{ color: '#fb923c' }}>{selectedStats.effectiveAtk}</strong></div>
+                <div><span>DEF</span><strong>{selectedStats.armor}</strong></div>
+                <div><span>SPD</span><strong style={{ color: '#38bdf8' }}>{selectedStats.moveSpeed}</strong></div>
+              </div>
+
+              <div className="pvp-mini-kit">
+                <div><strong>E:</strong> {selectedDef.skills.skillE}</div>
+                <div><strong>Q:</strong> {selectedDef.skills.skillQ}</div>
+              </div>
+            </div>
+
+            {/* CENTER: MINI CHAMPION SELECT GRID */}
+            <div className="pvp-draft-center">
+              <div className="pvp-filter-row">
+                {HERO_ROLE_FILTERS.map((rf) => (
+                  <button
+                    key={rf.id}
+                    className={`pvp-filter-btn font-display ${roleFilter === rf.id ? 'active' : ''}`}
+                    style={
+                      roleFilter === rf.id
+                        ? { borderColor: rf.color, color: rf.color, background: `${rf.color}20` }
+                        : undefined
+                    }
+                    onClick={() => setRoleFilter(rf.id)}
+                  >
+                    {rf.label}
+                  </button>
+                ))}
+                <button
+                  className="pvp-filter-btn font-display"
+                  disabled={myLocked}
+                  onClick={handleRandomHero}
+                  title="Chọn ngẫu nhiên"
+                >
+                  <Shuffle size={12} /> Random
+                </button>
+              </div>
+
+              <div className="pvp-champ-grid">
+                {playableHeroes.map((hero) => {
+                  const isSel = draftHeroId === hero.id;
+                  return (
+                    <button
+                      key={hero.id}
+                      disabled={myLocked}
+                      className={`pvp-champ-tile ${isSel ? 'selected' : ''}`}
+                      style={{
+                        borderColor: isSel ? hero.accentHex : `${hero.accentHex}38`,
+                        boxShadow: isSel ? `0 0 18px ${hero.accentHex}55` : undefined,
+                      }}
+                      onClick={() => handlePickHero(hero.id)}
+                      onDoubleClick={() => {
+                        if (!myLocked) {
+                          handlePickHero(hero.id);
+                          localPvpClient.lockDraftHero(hero.id, getLoadoutForHero(hero.id));
+                        }
+                      }}
+                    >
+                      <span
+                        className="pvp-champ-dot"
+                        style={{ background: hero.accentHex, boxShadow: `0 0 8px ${hero.accentHex}` }}
+                      />
+                      <span className="pvp-champ-name font-display" style={{ color: isSel ? hero.accentHex : '#f8fafc' }}>
+                        {hero.name}
+                      </span>
+                      <span className="pvp-champ-role">
+                        {hero.roleLabelVi} • {hero.difficultyStars}★
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="pvp-lock-bar">
+                <button
+                  className={`pvp-lock-cta font-display ${myLocked ? 'locked' : ''}`}
+                  disabled={myLocked}
+                  style={
+                    !myLocked
+                      ? {
+                          background: `linear-gradient(135deg, ${selectedDef.accentHex}, #ea580c)`,
+                          boxShadow: `0 8px 28px ${selectedDef.accentHex}66`,
+                        }
+                      : undefined
+                  }
+                  onClick={handleLockIn}
+                >
+                  {myLocked ? (
+                    <>
+                      <Check size={18} /> ĐÃ KHÓA {selectedDef.name} — CHỜ ĐỐI THỦ...
+                    </>
+                  ) : (
+                    <>
+                      <Lock size={17} /> KHÓA TƯỚNG — {selectedDef.name}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* RIGHT: RED SIDE (OPPONENT — STRICTLY BLIND!) */}
+            <div className={`pvp-side-panel red ${oppLocked ? 'locked' : ''}`}>
+              <div className="pvp-side-header font-display">
+                <span className="pvp-side-tag red">
+                  ĐỐI THỦ ({room.mySlot === 'p1' ? 'P2' : 'P1'})
+                </span>
+                <span className={`pvp-lock-pill ${oppLocked ? 'done-red' : ''}`}>
+                  {oppLocked ? '🔒 ĐÃ CHỌN!' : 'ĐANG CHỌN...'}
+                </span>
+              </div>
+              <div className="pvp-player-banner red font-display">
+                <User size={14} /> {room.opponent?.name ?? 'Đang chờ...'}
+              </div>
+
+              <div className={`pvp-blind-card ${oppLocked ? 'ready' : ''}`}>
+                <div className="pvp-blind-emblem">
+                  {oppLocked ? <Lock size={42} color="#fbbf24" /> : <HelpCircle size={44} color="#fb7185" />}
+                </div>
+                <div className="pvp-blind-title font-display">
+                  {oppLocked ? 'ĐỐI THỦ ĐÃ CHỌN TƯỚNG!' : 'TƯỚNG BÍ MẬT'}
+                </div>
+                <div className="pvp-blind-desc">
+                  {oppLocked
+                    ? 'Đối thủ đã khóa lựa chọn! Hãy khóa tướng của bạn để lộ diện và vào trận ngay.'
+                    : 'Chế độ chọn ẩn kiểu LOL: không thể thấy tướng đối phương đang xem hay đã chọn cho tới khi cả 2 khóa.'}
+                </div>
+              </div>
+
+              <div className="pvp-blind-checklist font-display">
+                <div className={`pvp-check-row ${myLocked ? 'ok' : ''}`}>
+                  <span>{room.me.name}</span>
+                  <span>{myLocked ? '✓ ĐÃ KHÓA' : '○ CHƯA KHÓA'}</span>
+                </div>
+                <div className={`pvp-check-row ${oppLocked ? 'ok' : ''}`}>
+                  <span>{room.opponent?.name ?? 'Đối thủ'}</span>
+                  <span>{oppLocked ? '🔒 ĐÃ CHỌN' : '○ ĐANG CHỌN'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== STAGE 1: ROOM HUB (CREATE / WAITING / JOIN BY ROOM ID) ====================
+  return (
+    <div className="pvp-overlay">
+      <div className="pvp-hub-card">
+        <div className="pvp-hub-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Swords size={22} color="#38bdf8" />
+            <div>
+              <div className="font-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '0.06em' }}>
+                PVP LOCAL REALTIME — PHÒNG ĐẤU 1v1
+              </div>
+              <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                Đặt tên tùy ý • Vào bằng Mã Phòng ID • Chọn tướng ẩn kiểu LOL Mini cực nhanh!
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {transportBadge}
+            <button className="util-btn" onClick={handleLeaveOrClose}>
+              <X size={15} /> Đóng
+            </button>
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div className="pvp-error-banner font-display">
+            <span>⚠ {errorMsg}</span>
+            <button onClick={onClearError}>✕</button>
+          </div>
+        )}
+
+        {/* Waiting Room View (Host created a Room ID and waits for opponent) */}
+        {room && room.phase === 'waiting' ? (
+          <div className="pvp-waiting-box">
+            <div className="pvp-waiting-code-block">
+              <div className="font-display" style={{ fontSize: 11, color: '#94a3b8', letterSpacing: '0.16em' }}>
+                MÃ PHÒNG ID CỦA BẠN (GỬI CHO BẠN BÈ CÙNG WI-FI / TAB KHÁC)
+              </div>
+              <div className="pvp-big-room-id font-display">
+                <span>{room.roomId}</span>
+                <button className="util-btn active" onClick={() => copyText(room.roomId, 'id')}>
+                  {copiedId ? <Check size={14} /> : <Copy size={14} />}
+                  {copiedId ? 'Đã chép ID' : 'Chép ID'}
+                </button>
+              </div>
+              {lanUrl && (
+                <div className="pvp-lan-link-row">
+                  <span className="pvp-lan-url" title={lanUrl}>{lanUrl}</span>
+                  <button className="util-btn" onClick={() => copyText(lanUrl, 'link')}>
+                    {copiedLink ? <Check size={13} /> : <Copy size={13} />}
+                    {copiedLink ? 'Đã chép Link LAN' : 'Chép Link Mobile LAN'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="pvp-waiting-slots">
+              <div className="pvp-slot-card ready">
+                <div className="pvp-slot-badge font-display">P1 • CHỦ PHÒNG</div>
+                <div className="pvp-slot-name font-display">{room.me?.name ?? playerName}</div>
+                <div className="pvp-slot-sub">Sẵn sàng chọn tướng ẩn</div>
+              </div>
+              <div className="pvp-slot-vs font-display">VS</div>
+              <div className="pvp-slot-card waiting">
+                <div className="pvp-slot-badge font-display">P2 • ĐỐI THỦ</div>
+                <div className="pvp-slot-name font-display">Đang chờ vào phòng...</div>
+                <div className="pvp-slot-sub">Nhập mã <strong>{room.roomId}</strong> để ghép ngay</div>
+              </div>
+            </div>
+
+            {/* Host quick settings */}
+            <div className="pvp-host-settings">
+              <div>
+                <div className="pvp-field-label font-display">THỂ THỨC</div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {([1, 3, 5] as const).map((bo) => (
+                    <button
+                      key={bo}
+                      className={`util-btn ${room.bestOf === bo ? 'active' : ''}`}
+                      onClick={() => {
+                        setBestOf(bo);
+                        localPvpClient.updateRoomConfig(room.arenaTheme, bo);
+                      }}
+                    >
+                      BO{bo}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="pvp-field-label font-display">ĐẤU TRƯỜNG</div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {ARENA_THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      className={`util-btn ${room.arenaTheme === t.id ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedArena(t.id);
+                        localPvpClient.updateRoomConfig(t.id, room.bestOf);
+                      }}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 6 }}>
+              <button className="util-btn" onClick={() => localPvpClient.leaveRoom()}>
+                Hủy Phòng
+              </button>
+            </div>
+          </div>
+        ) : (
+          /* Entry Hub: Custom Name + Create Room / Join Room by ID */
+          <div className="pvp-hub-body">
+            {/* Custom Player Name Bar */}
+            <div className="pvp-name-bar">
+              <label className="pvp-field-label font-display" htmlFor="pvp-player-name-input">
+                <User size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                TÊN NGƯỜI CHƠI CỦA BẠN (TÙY Ý)
+              </label>
+              <input
+                id="pvp-player-name-input"
+                type="text"
+                maxLength={16}
+                className="pvp-input font-display"
+                placeholder="Nhập tên hiển thị trong trận..."
+                value={playerName}
+                onChange={(e) => saveName(e.target.value)}
+              />
+            </div>
+
+            <div className="pvp-two-cols">
+              {/* Left Column: Create Room */}
+              <div className="pvp-action-box">
+                <div className="pvp-box-title font-display" style={{ color: '#38bdf8' }}>
+                  <Shield size={16} /> TẠO PHÒNG MỚI (HOST)
+                </div>
+                <div className="pvp-field-label font-display">ĐẤU TRƯỜNG</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                  {ARENA_THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      className={`util-btn ${selectedArena === t.id ? 'active' : ''}`}
+                      style={{ justifyContent: 'center', fontSize: 11, padding: '6px 6px' }}
+                      onClick={() => setSelectedArena(t.id)}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="pvp-field-label font-display" style={{ marginTop: 10 }}>
+                  THỂ THỨC THI ĐẤU
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {([1, 3, 5] as const).map((bo) => (
+                    <button
+                      key={bo}
+                      className={`util-btn ${bestOf === bo ? 'active' : ''}`}
+                      style={{ flex: 1, justifyContent: 'center' }}
+                      onClick={() => setBestOf(bo)}
+                    >
+                      BO{bo} {bo === 1 ? '(Nhanh)' : bo === 3 ? '(Chuẩn)' : '(Căng)'}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  className="pvp-primary-btn font-display"
+                  style={{ marginTop: 'auto' }}
+                  disabled={transport === 'disconnected'}
+                  onClick={handleCreateRoom}
+                >
+                  ⚡ TẠO PHÒNG &amp; NHẬN MÃ ID
+                </button>
+              </div>
+
+              {/* Right Column: Join Room by ID + Open LAN Rooms */}
+              <div className="pvp-action-box">
+                <div className="pvp-box-title font-display" style={{ color: '#fb923c' }}>
+                  <Swords size={16} /> VÀO PHÒNG BẰNG ID
+                </div>
+                <div className="pvp-field-label font-display">NHẬP MÃ PHÒNG (4 KÝ TỰ)</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    className="pvp-input pvp-code-input font-display"
+                    placeholder="VD: K7X4"
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && joinCode.trim()) handleJoinRoom();
+                    }}
+                  />
+                  <button
+                    className="pvp-join-btn font-display"
+                    disabled={transport === 'disconnected' || !joinCode.trim()}
+                    onClick={() => handleJoinRoom()}
+                  >
+                    VÀO NGAY
+                  </button>
+                </div>
+
+                {/* Live Open LAN Rooms */}
+                <div className="pvp-open-rooms">
+                  <div className="pvp-open-rooms-head font-display">
+                    <span>PHÒNG ĐANG MỞ TRÊN MẠNG LAN ({networkInfo?.openRooms.length ?? 0})</span>
+                    <button
+                      className="pvp-mini-refresh"
+                      onClick={async () => {
+                        const info = await localPvpClient.fetchNetworkInfo();
+                        if (info) setNetworkInfo(info);
+                      }}
+                    >
+                      <RefreshCw size={11} />
+                    </button>
+                  </div>
+                  {networkInfo && networkInfo.openRooms.length > 0 ? (
+                    <div className="pvp-open-rooms-list">
+                      {networkInfo.openRooms.map((r) => (
+                        <button
+                          key={r.roomId}
+                          className="pvp-open-room-item font-display"
+                          onClick={() => handleJoinRoom(r.roomId)}
+                        >
+                          <span style={{ color: '#fde047', fontWeight: 700 }}>#{r.roomId}</span>
+                          <span>{r.hostName}</span>
+                          <span style={{ color: '#94a3b8', fontSize: 10 }}>BO{r.bestOf}</span>
+                          <span className="pvp-quick-join-tag">VÀO →</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 11.5, color: '#64748b', padding: '8px 2px' }}>
+                      Chưa có phòng nào đang chờ. Tạo phòng bên trái hoặc mở thêm 1 tab / điện thoại cùng Wi-Fi!
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

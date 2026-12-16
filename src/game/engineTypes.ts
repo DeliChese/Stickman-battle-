@@ -1,0 +1,275 @@
+import { AttackSpec } from './attacks';
+import { PIXELS_PER_METER } from './arena';
+import { FighterRenderer } from './fighterRenderer';
+import {
+  BonePose,
+  CharacterId,
+  EnemyArchetype,
+  FighterPalette,
+  FighterState,
+  SkeletonJoints,
+  Vec2,
+} from './types';
+
+export const GRAVITY = 1720;
+export const JUMP_VELOCITY = -690;
+export const DODGE_SPEED = 740;
+export const MIN_AIR_Y = 95;
+export const ARENA_CENTER_X = 2500; // 50m dead center of the 100m arena!
+export const LOBBY_PLAYER_X = 2370;
+export const LOBBY_DUMMY_X = 2640;
+export const LOBBY_CAM_X = 2515;
+export const CHIND_E_RANGE_PX = 10 * PIXELS_PER_METER; // 10 meters = 500px!
+
+export const ENEMY_STRIKER_PALETTE: FighterPalette = {
+  core: 0x0d0914,
+  outline: 0xf43f5e,
+  glow: 0xe11d48,
+  slashOuter: 0x9f1239,
+  slashMid: 0xfb7185,
+  slashCore: 0xffe4e6,
+  eye: 0xfda4af,
+  aura: 0xf43f5e,
+  bladeEdge: 0xfda4af,
+  bladeHilt: 0x4c0519,
+};
+
+export const ENEMY_ASSASSIN_PALETTE: FighterPalette = {
+  core: 0x0a0918,
+  outline: 0xa855f7,
+  glow: 0x9333ea,
+  slashOuter: 0x6b21a8,
+  slashMid: 0xc084fc,
+  slashCore: 0xf3e8ff,
+  eye: 0xe9d5ff,
+  aura: 0xa855f7,
+  bladeEdge: 0xe9d5ff,
+  bladeHilt: 0x3b0764,
+};
+
+export const BOSS_PALETTE: FighterPalette = {
+  core: 0x18070c,
+  outline: 0xff2a4b,
+  glow: 0xff1744,
+  slashOuter: 0x991b1b,
+  slashMid: 0xff6b2b,
+  slashCore: 0xfef08a,
+  eye: 0xfef08a,
+  aura: 0xff2a4b,
+  bladeEdge: 0xfef08a,
+  bladeHilt: 0x450a0a,
+};
+
+export const DUMMY_PALETTE: FighterPalette = {
+  core: 0x101522,
+  outline: 0x94a3b8,
+  glow: 0x64748b,
+  slashOuter: 0x475569,
+  slashMid: 0x94a3b8,
+  slashCore: 0xf1f5f9,
+  eye: 0x38bdf8,
+  aura: 0x64748b,
+  bladeEdge: 0xe2e8f0,
+  bladeHilt: 0x1e293b,
+};
+
+export interface FlyingSword {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  phase: 'summon' | 'launch';
+  launchDelay: number;
+  timer: number;
+  orbitAngle: number;
+  orbitRadius: number;
+  hitIds: Set<number>;
+  trail: Vec2[];
+  life: number;
+}
+
+export interface ThrownDagger {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  traveled: number;
+  maxDist: number;
+  trail: Vec2[];
+}
+
+export interface TriangleDagger {
+  id: number;
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  index: number;
+}
+
+export interface RevolverBullet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  damage: number;
+  isCrit: boolean;
+  isVenom: boolean;
+  life: number;
+  trail: Vec2[];
+}
+
+export interface TossedCoin {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  spinAngle: number;
+  spinSpeed: number;
+  life: number;
+  maxLife: number;
+  lobbyAutoShoot?: boolean;
+}
+
+export interface SakuraPetal {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  vRot: number;
+  size: number;
+  swayPhase: number;
+}
+
+export interface FireWave {
+  x: number;
+  y: number;
+  vx: number;
+  facing: 1 | -1;
+  radius: number;
+  damage: number;
+  life: number;
+  maxLife: number;
+  hitIds: Set<number>;
+}
+
+export interface MagicPouch {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  damage: number;
+  life: number;
+  trail: Vec2[];
+}
+
+export interface StormStrike {
+  id: number;
+  x: number;
+  phase: 'telegraph' | 'strike';
+  timer: number;
+  telegraphDuration: number;
+  strikeDuration: number;
+  hitIds: Set<number>;
+}
+
+export interface Fighter {
+  id: number;
+  isPlayer: boolean;
+  isBoss: boolean;
+  isDummy: boolean;
+  archetype: EnemyArchetype;
+  specialCooldown: number;
+  phase2Announced: boolean;
+  landSquash: number;
+  stance: CharacterId;
+  hasDualKatanas: boolean;
+  hasSingleDagger: boolean;
+  hasLongsword: boolean;
+  hasRevolver: boolean;
+  hasMagicStaff: boolean;
+  name: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  scale: number;
+  hp: number;
+  maxHp: number;
+  armor: number;
+  magicArmor: number;
+  guardHp: number;
+  maxGuardHp: number;
+  guardRegenDelay: number;
+  blockCooldown: number;
+  stunTimer: number;
+  impaleTimer: number;
+  slowTimer: number; // 40% movement slow (Aether E / Boss stun fallback)
+  electrifiedTimer: number; // Numb attack slowdown +0.3s/strike (Aether Q)
+  // Takayo E debuffs (-20% ATK any type for 10s + +5% Physical Damage taken for 10s!)
+  atkDebuffTimer: number;
+  physVulnTimer: number;
+  // ChinD 7★ 12-Stack Blood Suture Rupture: -30% Combat Capability (ATK + Move/Atk Speed) for 24s!
+  combatWeakenTimer: number;
+  // Huyiyang Q Burn DoT (sparks falling from fireworks!)
+  burnTimer: number;
+  burnTickAcc: number;
+  burnDps: number;
+  // Escalating Venom Poison (Denrai Coin Ricochet)
+  poisonTimer: number;
+  poisonTickAcc: number;
+  poisonTickCount: number;
+  // Domino pile-up hits when thrown by ChinD [R] / Takayo [E]
+  thrownHitIds: Set<number>;
+  state: FighterState;
+  stateTime: number;
+  stateDuration: number;
+  animClock: number;
+  pose: BonePose;
+  joints: SkeletonJoints;
+  palette: FighterPalette;
+  renderer: FighterRenderer;
+  currentAttack: AttackSpec | null;
+  attackSpeedScale: number;
+  hitTargets: Set<number>;
+  slashSpawned: boolean;
+  plungeImpacted: boolean;
+  roninSwordsSummoned: boolean;
+  roninSlamTriggered: boolean;
+  alkoneDaggerThrown: boolean;
+  denraiShotFired: boolean;
+  denraiCoinTossed: boolean;
+  denraiHighNoonShotsFired: number;
+  aetherPouchThrown: boolean;
+  aetherStaffSlammed: boolean;
+  bufferedAttack: boolean;
+  airComboUsed: boolean;
+  airSkillUsed: boolean;
+  invincibleTimer: number;
+  flashTimer: number;
+  afterimageTimer: number;
+  bladeTrailR: Vec2[];
+  bladeTrailL: Vec2[];
+  scarfNodes: Vec2[];
+  // Enemy AI, Dodge & Block
+  aiCooldown: number;
+  aiStrafeDir: number;
+  aiStrafeTimer: number;
+  telegraphTimer: number;
+  pendingEnemyAttack: AttackSpec | null;
+  enemyDodgeCooldown: number;
+  enemyDodgeChance: number;
+  enemyBlockChance: number;
+  consecutiveHitsTaken: number;
+  deathFadeTimer: number;
+  perfectDodgedThisAttack: boolean;
+  killed: boolean;
+  aiAnimTimer: number;
+}

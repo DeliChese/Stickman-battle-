@@ -1,0 +1,716 @@
+import { CHARACTER_DEFINITIONS } from '../classes';
+import { CharacterId, EnemyArchetype } from '../types';
+import {
+  GEAR_BY_ID,
+  GEAR_CATALOG_LIST,
+  RUNE_BY_ID,
+  RUNE_CATALOG_LIST,
+  cloneLoadout,
+} from './gearCatalog';
+import {
+  GachaPityState,
+  GachaPullResult,
+  GearSlotType,
+  GearStatModifiers,
+  HeroLoadout,
+  InventoryState,
+  ItemRarity,
+  OpponentGearSnapshot,
+  RuneSlotColor,
+  ShopRotationState,
+  StatDiffEntry,
+} from './gearTypes';
+
+// ==================== ECONOMY & GACHA CONSTANTS ====================
+export const GACHA_SINGLE_COST = 120;
+export const GACHA_TEN_COST = 1080; // 10% discount for x10
+export const SHOP_REFRESH_COST = 90;
+export const SALVAGE_REFUND_RATE = 0.45;
+export const MAX_MYTHICS_PER_LOADOUT = 1;
+
+export const EPIC_PITY_THRESHOLD = 10;
+export const LEGENDARY_PITY_THRESHOLD = 30;
+
+export const DEFAULT_GACHA_PITY: GachaPityState = {
+  pullsSinceEpic: 0,
+  pullsSinceLegendary: 0,
+  totalPulls: 0,
+};
+
+export interface ComputedPlayerStats {
+  maxHp: number;
+  baseAtk: number;
+  effectiveAtk: number;
+  armor: number;
+  magicArmor: number;
+  critRate: number;
+  critDamage: number;
+  moveSpeed: number;
+  damageMult: number;
+  reachMult: number;
+  attackSpeedMult: number;
+  cooldownMult: number;
+  cdrPct: number;
+  bladeLengthMult: number;
+  bladeCurvature: number;
+  vfxScale: number;
+  dodgeSpeedMult: number;
+  energyGainMult: number;
+  lifestealPct: number;
+  armorPenPct: number;
+  magicPenPct: number;
+  // Special gear passives / trade-offs
+  skillHpCostPct: number;
+  killHealPct: number;
+  openingShieldPct: number;
+  onHitBurnDps: number;
+  onHitSlowSec: number;
+  lowHpDmgBonus: number;
+}
+
+const GEAR_SLOTS: GearSlotType[] = ['weapon', 'armor', 'mobility', 'core'];
+const RUNE_COLORS: RuneSlotColor[] = ['crimson', 'azure', 'amber'];
+
+export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers {
+  const agg: Required<GearStatModifiers> = {
+    flatHp: 0,
+    hpPct: 0,
+    atkPct: 0,
+    armor: 0,
+    magicArmor: 0,
+    critRate: 0,
+    critDamage: 0,
+    moveSpeedFlat: 0,
+    moveSpeedPct: 0,
+    attackSpeedPct: 0,
+    cdrPct: 0,
+    energyGainPct: 0,
+    lifestealPct: 0,
+    armorPenPct: 0,
+    magicPenPct: 0,
+    skillHpCostPct: 0,
+    killHealPct: 0,
+    openingShieldPct: 0,
+    onHitBurnDps: 0,
+    onHitSlowSec: 0,
+    lowHpDmgBonus: 0,
+  };
+
+  const add = (m?: GearStatModifiers) => {
+    if (!m) return;
+    if (m.flatHp) agg.flatHp += m.flatHp;
+    if (m.hpPct) agg.hpPct += m.hpPct;
+    if (m.atkPct) agg.atkPct += m.atkPct;
+    if (m.armor) agg.armor += m.armor;
+    if (m.magicArmor) agg.magicArmor += m.magicArmor;
+    if (m.critRate) agg.critRate += m.critRate;
+    if (m.critDamage) agg.critDamage += m.critDamage;
+    if (m.moveSpeedFlat) agg.moveSpeedFlat += m.moveSpeedFlat;
+    if (m.moveSpeedPct) agg.moveSpeedPct += m.moveSpeedPct;
+    if (m.attackSpeedPct) agg.attackSpeedPct += m.attackSpeedPct;
+    if (m.cdrPct) agg.cdrPct += m.cdrPct;
+    if (m.energyGainPct) agg.energyGainPct += m.energyGainPct;
+    if (m.lifestealPct) agg.lifestealPct += m.lifestealPct;
+    if (m.armorPenPct) agg.armorPenPct += m.armorPenPct;
+    if (m.magicPenPct) agg.magicPenPct += m.magicPenPct;
+    if (m.skillHpCostPct) agg.skillHpCostPct += m.skillHpCostPct;
+    if (m.killHealPct) agg.killHealPct += m.killHealPct;
+    if (m.openingShieldPct) agg.openingShieldPct += m.openingShieldPct;
+    if (m.onHitBurnDps) agg.onHitBurnDps = Math.max(agg.onHitBurnDps, m.onHitBurnDps);
+    if (m.onHitSlowSec) agg.onHitSlowSec = Math.max(agg.onHitSlowSec, m.onHitSlowSec);
+    if (m.lowHpDmgBonus) agg.lowHpDmgBonus += m.lowHpDmgBonus;
+  };
+
+  for (const slot of GEAR_SLOTS) {
+    const id = loadout.slots[slot];
+    if (id && GEAR_BY_ID[id]) add(GEAR_BY_ID[id].stats);
+  }
+  for (const color of RUNE_COLORS) {
+    const id = loadout.runes[color];
+    if (id && RUNE_BY_ID[id]) add(RUNE_BY_ID[id].stats);
+  }
+
+  return agg;
+}
+
+export function computeHeroStatsWithLoadout(
+  characterId: CharacterId,
+  loadout?: HeroLoadout | null
+): ComputedPlayerStats {
+  const base = CHARACTER_DEFINITIONS[characterId].stats;
+  const safeLoadout = loadout ?? {
+    slots: { weapon: null, armor: null, mobility: null, core: null },
+    runes: { crimson: null, azure: null, amber: null },
+  };
+  const m = collectLoadoutModifiers(safeLoadout);
+
+  const rawMaxHp = (base.maxHp + (m.flatHp ?? 0)) * (1 + (m.hpPct ?? 0));
+  const maxHp = Math.max(85, Math.round(rawMaxHp));
+
+  const atkFactor = Math.max(0.5, 1 + (m.atkPct ?? 0));
+  const damageMult = Number((base.damageMult * atkFactor).toFixed(4));
+  const effectiveAtk = Math.max(1, Math.round(base.baseAtk * atkFactor));
+
+  const armor = Math.max(0, Math.round(base.armor + (m.armor ?? 0)));
+  const magicArmor = Math.max(0, Math.round(base.magicArmor + (m.magicArmor ?? 0)));
+
+  const critRate = Math.max(0, Math.min(0.95, base.critRate + (m.critRate ?? 0)));
+  const critDamage = Math.max(1.2, base.critDamage + (m.critDamage ?? 0));
+
+  const moveSpeed = Math.max(
+    200,
+    Math.round((base.moveSpeed + (m.moveSpeedFlat ?? 0)) * (1 + (m.moveSpeedPct ?? 0)))
+  );
+
+  const attackSpeedMult = Math.max(
+    0.55,
+    Math.min(2.2, Number((base.attackSpeedMult * (1 + (m.attackSpeedPct ?? 0))).toFixed(3)))
+  );
+
+  const clampedCdr = Math.max(0, Math.min(0.55, m.cdrPct ?? 0));
+  const cooldownMult = Math.max(0.38, Number((base.cooldownMult * (1 - clampedCdr)).toFixed(3)));
+
+  const energyGainMult = Math.max(
+    0.5,
+    Number((base.energyGainMult * (1 + (m.energyGainPct ?? 0))).toFixed(3))
+  );
+
+  const dodgeSpeedMult = Number(
+    (base.dodgeSpeedMult * (1 + Math.max(-0.12, ((m.moveSpeedFlat ?? 0) / 800) + (m.moveSpeedPct ?? 0) * 0.4))).toFixed(3)
+  );
+
+  return {
+    maxHp,
+    baseAtk: base.baseAtk,
+    effectiveAtk,
+    armor,
+    magicArmor,
+    critRate,
+    critDamage,
+    moveSpeed,
+    damageMult,
+    reachMult: base.reachMult,
+    attackSpeedMult,
+    cooldownMult,
+    cdrPct: clampedCdr,
+    bladeLengthMult: base.bladeLengthMult,
+    bladeCurvature: base.bladeCurvature,
+    vfxScale: base.vfxScale,
+    dodgeSpeedMult,
+    energyGainMult,
+    lifestealPct: Math.max(0, Math.min(0.4, m.lifestealPct ?? 0)),
+    armorPenPct: Math.max(0, Math.min(0.75, m.armorPenPct ?? 0)),
+    magicPenPct: Math.max(0, Math.min(0.75, m.magicPenPct ?? 0)),
+    skillHpCostPct: Math.max(0, Math.min(0.15, m.skillHpCostPct ?? 0)),
+    killHealPct: Math.max(0, Math.min(0.35, m.killHealPct ?? 0)),
+    openingShieldPct: Math.max(0, Math.min(0.45, m.openingShieldPct ?? 0)),
+    onHitBurnDps: Math.max(0, m.onHitBurnDps ?? 0),
+    onHitSlowSec: Math.max(0, m.onHitSlowSec ?? 0),
+    lowHpDmgBonus: Math.max(0, m.lowHpDmgBonus ?? 0),
+  };
+}
+
+// ==================== MYTHIC LIMIT & VALIDATION ====================
+
+export function countMythicGearInLoadout(loadout: HeroLoadout): number {
+  let count = 0;
+  for (const slot of GEAR_SLOTS) {
+    const id = loadout.slots[slot];
+    if (id && GEAR_BY_ID[id]?.rarity === 'mythic') count++;
+  }
+  return count;
+}
+
+export function canEquipGearInLoadout(
+  loadout: HeroLoadout,
+  itemId: string
+): { allowed: boolean; reason?: string; conflictingSlot?: GearSlotType } {
+  const item = GEAR_BY_ID[itemId];
+  if (!item) return { allowed: false, reason: 'Trang bị không tồn tại.' };
+  if (item.rarity !== 'mythic') return { allowed: true };
+
+  // Allowed if replacing the same slot that already holds a mythic
+  for (const slot of GEAR_SLOTS) {
+    if (slot === item.slot) continue;
+    const otherId = loadout.slots[slot];
+    if (otherId && GEAR_BY_ID[otherId]?.rarity === 'mythic') {
+      return {
+        allowed: false,
+        reason: `Mỗi bộ đồ chỉ được mang tối đa ${MAX_MYTHICS_PER_LOADOUT} món Thần Thoại (đang mang ${GEAR_BY_ID[otherId].name}).`,
+        conflictingSlot: slot,
+      };
+    }
+  }
+  return { allowed: true };
+}
+
+export function sanitizeLoadoutForInventory(
+  loadout: HeroLoadout,
+  inventory: InventoryState
+): HeroLoadout {
+  const clean = cloneLoadout(loadout);
+  let mythicFound = false;
+  for (const slot of GEAR_SLOTS) {
+    const id = clean.slots[slot];
+    if (!id) continue;
+    const item = GEAR_BY_ID[id];
+    if (!item || (inventory.gear[id] ?? 0) <= 0 || item.slot !== slot) {
+      clean.slots[slot] = null;
+      continue;
+    }
+    if (item.rarity === 'mythic') {
+      if (mythicFound) {
+        clean.slots[slot] = null;
+      } else {
+        mythicFound = true;
+      }
+    }
+  }
+  for (const color of RUNE_COLORS) {
+    const id = clean.runes[color];
+    if (!id) continue;
+    const rune = RUNE_BY_ID[id];
+    if (!rune || (inventory.runes[id] ?? 0) <= 0 || rune.color !== color) {
+      clean.runes[color] = null;
+    }
+  }
+  return clean;
+}
+
+export function loadoutsEqual(a: HeroLoadout, b: HeroLoadout): boolean {
+  return (
+    a.slots.weapon === b.slots.weapon &&
+    a.slots.armor === b.slots.armor &&
+    a.slots.mobility === b.slots.mobility &&
+    a.slots.core === b.slots.core &&
+    a.runes.crimson === b.runes.crimson &&
+    a.runes.azure === b.runes.azure &&
+    a.runes.amber === b.runes.amber
+  );
+}
+
+// ==================== PREVIEW STAT DIFFS ====================
+
+export function computeLoadoutStatDiffs(
+  characterId: CharacterId,
+  currentLoadout: HeroLoadout,
+  previewLoadout: HeroLoadout
+): StatDiffEntry[] {
+  const cur = computeHeroStatsWithLoadout(characterId, currentLoadout);
+  const next = computeHeroStatsWithLoadout(characterId, previewLoadout);
+  const baseDef = CHARACTER_DEFINITIONS[characterId].stats;
+
+  const makeInt = (
+    key: string,
+    label: string,
+    before: number,
+    after: number,
+    suffix = '',
+    higherIsBetter = true
+  ): StatDiffEntry => {
+    const delta = after - before;
+    const dir = delta > 0 ? 'up' : delta < 0 ? 'down' : 'same';
+    const sign = delta > 0 ? '+' : '';
+    return {
+      key,
+      label,
+      beforeText: `${before}${suffix}`,
+      afterText: `${after}${suffix}`,
+      deltaText: delta === 0 ? '0' : `${sign}${delta}${suffix}`,
+      direction: dir,
+      isBeneficial: delta === 0 ? true : higherIsBetter ? delta > 0 : delta < 0,
+    };
+  };
+
+  const makePct = (
+    key: string,
+    label: string,
+    beforeRatio: number,
+    afterRatio: number,
+    higherIsBetter = true
+  ): StatDiffEntry => {
+    const b = Math.round(beforeRatio * 100);
+    const a = Math.round(afterRatio * 100);
+    return makeInt(key, label, b, a, '%', higherIsBetter);
+  };
+
+  const makeFloat = (
+    key: string,
+    label: string,
+    before: number,
+    after: number,
+    suffix = 'x',
+    higherIsBetter = true
+  ): StatDiffEntry => {
+    const delta = Number((after - before).toFixed(2));
+    const dir = delta > 0 ? 'up' : delta < 0 ? 'down' : 'same';
+    const sign = delta > 0 ? '+' : '';
+    return {
+      key,
+      label,
+      beforeText: `${before.toFixed(2)}${suffix}`,
+      afterText: `${after.toFixed(2)}${suffix}`,
+      deltaText: delta === 0 ? '0' : `${sign}${delta.toFixed(2)}${suffix}`,
+      direction: dir,
+      isBeneficial: delta === 0 ? true : higherIsBetter ? delta > 0 : delta < 0,
+    };
+  };
+
+  const atkLabel =
+    baseDef.damageType === 'magic'
+      ? 'ATK Phép'
+      : baseDef.damageType === 'hybrid'
+      ? 'ATK Lai'
+      : 'ATK V.Lý';
+
+  return [
+    makeInt('maxHp', 'Max HP', cur.maxHp, next.maxHp),
+    makeInt('effectiveAtk', atkLabel, cur.effectiveAtk, next.effectiveAtk),
+    makeInt('armor', 'Giáp (DEF)', cur.armor, next.armor),
+    makeInt('magicArmor', 'Giáp Phép', cur.magicArmor, next.magicArmor),
+    makePct('critRate', 'Tỉ Lệ CRIT', cur.critRate, next.critRate),
+    makePct('critDamage', 'ST CRIT', cur.critDamage, next.critDamage),
+    makeInt('moveSpeed', 'Tốc Chạy', cur.moveSpeed, next.moveSpeed),
+    makeFloat('attackSpeedMult', 'Tốc Đánh', cur.attackSpeedMult, next.attackSpeedMult, 'x'),
+    makePct('cdrPct', 'Giảm Hồi Chiêu', cur.cdrPct, next.cdrPct),
+    makePct('lifestealPct', 'Hút Máu', cur.lifestealPct, next.lifestealPct),
+    makePct('armorPenPct', 'Xuyên Giáp', cur.armorPenPct, next.armorPenPct),
+    makePct('magicPenPct', 'Xuyên GP', cur.magicPenPct, next.magicPenPct),
+    makePct('energyGainMult', 'Tích Năng Lượng', cur.energyGainMult, next.energyGainMult),
+  ];
+}
+
+// ==================== SHOP ROTATION ====================
+
+function pickRandomDistinct<T>(arr: T[], count: number): T[] {
+  const copy = [...arr];
+  const out: T[] = [];
+  while (copy.length > 0 && out.length < count) {
+    const idx = Math.floor(Math.random() * copy.length);
+    out.push(copy.splice(idx, 1)[0]);
+  }
+  return out;
+}
+
+export function generateShopRotation(refreshCount = 0): ShopRotationState {
+  // 3 rotating Gear (high chance of Trade-off, Epic, Legendary) + 1 rotating high-tier Rune (total 4 offers)
+  const rareOrEpicTradeoff = GEAR_CATALOG_LIST.filter(
+    (g) => g.rarity === 'rare' || g.rarity === 'epic'
+  );
+  const epicOrLegendGear = GEAR_CATALOG_LIST.filter(
+    (g) => g.rarity === 'epic' || g.rarity === 'legendary'
+  );
+  const highRunes = RUNE_CATALOG_LIST.filter(
+    (r) => r.rarity === 'rare' || r.rarity === 'epic' || r.rarity === 'legendary'
+  );
+
+  const legendPick = pickRandomDistinct(epicOrLegendGear, 2);
+  const remainingPool = rareOrEpicTradeoff.filter(
+    (g) => !legendPick.some((picked) => picked.id === g.id)
+  );
+  const extraPick = pickRandomDistinct(remainingPool, 1);
+  const runePick = pickRandomDistinct(highRunes, 1);
+
+  return {
+    gearIds: [...legendPick, ...extraPick].map((g) => g.id),
+    runeIds: runePick.map((r) => r.id),
+    refreshCount,
+  };
+}
+
+// ==================== GACHA WITH PITY ====================
+
+function rollRarityWithPity(pity: GachaPityState): {
+  rarity: ItemRarity;
+  pityTriggered: 'none' | 'epic' | 'legendary';
+} {
+  const nextSinceEpic = pity.pullsSinceEpic + 1;
+  const nextSinceLeg = pity.pullsSinceLegendary + 1;
+
+  // Hard pity 30 -> guaranteed Legendary (80%) or Mythic (20%)
+  if (nextSinceLeg >= LEGENDARY_PITY_THRESHOLD) {
+    return {
+      rarity: Math.random() < 0.2 ? 'mythic' : 'legendary',
+      pityTriggered: 'legendary',
+    };
+  }
+
+  // Hard pity 10 -> guaranteed Epic+ (84% Epic, 13% Legendary, 3% Mythic)
+  if (nextSinceEpic >= EPIC_PITY_THRESHOLD) {
+    const r = Math.random();
+    if (r < 0.03) return { rarity: 'mythic', pityTriggered: 'epic' };
+    if (r < 0.16) return { rarity: 'legendary', pityTriggered: 'epic' };
+    return { rarity: 'epic', pityTriggered: 'epic' };
+  }
+
+  // Standard drop rates:
+  // Mythic 2.5%, Legendary 8.5%, Epic 21%, Rare 36%, Common 32%
+  const roll = Math.random();
+  if (roll < 0.025) return { rarity: 'mythic', pityTriggered: 'none' };
+  if (roll < 0.11) return { rarity: 'legendary', pityTriggered: 'none' };
+  if (roll < 0.32) return { rarity: 'epic', pityTriggered: 'none' };
+  if (roll < 0.68) return { rarity: 'rare', pityTriggered: 'none' };
+  return { rarity: 'common', pityTriggered: 'none' };
+}
+
+export function performGachaPulls(
+  count: 1 | 10,
+  currentPity: GachaPityState,
+  currentInventory: InventoryState
+): {
+  results: GachaPullResult[];
+  nextPity: GachaPityState;
+  nextInventory: InventoryState;
+} {
+  const pity: GachaPityState = { ...currentPity };
+  const inv: InventoryState = {
+    gear: { ...currentInventory.gear },
+    runes: { ...currentInventory.runes },
+  };
+  const results: GachaPullResult[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const { rarity, pityTriggered } = rollRarityWithPity(pity);
+    pity.totalPulls += 1;
+
+    if (rarity === 'legendary' || rarity === 'mythic') {
+      pity.pullsSinceLegendary = 0;
+      pity.pullsSinceEpic = 0;
+    } else if (rarity === 'epic') {
+      pity.pullsSinceEpic = 0;
+      pity.pullsSinceLegendary += 1;
+    } else {
+      pity.pullsSinceEpic += 1;
+      pity.pullsSinceLegendary += 1;
+    }
+
+    // 72% chance Gear, 28% chance Rune
+    const isRune = Math.random() < 0.28;
+    if (isRune) {
+      const pool = RUNE_CATALOG_LIST.filter((r) => r.rarity === rarity);
+      const picked = pool[Math.floor(Math.random() * pool.length)] ?? RUNE_CATALOG_LIST[0];
+      const prevCount = inv.runes[picked.id] ?? 0;
+      inv.runes[picked.id] = prevCount + 1;
+      results.push({
+        kind: 'rune',
+        id: picked.id,
+        rarity: picked.rarity,
+        isNew: prevCount === 0,
+        pityTriggered,
+      });
+    } else {
+      const pool = GEAR_CATALOG_LIST.filter((g) => g.rarity === rarity);
+      const picked = pool[Math.floor(Math.random() * pool.length)] ?? GEAR_CATALOG_LIST[0];
+      const prevCount = inv.gear[picked.id] ?? 0;
+      inv.gear[picked.id] = prevCount + 1;
+      results.push({
+        kind: 'gear',
+        id: picked.id,
+        rarity: picked.rarity,
+        isNew: prevCount === 0,
+        pityTriggered,
+      });
+    }
+  }
+
+  return { results, nextPity: pity, nextInventory: inv };
+}
+
+// ==================== SALVAGE ====================
+
+export function getGearSalvageValue(itemId: string): number {
+  const item = GEAR_BY_ID[itemId];
+  return item ? Math.max(15, Math.round(item.buyCost * SALVAGE_REFUND_RATE)) : 0;
+}
+
+export function getRuneSalvageValue(runeId: string): number {
+  const rune = RUNE_BY_ID[runeId];
+  return rune ? Math.max(15, Math.round(rune.buyCost * SALVAGE_REFUND_RATE)) : 0;
+}
+
+export function getEquippedIdsAcrossLoadouts(
+  heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>
+): { gearIds: Set<string>; runeIds: Set<string> } {
+  const gearIds = new Set<string>();
+  const runeIds = new Set<string>();
+  for (const loadout of Object.values(heroLoadouts)) {
+    if (!loadout) continue;
+    for (const slot of GEAR_SLOTS) {
+      const id = loadout.slots[slot];
+      if (id) gearIds.add(id);
+    }
+    for (const color of RUNE_COLORS) {
+      const id = loadout.runes[color];
+      if (id) runeIds.add(id);
+    }
+  }
+  return { gearIds, runeIds };
+}
+
+export function bulkSalvageExtraLowRarity(
+  inventory: InventoryState,
+  heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>
+): { nextInventory: InventoryState; soulsGained: number; itemsSalvaged: number } {
+  const { gearIds: equippedGear, runeIds: equippedRunes } = getEquippedIdsAcrossLoadouts(heroLoadouts);
+  const nextInventory: InventoryState = {
+    gear: { ...inventory.gear },
+    runes: { ...inventory.runes },
+  };
+  let soulsGained = 0;
+  let itemsSalvaged = 0;
+
+  for (const [id, count] of Object.entries(nextInventory.gear)) {
+    const def = GEAR_BY_ID[id];
+    if (!def || count <= 0) continue;
+    const isLow = def.rarity === 'common' || def.rarity === 'rare';
+    if (!isLow) continue;
+    // Keep at least 1 copy if equipped or if we only own 1 (salvage duplicates first, or unequipped common/rare)
+    const minKeep = equippedGear.has(id) ? 1 : 0;
+    const salvageable = Math.max(0, count - minKeep);
+    if (salvageable > 0) {
+      nextInventory.gear[id] = count - salvageable;
+      if (nextInventory.gear[id] <= 0) delete nextInventory.gear[id];
+      soulsGained += salvageable * getGearSalvageValue(id);
+      itemsSalvaged += salvageable;
+    }
+  }
+
+  for (const [id, count] of Object.entries(nextInventory.runes)) {
+    const def = RUNE_BY_ID[id];
+    if (!def || count <= 0) continue;
+    const isLow = def.rarity === 'common' || def.rarity === 'rare';
+    if (!isLow) continue;
+    const minKeep = equippedRunes.has(id) ? 1 : 0;
+    const salvageable = Math.max(0, count - minKeep);
+    if (salvageable > 0) {
+      nextInventory.runes[id] = count - salvageable;
+      if (nextInventory.runes[id] <= 0) delete nextInventory.runes[id];
+      soulsGained += salvageable * getRuneSalvageValue(id);
+      itemsSalvaged += salvageable;
+    }
+  }
+
+  return { nextInventory, soulsGained, itemsSalvaged };
+}
+
+// ==================== AI DUELIST & BOSS LOADOUT GENERATOR ====================
+
+export function generateDuelAiLoadout(opponentId: CharacterId): OpponentGearSnapshot {
+  const def = CHARACTER_DEFINITIONS[opponentId];
+  let gearIds: string[];
+  let runeIds: string[];
+
+  switch (def.role) {
+    case 'fighter':
+      gearIds = ['wpn_siege_cleaver', 'arm_citadel_fortress', 'mob_thunder_striders', 'cor_solar_reactor'];
+      runeIds = ['rune_crimson_epic', 'rune_azure_epic', 'rune_amber_rare'];
+      break;
+    case 'assassin':
+      gearIds = ['wpn_crimson_reaper', 'arm_silver_mail', 'mob_void_pact_boots', 'cor_eclipse_sigil'];
+      runeIds = ['rune_crimson_legendary', 'rune_azure_rare', 'rune_amber_epic'];
+      break;
+    case 'marksman':
+      gearIds = ['wpn_obsidian_sunder', 'arm_silver_mail', 'mob_zephyr_wings', 'cor_eclipse_sigil'];
+      runeIds = ['rune_crimson_epic', 'rune_azure_rare', 'rune_amber_epic'];
+      break;
+    case 'mage':
+      gearIds = ['wpn_astral_saber', 'arm_sanctum_plate', 'mob_void_pact_boots', 'cor_void_overdrive'];
+      runeIds = ['rune_crimson_epic', 'rune_azure_epic', 'rune_amber_legendary'];
+      break;
+    case 'summoner':
+      gearIds = ['wpn_siege_cleaver', 'arm_sanctum_plate', 'mob_thunder_striders', 'cor_frost_heart'];
+      runeIds = ['rune_crimson_rare', 'rune_azure_epic', 'rune_amber_epic'];
+      break;
+    case 'hybrid':
+    default:
+      gearIds = ['wpn_astral_saber', 'arm_sanctum_plate', 'mob_thunder_striders', 'cor_frost_heart'];
+      runeIds = ['rune_crimson_epic', 'rune_azure_epic', 'rune_amber_epic'];
+      break;
+  }
+
+  return {
+    sourceKind: 'duel',
+    name: `${def.name} [AI]`,
+    subtitle: `${def.roleLabelVi} • Bộ Đồ AI Chuẩn`,
+    characterId: opponentId,
+    gearIds,
+    runeIds,
+  };
+}
+
+export function generateBossLoadout(
+  bossArchetype: EnemyArchetype,
+  bossName: string,
+  stageNum: number
+): OpponentGearSnapshot {
+  const highTier = stageNum >= 2;
+  if (bossArchetype === 'boss_kurogane') {
+    return {
+      sourceKind: 'boss',
+      name: bossName,
+      subtitle: highTier ? 'Boss Thiết Giáp • Trang Bị Thần Thoại' : 'Boss Thiết Giáp • Bộ Đồ Giáp Lửa',
+      bossArchetype,
+      gearIds: highTier
+        ? ['wpn_siege_cleaver', 'arm_mythic_aegis', 'mob_crimson_greaves', 'cor_solar_reactor']
+        : ['wpn_siege_cleaver', 'arm_citadel_fortress', 'mob_iron_breeze_fallback' in GEAR_BY_ID ? 'mob_iron_breeze_fallback' : 'mob_crimson_greaves', 'cor_solar_reactor'],
+      runeIds: ['rune_crimson_epic', 'rune_azure_legendary', 'rune_amber_rare'],
+    };
+  }
+  if (bossArchetype === 'boss_vexa') {
+    return {
+      sourceKind: 'boss',
+      name: bossName,
+      subtitle: highTier ? 'Boss Huyết Pháp • Trang Bị Thần Thoại' : 'Boss Huyết Pháp • Bộ Đồ Hút Máu',
+      bossArchetype,
+      gearIds: highTier
+        ? ['wpn_crimson_reaper', 'arm_sanctum_plate', 'mob_void_pact_boots', 'cor_mythic_elder_heart']
+        : ['wpn_crimson_reaper', 'arm_sanctum_plate', 'mob_void_pact_boots', 'cor_void_overdrive'],
+      runeIds: ['rune_crimson_legendary', 'rune_azure_epic', 'rune_amber_epic'],
+    };
+  }
+  // boss_raiden or fallback
+  return {
+    sourceKind: 'boss',
+    name: bossName,
+    subtitle: highTier ? 'Boss Lôi Đế • Trang Bị Thần Thoại' : 'Boss Lôi Đế • Bộ Đồ Tốc Sét',
+    bossArchetype,
+    gearIds: highTier
+      ? ['wpn_mythic_godslayer', 'arm_dragon_scale', 'mob_zephyr_wings', 'cor_void_overdrive']
+      : ['wpn_astral_saber', 'arm_dragon_scale', 'mob_zephyr_wings', 'cor_eclipse_sigil'],
+    runeIds: ['rune_crimson_legendary', 'rune_azure_epic', 'rune_amber_legendary'],
+  };
+}
+
+/**
+ * Computes a fair, moderate stat reflection for Duel AI based on its equipped gear
+ * so inspecting Duel AI gear actually correlates with its durability & damage.
+ */
+export function computeOpponentGearBonus(snapshot: OpponentGearSnapshot | null): {
+  bonusArmor: number;
+  bonusMagicArmor: number;
+  damageScale: number;
+  hpScale: number;
+} {
+  if (!snapshot) {
+    return { bonusArmor: 0, bonusMagicArmor: 0, damageScale: 1, hpScale: 1 };
+  }
+  let armor = 0;
+  let magicArmor = 0;
+  let atkPct = 0;
+  let hpPct = 0;
+  for (const id of snapshot.gearIds) {
+    const g = GEAR_BY_ID[id];
+    if (!g) continue;
+    armor += g.stats.armor ?? 0;
+    magicArmor += g.stats.magicArmor ?? 0;
+    atkPct += g.stats.atkPct ?? 0;
+    hpPct += g.stats.hpPct ?? 0;
+  }
+  // Dampen slightly so AI stays balanced & fun to beat with smart player builds
+  return {
+    bonusArmor: Math.round(armor * 0.45),
+    bonusMagicArmor: Math.round(magicArmor * 0.45),
+    damageScale: Math.max(0.85, Math.min(1.28, 1 + atkPct * 0.35)),
+    hpScale: Math.max(0.82, Math.min(1.25, 1 + hpPct * 0.4)),
+  };
+}

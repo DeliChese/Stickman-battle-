@@ -1,0 +1,15 @@
+{
+  "bgm": {
+    "lobby": ["lobby .mp3"],
+    "battle": ["battle .mp3"],
+    "boss": ["boss .mp3"],
+    "duel": ["battle .mp3"]
+  },
+  "sfxVariants": {
+    "ronin/slash_1": ["ronin/slash_1.mp3"],
+    "ronin/slash_heavy": ["ronin/slash_heavy.mp3"],
+    "denrai/shoot": ["denrai/shoot.mp3"],
+    "aether/thunder_strike": ["aether/thunder_strike.mp3"],
+    "common/jump": ["common/jump.mp3"]
+  }
+}
