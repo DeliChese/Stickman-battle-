@@ -1,4 +1,5 @@
 import { Application, Container, Graphics } from 'pixi.js';
+import 'pixi.js/prepare';
 import { ArenaScene, PIXELS_PER_METER } from './arena';
 import { AttackSpec, ENEMY_ATTACKS, PLAYER_ATTACKS } from './attacks';
 import { BgmScene, sound } from './audio';
@@ -137,6 +138,7 @@ import {
   PvpVfxPacket,
 } from './features/localPvpTypes';
 import {
+  preloadImpactFlare,
   RenderableBullet,
   RenderableChain,
   RenderableCoin,
@@ -583,6 +585,9 @@ export class StickmanGameEngine {
 
     this.app = app;
     this.hostEl.appendChild(app.canvas);
+    void preloadImpactFlare().then((texture) => {
+      if (texture && !this.destroyed) return app.renderer.prepare.upload(texture);
+    }).catch(() => {});
 
     this.world.addChild(this.arena.root);
     this.world.addChild(this.fighterLayer);
@@ -2438,9 +2443,7 @@ export class StickmanGameEngine {
     );
     this.gachaPity = nextPity;
     this.inventory = nextInventory;
-    const hasHigh = results.some((r) => r.rarity === 'legendary' || r.rarity === 'mythic');
-    if (hasHigh) sound.playSwordSummon();
-    else sound.playUiClick();
+    sound.playUiClick();
     this.persistSave();
     this.emitHud(true);
     return results;
@@ -2477,13 +2480,7 @@ export class StickmanGameEngine {
     if (totalSoulsOverflow > 0) {
       this.souls += totalSoulsOverflow;
     }
-    const hasTop = results.some(
-      (r) =>
-        (r.kind === 'hero' && (r.tier === 'SS' || r.tier === 'S+')) ||
-        (r.kind === 'emeralds' && (r.emeraldAmount ?? 0) >= 25)
-    );
-    if (hasTop) sound.playSwordSummon();
-    else sound.playUiClick();
+    sound.playUiClick();
     this.persistSave();
     this.emitHud(true);
     return results;
@@ -2500,9 +2497,7 @@ export class StickmanGameEngine {
     );
     this.emeraldGachaPity = nextPity;
     this.emeralds += totalEmeralds;
-    const hasBig = results.some((r) => r.amount >= 15);
-    if (hasBig) sound.playSwordSummon();
-    else sound.playUiClick();
+    sound.playUiClick();
     this.persistSave();
     this.emitHud(true);
     return results;

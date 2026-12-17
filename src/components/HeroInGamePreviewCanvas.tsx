@@ -23,6 +23,7 @@ interface HeroInGamePreviewCanvasProps {
   actionTrigger?: number;
   width?: number;
   height?: number;
+  compact?: boolean;
 }
 
 interface AmbientMote {
@@ -87,6 +88,7 @@ export function HeroInGamePreviewCanvas({
   actionTrigger = 0,
   width = 300,
   height = 320,
+  compact = false,
 }: HeroInGamePreviewCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const triggerStateRef = useRef<{ active: boolean; elapsed: number }>({
@@ -112,9 +114,9 @@ export function HeroInGamePreviewCanvas({
       const { app } = await initPixiAppWithFallback({
         resizeTo: host,
         background: 0x0f0c20,
-        backgroundAlpha: 1,
+        backgroundAlpha: compact ? 0 : 1,
         antialias: true,
-        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        resolution: Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2),
         autoDensity: true,
       });
 
@@ -124,6 +126,7 @@ export function HeroInGamePreviewCanvas({
       }
 
       pixiApp = app;
+      if (compact) app.ticker.maxFPS = 30;
       host.innerHTML = '';
       app.canvas.style.display = 'block';
       app.canvas.style.width = '100%';
@@ -139,13 +142,13 @@ export function HeroInGamePreviewCanvas({
       app.stage.addChild(fighterRenderer.container);
       app.stage.addChild(motesGfx);
 
-      const scale = Math.max(1.05, Math.min(1.52, height / 215));
+      const defaultScale = Math.max(1.05, Math.min(1.52, height / 215));
       const facing: 1 | -1 = 1;
       const centerX = width * 0.5;
       const groundY = height * 0.785;
 
       // Subtle lobby backdrop + crisp neon floor line (exact Lobby look)
-      const drawBackdrop = (w: number, h: number, gY: number) => {
+      const drawBackdrop = (w: number, h: number, gY: number, scale: number) => {
         bgGfx.clear();
         // Upper dark twilight sky
         bgGfx.rect(0, 0, w, gY).fill({ color: 0x131026, alpha: 1 });
@@ -175,7 +178,7 @@ export function HeroInGamePreviewCanvas({
         });
       };
 
-      drawBackdrop(width, height, groundY);
+      if (!compact) drawBackdrop(width, height, groundY, defaultScale);
 
       let clock = 0;
       let pose = evaluateTargetPose('idle', 0, 1, 0, 0, heroId, false, false);
@@ -184,11 +187,11 @@ export function HeroInGamePreviewCanvas({
       const bladeTrailL: Vec2[] = [];
 
       const motes: AmbientMote[] = [];
-      const spawnMote = (initial = false) => {
+      const spawnMote = (x: number, y: number, scale: number, initial = false) => {
         const isPetal = heroId === 'chind' && Math.random() < 0.35;
         motes.push({
-          x: centerX + (Math.random() - 0.5) * 68 * scale,
-          y: groundY - (initial ? Math.random() * 110 : 8 + Math.random() * 78) * scale,
+          x: x + (Math.random() - 0.5) * 68 * scale,
+          y: y - (initial ? Math.random() * 110 : 8 + Math.random() * 78) * scale,
           vx: (Math.random() - 0.5) * 14 + (isPetal ? 10 : 0),
           vy: isPetal ? 8 + Math.random() * 10 : -(12 + Math.random() * 22),
           r: (isPetal ? 4.2 : 2.8 + Math.random() * 2.6) * (scale * 0.78),
@@ -197,7 +200,9 @@ export function HeroInGamePreviewCanvas({
           isPetal,
         });
       };
-      for (let i = 0; i < 8; i++) spawnMote(true);
+      if (!compact) {
+        for (let i = 0; i < 8; i++) spawnMote(centerX, groundY, defaultScale, true);
+      }
 
       let moteSpawnAccum = 0;
 
@@ -209,7 +214,8 @@ export function HeroInGamePreviewCanvas({
         const w = app.screen.width || width;
         const h = app.screen.height || height;
         const cX = w * 0.5;
-        const gY = h * 0.785;
+        const gY = h * (compact ? 0.89 : 0.785);
+        const scale = compact ? Math.min(w / 145, h / 117, 1.65) : defaultScale;
 
         let activeState: FighterState = 'idle';
         let stateTime = clock;
@@ -284,7 +290,7 @@ export function HeroInGamePreviewCanvas({
         moteSpawnAccum += dt;
         if (moteSpawnAccum > 0.16 && motes.length < 14) {
           moteSpawnAccum = 0;
-          spawnMote(false);
+          spawnMote(cX, gY, scale);
         }
 
         motesGfx.clear();
@@ -322,7 +328,10 @@ export function HeroInGamePreviewCanvas({
       });
     };
 
-    void boot();
+    void boot().catch(() => {
+      if (pixiApp) destroyPixiAppSafely(pixiApp);
+      pixiApp = null;
+    });
 
     return () => {
       cancelled = true;
@@ -331,14 +340,14 @@ export function HeroInGamePreviewCanvas({
         pixiApp = null;
       }
     };
-  }, [heroId, width, height]);
+  }, [compact, heroId, width, height]);
 
   return (
     <div
       ref={hostRef}
       style={{
-        width: `${width}px`,
-        height: `${height}px`,
+        width: compact ? '100%' : `${width}px`,
+        height: compact ? '100%' : `${height}px`,
         maxWidth: '100%',
         borderRadius: 12,
         overflow: 'hidden',

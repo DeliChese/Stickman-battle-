@@ -269,6 +269,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
   * **5 Bậc Hiếm:** Thường (`#94a3b8`) → Hiếm (`#38bdf8`) → Sử Thi (`#c084fc`) → Huyền Thoại (`#facc15`) → Thần Thoại (`#f43f5e`, viền ánh quang — **tối đa 1 món Thần Thoại** trên mỗi bộ đồ).
   * **30 Trang Bị & 15 Vòng Ngọc** chia rõ 2 nhóm song hành: **Đồ Bảo Đảm (Safe Core)** chỉ số sạch và **Đồ Trade-off (Đánh Đổi)** bùng nổ vượt trội kèm nhược điểm rõ rệt (VD: `+35% ATK, +12% Hút Máu / -22% Max HP`; `+55 Giáp, +35 GP / -16% Tốc Chạy`; `-28% CD E & Q / dùng chiêu tốn 4% HP hiện tại`; `+35% CRIT & +35% ST CRIT / -18 Giáp & GP`; `+30% Xuyên Giáp & GP / -12% Tốc Đánh`).
   * **Kinh Tế Souls — Cửa Hàng, Gacha Bảo Đảm (Pity) & Phân Giải (`src/components/ShopGachaOverlay.tsx`):**
+    * **Mở thẻ Gacha.** Game lưu phần thưởng ngay khi quay. Một thẻ lớn bay từ dưới lên giữa màn hình, còn lượt ×10 chia bài từ giữa cạnh dưới ra các ô trên nền sảnh làm mờ. Người chơi có thể lật từng thẻ, mở tất hoặc xem ngay kết quả bằng nút **Bỏ qua**. Mảnh tướng hiện trong thẻ nhỏ có chân dung tĩnh. Thẻ tướng SS có hiệu ứng riêng và tư thế chờ như ở sảnh.
     * Tài khoản mới nhận sẵn **400 Souls + bộ đồ Thường cơ bản** (save cũ tự động migrate an toàn & hoàn Souls).
     * **Cửa Hàng Cố Định** (Đồ Bảo Đảm Thường → Sử Thi) + **Kệ Hiếm Xoay Vòng** (4 món, làm mới tốn `90 Souls`).
     * **Gacha Đúc Cổ Vật:** Rút `x1` (`120 Souls`) / `x10` (`1080 Souls`, giảm 10%) kèm thanh **Pity bảo đảm**: đạt `10` lần chắc chắn ≥ Sử Thi, đạt `30` lần chắc chắn Huyền Thoại hoặc Thần Thoại.

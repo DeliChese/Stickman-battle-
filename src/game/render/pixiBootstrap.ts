@@ -1,4 +1,4 @@
-import { Application } from 'pixi.js';
+import { Application, ApplicationOptions } from 'pixi.js';
 
 export type PixiRendererBackend = 'webgpu' | 'webgl';
 
@@ -25,14 +25,7 @@ export function destroyPixiAppSafely(app: Application): void {
  * Initializes PixiJS v8 with WebGPU preferred and automatic safe fallback to WebGL.
  * Ensures zero black-screen failures in browsers/iframes without WebGPU support.
  */
-export async function initPixiAppWithFallback(options: {
-  resizeTo: HTMLElement;
-  background: number;
-  backgroundAlpha?: number;
-  antialias: boolean;
-  resolution: number;
-  autoDensity: boolean;
-}): Promise<PixiBootstrapResult> {
+export async function initPixiAppWithFallback(options: Partial<ApplicationOptions>): Promise<PixiBootstrapResult> {
   const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator;
 
   if (hasWebGpu) {

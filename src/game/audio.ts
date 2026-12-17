@@ -1,3 +1,4 @@
+import bundledSfxUrls from 'virtual:public-sfx';
 import { CharacterId } from './types';
 
 export type SoundKey =
@@ -118,6 +119,18 @@ interface ActiveBgmTrack {
 
 const BGM_DEFAULT_VOLUME = 0.28;
 const SFX_DEFAULT_VOLUME = 0.65;
+const BGM_SCENES: readonly BgmScene[] = ['lobby', 'battle', 'boss', 'duel'];
+
+function indexBundledSfx(): Map<SoundKey, string[]> {
+  const files = new Map<SoundKey, string[]>();
+  for (const url of bundledSfxUrls) {
+    const key = url.slice('/audio/sfx/'.length).replace(/(?:_?[23])?\.(?:mp3|wav|ogg)$/i, '') as SoundKey;
+    const variants = files.get(key) ?? [];
+    variants.push(url);
+    files.set(key, variants);
+  }
+  return files;
+}
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -126,7 +139,7 @@ export class SoundEngine {
 
   // Multi-variant custom SFX cache: key -> list of decoded AudioBuffers (or loading/missing state)
   private customBuffers = new Map<string, AudioBuffer | 'missing' | 'loading'>();
-  private sfxVariantsByKey = new Map<SoundKey, string[]>();
+  private sfxVariantsByKey = indexBundledSfx();
   private lastVariantUrlByKey = new Map<SoundKey, string>();
   private probedSfxVariants = new Set<SoundKey>();
 
@@ -136,13 +149,15 @@ export class SoundEngine {
   // BGM Playlist & Crossfader state
   private bgmManifestLoaded = false;
   private bgmManifestPromise: Promise<void> | null = null;
+  private bgmDiscovery = new Map<BgmScene, Promise<void>>();
+  private preloaded = false;
   private bgmPoolByScene: Record<BgmScene, string[]> = {
     lobby: [],
     battle: [],
     boss: [],
     duel: [],
   };
-  private bgmDecodedCache = new Map<string, AudioBuffer | 'missing' | 'loading'>();
+  private bgmDecodedCache = new Map<string, Promise<AudioBuffer | null>>();
   private currentBgmScene: BgmScene = 'lobby';
   private desiredBgmScene: BgmScene = 'lobby';
   private currentBgm: ActiveBgmTrack | null = null;
@@ -179,31 +194,41 @@ export class SoundEngine {
     if (this.unlockBound) return;
     this.unlockBound = true;
     const unlock = () => {
-      const ctx = this.ensureContext();
-      if (ctx && ctx.state === 'suspended') {
-        void ctx.resume().then(() => {
-          if (!this.currentBgm && !this._muted && !this.bgmMuted) {
-            void this.playSceneTrack(this.desiredBgmScene);
-          }
-        });
-      } else if (ctx && !this.currentBgm && !this._muted && !this.bgmMuted) {
-        void this.playSceneTrack(this.desiredBgmScene);
+      const ctx = this.ensureContext(true, false);
+      if (!ctx) return;
+      const start = () => {
+        if (!this.unlockBound || ctx.state !== 'running') return;
+        this.unlockBound = false;
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('pointerup', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
+        if (!this.currentBgm && !this._muted && !this.bgmMuted) {
+          void this.playSceneTrack(this.desiredBgmScene);
+        }
+      };
+      if (ctx.state === 'running') start();
+      else {
+        // Touch browsers may only grant activation on pointerup.
+        void ctx.resume().then(start).catch(() => {});
       }
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
     };
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('keydown', unlock, { passive: true });
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('pointerup', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
   }
 
-  private ensureContext(allowWhenMuted = false): AudioContext | null {
+  private ensureContext(allowWhenMuted = false, resume = true): AudioContext | null {
     if (this._muted && !allowWhenMuted) return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+      try {
+        this.ctx = new AudioCtx();
+      } catch {
+        return null;
+      }
       this.masterSfxGain = this.ctx.createGain();
       this.masterSfxGain.gain.value = this._muted ? 0 : 1;
       this.masterSfxGain.connect(this.ctx.destination);
@@ -212,8 +237,8 @@ export class SoundEngine {
       this.masterBgmGain.gain.value = this._muted || this.bgmMuted ? 0 : BGM_DEFAULT_VOLUME;
       this.masterBgmGain.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+    if (resume && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -343,7 +368,7 @@ export class SoundEngine {
         if (res.ok && ct.includes('application/json')) {
           const manifest = (await res.json()) as BgmManifest;
           if (manifest.bgm) {
-            for (const scene of ['lobby', 'battle', 'boss', 'duel'] as BgmScene[]) {
+            for (const scene of BGM_SCENES) {
               const list = manifest.bgm[scene];
               if (Array.isArray(list)) {
                 this.bgmPoolByScene[scene] = list
@@ -359,7 +384,8 @@ export class SoundEngine {
                 .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
                 .map((file) => (file.startsWith('/') ? file : `/audio/sfx/${file}`));
               if (urls.length > 0) {
-                this.sfxVariantsByKey.set(key as SoundKey, urls);
+                const soundKey = key as SoundKey;
+                this.sfxVariantsByKey.set(soundKey, [...new Set([...(this.sfxVariantsByKey.get(soundKey) ?? []), ...urls])]);
               }
             }
           }
@@ -368,18 +394,16 @@ export class SoundEngine {
         // Manifest optional
       }
 
-      // Auto-discover common filenames if manifest missed any or user just dropped files!
-      await this.discoverSceneTracks('lobby');
-      await this.discoverSceneTracks('battle');
-      await this.discoverSceneTracks('boss');
-      await this.discoverSceneTracks('duel');
       this.bgmManifestLoaded = true;
     })();
 
     return this.bgmManifestPromise;
   }
 
-  private async discoverSceneTracks(scene: BgmScene): Promise<void> {
+  private discoverSceneTracks(scene: BgmScene): Promise<void> {
+    const pending = this.bgmDiscovery.get(scene);
+    if (pending) return pending;
+
     const existing = new Set(this.bgmPoolByScene[scene]);
     const candidates: string[] = [
       `/audio/bgm/${scene}.mp3`,
@@ -393,14 +417,44 @@ export class SoundEngine {
     }
 
     const toCheck = candidates.filter((c) => !existing.has(c));
-    await Promise.all(
-      toCheck.map(async (url) => {
-        if (await this.checkAudioUrlExists(url)) {
-          existing.add(url);
-        }
-      })
-    );
-    this.bgmPoolByScene[scene] = [...existing];
+    const discovery = Promise.all(toCheck.map((url) => this.checkAudioUrlExists(url))).then((found) => {
+      toCheck.forEach((url, index) => { if (found[index]) existing.add(url); });
+      this.bgmPoolByScene[scene] = [...existing];
+    });
+    this.bgmDiscovery.set(scene, discovery);
+    return discovery;
+  }
+
+  /** Load and decode audio before the first action, even while playback is suspended. */
+  public preload(): void {
+    if (this.preloaded) return;
+    const ctx = this.ensureContext(true, false);
+    if (!ctx) return;
+    this.preloaded = true;
+
+    const manifest = this.ensureManifestLoaded();
+    this.preloadKnownSfx(ctx);
+    void manifest.then(async () => {
+      this.preloadKnownSfx(ctx);
+
+      // Prioritize the lobby song, then warm the first song for each match scene.
+      for (const scene of BGM_SCENES) {
+        const discovery = this.discoverSceneTracks(scene);
+        if (this.bgmPoolByScene[scene].length === 0) await discovery;
+        const first = this.getPoolForScene(scene)[0];
+        if (first) await this.decodeBgmUrl(first, ctx);
+      }
+    });
+  }
+
+  private preloadKnownSfx(ctx: AudioContext): void {
+    for (const [key, urls] of this.sfxVariantsByKey) {
+      const base = `/audio/sfx/${key}.mp3`;
+      for (const url of urls) {
+        if (url === base) this.loadBaseSfx(key, ctx);
+        else void this.loadSfxVariant(url, ctx);
+      }
+    }
   }
 
   private async checkAudioUrlExists(url: string): Promise<boolean> {
@@ -457,29 +511,21 @@ export class SoundEngine {
     return [];
   }
 
-  private async decodeBgmUrl(url: string, ctx: AudioContext): Promise<AudioBuffer | null> {
+  private decodeBgmUrl(url: string, ctx: AudioContext): Promise<AudioBuffer | null> {
     const cached = this.bgmDecodedCache.get(url);
-    if (cached instanceof AudioBuffer) return cached;
-    if (cached === 'missing') return null;
+    if (cached) return cached;
+    const loading = this.fetchAudioBuffer(url, ctx);
+    this.bgmDecodedCache.set(url, loading);
+    return loading;
+  }
 
-    this.bgmDecodedCache.set(url, 'loading');
+  private async fetchAudioBuffer(url: string, ctx: AudioContext): Promise<AudioBuffer | null> {
     try {
       const res = await fetch(encodeURI(url));
-      if (!res.ok) {
-        this.bgmDecodedCache.set(url, 'missing');
-        return null;
-      }
       const ct = (res.headers.get('content-type') || '').toLowerCase();
-      if (ct.includes('text/html')) {
-        this.bgmDecodedCache.set(url, 'missing');
-        return null;
-      }
-      const arr = await res.arrayBuffer();
-      const decoded = await ctx.decodeAudioData(arr);
-      this.bgmDecodedCache.set(url, decoded);
-      return decoded;
+      if (!res.ok || ct.includes('text/html') || ct.includes('application/json')) return null;
+      return await ctx.decodeAudioData(await res.arrayBuffer());
     } catch {
-      this.bgmDecodedCache.set(url, 'missing');
       return null;
     }
   }
@@ -487,9 +533,11 @@ export class SoundEngine {
   private async playSceneTrack(scene: BgmScene, forceNext = false): Promise<void> {
     const seq = ++this.bgmPlaySeq;
     await this.ensureManifestLoaded();
+    const discovery = this.discoverSceneTracks(scene);
+    if (!this.bgmPoolByScene[scene].length) await discovery;
     if (seq !== this.bgmPlaySeq) return;
 
-    const ctx = this.ensureContext(true);
+    const ctx = this.ensureContext(true, false);
     if (!ctx || !this.masterBgmGain) return;
     if (ctx.state === 'suspended') {
       // Wait for user interaction unlock
@@ -599,16 +647,16 @@ export class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return true; // Muted -> swallow cleanly
 
-    void this.ensureManifestLoaded();
+    this.preload();
     const channel: AudioChannel = opts?.channel ?? 'action';
     const replaceChannel = opts?.replaceChannel ?? (channel !== 'hit' && channel !== 'ui');
     const effVol = opts?.volume ?? volume;
     const effJitter = opts?.pitchJitter ?? pitchJitter;
 
-    // Lazy-probe _2 / _3 variants once per key so users can just drop extra files without editing JSON!
+    // Unlisted drop-in variants remain discoverable when their sound key is used.
     if (!this.probedSfxVariants.has(key)) {
       this.probedSfxVariants.add(key);
-      void this.probeExtraSfxVariants(key, ctx);
+      void this.ensureManifestLoaded().then(() => this.probeExtraSfxVariants(key, ctx));
     }
 
     const candidates = this.getCustomCandidatesForKey(key);
@@ -635,54 +683,43 @@ export class SoundEngine {
       return true;
     }
 
-    const baseUrl = `/audio/sfx/${key}.mp3`;
-    if (this.customBuffers.get(baseUrl) === undefined) {
-      this.customBuffers.set(baseUrl, 'loading');
-      void this.loadCustomBufferForKey(key, baseUrl, ctx);
-    }
+    this.loadBaseSfx(key, ctx);
     return false;
+  }
+
+  private loadBaseSfx(key: SoundKey, ctx: AudioContext): void {
+    const baseUrl = `/audio/sfx/${key}.mp3`;
+    if (this.customBuffers.has(baseUrl)) return;
+    this.customBuffers.set(baseUrl, 'loading');
+    void this.loadCustomBufferForKey(key, baseUrl, ctx);
   }
 
   private async loadCustomBufferForKey(key: SoundKey, primaryUrl: string, ctx: AudioContext): Promise<void> {
     for (const ext of ['mp3', 'wav', 'ogg']) {
-      const url = `/audio/sfx/${key}.${ext}`;
-      try {
-        const res = await fetch(encodeURI(url));
-        if (!res.ok) continue;
-        const ct = (res.headers.get('content-type') || '').toLowerCase();
-        if (ct.includes('text/html')) continue;
-        const arr = await res.arrayBuffer();
-        const decoded = await ctx.decodeAudioData(arr);
-        this.customBuffers.set(primaryUrl, decoded);
+      const buffer = await this.fetchAudioBuffer(`/audio/sfx/${key}.${ext}`, ctx);
+      if (buffer) {
+        this.customBuffers.set(primaryUrl, buffer);
         return;
-      } catch {
-        // Try next extension
       }
     }
     this.customBuffers.set(primaryUrl, 'missing');
   }
 
+  private async loadSfxVariant(url: string, ctx: AudioContext): Promise<void> {
+    if (this.customBuffers.has(url)) return;
+    this.customBuffers.set(url, 'loading');
+    this.customBuffers.set(url, (await this.fetchAudioBuffer(url, ctx)) ?? 'missing');
+  }
+
   private async probeExtraSfxVariants(key: SoundKey, ctx: AudioContext): Promise<void> {
-    const found: string[] = [...(this.sfxVariantsByKey.get(key) ?? [])];
-    for (const suffix of ['_2', '_3', '2', '3']) {
-      const url = `/audio/sfx/${key}${suffix}.mp3`;
-      if (found.includes(url)) continue;
-      if (await this.checkAudioUrlExists(url)) {
-        try {
-          const res = await fetch(encodeURI(url));
-          if (!res.ok) continue;
-          const arr = await res.arrayBuffer();
-          const decoded = await ctx.decodeAudioData(arr);
-          this.customBuffers.set(url, decoded);
-          found.push(url);
-        } catch {
-          // Ignore malformed extra file
-        }
-      }
-    }
-    if (found.length > 0) {
-      this.sfxVariantsByKey.set(key, found);
-    }
+    const registered = this.sfxVariantsByKey.get(key) ?? [];
+    const urls = ['_2', '_3', '2', '3'].map((suffix) => `/audio/sfx/${key}${suffix}.mp3`);
+    const found = await Promise.all(urls.filter((url) => !registered.includes(url)).map(async (url) => {
+      if (!await this.checkAudioUrlExists(url)) return null;
+      await this.loadSfxVariant(url, ctx);
+      return this.customBuffers.get(url) instanceof AudioBuffer ? url : null;
+    }));
+    this.sfxVariantsByKey.set(key, [...registered, ...found.filter((url): url is string => url !== null)]);
   }
 
   private createNoiseBuffer(ctx: AudioContext, duration: number): AudioBuffer {
@@ -696,6 +733,30 @@ export class SoundEngine {
   }
 
   // ==================== COMMON & UI SOUNDS ====================
+
+  public playGachaReveal(impact: 0 | 1 | 2): void {
+    const opts: PlayOptions = { channel: 'ui', replaceChannel: false, maxDurationSec: 0.95 };
+    if (impact === 2 && this.tryPlayCustom('ronin/sword_summon', 0.6, 0.015, opts)) return;
+    if (impact === 0 && this.tryPlayCustom('common/ui_click', 0.38, 0.025, opts)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const notes = impact === 2 ? [392, 587, 784, 1175] : impact === 1 ? [523, 659, 988] : [660, 880];
+    const duration = impact === 2 ? 0.46 : 0.23;
+    notes.forEach((frequency, index) => {
+      const time = ctx.currentTime + index * 0.055;
+      const oscillator = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      oscillator.type = impact === 2 && index === 0 ? 'triangle' : 'sine';
+      oscillator.frequency.setValueAtTime(frequency, time);
+      envelope.gain.setValueAtTime(0.0001, time);
+      envelope.gain.exponentialRampToValueAtTime(0.12 / (1 + index * 0.3), time + 0.028);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      oscillator.connect(envelope).connect(this.getSfxDest(ctx));
+      oscillator.start(time);
+      oscillator.stop(time + duration);
+    });
+  }
 
   public playUiClick(): void {
     if (this.tryPlayCustom('common/ui_click', 0.4, 0.04, { channel: 'ui', replaceChannel: false })) return;

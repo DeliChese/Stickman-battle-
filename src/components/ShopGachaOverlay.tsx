@@ -5,7 +5,6 @@ import {
   Flame,
   Gem,
   Layers,
-  Lock,
   RefreshCw,
   ShoppingBag,
   Sparkles,
@@ -30,13 +29,11 @@ import {
   HERO_TOP_PITY_THRESHOLD,
   HeroRecruitPullResult,
   SHARDS_PER_HERO,
-  STARTER_HERO_ID,
   getHeroDirectBuyPrice,
   isHeroOwned,
 } from '../game/features/heroTierSystem';
 import {
   MAX_HERO_LEVEL,
-  computeHeroPowerRating,
   getHeroLevel,
 } from '../game/features/heroProgression';
 import {
@@ -71,7 +68,10 @@ import {
   HeroGachaPityState,
 } from '../game/types';
 import { GearGlyph } from './GearIcon';
+import { GachaRevealOverlay } from './GachaRevealOverlay';
+import type { GachaRevealBatch } from './GachaRevealOverlay';
 import { HeroRevealOverlay, HeroRevealPull } from './HeroRevealOverlay';
+import { HeroShardExchange } from './HeroShardExchange';
 import { TierBadge } from './TierBadge';
 
 interface ShopGachaOverlayProps {
@@ -93,9 +93,8 @@ interface ShopGachaOverlayProps {
   onRollGacha: (count: 1 | 10) => GachaPullResult[] | null;
   onRecruitHero: (count: 1 | 10) => HeroRecruitPullResult[] | null;
   onRollEmeraldGacha: (count: 1 | 10) => EmeraldGachaPullResult[] | null;
-  onFuseHeroShards: (heroId: CharacterId) => boolean;
+  onFuseHeroShards: (heroId: CharacterId) => { ok: boolean; isNew?: boolean; soulsOverflow?: number };
   onBuyHeroDirect: (heroId: CharacterId) => boolean;
-  onSelectHero: (heroId: CharacterId) => void;
   onSalvageGear: (itemId: string, qty?: number) => number;
   onSalvageRune: (runeId: string, qty?: number) => number;
   onBulkSalvage: () => { soulsGained: number; itemsSalvaged: number };
@@ -103,7 +102,14 @@ interface ShopGachaOverlayProps {
   onClose: () => void;
 }
 
-type ShopTab = 'heroes' | 'emerald' | 'gacha' | 'fixed' | 'rotation' | 'salvage';
+type ShopTab = 'heroes' | 'shards' | 'emerald' | 'gacha' | 'fixed' | 'rotation' | 'salvage';
+
+const SHOP_HEROES = CHARACTER_LIST
+  .filter((hero) => hero.playable)
+  .sort((a, b) =>
+    HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder ||
+    b.difficultyStars - a.difficultyStars
+  );
 
 function isFullHeroPull(r: HeroRecruitPullResult): r is HeroRevealPull {
   return r.kind === 'hero' && Boolean(r.heroId) && Boolean(r.tier);
@@ -130,7 +136,6 @@ export function ShopGachaOverlay({
   onRollEmeraldGacha,
   onFuseHeroShards,
   onBuyHeroDirect,
-  onSelectHero,
   onSalvageGear,
   onSalvageRune,
   onBulkSalvage,
@@ -142,6 +147,7 @@ export function ShopGachaOverlay({
   const [heroPullBatch, setHeroPullBatch] = useState<HeroRecruitPullResult[] | null>(null);
   const [emeraldPullBatch, setEmeraldPullBatch] = useState<EmeraldGachaPullResult[] | null>(null);
   const [activeHeroPull, setActiveHeroPull] = useState<HeroRevealPull | null>(null);
+  const [revealBatch, setRevealBatch] = useState<GachaRevealBatch | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -151,16 +157,6 @@ export function ShopGachaOverlay({
     }, 2600);
   };
 
-  const heroesSortedByTier = useMemo(() => {
-    return [...CHARACTER_LIST]
-      .filter((h) => h.playable)
-      .sort(
-        (a, b) =>
-          HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder ||
-          b.difficultyStars - a.difficultyStars
-      );
-  }, []);
-
   const handleRecruit = (count: 1 | 10 = 1) => {
     const cost = count === 10 ? HERO_RECRUIT_TEN_COST : HERO_RECRUIT_SINGLE_COST;
     const res = onRecruitHero(count);
@@ -169,29 +165,8 @@ export function ShopGachaOverlay({
       return;
     }
     setHeroPullBatch(res);
-
-    const heroDrops = res.filter(isFullHeroPull);
-    if (res.length === 1 && heroDrops.length === 1) {
-      setActiveHeroPull(heroDrops[0]);
-      return;
-    }
-    if (heroDrops.length > 0) {
-      const topPull = [...heroDrops].sort(
-        (a, b) => HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder
-      )[0];
-      if (topPull && (topPull.tier === 'SS' || topPull.tier === 'S+' || res.length === 1)) {
-        setActiveHeroPull(topPull);
-        return;
-      }
-    }
-
-    const totalEm = res.reduce((acc, r) => acc + (r.emeraldAmount ?? 0), 0);
-    const totalSh = res.reduce((acc, r) => acc + (r.shardAmount ?? 0), 0);
-    const summaryParts: string[] = [];
-    if (heroDrops.length > 0) summaryParts.push(`${heroDrops.length} tướng`);
-    if (totalSh > 0) summaryParts.push(`+${totalSh} mảnh`);
-    if (totalEm > 0) summaryParts.push(`+${totalEm} Ngọc Lục Bảo`);
-    showToast(`Chiêu mộ ×${count}: ${summaryParts.join(' · ')}`);
+    setActiveHeroPull(null);
+    setRevealBatch({ kind: 'recruit', results: res });
   };
 
   const handleRollEmerald = (count: 1 | 10) => {
@@ -202,8 +177,7 @@ export function ShopGachaOverlay({
       return;
     }
     setEmeraldPullBatch(res);
-    const total = res.reduce((acc, r) => acc + r.amount, 0);
-    showToast(`Nhận tổng +${total} Ngọc Lục Bảo!`);
+    setRevealBatch({ kind: 'emerald', results: res });
   };
 
   const handleBuyHero = (heroId: CharacterId) => {
@@ -224,17 +198,15 @@ export function ShopGachaOverlay({
   };
 
   const handleFuseHero = (heroId: CharacterId) => {
-    const hero = CHARACTER_DEFINITIONS[heroId];
-    if (!hero) return;
-    const wasOwned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
-    if (onFuseHeroShards(heroId)) {
-      showToast(
-        wasOwned
-          ? `Ghép ${SHARDS_PER_HERO} mảnh → +1 bản sao ${hero.name}!`
-          : `Ghép ${SHARDS_PER_HERO} mảnh → Mở khóa ${hero.name}!`
-      );
+    const name = CHARACTER_DEFINITIONS[heroId].name;
+    const result = onFuseHeroShards(heroId);
+    if (result.ok) {
+      const reward = result.isNew
+        ? `Mở khóa ${name}`
+        : result.soulsOverflow ? `+${result.soulsOverflow} Souls` : `+1 bản sao ${name}`;
+      showToast(`Đổi ${SHARDS_PER_HERO} mảnh → ${reward}`);
     } else {
-      showToast(`Cần đủ ${SHARDS_PER_HERO} mảnh ${hero.name} để ghép!`);
+      showToast(`Cần đủ ${SHARDS_PER_HERO} mảnh ${name} để đổi!`);
     }
   };
 
@@ -270,11 +242,12 @@ export function ShopGachaOverlay({
 
   const handleRoll = (count: 1 | 10) => {
     const res = onRollGacha(count);
-    if (!res) {
+    if (!res || res.length === 0) {
       showToast('Không đủ Souls để đúc Cổ Vật!');
       return;
     }
     setPullResults(res);
+    setRevealBatch({ kind: 'gear', results: res });
   };
 
   const epicPct = Math.min(100, (gachaPity.pullsSinceEpic / EPIC_PITY_THRESHOLD) * 100);
@@ -290,7 +263,7 @@ export function ShopGachaOverlay({
   useGsapOverlayEntrance(modalRef, true);
 
   return (
-    <div className="center-overlay" style={{ zIndex: 45 }}>
+    <div className="center-overlay" style={{ zIndex: 45, opacity: revealBatch ? 0 : undefined }}>
       <div className="shop-modal" ref={modalRef}>
         {/* Header */}
         <div className="armory-header">
@@ -299,7 +272,7 @@ export function ShopGachaOverlay({
               <ShoppingBag size={20} color="#facc15" /> CHIÊU MỘ &amp; CỬA HÀNG
             </div>
             <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
-              Gacha Tướng · Mảnh Ghép ({SHARDS_PER_HERO} = 1) · Ngọc Lục Bảo nâng cấp · Đúc Cổ Vật
+              Chiêu mộ tướng, đổi mảnh và tìm trang bị
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -321,6 +294,12 @@ export function ShopGachaOverlay({
             onClick={() => setTab('heroes')}
           >
             <Users size={14} /> Chiêu Mộ Tướng
+          </button>
+          <button
+            className={`shop-tab-btn ${tab === 'shards' ? 'active' : ''}`}
+            onClick={() => setTab('shards')}
+          >
+            <Layers size={14} /> Đổi mảnh
           </button>
           <button
             className={`shop-tab-btn emerald-tab ${tab === 'emerald' ? 'active' : ''}`}
@@ -354,7 +333,7 @@ export function ShopGachaOverlay({
           </button>
         </div>
 
-        {toast && <div className="shop-toast font-display">{toast}</div>}
+        {toast && <div className="shop-toast font-display" role="status">{toast}</div>}
 
         {/* ==================== TAB: GENERAL HERO GACHA (16% HERO / 64% SHARDS 1-5 / 20% EMERALDS) ==================== */}
         {tab === 'heroes' && (
@@ -466,7 +445,7 @@ export function ShopGachaOverlay({
               <div className="hero-pull-results-box">
                 <div className="hero-tier-directory-head font-display" style={{ marginTop: 12 }}>
                   <span style={{ color: '#fde047' }}>KẾT QUẢ CHIÊU MỘ ({heroPullBatch.length})</span>
-                  <span>Bấm vào tướng nguyên con để xem khung nhận thưởng</span>
+                  <span>Bấm vào tên tướng để xem tạo hình</span>
                 </div>
                 <div className="hero-pull-chips">
                   {heroPullBatch.map((res, idx) => {
@@ -535,125 +514,17 @@ export function ShopGachaOverlay({
                 </div>
               </div>
             )}
-
-            {/* Color-Coded Hero Pool, Shards (40 = 1 Hero) & Direct Purchase (B -> S) */}
-            <div className="hero-tier-directory-head font-display" style={{ marginTop: 14 }}>
-              <span>DANH SÁCH TƯỚNG &amp; MẢNH GHÉP (SS → C)</span>
-              <span>{SHARDS_PER_HERO} Mảnh = 1 Tướng · Mua B → S bằng Souls · S+/SS chỉ Gacha</span>
-            </div>
-
-            <div className="hero-pool-list">
-              {heroesSortedByTier.map((hero) => {
-                const tMeta = HERO_TIER_META[hero.tier];
-                const owned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
-                const level = owned ? getHeroLevel(hero.id, heroLevels) : 0;
-                const spareCopies = Math.max(0, Math.floor(heroCopies[hero.id] ?? 0));
-                const shards = Math.max(0, Math.floor(heroShards[hero.id] ?? 0));
-                const canFuse = shards >= SHARDS_PER_HERO;
-                const shardPct = Math.min(100, (shards / SHARDS_PER_HERO) * 100);
-                const isStarter = hero.id === STARTER_HERO_ID;
-                const buyPrice = getHeroDirectBuyPrice(hero.tier);
-                const isMaxed = owned && level + spareCopies >= MAX_HERO_LEVEL;
-                const canBuy = buyPrice !== null && souls >= buyPrice && !isMaxed;
-                const powerCap = computeHeroPowerRating(hero.id, owned ? level : 1);
-
-                return (
-                  <div
-                    key={hero.id}
-                    className={`hero-pool-row expanded-row ${owned ? 'owned' : ''}`}
-                    style={{ borderColor: `${tMeta.color}44` }}
-                  >
-                    <div className="hero-pool-top-line">
-                      <div className="hero-pool-left">
-                        <TierBadge tier={hero.tier} size="xs" />
-                        <span
-                          className="hero-pool-name font-display"
-                          style={{ color: tMeta.color }}
-                        >
-                          {hero.name}
-                        </span>
-                        <span className="hero-pool-cap font-display">
-                          SM {owned ? `${powerCap.current}/${powerCap.maxCap}` : `Trần ${powerCap.maxCap}`}
-                        </span>
-                      </div>
-
-                      <div className="hero-pool-right font-display">
-                        {canFuse && (
-                          <button
-                            type="button"
-                            className="hero-pool-fuse-btn font-display"
-                            onClick={() => handleFuseHero(hero.id)}
-                          >
-                            <Layers size={11} /> Ghép ({SHARDS_PER_HERO})
-                          </button>
-                        )}
-                        {owned ? (
-                          <>
-                            <span className="hero-owned-tag">
-                              <Check size={12} />{' '}
-                              {isStarter && level === 1 && spareCopies === 0
-                                ? 'Cấp 1/5'
-                                : `Cấp ${level}/5${spareCopies > 0 ? ` · +${spareCopies} bản sao` : ''}`}
-                            </span>
-                            {buyPrice !== null && !isMaxed && (
-                              <button
-                                type="button"
-                                className="hero-pool-buy-btn subtle font-display"
-                                disabled={!canBuy}
-                                title={`Mua thêm 1 bản sao ${hero.name} để nâng cấp`}
-                                onClick={() => handleBuyHero(hero.id)}
-                              >
-                                +1 · ✦{buyPrice}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="hero-pool-equip-btn font-display"
-                              onClick={() => {
-                                onSelectHero(hero.id);
-                                onClose();
-                              }}
-                            >
-                              Chọn
-                            </button>
-                          </>
-                        ) : buyPrice !== null ? (
-                          <button
-                            type="button"
-                            className="hero-pool-buy-btn font-display"
-                            disabled={!canBuy}
-                            onClick={() => handleBuyHero(hero.id)}
-                          >
-                            Mua · ✦ {buyPrice}
-                          </button>
-                        ) : (
-                          <span className="hero-gacha-only-tag">
-                            <Lock size={11} /> Chỉ Gacha
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Per-hero Shard Progress Bar */}
-                    <div className="hero-shard-row font-display">
-                      <span className="hero-shard-label" style={{ color: tMeta.color }}>
-                        Mảnh {shards}/{SHARDS_PER_HERO}
-                      </span>
-                      <div className="hero-shard-track">
-                        <div
-                          className="hero-shard-fill"
-                          style={{
-                            width: `${shardPct}%`,
-                            background: canFuse ? '#34d399' : tMeta.color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
           </div>
+        )}
+
+        {tab === 'shards' && (
+          <HeroShardExchange
+            heroes={SHOP_HEROES}
+            heroLevels={heroLevels}
+            heroCopies={heroCopies}
+            heroShards={heroShards}
+            onExchange={handleFuseHero}
+          />
         )}
 
         {/* ==================== TAB: DEDICATED EMERALD GACHA ==================== */}
@@ -917,6 +788,32 @@ export function ShopGachaOverlay({
         {/* ==================== TAB: FIXED SHOP ==================== */}
         {tab === 'fixed' && (
           <div className="shop-body-scroll">
+            <h2 className="shop-hero-purchase-heading font-display">Mua tướng bằng Souls</h2>
+            <div className="shop-cards-grid shop-hero-purchase-grid">
+              {SHOP_HEROES.map((hero) => {
+                const price = getHeroDirectBuyPrice(hero.tier);
+                if (price === null) return null;
+                const owned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
+                const isMaxed = owned && getHeroLevel(hero.id, heroLevels) + (heroCopies[hero.id] ?? 0) >= MAX_HERO_LEVEL;
+
+                return (
+                  <div key={hero.id} className="shop-item-card shop-hero-purchase-card">
+                    <div className="shop-hero-purchase-name font-display">
+                      <TierBadge tier={hero.tier} size="xs" /> {hero.name}
+                      {owned && <span className="shard-owned-tag">Đã có</span>}
+                    </div>
+                    <button
+                      type="button"
+                      className="upgrade-btn font-display"
+                      disabled={souls < price || isMaxed}
+                      onClick={() => handleBuyHero(hero.id)}
+                    >
+                      {isMaxed ? 'Đã đủ bản sao' : `${owned ? 'Mua bản sao' : 'Mua tướng'} · ✦ ${price}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
             <div className="font-display" style={{ fontSize: 11.5, color: '#94a3b8', marginBottom: 8 }}>
               TRANG BỊ CỐ ĐỊNH (THƯỜNG → SỬ THI)
             </div>
@@ -1317,16 +1214,14 @@ export function ShopGachaOverlay({
       {activeHeroPull && (
         <HeroRevealOverlay
           pull={activeHeroPull}
-          heroLevel={getHeroLevel(activeHeroPull.heroId, heroLevels)}
-          spareCopies={Math.max(0, Math.floor(heroCopies[activeHeroPull.heroId] ?? 0))}
           muted={muted}
-          onSelectHero={(heroId) => {
-            onSelectHero(heroId);
-            onClose();
-          }}
+          canRollAgain={souls >= HERO_RECRUIT_SINGLE_COST}
           onRollAgain={() => handleRecruit(1)}
           onClose={() => setActiveHeroPull(null)}
         />
+      )}
+      {revealBatch && (
+        <GachaRevealOverlay batch={revealBatch} onClose={() => setRevealBatch(null)} />
       )}
     </div>
   );

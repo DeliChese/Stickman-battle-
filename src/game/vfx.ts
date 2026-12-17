@@ -2,6 +2,13 @@ import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { FighterPalette, SkeletonJoints, Vec2 } from './types';
 import { RIG_DIMS } from './rig';
 
+let impactFlare: Promise<Texture | null> | undefined;
+
+export function preloadImpactFlare(): Promise<Texture | null> {
+  impactFlare ??= Assets.load<Texture>('/vfx/impact_flare.jpg').catch(() => null);
+  return impactFlare;
+}
+
 interface Particle {
   x: number;
   y: number;
@@ -279,19 +286,24 @@ export class VfxManager {
     this.container.addChild(this.dynamicGfx);
     this.container.addChild(this.flareLayer);
     this.container.addChild(this.textLayer);
-    void this.loadFlareAsset();
-  }
-
-  private async loadFlareAsset(): Promise<void> {
-    try {
-      this.flareTexture = await Assets.load<Texture>('/vfx/impact_flare.jpg');
-    } catch {
-      this.flareTexture = null;
-    }
+    void preloadImpactFlare().then((texture) => { this.flareTexture = texture; });
   }
 
   public spawnImpactFlareAsset(x: number, y: number, color: number, scale = 0.28): void {
-    if (!this.flareTexture) return;
+    if (!this.flareTexture) {
+      this.starbursts.push({
+        x,
+        y,
+        radius: 220 * scale,
+        spikes: 6,
+        rotation: 0,
+        life: 0,
+        maxLife: 0.16,
+        outerColor: color,
+        coreColor: 0xffffff,
+      });
+      return;
+    }
     const sp = new Sprite(this.flareTexture);
     sp.anchor.set(0.5);
     sp.blendMode = 'add';

@@ -670,9 +670,8 @@ export default function App() {
           onRollGacha={(count) => engineRef.current?.rollGacha(count) ?? null}
           onRecruitHero={(count) => engineRef.current?.recruitHero(count) ?? null}
           onRollEmeraldGacha={(count) => engineRef.current?.rollEmeraldGacha(count) ?? null}
-          onFuseHeroShards={(id) => engineRef.current?.fuseHeroShards(id).ok ?? false}
+          onFuseHeroShards={(id) => engineRef.current?.fuseHeroShards(id) ?? { ok: false }}
           onBuyHeroDirect={(id) => engineRef.current?.buyHeroDirect(id) ?? false}
-          onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onSalvageGear={(id, qty) => engineRef.current?.salvageGear(id, qty) ?? 0}
           onSalvageRune={(id, qty) => engineRef.current?.salvageRune(id, qty) ?? 0}
           onBulkSalvage={() =>

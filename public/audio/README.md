@@ -2,6 +2,8 @@
 
 Bạn chỉ cần kéo thả file `.mp3` (hoặc `.wav` / `.ogg`) vào đúng thư mục và tên file dưới đây — **game sẽ tự động ưu tiên phát file thật của bạn** (âm thanh chưa có file sẽ tự dùng bộ tổng hợp Web Audio riêng của từng tướng).
 
+Game tải và giải mã SFX trong `public/audio/sfx/` cùng các biến thể khai báo trong `tracks.json` khi khởi động. Nhạc sảnh được ưu tiên trước nhạc trận và nhạc Boss. Trình duyệt cho phép phát nhạc sau thao tác đầu tiên như chạm, bấm hoặc nhấn phím. Khi phát hành, thêm file vào `public/audio/` trước khi chạy `npm run build` để danh sách SFX tải trước có đủ file mới.
+
 > **Tự động ngắt khi hết chiêu:** Âm thanh đòn đánh / kỹ năng dài sẽ tự động fade-out và ngắt gọn ngay khi chiêu kết thúc, bị choáng/ngã hoặc thoát về Lobby.
 
 ---

@@ -1,0 +1,63 @@
+import { useMemo } from 'react';
+import type { CSSProperties } from 'react';
+import { Check, Layers } from 'lucide-react';
+import { HERO_TIER_META, SHARDS_PER_HERO, isHeroOwned } from '../game/features/heroTierSystem';
+import type { CharacterDefinition, CharacterId } from '../game/types';
+import { useHeroPortraits } from '../hooks/useHeroPortraits';
+import { TierBadge } from './TierBadge';
+
+interface HeroShardExchangeProps {
+  heroes: readonly CharacterDefinition[];
+  heroLevels: Partial<Record<CharacterId, number>>;
+  heroCopies: Partial<Record<CharacterId, number>>;
+  heroShards: Partial<Record<CharacterId, number>>;
+  onExchange: (heroId: CharacterId) => void;
+}
+
+export function HeroShardExchange({
+  heroes, heroLevels, heroCopies, heroShards, onExchange,
+}: HeroShardExchangeProps) {
+  const heroIds = useMemo(() => heroes.map((hero) => hero.id), [heroes]);
+  const portraits = useHeroPortraits(heroIds);
+
+  return (
+    <div className="shop-body-scroll">
+      <div className="shard-exchange-header">
+        <h2 className="font-display">Đổi mảnh tướng</h2>
+        <p>{SHARDS_PER_HERO} mảnh để mở khóa hoặc nhận thêm một bản sao.</p>
+      </div>
+      <div className="shard-exchange-grid">
+        {heroes.map((hero) => {
+          const tier = HERO_TIER_META[hero.tier];
+          const owned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
+          const shards = heroShards[hero.id] ?? 0;
+          const portrait = portraits.get(hero.id);
+
+          return (
+            <article key={hero.id} className="shard-exchange-card" style={{ '--card-accent': tier.color } as CSSProperties}>
+              {portrait && <img className="shard-exchange-portrait" src={portrait} alt="" />}
+              <div className="shard-exchange-tags">
+                <TierBadge tier={hero.tier} size="sm" />
+                {owned && <span className="shard-owned-tag"><Check size={12} /> Đã có</span>}
+              </div>
+              <div className="shard-exchange-info">
+                <h3 className="font-display">{hero.name}</h3>
+                <div className="shard-exchange-count"><Layers size={13} /> {shards}/{SHARDS_PER_HERO} mảnh</div>
+                <progress aria-label={`Mảnh ${hero.name}`} value={Math.min(shards, SHARDS_PER_HERO)} max={SHARDS_PER_HERO} />
+                <button
+                  type="button"
+                  className="shard-exchange-btn font-display"
+                  disabled={shards < SHARDS_PER_HERO}
+                  aria-label={`Đổi ${SHARDS_PER_HERO} mảnh ${hero.name}`}
+                  onClick={() => onExchange(hero.id)}
+                >
+                  Đổi
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

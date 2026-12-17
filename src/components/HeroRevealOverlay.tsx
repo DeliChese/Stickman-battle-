@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Check, Film, RotateCcw, Sparkles, Swords, X } from 'lucide-react';
+import { Film, Sparkles, Swords, X } from 'lucide-react';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
 import {
   HERO_TIER_META,
   HeroRecruitPullResult,
 } from '../game/features/heroTierSystem';
-import {
-  MAX_HERO_LEVEL,
-  computeHeroPowerRating,
-} from '../game/features/heroProgression';
 import { CharacterId, HeroTier } from '../game/types';
 import { ChindRevealCinematic2D } from './ChindRevealCinematic2D';
 import { HeroInGamePreviewCanvas } from './HeroInGamePreviewCanvas';
@@ -23,26 +19,21 @@ export type HeroRevealPull = HeroRecruitPullResult & {
 
 interface HeroRevealOverlayProps {
   pull: HeroRevealPull;
-  heroLevel: number;
-  spareCopies: number;
   muted?: boolean;
-  onSelectHero: (heroId: CharacterId) => void;
+  canRollAgain: boolean;
   onRollAgain: () => void;
   onClose: () => void;
 }
 
 export function HeroRevealOverlay({
   pull,
-  heroLevel,
-  spareCopies,
   muted = false,
-  onSelectHero,
+  canRollAgain,
   onRollAgain,
   onClose,
 }: HeroRevealOverlayProps) {
   const hero = CHARACTER_DEFINITIONS[pull.heroId];
   const tierMeta = HERO_TIER_META[pull.tier];
-  const power = computeHeroPowerRating(pull.heroId, heroLevel);
 
   const shouldPlay3D = pull.has3DCinematic && pull.heroId === 'chind';
   const [stage, setStage] = useState<'cinematic' | 'banner'>(shouldPlay3D ? 'cinematic' : 'banner');
@@ -130,10 +121,10 @@ export function HeroRevealOverlay({
   }
 
   const statusText = pull.isNew
-    ? `TƯỚNG MỚI (CẤP 1/${MAX_HERO_LEVEL})`
+    ? 'TƯỚNG MỚI'
     : pull.addedSpareCopy
-    ? `+1 BẢN SAO NÂNG CẤP (CẤP ${heroLevel}/${MAX_HERO_LEVEL} · DƯ ${spareCopies})`
-    : `ĐÃ ĐỦ CẤP TỐI ĐA · +${pull.soulsOverflow} SOULS`;
+    ? '+1 BẢN SAO NÂNG CẤP'
+    : `ĐÃ CÓ · +${pull.soulsOverflow} SOULS`;
 
   return (
     <div
@@ -229,24 +220,11 @@ export function HeroRevealOverlay({
             <div ref={quoteRef} className="hero-reveal-quote-box">
               <p className="hero-reveal-quote">“{hero.summonQuote}”</p>
               <div className="hero-reveal-stats-line font-display">
-                <span>
-                  Sức Mạnh{' '}
-                  <strong style={{ color: '#34d399' }}>
-                    {power.current}/{power.maxCap}
-                  </strong>
-                </span>
-                <span aria-hidden="true">·</span>
                 <span>HP <strong>{hero.stats.maxHp}</strong></span>
                 <span aria-hidden="true">·</span>
                 <span>ATK <strong>{hero.stats.baseAtk}</strong></span>
                 <span aria-hidden="true">·</span>
                 <span>CRIT <strong>{Math.round(hero.stats.critRate * 100)}%</strong></span>
-                {pull.soulsOverflow > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span style={{ color: '#fde047' }}>+{pull.soulsOverflow} Souls (Cấp 5 dư)</span>
-                  </>
-                )}
               </div>
             </div>
 
@@ -258,20 +236,10 @@ export function HeroRevealOverlay({
                   background: tierMeta.bgGradient,
                   boxShadow: `0 8px 26px ${tierMeta.glow}`,
                 }}
-                onClick={() => {
-                  onSelectHero(pull.heroId);
-                  onClose();
-                }}
-              >
-                <Check size={16} /> Chọn {hero.name}
-              </button>
-
-              <button
-                type="button"
-                className="hero-reveal-sec font-display"
                 onClick={onRollAgain}
+                disabled={!canRollAgain}
               >
-                <Sparkles size={15} /> Chiêu Mộ Tiếp
+                <Sparkles size={15} /> Chiêu mộ tiếp
               </button>
 
               {shouldPlay3D && (
@@ -292,13 +260,6 @@ export function HeroRevealOverlay({
                 <Swords size={15} /> Xuất Chiêu
               </button>
 
-              <button
-                type="button"
-                className="hero-reveal-sec font-display"
-                onClick={onClose}
-              >
-                <RotateCcw size={14} /> Đóng
-              </button>
             </div>
           </div>
         </div>
