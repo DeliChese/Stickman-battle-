@@ -62,7 +62,7 @@ export function ExpeditionOverlay({
   const exp = hud.expedition;
   if (!exp || !exp.active || exp.screen === 'combat') return null;
 
-  const clearedRooms = exp.nodes.filter((n) => n.cleared).length + (exp.act - 1) * 5;
+  const clearedRooms = exp.nodes.filter((n) => n.cleared).length + (exp.act - 1) * exp.totalStages;
   const nextStage = Math.min(exp.totalStages, exp.stage + 1);
 
   // ==================== VICTORY OVERLAY ====================
@@ -70,12 +70,12 @@ export function ExpeditionOverlay({
     return (
       <div className="exp-overlay" role="dialog" aria-label="Chiến Thắng Hành Trình Đột Kích">
         <div className="exp-modal exp-victory">
-          <div className="exp-kicker font-display">CHINH PHỤC 3 CHƯƠNG</div>
+          <div className="exp-kicker font-display">CHINH PHỤC 3 CHƯƠNG × 10 TẦNG</div>
           <h2 className="exp-victory-title font-display">
             <Trophy size={28} color="#facc15" /> HẮC ĐẾ NHẬT THỰC ĐÃ GỤC NGÃ
           </h2>
           <p className="exp-desc">
-            Hoàn tất toàn bộ 3 Chương Hành Trình Đột Kích.
+            Hoàn tất toàn bộ 3 Chương (30 tầng) Hành Trình Đột Kích.
           </p>
 
           <div className="exp-stat-strip font-display">
@@ -148,7 +148,7 @@ export function ExpeditionOverlay({
   }
 
   // ==================== BRANCHING MAP OVERLAY (screen === 'map') ====================
-  const stages = [1, 2, 3, 4, 5];
+  const stages = Array.from({ length: exp.totalStages }, (_, i) => i + 1);
 
   return (
     <div className="exp-overlay" role="dialog" aria-label="Bản Đồ Hành Trình Đột Kích">
@@ -192,59 +192,72 @@ export function ExpeditionOverlay({
           </div>
         )}
 
-        {/* 5-Stage Branching Column Graph */}
-        <div className="exp-stage-columns">
-          {stages.map((stg) => {
-            const colNodes = exp.nodes
-              .filter((n) => n.stage === stg)
-              .sort((a, b) => a.lane - b.lane);
-            const isCurrentStage = stg === nextStage;
-            return (
-              <div key={stg} className={`exp-stage-col ${isCurrentStage ? 'current' : ''}`}>
-                <div className="exp-col-label font-display">
-                  {stg === 5 ? 'BOSS CHƯƠNG' : `TẦNG ${stg}`}
+        {/* 10-Stage Horizontal Scroll Branching Graph */}
+        <div className="exp-map-scroll">
+          <div className="exp-stage-columns ten-floors">
+            {stages.map((stg) => {
+              const colNodes = exp.nodes
+                .filter((n) => n.stage === stg)
+                .sort((a, b) => a.lane - b.lane);
+              const isCurrentStage = stg === nextStage;
+              const isMidTrial = stg === 5;
+              const isBossFloor = stg === exp.totalStages;
+              return (
+                <div
+                  key={stg}
+                  className={`exp-stage-col ${isCurrentStage ? 'current' : ''} ${
+                    isMidTrial ? 'mid-trial' : ''
+                  } ${isBossFloor ? 'boss-floor' : ''}`}
+                >
+                  <div className="exp-col-label font-display">
+                    {isBossFloor
+                      ? 'TẦNG 10 · BOSS'
+                      : isMidTrial
+                        ? 'TẦNG 5 · THỬ THÁCH'
+                        : `TẦNG ${stg}`}
+                  </div>
+                  <div className="exp-col-nodes">
+                    {colNodes.map((node) => {
+                      const meta = NODE_TYPE_META[node.type];
+                      const arena = ARENA_THEMES.find((t) => t.id === node.arenaTheme);
+                      const mod = node.modifierId ? ARENA_MODIFIERS[node.modifierId] : null;
+                      const disabled = !node.available;
+                      return (
+                        <button
+                          key={node.id}
+                          type="button"
+                          disabled={disabled}
+                          className={`exp-node-card ${node.available ? 'available' : ''} ${
+                            node.cleared ? 'cleared' : ''
+                          } ${node.type === 'boss' ? 'boss-node' : ''}`}
+                          style={{
+                            borderColor: node.available ? meta.color : undefined,
+                          }}
+                          onClick={() => onSelectNode(node.id)}
+                        >
+                          <div className="exp-node-head font-display" style={{ color: meta.color }}>
+                            <NodeIcon kind={node.type} size={15} />
+                            <span>{meta.label}</span>
+                            {node.cleared && <span className="exp-done-mark">✓</span>}
+                          </div>
+                          <div className="exp-node-title font-display">{node.title}</div>
+                          <div className="exp-node-meta">
+                            {arena?.name ?? node.arenaTheme}
+                            {mod ? ` · ${mod.name}` : ''}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="exp-col-nodes">
-                  {colNodes.map((node) => {
-                    const meta = NODE_TYPE_META[node.type];
-                    const arena = ARENA_THEMES.find((t) => t.id === node.arenaTheme);
-                    const mod = node.modifierId ? ARENA_MODIFIERS[node.modifierId] : null;
-                    const disabled = !node.available;
-                    return (
-                      <button
-                        key={node.id}
-                        type="button"
-                        disabled={disabled}
-                        className={`exp-node-card ${node.available ? 'available' : ''} ${
-                          node.cleared ? 'cleared' : ''
-                        } ${node.type === 'boss' ? 'boss-node' : ''}`}
-                        style={{
-                          borderColor: node.available ? meta.color : undefined,
-                        }}
-                        onClick={() => onSelectNode(node.id)}
-                      >
-                        <div className="exp-node-head font-display" style={{ color: meta.color }}>
-                          <NodeIcon kind={node.type} size={15} />
-                          <span>{meta.label}</span>
-                          {node.cleared && <span className="exp-done-mark">✓</span>}
-                        </div>
-                        <div className="exp-node-title font-display">{node.title}</div>
-                        <div className="exp-node-meta">
-                          {arena?.name ?? node.arenaTheme}
-                          {mod ? ` · ${mod.name}` : ''}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         <footer className="exp-map-footer">
           <span>
-            Chọn phòng phát sáng ở <strong>Tầng {nextStage}</strong> để đi tiếp.
+            Chọn phòng phát sáng ở <strong>Tầng {nextStage}/{exp.totalStages}</strong> để đi tiếp (kéo ngang xem toàn bộ 10 tầng).
           </span>
         </footer>
       </div>

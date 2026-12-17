@@ -42,6 +42,12 @@ import {
   loadoutsEqual,
 } from '../game/features/gearEngine';
 import {
+  QUICK_PRESETS,
+  QuickPresetId,
+  buildQuickPresetLoadout,
+  buildSimpleStatSummary,
+} from '../game/features/simpleStats';
+import {
   GEAR_SLOT_LABELS,
   GearGroup,
   GearItemDefinition,
@@ -56,7 +62,7 @@ import {
   RuneSlotColor,
 } from '../game/features/gearTypes';
 import { CharacterId, HeroRole, HeroTier } from '../game/types';
-import { HERO_TIER_META, HERO_TIER_ORDER } from '../game/features/heroTierSystem';
+import { HERO_TIER_META, HERO_TIER_ORDER, isHeroOwned } from '../game/features/heroTierSystem';
 import { GearGlyph } from './GearIcon';
 import { TierBadge } from './TierBadge';
 
@@ -64,6 +70,7 @@ interface ArmoryOverlayProps {
   characterId: CharacterId;
   souls: number;
   activeLoadout: HeroLoadout;
+  heroCopies: Partial<Record<CharacterId, number>>;
   inventory: InventoryState;
   isMobile?: boolean;
   onSelectHero: (id: CharacterId) => void;
@@ -99,6 +106,7 @@ export function ArmoryOverlay({
   characterId,
   souls,
   activeLoadout,
+  heroCopies,
   inventory,
   onSelectHero,
   onApplyLoadout,
@@ -120,6 +128,8 @@ export function ArmoryOverlay({
 
   // Draft Loadout state — changes preview live in Right Stat Diffs until user clicks [ÁP DỤNG BỘ ĐỒ]
   const [draftLoadout, setDraftLoadout] = useState<HeroLoadout>(() => cloneLoadout(activeLoadout));
+  const [showAdvancedStats, setShowAdvancedStats] = useState(false);
+  const [lastAppliedPreset, setLastAppliedPreset] = useState<QuickPresetId | null>(null);
   const [mythicWarning, setMythicWarning] = useState<{
     message: string;
     pendingItemId?: string;
@@ -148,13 +158,21 @@ export function ArmoryOverlay({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLoadoutKey]);
 
-  const playableHeroes = useMemo(() => CHARACTER_LIST.filter((c) => c.playable), []);
+  const totalPlayableCount = useMemo(
+    () => CHARACTER_LIST.filter((c) => c.playable).length,
+    []
+  );
+  const playableHeroes = useMemo(
+    () => CHARACTER_LIST.filter((c) => c.playable && isHeroOwned(c.id, heroCopies, c.tier)),
+    [heroCopies]
+  );
   const currentHeroIdx = useMemo(
     () => Math.max(0, playableHeroes.findIndex((c) => c.id === characterId)),
     [playableHeroes, characterId]
   );
 
   const cycleHero = (delta: -1 | 1) => {
+    if (playableHeroes.length <= 1) return;
     const next = playableHeroes[(currentHeroIdx + delta + playableHeroes.length) % playableHeroes.length];
     if (next) onSelectHero(next.id);
   };
@@ -184,7 +202,19 @@ export function ArmoryOverlay({
     () => computeLoadoutStatDiffs(characterId, activeLoadout, draftLoadout),
     [characterId, activeLoadout, draftLoadout]
   );
+  const simpleSummary = useMemo(
+    () => buildSimpleStatSummary(characterId, activeLoadout, draftLoadout),
+    [characterId, activeLoadout, draftLoadout]
+  );
   const mythicCount = useMemo(() => countMythicGearInLoadout(draftLoadout), [draftLoadout]);
+
+  const handleQuickPreset = (presetId: QuickPresetId) => {
+    const built = buildQuickPresetLoadout(presetId, characterId, inventory);
+    setDraftLoadout(built);
+    setMythicWarning(null);
+    setLastAppliedPreset(presetId);
+    onApplyLoadout(characterId, built);
+  };
 
   const equippedPassives = useMemo(() => {
     const list: { itemName: string; title: string; desc: string; color: string }[] = [];
@@ -396,8 +426,8 @@ export function ArmoryOverlay({
                   borderColor: heroPickerOpen ? activeChar.accentHex : undefined,
                   color: heroPickerOpen ? activeChar.accentHex : undefined,
                 }}
-                title="Bộ lọc & chọn nhanh 17 nhân vật"
-                aria-label="Mở bộ lọc và chọn nhân vật trực tiếp"
+                title="Bộ lọc & chọn tướng đang sở hữu"
+                aria-label="Mở bộ lọc và chọn nhân vật đang sở hữu"
                 onClick={() => setHeroPickerOpen((prev) => !prev)}
               >
                 <LayoutGrid size={20} />
@@ -418,23 +448,27 @@ export function ArmoryOverlay({
 
           {/* Center Interactive Radial Diagram Directly Around Live PixiJS Hero */}
           <div className="arm-radial-hero-zone">
-            {/* Outer Flanking Hero Cycle Arrows */}
-            <button
-              type="button"
-              className="arm-cycle-arrow left"
-              aria-label="Nhân vật trước"
-              onClick={() => cycleHero(-1)}
-            >
-              <ChevronLeft size={24} />
-            </button>
-            <button
-              type="button"
-              className="arm-cycle-arrow right"
-              aria-label="Nhân vật tiếp theo"
-              onClick={() => cycleHero(1)}
-            >
-              <ChevronRight size={24} />
-            </button>
+            {/* Outer Flanking Hero Cycle Arrows (only when player owns > 1 hero) */}
+            {playableHeroes.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="arm-cycle-arrow left"
+                  aria-label="Nhân vật trước"
+                  onClick={() => cycleHero(-1)}
+                >
+                  <ChevronLeft size={24} />
+                </button>
+                <button
+                  type="button"
+                  className="arm-cycle-arrow right"
+                  aria-label="Nhân vật tiếp theo"
+                  onClick={() => cycleHero(1)}
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
 
             {/* Radial Connector Line Canvas surrounding the Live Hero */}
             <div className="arm-radial-canvas">
@@ -826,6 +860,24 @@ export function ArmoryOverlay({
                   );
                 })}
               </div>
+
+              {playableHeroes.length < totalPlayableCount && (
+                <div className="arm-unlock-more-bar">
+                  <span>
+                    Đã mở <strong>{playableHeroes.length}/{totalPlayableCount}</strong> tướng
+                  </span>
+                  <button
+                    type="button"
+                    className="arm-action-btn shop font-display"
+                    onClick={() => {
+                      setHeroPickerOpen(false);
+                      onOpenShop();
+                    }}
+                  >
+                    <ShoppingBag size={13} /> Mở Khóa Ở Gacha &amp; Cửa Hàng
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -1320,7 +1372,7 @@ export function ArmoryOverlay({
               <h2 className="arm-hero-heading font-display" style={{ color: activeChar.accentHex }}>
                 {activeChar.name}
               </h2>
-              <TierBadge tier={activeChar.tier} size="sm" showLabel />
+              <TierBadge tier={activeChar.tier} size="sm" />
             </div>
             <div className="arm-header-meta font-display">
               <span>{activeChar.roleLabelVi}</span>
@@ -1371,49 +1423,129 @@ export function ArmoryOverlay({
         </header>
 
         <div className="arm-info-scroll">
-          {/* Live Computed Stats + Real-Time Before→After Diffs (Always Visible!) */}
+          {/* 1-Click Playstyle Presets (auto-equips best owned Gear & Runes!) */}
           <section className="arm-info-section">
             <div className="arm-pane-head font-display">
-              <span>CHỈ SỐ</span>
+              <span>GỢI Ý LÊN ĐỒ NHANH (1 CHẠM)</span>
+              <span style={{ color: '#64748b' }}>Tự chọn từ kho hiện có</span>
+            </div>
+            <div className="arm-preset-row">
+              {QUICK_PRESETS.map((preset) => {
+                const isActive = lastAppliedPreset === preset.id && !hasDraftChanges;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={`arm-preset-btn font-display ${isActive ? 'active' : ''}`}
+                    style={{
+                      borderColor: isActive ? preset.accent : `${preset.accent}44`,
+                    }}
+                    title={preset.shortDesc}
+                    onClick={() => handleQuickPreset(preset.id)}
+                  >
+                    <strong style={{ color: preset.accent }}>{preset.label}</strong>
+                    <span>{preset.shortDesc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 4 Core Pillars + Max 2 Plain-Language Effects + Collapsible 13-Stat Detail */}
+          <section className="arm-info-section">
+            <div className="arm-pane-head font-display">
+              <span>CHỈ SỐ CỐT LÕI</span>
               {hasDraftChanges ? (
                 <span style={{ color: '#fde047' }}>XEM TRƯỚC</span>
               ) : (
-                <span style={{ color: '#64748b' }}>
-                  Công {activeChar.ratings.power}/9 · Cơ động {activeChar.ratings.mobility}/9
-                </span>
+                <span style={{ color: '#64748b' }}>4 thông số chính</span>
               )}
             </div>
-            <div className="arm-stats-grid font-display">
-              {statDiffs.map((entry) => (
+            <div className="arm-pillar-grid font-display">
+              {simpleSummary.pillars.map((pillar) => (
                 <div
-                  key={entry.key}
-                  className={`arm-stat-row ${
-                    entry.direction !== 'same' ? (entry.isBeneficial ? 'diff-up' : 'diff-down') : ''
+                  key={pillar.key}
+                  className={`arm-pillar-card ${
+                    pillar.direction !== 'same' ? (pillar.isBeneficial ? 'diff-up' : 'diff-down') : ''
                   }`}
+                  title={pillar.hint}
                 >
-                  <span className="arm-stat-label">{entry.label}</span>
-                  <span className="arm-stat-val">
-                    {entry.direction !== 'same' ? (
+                  <span className="arm-stat-label">{pillar.label}</span>
+                  <div className="arm-pillar-val">
+                    {pillar.direction !== 'same' ? (
                       <>
-                        <span className="arm-stat-old">{entry.beforeText}</span>
+                        <span className="arm-stat-old">{pillar.beforeText}</span>
                         <span className="arm-stat-arrow">→</span>
-                        <strong style={{ color: entry.isBeneficial ? '#4ade80' : '#fb7185' }}>
-                          {entry.afterText}
+                        <strong style={{ color: pillar.isBeneficial ? '#4ade80' : '#fb7185' }}>
+                          {pillar.afterText}
                         </strong>
                         <span
                           className="arm-stat-delta"
-                          style={{ color: entry.isBeneficial ? '#4ade80' : '#fb7185' }}
+                          style={{ color: pillar.isBeneficial ? '#4ade80' : '#fb7185' }}
                         >
-                          ({entry.deltaText})
+                          ({pillar.deltaText})
                         </span>
                       </>
                     ) : (
-                      <strong>{entry.afterText}</strong>
+                      <strong>{pillar.afterText}</strong>
                     )}
-                  </span>
+                  </div>
                 </div>
               ))}
             </div>
+
+            {simpleSummary.effects.length > 0 && (
+              <div className="arm-effects-line font-display">
+                {simpleSummary.effects.map((eff) => (
+                  <span key={eff.key} style={{ color: eff.accent }}>
+                    ◆ {eff.text}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="arm-adv-toggle font-display"
+              onClick={() => setShowAdvancedStats((v) => !v)}
+            >
+              <span>{showAdvancedStats ? 'Thu gọn chi tiết' : `Chi tiết nâng cao (${statDiffs.length})`}</span>
+              <span>{showAdvancedStats ? '▲' : '▼'}</span>
+            </button>
+
+            {showAdvancedStats && (
+              <div className="arm-stats-grid font-display" style={{ marginTop: 8 }}>
+                {statDiffs.map((entry) => (
+                  <div
+                    key={entry.key}
+                    className={`arm-stat-row ${
+                      entry.direction !== 'same' ? (entry.isBeneficial ? 'diff-up' : 'diff-down') : ''
+                    }`}
+                  >
+                    <span className="arm-stat-label">{entry.label}</span>
+                    <span className="arm-stat-val">
+                      {entry.direction !== 'same' ? (
+                        <>
+                          <span className="arm-stat-old">{entry.beforeText}</span>
+                          <span className="arm-stat-arrow">→</span>
+                          <strong style={{ color: entry.isBeneficial ? '#4ade80' : '#fb7185' }}>
+                            {entry.afterText}
+                          </strong>
+                          <span
+                            className="arm-stat-delta"
+                            style={{ color: entry.isBeneficial ? '#4ade80' : '#fb7185' }}
+                          >
+                            ({entry.deltaText})
+                          </span>
+                        </>
+                      ) : (
+                        <strong>{entry.afterText}</strong>
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Active Gear Passives (updates live when trying gear!) */}

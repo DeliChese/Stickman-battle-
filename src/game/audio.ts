@@ -908,6 +908,81 @@ export class SoundEngine {
     sub.stop(now + 0.39);
   }
 
+  public playPerfectDeflect(streak = 1): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const pitchScale = 1 + Math.min(4, Math.max(0, streak - 1)) * 0.08;
+    // Razor-sharp metallic steel clash ring (Sekiro-inspired harmonic chime)
+    for (const [freq, dur, vol] of [
+      [1760 * pitchScale, 0.28, 0.14],
+      [2640 * pitchScale, 0.24, 0.12],
+      [3980 * pitchScale, 0.16, 0.08],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain).connect(this.getSfxDest(ctx));
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    // Crisp percussive spark snap
+    const snap = ctx.createBufferSource();
+    snap.buffer = this.createNoiseBuffer(ctx, 0.07);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2600;
+    const snapGain = ctx.createGain();
+    snapGain.gain.setValueAtTime(0.24, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    snap.connect(hp).connect(snapGain).connect(this.getSfxDest(ctx));
+    snap.start(now);
+  }
+
+  public playTelegraphWarning(unblockable: boolean): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (unblockable) {
+      // Unmistakable Perilous Red Warning Horn (low resonant danger pulse)
+      for (const [f0, f1, vol] of [
+        [310, 175, 0.17],
+        [465, 260, 0.1],
+      ] as const) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + 0.22);
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 1100;
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    } else {
+      // Short crisp Gold Flash Glint ping (readable parry cue)
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1480, now);
+      osc.frequency.exponentialRampToValueAtTime(2220, now + 0.075);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      osc.connect(gain).connect(this.getSfxDest(ctx));
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+  }
+
   // ==================== HERO-SPECIFIC SFX (ALL 16 HEROES) ====================
 
   // --- 1. RONIN ---

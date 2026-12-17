@@ -40,15 +40,22 @@ import {
   ShopRotationState,
 } from './features/gearTypes';
 import {
+  DEFAULT_HERO_GACHA_PITY,
   HERO_RECRUIT_SINGLE_COST,
+  HERO_RECRUIT_TEN_COST,
   HeroRecruitPullResult,
-  rollHeroRecruit,
+  STARTER_HERO_ID,
+  getHeroDirectBuyPrice,
+  isHeroOwned,
+  rollHeroRecruitBatch,
 } from './features/heroTierSystem';
 import { FighterRenderer } from './fighterRenderer';
 import { applyOrganicMotion, computeSkeleton, createNeutralPose, evaluateTargetPose, lerpPose } from './rig';
 import { applyAimIKToPose } from './rig/ikSolver';
-import { initPixiAppWithFallback } from './render/pixiBootstrap';
+import { destroyPixiAppSafely, initPixiAppWithFallback } from './render/pixiBootstrap';
 import { CinematicMotionController } from './features/gsapMotion';
+import { buildHeroStatusPills } from './features/heroStatusPills';
+import { buildHeroSkillHint, HeroSkillHintSource } from './features/heroSkillHints';
 import {
   ArenaThemeId,
   CharacterId,
@@ -57,10 +64,12 @@ import {
   FighterPalette,
   FighterState,
   GameMode,
+  HeroGachaPityState,
   HudSnapshot,
   RelicDefinition,
   RelicId,
   TrainingDummyMode,
+  TelegraphKind,
   Vec2,
 } from './types';
 import {
@@ -82,9 +91,18 @@ import {
   isTrackableBestiaryArchetype,
 } from './features/bestiaryCatalog';
 import {
+  hasEnemyAttackToken,
   selectEnemyMeleeAttack,
   tryRunEnemySpecialBehavior,
 } from './features/enemyAiController';
+import {
+  CombatFeelController,
+  STAGGER_DAMAGE_MULT,
+  STAGGER_DURATION_BOSS,
+  STAGGER_DURATION_NORMAL,
+  STAGGER_FINISHER_HP_RATIO,
+  computePostureCrackDamage,
+} from './features/combatFeel';
 import { DuelAiController } from './features/duelAi';
 import { LocalPvpSyncController } from './features/localPvpSync';
 import { LocalPvpVfxRenderer } from './features/localPvpVfx';
@@ -233,15 +251,16 @@ export class StickmanGameEngine {
   private trainingDummyMode: TrainingDummyMode = 'guard';
 
   // Character Kit & Gear/Rune Build Progression
-  private characterId: CharacterId = 'ronin';
+  private characterId: CharacterId = STARTER_HERO_ID;
   private inventory: InventoryState = createStarterInventory();
   private heroLoadouts: Partial<Record<CharacterId, HeroLoadout>> = {};
   private heroCopies: Partial<Record<CharacterId, number>> = {};
+  private heroGachaPity: HeroGachaPityState = { ...DEFAULT_HERO_GACHA_PITY };
   private gachaPity: GachaPityState = { ...DEFAULT_GACHA_PITY };
   private shopRotation: ShopRotationState = generateShopRotation(0);
   private opponentGear: OpponentGearSnapshot | null = null;
   private opponentGearDamageScale = 1.0;
-  private stats: ComputedPlayerStats = computeHeroStatsWithLoadout('ronin', null);
+  private stats: ComputedPlayerStats = computeHeroStatsWithLoadout(STARTER_HERO_ID, null);
   private souls = STARTER_SOULS;
   private playerShield = 0;
   private playerMaxShield = 0;
@@ -404,7 +423,9 @@ export class StickmanGameEngine {
   private defeated = 0;
   private waveClearDelay = 0;
 
-  // Juice & Camera
+  // Juice, Game-Feel & Camera
+  private readonly combatFeel = new CombatFeelController();
+  private lastFeelOffsets = { shakeX: 0, shakeY: 0, punchX: 0, punchY: 0 };
   private hitstopTimer = 0;
   private slowMoTimer = 0;
   private shakeIntensity = 0;
@@ -451,14 +472,18 @@ export class StickmanGameEngine {
     };
     this.heroLoadouts = { ...saved.heroLoadouts };
     this.heroCopies = { ...saved.heroCopies };
+    this.heroGachaPity = { ...saved.heroGachaPity };
     this.gachaPity = { ...saved.gachaPity };
     this.shopRotation = {
       gearIds: [...saved.shopRotation.gearIds],
       runeIds: [...saved.shopRotation.runeIds],
       refreshCount: saved.shopRotation.refreshCount,
     };
-    if (CHARACTER_DEFINITIONS[saved.selectedCharacter]?.playable) {
+    const savedCharDef = CHARACTER_DEFINITIONS[saved.selectedCharacter];
+    if (savedCharDef?.playable && isHeroOwned(saved.selectedCharacter, this.heroCopies, savedCharDef.tier)) {
       this.characterId = saved.selectedCharacter;
+    } else {
+      this.characterId = STARTER_HERO_ID;
     }
     this.arenaTheme = saved.selectedArena;
     this.bestWave = saved.bestWave;
@@ -500,7 +525,7 @@ export class StickmanGameEngine {
       autoDensity: true,
     });
     if (this.destroyed) {
-      app.destroy(true);
+      destroyPixiAppSafely(app);
       return;
     }
 
@@ -586,7 +611,7 @@ export class StickmanGameEngine {
       this.app.canvas.removeEventListener('touchend', this.boundTouchEnd);
       this.app.canvas.removeEventListener('touchcancel', this.boundTouchEnd);
       this.app.canvas.removeEventListener('contextmenu', this.boundContextMenu);
-      this.app.destroy(true);
+      destroyPixiAppSafely(this.app);
       this.app = null;
     }
   }
@@ -602,6 +627,7 @@ export class StickmanGameEngine {
   public selectCharacter(id: CharacterId): void {
     const def = CHARACTER_DEFINITIONS[id];
     if (!def || !def.playable) return;
+    if (!isHeroOwned(id, this.heroCopies, def.tier)) return;
     this.characterId = id;
     if (!this.heroLoadouts[id]) {
       this.heroLoadouts[id] = this.getHeroLoadout(id);
@@ -712,7 +738,9 @@ export class StickmanGameEngine {
     };
     this.heroLoadouts = { ...fresh.heroLoadouts };
     this.heroCopies = { ...fresh.heroCopies };
+    this.heroGachaPity = { ...fresh.heroGachaPity };
     this.gachaPity = { ...fresh.gachaPity };
+    this.characterId = STARTER_HERO_ID;
     this.shopRotation = {
       gearIds: [...fresh.shopRotation.gearIds],
       runeIds: [...fresh.shopRotation.runeIds],
@@ -741,6 +769,7 @@ export class StickmanGameEngine {
       },
       heroLoadouts: { ...this.heroLoadouts },
       heroCopies: { ...this.heroCopies },
+      heroGachaPity: { ...this.heroGachaPity },
       gachaPity: { ...this.gachaPity },
       shopRotation: {
         gearIds: [...this.shopRotation.gearIds],
@@ -1968,6 +1997,12 @@ export class StickmanGameEngine {
     this.tryDodge();
   }
 
+  public virtualDeflect(): void {
+    if (this.phase !== 'playing' || this.paused) return;
+    if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
+    this.tryDeflect();
+  }
+
   public virtualSkillEDown(aimDx?: number, aimDy?: number): void {
     if (this.phase !== 'playing' || this.paused) return;
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
@@ -2230,25 +2265,47 @@ export class StickmanGameEngine {
     return results;
   }
 
-  public recruitHero(options: {
-    forceChindTestMode: boolean;
-    forcedHeroId?: CharacterId;
-  }): HeroRecruitPullResult | null {
-    const isFreePreview = options.forceChindTestMode || Boolean(options.forcedHeroId);
-    if (!isFreePreview) {
-      if (this.souls < HERO_RECRUIT_SINGLE_COST) return null;
-      this.souls -= HERO_RECRUIT_SINGLE_COST;
-    }
-    const { result, nextCopies } = rollHeroRecruit(CHARACTER_LIST, this.heroCopies, options);
+  public recruitHero(count: 1 | 10 = 1): HeroRecruitPullResult[] | null {
+    const cost = count === 10 ? HERO_RECRUIT_TEN_COST : HERO_RECRUIT_SINGLE_COST;
+    if (this.souls < cost) return null;
+    this.souls -= cost;
+
+    const { results, nextCopies, nextPity, totalSoulsOverflow } = rollHeroRecruitBatch(
+      CHARACTER_LIST,
+      this.heroCopies,
+      this.heroGachaPity,
+      count
+    );
     this.heroCopies = nextCopies;
-    if (result.soulsOverflow > 0) {
-      this.souls += result.soulsOverflow;
+    this.heroGachaPity = nextPity;
+    if (totalSoulsOverflow > 0) {
+      this.souls += totalSoulsOverflow;
     }
-    if (result.tier === 'SS' || result.tier === 'S+') sound.playSwordSummon();
+    const hasTop = results.some((r) => r.tier === 'SS' || r.tier === 'S+');
+    if (hasTop) sound.playSwordSummon();
     else sound.playUiClick();
     this.persistSave();
     this.emitHud(true);
-    return result;
+    return results;
+  }
+
+  public buyHeroDirect(heroId: CharacterId): boolean {
+    const def = CHARACTER_DEFINITIONS[heroId];
+    if (!def || !def.playable) return false;
+    const price = getHeroDirectBuyPrice(def.tier);
+    if (price === null) return false; // S+ and SS are Gacha-only, C is starter
+    if (isHeroOwned(heroId, this.heroCopies, def.tier)) return false;
+    if (this.souls < price) return false;
+
+    this.souls -= price;
+    this.heroCopies = {
+      ...this.heroCopies,
+      [heroId]: 1,
+    };
+    sound.playSwordSummon();
+    this.persistSave();
+    this.emitHud(true);
+    return true;
   }
 
   public salvageGear(itemId: string, qty = 1): number {
@@ -2400,6 +2457,10 @@ export class StickmanGameEngine {
 
   public triggerDodgeFromUi(): void {
     if (this.phase === 'playing' && !this.paused) this.tryDodge();
+  }
+
+  public triggerDeflectFromUi(): void {
+    if (this.phase === 'playing' && !this.paused) this.tryDeflect();
   }
 
   public triggerAttackFromUi(): void {
@@ -2625,6 +2686,7 @@ export class StickmanGameEngine {
     this.pendingRelicChoices = null;
     this.paused = false;
     this.hitstopTimer = 0;
+    this.combatFeel.reset();
     this.slowMoTimer = 0;
     this.camTilt = 0;
     this.targetCamTilt = 0;
@@ -2715,6 +2777,7 @@ export class StickmanGameEngine {
     this.relicStormConduitCd = 0;
     this.bossRushKillsThisRun = 0;
     this.hitstopTimer = 0;
+    this.combatFeel.reset();
     this.slowMoTimer = 0;
     this.shakeIntensity = 0;
     this.targetZoom = 1;
@@ -2852,6 +2915,7 @@ export class StickmanGameEngine {
     this.gnyx.reset();
     this.mujinkafu.reset();
     this.hitstopTimer = 0;
+    this.combatFeel.reset();
     this.slowMoTimer = 0;
     this.camTilt = 0;
     this.targetCamTilt = 0;
@@ -3062,6 +3126,7 @@ export class StickmanGameEngine {
     this.chindMarks.reset();
 
     this.hitstopTimer = 0;
+    this.combatFeel.reset();
     this.slowMoTimer = 0;
     this.camTilt = 0;
     this.targetCamTilt = 0;
@@ -3912,6 +3977,7 @@ export class StickmanGameEngine {
       vx: 0,
       vy: 0,
       facing: cfg.facing,
+      dodgeDir: 1,
       scale: cfg.scale,
       hp: cfg.maxHp,
       maxHp: cfg.maxHp,
@@ -3921,6 +3987,7 @@ export class StickmanGameEngine {
       maxGuardHp: cfg.maxGuardHp,
       guardRegenDelay: 0,
       blockCooldown: 0,
+      staggerTimer: 0,
       stunTimer: 0,
       impaleTimer: 0,
       slowTimer: 0,
@@ -3965,12 +4032,15 @@ export class StickmanGameEngine {
       bladeTrailR: [],
       bladeTrailL: [],
       scarfNodes,
-      aiCooldown: 0.75 + Math.random() * 0.6,
+      aiCooldown: 0.28 + Math.random() * 0.24,
       aiStrafeDir: Math.random() < 0.5 ? 1 : -1,
-      aiStrafeTimer: 0.8 + Math.random() * 1.2,
+      aiStrafeTimer: 0.6 + Math.random() * 0.9,
       telegraphTimer: 0,
+      telegraphMax: 0.4,
+      telegraphKind: 'parryable',
+      comboFollowupLeft: 0,
       pendingEnemyAttack: null,
-      enemyDodgeCooldown: 1.2 + Math.random() * 1.2,
+      enemyDodgeCooldown: 0.9 + Math.random() * 0.8,
       enemyDodgeChance: cfg.dodgeChance,
       enemyBlockChance: cfg.blockChance,
       consecutiveHitsTaken: 0,
@@ -4138,9 +4208,14 @@ export class StickmanGameEngine {
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
 
     if (code === 'KeyJ') {
-      this.tryPlayerAttack();
-    } else if (code === 'KeyK' || code === 'ShiftLeft' || code === 'ShiftRight') {
-      this.tryDodge();
+      if (this.hitstopTimer > 0) this.combatFeel.queueInput('attack');
+      else this.tryPlayerAttack();
+    } else if (code === 'KeyK' || code === 'KeyC') {
+      if (this.hitstopTimer > 0) this.combatFeel.queueInput('deflect');
+      else this.tryDeflect();
+    } else if (code === 'ShiftLeft' || code === 'ShiftRight') {
+      if (this.hitstopTimer > 0) this.combatFeel.queueInput('dodge');
+      else this.tryDodge();
     } else if (code === 'KeyE') {
       if (this.characterId === 'gnyx') {
         if (!e.repeat) {
@@ -4305,12 +4380,15 @@ export class StickmanGameEngine {
     }
     if (e.button === 0) {
       this.leftMouseDown = true;
-      this.tryPlayerAttack(this.getMouseWorldPos());
+      if (this.hitstopTimer > 0) this.combatFeel.queueInput('attack');
+      else this.tryPlayerAttack(this.getMouseWorldPos());
     } else if (e.button === 2) {
       if (this.characterId === 'chind' && this.sakuraPetals.length > 0) {
         this.performChindPetalBlinkToPetal(this.getMouseWorldPos());
+      } else if (this.hitstopTimer > 0) {
+        this.combatFeel.queueInput('deflect');
       } else {
-        this.tryDodge();
+        this.tryDeflect();
       }
     }
   }
@@ -4474,6 +4552,59 @@ export class StickmanGameEngine {
     }
   }
 
+  /** Universal High-Skill Active Deflect (K / C / RMB): 0.24s Golden Perfect Window + 0.24s Guard Hold. */
+  private tryDeflect(): void {
+    const p = this.player;
+    if (
+      p.state === 'death' ||
+      p.state === 'knockback' ||
+      p.state === 'getup' ||
+      p.state === 'stunned' ||
+      p.state === 'skillQ' ||
+      p.state === 'airSkillQ'
+    ) {
+      return;
+    }
+    if (p.currentAttack) {
+      const canCancelIntoDeflect =
+        p.currentAttack.slashStyle !== 'ultimate' &&
+        p.currentAttack.slashStyle !== 'airUltimate' &&
+        p.stateTime >= p.stateDuration * 0.42;
+      if (!canCancelIntoDeflect) {
+        this.combatFeel.queueInput('deflect');
+        return;
+      }
+      this.stopEndedAttackAudio(p, p.currentAttack);
+      p.currentAttack = null;
+      p.bufferedAttack = false;
+    }
+    if (!this.combatFeel.triggerDeflect()) return;
+
+    const nearest = this.findNearestEnemy(p.x);
+    if (nearest && Math.abs(nearest.x - p.x) < 340) {
+      p.facing = nearest.x >= p.x ? 1 : -1;
+    }
+    p.state = 'block';
+    p.stateTime = 0;
+    p.stateDuration = 0.36;
+    p.vx *= 0.35;
+    sound.playBlock();
+    this.vfx.spawnAuraRing(p.x + p.facing * 26, p.y - 54, 0xfacc15, 58);
+  }
+
+  private flushBufferedCombatAction(): void {
+    const act = this.combatFeel.peekBuffered();
+    if (!act || !this.player || this.phase !== 'playing' || this.paused) return;
+    if (this.player.state === 'death' || this.player.state === 'knockback' || this.player.state === 'stunned') return;
+    const consumed = this.combatFeel.consumeBuffered();
+    if (!consumed) return;
+    if (consumed === 'deflect') this.tryDeflect();
+    else if (consumed === 'dodge') this.tryDodge();
+    else if (consumed === 'attack') this.tryPlayerAttack(this.hasMousePos ? this.getMouseWorldPos() : undefined);
+    else if (consumed === 'skillE') this.trySkillE();
+    else if (consumed === 'skillQ') this.trySkillQ();
+  }
+
   private tryDodge(): void {
     const p = this.player;
     // If Ronin is currently hovering in Q (7s Manual Aim) -> pressing Q again ALSO launches 15 swords straight at cursor!
@@ -4502,15 +4633,39 @@ export class StickmanGameEngine {
     }
 
     const moveDir = this.getMoveInput();
-    if (moveDir !== 0) p.facing = moveDir;
+    const nearestE = this.findNearestEnemy(p.x);
+    let travelDir: 1 | -1 = moveDir !== 0 ? moveDir : p.facing;
+    let dodgeDir: 1 | -1 = 1;
 
+    if (moveDir !== 0 && nearestE && Math.abs(nearestE.x - p.x) < 620) {
+      const enemySide: 1 | -1 = nearestE.x >= p.x ? 1 : -1;
+      if (moveDir !== enemySide) {
+        // Holding away from enemy -> acrobatic backward somersault while staying locked onto enemy!
+        p.facing = enemySide;
+        dodgeDir = -1;
+        travelDir = moveDir;
+      } else {
+        p.facing = moveDir;
+        dodgeDir = 1;
+        travelDir = moveDir;
+      }
+    } else if (moveDir !== 0) {
+      if (moveDir !== p.facing && !nearestE) {
+        p.facing = moveDir;
+      }
+      dodgeDir = moveDir === p.facing ? 1 : -1;
+      travelDir = moveDir;
+    }
+
+    this.combatFeel.cancelDeflect();
     p.currentAttack = null;
     p.bufferedAttack = false;
     p.state = 'dodge';
+    p.dodgeDir = dodgeDir;
     p.stateTime = 0;
-    p.stateDuration = this.characterId === 'alkone' ? 0.22 : 0.28;
-    p.invincibleTimer = 0.34 + this.relicMods.dodgeIframeBonus;
-    p.vx = p.facing * DODGE_SPEED * this.stats.dodgeSpeedMult;
+    p.stateDuration = this.characterId === 'alkone' ? 0.25 : 0.32;
+    p.invincibleTimer = 0.36 + this.relicMods.dodgeIframeBonus;
+    p.vx = travelDir * DODGE_SPEED * this.stats.dodgeSpeedMult;
     this.dodgeCooldown = this.baseDodgeCooldown * this.stats.cooldownMult * this.relicMods.dodgeCdMult;
 
     // Denrai Cowboy Dodge Roll -> INSTANT RELOAD + Backward Retreat Focus (+30% Vision + Shield-Pierce 11s!)
@@ -4520,8 +4675,7 @@ export class StickmanGameEngine {
         this.denraiReloadTimer = 0;
         this.vfx.spawnFloatingText(p.x, p.y - 106, 'INSTANT RELOAD!', 0xfef08a, 18);
       }
-      const nearestE = this.findNearestEnemy(p.x);
-      if (nearestE && (nearestE.x - p.x) * p.facing < 0) {
+      if (nearestE && (dodgeDir === -1 || (nearestE.x - p.x) * travelDir < 0)) {
         this.activateDenraiBackstepFocus();
       }
     }
@@ -4538,12 +4692,12 @@ export class StickmanGameEngine {
     }
 
     sound.playDash(true);
-    this.vfx.spawnDodgeArc(p.x, p.y, p.facing, {
+    this.vfx.spawnDodgeArc(p.x, p.y, travelDir, {
       outer: p.palette.slashOuter,
       mid: p.palette.outline,
       core: p.palette.slashCore,
     });
-    this.vfx.spawnDust(p.x, this.arena.groundY, -p.facing, 8);
+    this.vfx.spawnDust(p.x, this.arena.groundY, -travelDir, 8);
   }
 
   private tryPlayerAttack(clickWorld?: Vec2): void {
@@ -6263,6 +6417,7 @@ export class StickmanGameEngine {
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= rawDt;
       this.shakeIntensity = Math.max(0, this.shakeIntensity - rawDt * 22);
+      this.lastFeelOffsets = this.combatFeel.update(rawDt, 0);
       this.updateCamera(rawDt);
       this.renderScreenFlash(rawDt);
       return;
@@ -6305,6 +6460,10 @@ export class StickmanGameEngine {
 
     const dt = rawDt * timeScale;
     this.clock += dt;
+    this.lastFeelOffsets = this.combatFeel.update(rawDt, dt);
+    if (this.combatFeel.peekBuffered() && this.player && !this.player.currentAttack) {
+      this.flushBufferedCombatAction();
+    }
 
     // ChinD Skill E Real-Time 3s Conical Radar Sweep (sweeps smoothly regardless of world slow-mo!)
     if (this.player?.state === 'chindAimE') {
@@ -6706,7 +6865,9 @@ export class StickmanGameEngine {
               hp: e.hp,
               maxHp: e.maxHp,
               isBoss: e.isBoss,
-              isStunned: e.state === 'stunned',
+              isStunned:
+                e.state === 'stunned' ||
+                (e.staggerTimer > 0 && e.hp / Math.max(1, e.maxHp) <= STAGGER_FINISHER_HP_RATIO),
             })),
           this.cursedMods.executionVow
         );
@@ -9300,10 +9461,15 @@ export class StickmanGameEngine {
       f.scale += (targetS - f.scale) * Math.min(1, dt * 8);
     }
 
-    if (f.guardRegenDelay > 0) {
+    if (f.staggerTimer > 0) {
+      f.staggerTimer = Math.max(0, f.staggerTimer - dt);
+      if (f.staggerTimer <= 0 && f.guardHp <= 0) {
+        f.guardHp = Math.round(f.maxGuardHp * 0.65);
+      }
+    } else if (f.guardRegenDelay > 0) {
       f.guardRegenDelay = Math.max(0, f.guardRegenDelay - dt);
     } else if (f.state !== 'block' && f.guardHp < f.maxGuardHp) {
-      f.guardHp = Math.min(f.maxGuardHp, f.guardHp + dt * 28);
+      f.guardHp = Math.min(f.maxGuardHp, f.guardHp + dt * (f.isBoss ? 18 : 22));
     }
 
     // Escalating Venom Poison DoT (5s: Sec 1=5%, Sec 2=6%, Sec 3=7%, Sec 4=8%, Sec 5=10% + heal reduction!)
@@ -9464,6 +9630,7 @@ export class StickmanGameEngine {
       }
       if (f.stateTime >= f.stateDuration) {
         f.state = onGround ? 'idle' : 'fall';
+        f.landSquash = Math.max(f.landSquash, 0.28);
       }
     } else if (f.state === 'block') {
       f.vx *= Math.pow(0.82, dt * 60);
@@ -9664,7 +9831,8 @@ export class StickmanGameEngine {
       f.stance,
       chindSwordDrawn,
       isJuraenCannon,
-      !f.isPlayer && !f.isDummy ? f.archetype : undefined
+      !f.isPlayer && !f.isDummy ? f.archetype : undefined,
+      f.dodgeDir
     );
 
     // Blend subtle walking leg stride while Huyiyang moves slowly in Q charge stance
@@ -9723,9 +9891,32 @@ export class StickmanGameEngine {
       }
     }
 
-    const targetPose = applyOrganicMotion(rawTargetPose, f.vx, f.vy, f.landSquash, f.facing);
+    if (f.state !== 'dodge' && Math.abs(f.pose.torso) > Math.PI) {
+      const wrapRad = (a: number): number => {
+        let v = (a + Math.PI) % (Math.PI * 2);
+        if (v < 0) v += Math.PI * 2;
+        return v - Math.PI;
+      };
+      f.pose = {
+        ...f.pose,
+        torso: wrapRad(f.pose.torso),
+        upperArmL: wrapRad(f.pose.upperArmL),
+        upperArmR: wrapRad(f.pose.upperArmR),
+        upperLegL: wrapRad(f.pose.upperLegL),
+        upperLegR: wrapRad(f.pose.upperLegR),
+      };
+    }
+
+    const targetPose =
+      f.state === 'dodge'
+        ? rawTargetPose
+        : applyOrganicMotion(rawTargetPose, f.vx, f.vy, f.landSquash, f.facing);
     const blendRate =
-      f.currentAttack || f.state === 'dodge' || f.state === 'block' || f.state === 'hit' ? 25 : 15;
+      f.state === 'dodge'
+        ? 44
+        : f.currentAttack || f.state === 'block' || f.state === 'hit'
+        ? 25
+        : 15;
     f.pose = lerpPose(f.pose, targetPose, 1 - Math.exp(-blendRate * dt));
     f.joints = computeSkeleton(f.x, f.y, f.facing, f.pose, f.scale, {
       hasDualKatanas: f.hasDualKatanas,
@@ -9784,10 +9975,14 @@ export class StickmanGameEngine {
       {
         flashWhite: f.flashTimer > 0,
         invincible: f.invincibleTimer > 0 && f.state === 'dodge',
-        isBlocking: f.state === 'block',
+        isBlocking: f.state === 'block' || (f.isPlayer && this.combatFeel.isDeflectActive()),
         isStunned: f.state === 'stunned',
-        guardRatio: f.guardHp / f.maxGuardHp,
-        telegraph: f.telegraphTimer > 0 ? Math.min(1, f.telegraphTimer / 0.25) : 0,
+        isStaggered: f.staggerTimer > 0,
+        playerDeflectPerfect: f.isPlayer && this.combatFeel.isPerfectWindow(),
+        playerCounterCrit: f.isPlayer && this.combatFeel.counterCritTimer > 0,
+        guardRatio: f.guardHp / Math.max(1, f.maxGuardHp),
+        telegraph: f.telegraphTimer > 0 ? Math.min(1, f.telegraphTimer / Math.max(0.16, f.telegraphMax)) : 0,
+        telegraphKind: f.telegraphKind,
         bladeTrailR: f.bladeTrailR,
         bladeTrailL: f.bladeTrailL,
         scarfNodes: f.scarfNodes.length >= 2 ? f.scarfNodes : undefined,
@@ -10792,7 +10987,67 @@ export class StickmanGameEngine {
       f.currentAttack = null;
       f.bufferedAttack = false;
       f.state = this.isFighterGrounded(f) ? 'idle' : 'fall';
+      if (f.isPlayer) {
+        this.flushBufferedCombatAction();
+      } else if (
+        f.comboFollowupLeft > 0 &&
+        f.staggerTimer <= 0 &&
+        this.player &&
+        this.player.state !== 'death' &&
+        Math.abs(this.player.x - f.x) < 175
+      ) {
+        f.comboFollowupLeft--;
+        f.facing = this.player.x >= f.x ? 1 : -1;
+        this.queueEnemyTelegraph(f, ENEMY_ATTACKS.attack2, 'parryable', f.isBoss ? 0.34 : 0.38, 0);
+      }
     }
+  }
+
+  /** Applies Posture (Giáp Thế) damage and triggers PHÁ THẾ (Stagger +35% Damage Taken) when empty! */
+  private applyEnemyPostureDamage(target: Fighter, postureDmg: number, dir: 1 | -1): void {
+    if (target.isPlayer || target.state === 'death' || target.killed || postureDmg <= 0) return;
+    target.guardHp = Math.max(0, target.guardHp - postureDmg);
+    target.guardRegenDelay = target.isBoss ? 2.6 : 3.0;
+    if (target.guardHp <= 0 && target.staggerTimer <= 0) {
+      target.staggerTimer = target.isBoss ? STAGGER_DURATION_BOSS : STAGGER_DURATION_NORMAL;
+      target.currentAttack = null;
+      target.pendingEnemyAttack = null;
+      target.telegraphTimer = 0;
+      target.comboFollowupLeft = 0;
+      target.state = 'hit';
+      target.stateTime = 0;
+      target.stateDuration = 0.38;
+      target.vx = dir * (target.isBoss ? 190 : 320);
+      target.flashTimer = 0.22;
+      sound.playGuardBreak();
+      this.vfx.spawnGuardBreak(target.x, target.y - 56 * target.scale);
+      this.vfx.spawnAuraRing(target.x, target.y - 52 * target.scale, 0xfacc15, target.isBoss ? 185 : 135);
+      this.vfx.spawnFloatingText(target.x, target.y - 122 * target.scale, 'PHÁ THẾ! +35% ST', 0xfacc15, 22);
+      this.hitstopTimer = Math.max(this.hitstopTimer, 0.095);
+      this.combatFeel.addDirectionalImpact(dir, -0.25, 16, 12);
+      if (this.phase === 'playing' && this.mode !== 'pvp_local') {
+        const stRes = this.styleFinisher.registerMove('posture_break', 130, 'PHÁ THẾ!', true);
+        if (stRes.promoted) sound.playStyleUp(this.styleFinisher.getGradeIndex());
+        this.styleFinisher.triggerImpactFrame(0.085, true, -0.3, 0xfacc15);
+      }
+      this.pushEvent('guardBreak', 'PHÁ THẾ — +35% SÁT THƯƠNG!');
+    }
+  }
+
+  /** Queues an enemy melee or specialist strike with clear Gold ✦ (Parryable) or Red ⚠ (Unblockable) cue. */
+  private queueEnemyTelegraph(
+    e: Fighter,
+    spec: AttackSpec,
+    kind: TelegraphKind,
+    duration: number,
+    followups = 0
+  ): void {
+    e.pendingEnemyAttack = spec;
+    e.telegraphTimer = duration;
+    e.telegraphMax = duration;
+    e.telegraphKind = kind;
+    e.comboFollowupLeft = followups;
+    sound.playTelegraphWarning(kind === 'unblockable');
   }
 
   /** Checks player-side dodge/i-frame/barrier/immunity against an incoming attack (shared by melee & aerial slam). */
@@ -10810,6 +11065,14 @@ export class StickmanGameEngine {
         this.vfx.spawnAuraRing(target.x, target.y - 46, 0x38bdf8, 145);
         this.vfx.spawnFloatingText(target.x, target.y - 115, 'PERFECT DODGE!', 0x7dd3fc, 22);
         sound.playDash(true);
+        if (!attacker.isPlayer) {
+          const pDir: 1 | -1 = attacker.x >= target.x ? 1 : -1;
+          this.applyEnemyPostureDamage(
+            attacker,
+            computePostureCrackDamage('perfect_dodge', attacker.maxGuardHp, attacker.isBoss),
+            pDir
+          );
+        }
         if (this.phase === 'playing' && this.mode !== 'pvp_local') {
           const stRes = this.styleFinisher.registerMove('perfect_dodge', 120, 'NÉ HOÀN HẢO!', true);
           if (stRes.promoted) {
@@ -10830,6 +11093,71 @@ export class StickmanGameEngine {
         }
       }
       return true;
+    }
+    if (this.combatFeel.isDeflectActive()) {
+      const defRes = this.combatFeel.resolveIncomingDefense(
+        attacker.telegraphKind,
+        attacker.maxGuardHp,
+        attacker.isBoss
+      );
+      const clashDir: 1 | -1 = attacker.x >= target.x ? 1 : -1;
+      const clashX = (attacker.x + target.x) * 0.5;
+      const clashY = target.y - 54;
+      if (defRes.outcome === 'perfect_deflect') {
+        attacker.hitTargets.add(target.id);
+        attacker.currentAttack = null;
+        attacker.pendingEnemyAttack = null;
+        attacker.telegraphTimer = 0;
+        attacker.vx = clashDir * (attacker.isBoss ? 220 : 340);
+        target.state = this.isFighterGrounded(target) ? 'idle' : 'fall';
+        this.energy = Math.min(this.maxEnergy, this.energy + defRes.energyGain * this.stats.energyGainMult);
+        sound.playPerfectDeflect(this.combatFeel.deflectStreak);
+        this.vfx.spawnBlockClash(clashX, clashY, clashDir);
+        this.vfx.spawnAuraRing(target.x, target.y - 50, 0xfacc15, 138);
+        this.vfx.spawnFloatingText(
+          target.x,
+          target.y - 122,
+          this.combatFeel.deflectStreak >= 2
+            ? `PHẢN ĐÒN ×${this.combatFeel.deflectStreak}!`
+            : 'PHẢN ĐÒN HOÀN HẢO!',
+          0xfef08a,
+          22
+        );
+        this.hitstopTimer = Math.max(this.hitstopTimer, defRes.hitstop);
+        this.combatFeel.addDirectionalImpact(clashDir, -0.15, defRes.shake, 11);
+        this.applyEnemyPostureDamage(attacker, defRes.postureDamageToAttacker, clashDir);
+        if (this.phase === 'playing' && this.mode !== 'pvp_local') {
+          const stRes = this.styleFinisher.registerMove('perfect_deflect', 140, 'PHẢN ĐÒN HOÀN HẢO!', true);
+          if (stRes.promoted) sound.playStyleUp(this.styleFinisher.getGradeIndex());
+          this.styleFinisher.triggerImpactFrame(0.068, false, 0.25, 0xfacc15);
+        }
+        this.pushEvent('deflect', 'PHẢN ĐÒN HOÀN HẢO — ĐÒN KẾ 100% CRIT!');
+        return true;
+      }
+      if (defRes.outcome === 'partial_guard') {
+        attacker.hitTargets.add(target.id);
+        const rawChip = Math.max(4, Math.round((attacker.currentAttack?.damage ?? 18) * defRes.damageMult));
+        const effArmor = this.getEffectivePlayerArmor();
+        const mitigatedChip = Math.max(2, Math.round(rawChip * (100 / (100 + effArmor))));
+        const finalChip = this.absorbPlayerDamageWithShield(mitigatedChip);
+        target.hp = Math.max(1, target.hp - finalChip);
+        target.vx = -clashDir * 145;
+        this.energy = Math.min(this.maxEnergy, this.energy + defRes.energyGain);
+        sound.playBlock();
+        this.vfx.spawnBlockClash(clashX, clashY, -clashDir as 1 | -1);
+        this.vfx.spawnFloatingText(target.x, target.y - 104, `ĐỠ -${finalChip}`, 0x93c5fd, 16);
+        this.hitstopTimer = Math.max(this.hitstopTimer, defRes.hitstop);
+        this.combatFeel.addDirectionalImpact(-clashDir, 0, defRes.shake, 5);
+        this.applyEnemyPostureDamage(attacker, defRes.postureDamageToAttacker, clashDir);
+        return true;
+      }
+      if (defRes.outcome === 'guard_crushed') {
+        target.state = this.isFighterGrounded(target) ? 'idle' : 'fall';
+        sound.playGuardBreak();
+        this.vfx.spawnFloatingText(target.x, target.y - 124, '⚠ PHÁ PHÒNG — PHẢI NÉ!', 0xf87171, 21);
+        this.combatFeel.addDirectionalImpact(-clashDir, 0.1, defRes.shake, 10);
+        // Return false so the red unblockable strike lands!
+      }
     }
     if (this.characterId === 'kensei' && this.kensei.isParryActive()) {
       attacker.hitTargets.add(target.id);
@@ -10970,11 +11298,11 @@ export class StickmanGameEngine {
     if (spec.state === 'skillQ' || spec.state === 'airSkillQ' || spec.state === 'alkoneUltDash') return false;
     if (enemy.enemyDodgeCooldown > 0) return false;
 
-    const comboBreakBoost = enemy.consecutiveHitsTaken >= 3 ? 0.35 : 0;
+    const comboBreakBoost = enemy.consecutiveHitsTaken >= 2 ? 0.38 : 0;
     const isStunned = enemy.state === 'hit';
-    if (isStunned && enemy.consecutiveHitsTaken < 3) return false;
+    if (isStunned && enemy.consecutiveHitsTaken < 2) return false;
 
-    const chance = Math.min(0.72, enemy.enemyDodgeChance + comboBreakBoost);
+    const chance = Math.min(0.76, enemy.enemyDodgeChance + comboBreakBoost);
     if (Math.random() > chance) return false;
 
     this.triggerEnemyDodge(enemy, attacker);
@@ -10988,17 +11316,25 @@ export class StickmanGameEngine {
     enemy.consecutiveHitsTaken = 0;
     enemy.state = 'dodge';
     enemy.stateTime = 0;
-    enemy.stateDuration = 0.28;
-    enemy.invincibleTimer = 0.34;
-    enemy.enemyDodgeCooldown = enemy.isBoss ? 2.4 : enemy.name.includes('ASSASSIN') ? 2.0 : 3.2;
+    enemy.stateDuration = 0.3;
+    enemy.invincibleTimer = 0.35;
+    enemy.enemyDodgeCooldown = enemy.isBoss ? 1.55 : enemy.archetype === 'assassin' ? 1.4 : 2.1;
 
-    const flankBehind = (enemy.name.includes('ASSASSIN') || enemy.isBoss) && Math.random() < 0.58;
+    const flankBehind = (enemy.archetype === 'assassin' || enemy.isBoss) && Math.random() < 0.52;
     const awayDir: 1 | -1 = enemy.x >= player.x ? 1 : -1;
     const dashDir: 1 | -1 = flankBehind ? ((awayDir * -1) as 1 | -1) : awayDir;
 
-    enemy.facing = dashDir;
-    enemy.vx = dashDir * (flankBehind ? 780 : 620);
-    enemy.aiCooldown = 0.35;
+    if (flankBehind) {
+      // Forward somersault past the player!
+      enemy.facing = dashDir;
+      enemy.dodgeDir = 1;
+    } else {
+      // Acrobatic backflip away while keeping eyes on the player!
+      enemy.facing = (awayDir * -1) as 1 | -1;
+      enemy.dodgeDir = -1;
+    }
+    enemy.vx = dashDir * (flankBehind ? 780 : 650);
+    enemy.aiCooldown = 0.22;
 
     sound.playDash(true);
     this.vfx.spawnDodgeArc(enemy.x, enemy.y, dashDir, {
@@ -11006,7 +11342,7 @@ export class StickmanGameEngine {
       mid: enemy.palette.slashMid,
       core: enemy.palette.slashCore,
     });
-    this.vfx.spawnFloatingText(enemy.x, enemy.y - 102 * enemy.scale, 'EVADE!', enemy.palette.slashMid, 18);
+    this.vfx.spawnFloatingText(enemy.x, enemy.y - 102 * enemy.scale, 'NÉ ĐÒN!', enemy.palette.slashMid, 17);
   }
 
   /** Unified clean color-coded floating damage numbers (no verbose skill/pen text clutter!). */
@@ -11125,10 +11461,17 @@ export class StickmanGameEngine {
     const effCritMult = attacker.isPlayer
       ? this.stats.critDamage + (isChindDirectBlossom ? 0.75 : 0) + this.relicMods.critDmgBonus
       : 1.15;
-    const rolledCrit = isChindDirectBlossom || (attacker.isPlayer && Math.random() < effCritRate);
+    const isCounterCrit = attacker.isPlayer && !target.isPlayer && this.combatFeel.consumeCounterCrit();
+    const rolledCrit = isChindDirectBlossom || isCounterCrit || (attacker.isPlayer && Math.random() < effCritRate);
     const crit = rolledCrit || spec.heavy || fromGuardBreak;
     const critScale = rolledCrit ? effCritMult : crit ? 1.15 : 1;
     let dmg = Math.round(spec.damage * dmgMult * critScale * (fromGuardBreak ? 0.85 : 1));
+    if (!target.isPlayer && target.staggerTimer > 0) {
+      dmg = Math.round(dmg * STAGGER_DAMAGE_MULT);
+    }
+    if (isCounterCrit) {
+      this.vfx.spawnFloatingText(target.x, target.y - 132 * target.scale, 'PHẢN CÔNG CRIT!', 0xfef08a, 20);
+    }
     // Takayo Hit 3 KNOCKOUT Uppercut deals 115% BaseAtk!
     if (attacker.isPlayer && this.characterId === 'takayo' && spec.state === 'takayoAttack3') {
       dmg = Math.round(this.stats.baseAtk * 1.15 * dmgMult * critScale * (fromGuardBreak ? 0.85 : 1));
@@ -11350,17 +11693,33 @@ export class StickmanGameEngine {
     const finalDmg = target.isPlayer ? this.absorbPlayerDamageWithShield(dmg) : dmg;
     target.hp = Math.max(target.isDummy ? 1 : 0, target.hp - finalDmg);
     target.flashTimer = 0.12;
-    target.currentAttack = null;
-    target.pendingEnemyAttack = null;
-    target.telegraphTimer = 0;
 
     if (!target.isPlayer) {
       target.consecutiveHitsTaken++;
     }
 
+    // Enemy Poise (anti-stunlock): regular enemies resist flinching on light basic hits so players
+    // must read enemy telegraphs, deflect, or break posture instead of stunlocking with basic spam.
+    const isLightBasicHit = !spec.heavy && !fromGuardBreak && !isCounterCrit;
+    const enemyResistsFlinch =
+      !target.isPlayer &&
+      !target.isDummy &&
+      target.hp > 0 &&
+      target.state !== 'stunned' &&
+      target.staggerTimer <= 0 &&
+      isLightBasicHit &&
+      target.consecutiveHitsTaken % 4 !== 0 &&
+      Math.random() < (target.isBoss || target.archetype === 'shield' || target.archetype === 'berserker' ? 0.88 : 0.75);
+
+    if (!enemyResistsFlinch) {
+      target.currentAttack = null;
+      target.pendingEnemyAttack = null;
+      target.telegraphTimer = 0;
+    }
+
     const dir: 1 | -1 = target.x >= attacker.x ? 1 : -1;
     const wasBehind = attacker.isPlayer && (attacker.x - target.x) * target.facing < -14;
-    if (target.state !== 'stunned') {
+    if (target.state !== 'stunned' && !enemyResistsFlinch) {
       target.facing = (dir * -1) as 1 | -1;
     }
 
@@ -11383,7 +11742,27 @@ export class StickmanGameEngine {
     });
 
     this.hitstopTimer = Math.max(this.hitstopTimer, spec.hitstop);
-    this.shakeIntensity = Math.max(this.shakeIntensity, spec.shake);
+    this.shakeIntensity = Math.max(this.shakeIntensity, spec.shake * 0.45);
+    this.combatFeel.addDirectionalImpact(
+      dir,
+      spec.knockbackY < -100 ? -0.35 : 0.06,
+      spec.shake,
+      spec.heavy || fromGuardBreak || isCounterCrit ? 9 : 4
+    );
+    if (attacker.isPlayer && !target.isPlayer && target.hp > 0) {
+      const postureSource = isCounterCrit
+        ? 'counter_crit'
+        : wasBehind
+        ? 'backstab'
+        : spec.heavy || fromGuardBreak
+        ? 'heavy'
+        : 'light';
+      this.applyEnemyPostureDamage(
+        target,
+        computePostureCrackDamage(postureSource, target.maxGuardHp, target.isBoss),
+        dir
+      );
+    }
 
     if (attacker.isPlayer) {
       this.combo++;
@@ -11485,6 +11864,9 @@ export class StickmanGameEngine {
       target.state = 'hit';
       target.stateTime = 0;
       target.stateDuration = 0.72;
+    } else if (enemyResistsFlinch) {
+      // Enemy holds poise: subtle knockback nudge without interrupting attack/telegraph!
+      target.vx += dir * spec.knockbackX * 0.28;
     } else if (spec.heavy) {
       target.vx = dir * spec.knockbackX;
       target.vy = spec.knockbackY;
@@ -11496,7 +11878,7 @@ export class StickmanGameEngine {
       target.vy = Math.min(target.vy, spec.knockbackY);
       target.state = 'hit';
       target.stateTime = 0;
-      target.stateDuration = 0.3;
+      target.stateDuration = 0.24;
     }
   }
 
@@ -11635,8 +12017,12 @@ export class StickmanGameEngine {
       e.state === 'impaled' ||
       e.state === 'grabbed' ||
       e.state === 'thrown' ||
+      e.staggerTimer > 0 ||
       e.currentAttack
     ) {
+      if (e.staggerTimer > 0) {
+        e.vx *= Math.pow(0.84, dt * 60);
+      }
       return;
     }
 
@@ -11686,6 +12072,8 @@ export class StickmanGameEngine {
         baseSpeed,
         hazards: this.hazards,
         beginAttack: (fighter, spec) => this.beginAttack(fighter, spec),
+        queueTelegraphedAttack: (fighter, spec, kind, telegraphDuration, comboFollowup) =>
+          this.queueEnemyTelegraph(fighter, spec, kind, telegraphDuration, comboFollowup ?? 0),
         spawnBlinkBeam: (x1, y1, x2, y2, outer, core) =>
           this.vfx.spawnBlinkBeam(x1, y1, x2, y2, outer, core),
         spawnFloatingText: (x, y, text, color, size) =>
@@ -11844,27 +12232,31 @@ export class StickmanGameEngine {
       }
     }
 
-    if (dist > desiredRange + 26) {
-      e.vx += (e.facing * speed - e.vx) * Math.min(1, dt * (onGround ? 10 : 7));
-      if (onGround) e.state = 'run';
-    } else if (dist < desiredRange - 35) {
+    const hasToken = hasEnemyAttackToken(e, this.enemies, this.player.x);
+    const effectiveRange = hasToken ? desiredRange : desiredRange + 95;
+
+    if (dist > effectiveRange + 26) {
+      e.vx += (e.facing * speed * (hasToken ? 1 : 0.78) - e.vx) * Math.min(1, dt * (onGround ? 10 : 7));
+      if (onGround) e.state = hasToken ? 'run' : 'walk';
+    } else if (dist < effectiveRange - 35) {
       e.vx += (-e.facing * speed * 0.65 - e.vx) * Math.min(1, dt * (onGround ? 8 : 5));
       if (onGround) e.state = 'walk';
     } else {
-      e.vx += (e.aiStrafeDir * 85 - e.vx) * Math.min(1, dt * 6);
+      e.vx += (e.aiStrafeDir * (hasToken ? 85 : 108) - e.vx) * Math.min(1, dt * 6);
       if (onGround) e.state = Math.abs(e.vx) > 25 ? 'walk' : 'idle';
     }
 
     if (
+      hasToken &&
       dist <= desiredRange + 42 &&
       Math.abs(dy) <= 84 &&
       e.aiCooldown <= 0 &&
       this.player.state !== 'death'
     ) {
       const picked = selectEnemyMeleeAttack(e);
-      e.pendingEnemyAttack = picked.spec;
-      e.telegraphTimer = picked.telegraph;
-      e.aiCooldown = (e.isBoss ? 0.9 : 1.18) + Math.random() * 0.78;
+      this.queueEnemyTelegraph(e, picked.spec, picked.telegraphKind, picked.telegraph, picked.comboFollowup);
+      const isBossP2 = e.isBoss && e.hp <= e.maxHp * 0.5;
+      e.aiCooldown = (isBossP2 ? 0.26 : e.isBoss ? 0.36 : 0.46) + Math.random() * 0.26;
       if (onGround) e.state = 'idle';
     }
   }
@@ -11988,7 +12380,10 @@ export class StickmanGameEngine {
         : h * (this.phase === 'lobby' ? 0.56 : 0.58);
 
     this.world.pivot.set(this.camX, this.camY);
-    this.world.position.set(anchorX + shakeX, anchorY + shakeY);
+    this.world.position.set(
+      anchorX + shakeX + this.lastFeelOffsets.shakeX + this.lastFeelOffsets.punchX,
+      anchorY + shakeY + this.lastFeelOffsets.shakeY + this.lastFeelOffsets.punchY
+    );
     this.world.scale.set(zoom);
     this.world.rotation = this.camTilt;
   }
@@ -13046,52 +13441,25 @@ export class StickmanGameEngine {
         : curCharDef.stats.baseCdE;
     const baseCdQ = curCharDef.stats.baseCdQ;
 
-    this.onHudUpdate({
-      phase: this.phase,
-      paused: this.paused,
-      mode: this.mode,
-      trainingDummyMode: this.trainingDummyMode,
+    const energyVal = Math.floor(this.energy);
+    const attackCdVal = Number(this.attackCooldown.toFixed(2));
+    const comboStepVal = this.getComboStepNumber();
+    const isAirborneVal = this.player ? this.isAirborne(this.player) : false;
+    const skillQCdVal = Number(this.skillQCooldown.toFixed(1));
+    const coinInfo = this.tossedCoins.length > 0 ? this.getCoinAngleInfo(this.tossedCoins[0]) : null;
+
+    const heroHudState: HeroSkillHintSource = {
       characterId: this.characterId,
-      souls: this.souls,
-      playerHp: Math.ceil(this.player?.hp ?? this.stats.maxHp),
-      playerMaxHp: this.player?.maxHp ?? this.stats.maxHp,
-      playerShield: Math.ceil(this.playerShield),
-      playerMaxShield: Math.ceil(this.playerMaxShield),
-      playerArmor: this.getEffectivePlayerArmor(),
-      playerMagicArmor: this.getEffectivePlayerMagicArmor(),
-      activeLoadout: this.getHeroLoadout(this.characterId),
-      heroLoadouts: { ...this.heroLoadouts },
-      heroCopies: { ...this.heroCopies },
-      inventory: {
-        gear: { ...this.inventory.gear },
-        runes: { ...this.inventory.runes },
-      },
-      gachaPity: { ...this.gachaPity },
-      shopRotation: {
-        gearIds: [...this.shopRotation.gearIds],
-        runeIds: [...this.shopRotation.runeIds],
-        refreshCount: this.shopRotation.refreshCount,
-      },
-      opponentGear: this.opponentGear,
-      playerPosMeters: Math.round(((this.player?.x ?? ARENA_CENTER_X) - this.arena.arenaLeft) / PIXELS_PER_METER),
-      energy: Math.floor(this.energy),
-      maxEnergy: this.maxEnergy,
-      attackCooldown: Number(this.attackCooldown.toFixed(2)),
-      attackMaxCooldown: Number(this.attackMaxCooldown.toFixed(2)),
-      comboStep: this.getComboStepNumber(),
-      isAirborne: this.player ? this.isAirborne(this.player) : false,
-      skillECooldown: Number(this.skillECooldown.toFixed(1)),
-      skillEMaxCooldown: Number((baseCdE * this.stats.cooldownMult).toFixed(1)),
-      skillQCooldown: Number(this.skillQCooldown.toFixed(1)),
-      skillQMaxCooldown: Number((baseCdQ * this.stats.cooldownMult).toFixed(1)),
-      dodgeCooldown: Number(this.dodgeCooldown.toFixed(1)),
-      dodgeMaxCooldown: Number((this.baseDodgeCooldown * this.stats.cooldownMult).toFixed(1)),
+      accentHex: curCharDef.accentHex,
+      comboStep: comboStepVal,
+      isAirborne: isAirborneVal,
+      attackCooldown: attackCdVal,
+      ultReady: energyVal >= this.maxEnergy && skillQCdVal <= 0,
       roninDmgResistTimer: Number(this.roninDmgResistTimer.toFixed(1)),
       roninSwordIntent: this.roninSwordIntent,
       roninAimingQTimer: Number(this.roninAimingQTimer.toFixed(1)),
       roninSpeedBoostTimer: Number(this.roninSpeedBoostTimer.toFixed(1)),
       alkoneBloodRageTimer: Number(this.alkoneBloodRageTimer.toFixed(1)),
-      alkoneBloodRageElapsed: Number(this.alkoneBloodRageElapsed.toFixed(1)),
       alkoneRageStacks: this.alkoneRageStacks,
       alkoneActiveDaggers: this.triangleDaggers.length,
       alkoneDaggersCollected: this.alkoneDaggersCollected,
@@ -13105,13 +13473,9 @@ export class StickmanGameEngine {
       denraiReloading: this.denraiReloadTimer > 0,
       denraiStealthTimer: Number(this.denraiStealthTimer.toFixed(1)),
       denraiFocusTimer: Number(this.denraiFocusTimer.toFixed(1)),
-      denraiCoinActive: this.tossedCoins.length > 0,
-      denraiCoinAngleDeg:
-        this.tossedCoins.length > 0 ? Math.round(this.getCoinAngleInfo(this.tossedCoins[0]).deg) : 90,
-      denraiCoinZone:
-        this.tossedCoins.length > 0 ? this.getCoinAngleInfo(this.tossedCoins[0]).zone : 'deflect',
-      denraiCoinSweetSpot:
-        this.tossedCoins.length > 0 && this.getCoinAngleInfo(this.tossedCoins[0]).zone === 'perfect',
+      denraiCoinActive: coinInfo !== null,
+      denraiCoinAngleDeg: coinInfo ? Math.round(coinInfo.deg) : 90,
+      denraiCoinZone: coinInfo ? coinInfo.zone : 'deflect',
       chindAberrationActive: this.isChindAberration(),
       chindAimingE: this.player?.state === 'chindAimE',
       chindAimTimer: Number(this.chindAimTimer.toFixed(1)),
@@ -13148,9 +13512,107 @@ export class StickmanGameEngine {
       juraenMaxAmmo: this.juraen.maxAmmo,
       juraenHeat: Math.round(this.juraen.heat),
       juraenOverheatTimer: Number(this.juraen.overheatTimer.toFixed(1)),
-      juraenCritShotTimer: Number(this.juraen.critShotTimer.toFixed(1)),
       juraenTransformCooldown: Number(this.juraen.transformCooldown.toFixed(1)),
-      juraenQDashWindow: Number(this.juraen.getQDashWindowTimer().toFixed(1)),
+      mujinkafuMana: Math.round(this.mujinkafu.mana),
+      mujinkafuMaxMana: this.mujinkafu.maxMana,
+      mujinkafuTotalMarks: this.mujinkafu.getTotalMarks(),
+      mujinkafuPerfectSheatheReady: this.mujinkafu.isPerfectSheatheReady(),
+      mujinkafuAfterimageTimer: Number(this.mujinkafu.getAfterimageTimer().toFixed(1)),
+      mujinkafuDrawingQ: this.mujinkafu.drawingQ,
+      mujinkafuDrawTimer: Number(this.mujinkafu.drawTimer.toFixed(1)),
+      mujinkafuDrawStrokes: this.mujinkafu.strokes.length,
+      takayoRobotTimer: Number(this.takayo.robotTimer.toFixed(1)),
+      takayoMissileChannelTimer: Number(this.takayo.missileChannelTimer.toFixed(1)),
+      takayoVisionTimer: Number(this.takayo.visionTimer.toFixed(1)),
+      takayoDebuffedEnemies: this.enemies.filter((e) => e.state !== 'death' && e.atkDebuffTimer > 0).length,
+      oceanorSharkActive: this.oceanor.isSharkActive(),
+      oceanorSharkPhase: this.oceanor.getSharkPhase(),
+      oceanorSoakedCount: this.oceanor.getSoakedCount(),
+      huyiyangThrowCount: this.huyiyang.throwCount,
+      huyiyangPowderTargets: this.huyiyang.getPowderTargetsCount(),
+      huyiyangUltActive: this.huyiyang.isUltActive(),
+      huyiyangUltMode: this.huyiyang.getUltMode(),
+      huyiyangChargingQ: this.huyiyang.chargeStanceActive,
+      huyiyangChargePower: Math.round(this.huyiyang.chargePower * 100),
+      huyiyangChargeMode: this.huyiyang.getChargeMode(),
+      kenseiQiStacks: this.kensei.qiStacks,
+      kenseiParryActive: this.kensei.isParryActive(),
+      kenseiDomainTimer: Number(this.kensei.domainTimer.toFixed(1)),
+      chronosGhostReady: this.chronos.getPastSnapshot() !== null,
+      chronosRewindHealPreview: this.player ? this.chronos.getRewindHealPreview(this.player.hp) : 0,
+      chronosTimeStopTimer: Number(this.chronos.timeStopTimer.toFixed(1)),
+      chronosStoredDamageTotal: this.chronos.getTotalStoredDamage(),
+      nagozaeCloneCount: this.nagozae.getCloneCount(),
+      nagozaeSwapReady: this.nagozae.isSwapReady(),
+      nagozaeUltActive: this.nagozae.isUltActive(),
+      zhimingWineTargets: this.zhiming.getWineTargetCount(),
+      zhimingMaxFireStacks: this.zhiming.getMaxFireStacks(),
+      zhimingBreathActive: this.zhiming.breathTimer > 0,
+      zhimingBreathEmpowered: this.zhiming.breathEmpowered,
+      zhimingDrunkTimer: Number(this.zhiming.drunkTimer.toFixed(1)),
+      zhimingHangoverTimer: Number(this.zhiming.hangoverTimer.toFixed(1)),
+      zhimingDrawingQ: this.zhiming.drawingQ,
+      zhimingDrawTimer: Number(this.zhiming.drawTimer.toFixed(1)),
+      zhimingDrawBonusPct: Math.round(this.zhiming.drawStyleBonus * 100),
+      zhimingDragonActive: this.zhiming.greatDragon.active,
+      tfuneonStance: this.tfuneon.stance,
+      tfuneonAmmo: this.tfuneon.ammo,
+      tfuneonMaxAmmo: this.tfuneon.maxAmmo,
+      tfuneonReloading: this.tfuneon.reloadTimer > 0,
+      tfuneonFortifying: this.tfuneon.isFortifying(),
+      tfuneonRage: Math.round(this.tfuneon.rage),
+      tfuneonEmpoweredTimer: Number(this.tfuneon.empoweredTimer.toFixed(1)),
+      tfuneonArmorBuffTimer: Number(this.tfuneon.armorBuffTimer.toFixed(1)),
+      tfuneonSmgHeat: Math.round(this.tfuneon.smgHeat),
+      tfuneonSmgActive: this.tfuneon.smgActive,
+    };
+
+    this.onHudUpdate({
+      phase: this.phase,
+      paused: this.paused,
+      mode: this.mode,
+      trainingDummyMode: this.trainingDummyMode,
+      characterId: this.characterId,
+      souls: this.souls,
+      playerHp: Math.ceil(this.player?.hp ?? this.stats.maxHp),
+      playerMaxHp: this.player?.maxHp ?? this.stats.maxHp,
+      playerShield: Math.ceil(this.playerShield),
+      playerMaxShield: Math.ceil(this.playerMaxShield),
+      playerArmor: this.getEffectivePlayerArmor(),
+      playerMagicArmor: this.getEffectivePlayerMagicArmor(),
+      activeLoadout: this.getHeroLoadout(this.characterId),
+      heroLoadouts: { ...this.heroLoadouts },
+      heroCopies: { ...this.heroCopies },
+      heroGachaPity: { ...this.heroGachaPity },
+      inventory: {
+        gear: { ...this.inventory.gear },
+        runes: { ...this.inventory.runes },
+      },
+      gachaPity: { ...this.gachaPity },
+      shopRotation: {
+        gearIds: [...this.shopRotation.gearIds],
+        runeIds: [...this.shopRotation.runeIds],
+        refreshCount: this.shopRotation.refreshCount,
+      },
+      opponentGear: this.opponentGear,
+      playerPosMeters: Math.round(((this.player?.x ?? ARENA_CENTER_X) - this.arena.arenaLeft) / PIXELS_PER_METER),
+      energy: energyVal,
+      maxEnergy: this.maxEnergy,
+      attackCooldown: attackCdVal,
+      attackMaxCooldown: Number(this.attackMaxCooldown.toFixed(2)),
+      comboStep: comboStepVal,
+      isAirborne: isAirborneVal,
+      skillECooldown: Number(this.skillECooldown.toFixed(1)),
+      skillEMaxCooldown: Number((baseCdE * this.stats.cooldownMult).toFixed(1)),
+      skillQCooldown: skillQCdVal,
+      skillQMaxCooldown: Number((baseCdQ * this.stats.cooldownMult).toFixed(1)),
+      dodgeCooldown: Number(this.dodgeCooldown.toFixed(1)),
+      dodgeMaxCooldown: Number((this.baseDodgeCooldown * this.stats.cooldownMult).toFixed(1)),
+      deflectCooldown: Number(this.combatFeel.deflectCooldown.toFixed(2)),
+      deflectActive: this.combatFeel.isDeflectActive(),
+      counterCritTimer: Number(this.combatFeel.counterCritTimer.toFixed(1)),
+      statusPills: buildHeroStatusPills(heroHudState),
+      skillHint: buildHeroSkillHint(heroHudState),
       duelOpponentId: this.mode === 'pvp_local' ? this.pvpSync.opponentHeroId : this.duelOpponentId,
       duelPlayerRounds: this.mode === 'pvp_local' ? this.pvpSync.getMyRounds() : this.duelAi.playerRounds,
       duelAiRounds: this.mode === 'pvp_local' ? this.pvpSync.getOpponentRounds() : this.duelAi.aiRounds,
@@ -13201,60 +13663,6 @@ export class StickmanGameEngine {
       pvpLocalPingMs: this.pvpPingMs,
       pvpLocalDisconnected: this.mode === 'pvp_local' && this.pvpSync.disconnected,
       pvpLocalOpponentShield: this.mode === 'pvp_local' ? Math.round(this.pvpSync.opponentShield) : 0,
-      mujinkafuMana: Math.round(this.mujinkafu.mana),
-      mujinkafuMaxMana: this.mujinkafu.maxMana,
-      mujinkafuTotalMarks: this.mujinkafu.getTotalMarks(),
-      mujinkafuPerfectSheatheReady: this.mujinkafu.isPerfectSheatheReady(),
-      mujinkafuAfterimageTimer: Number(this.mujinkafu.getAfterimageTimer().toFixed(1)),
-      mujinkafuDrawingQ: this.mujinkafu.drawingQ,
-      mujinkafuDrawTimer: Number(this.mujinkafu.drawTimer.toFixed(1)),
-      mujinkafuDrawStrokes: this.mujinkafu.strokes.length,
-      mujinkafuDrawIntersections: this.mujinkafu.intersections.length,
-      takayoRobotTimer: Number(this.takayo.robotTimer.toFixed(1)),
-      takayoMissileChannelTimer: Number(this.takayo.missileChannelTimer.toFixed(1)),
-      takayoVisionTimer: Number(this.takayo.visionTimer.toFixed(1)),
-      takayoDebuffedEnemies: this.enemies.filter((e) => e.state !== 'death' && e.atkDebuffTimer > 0).length,
-      oceanorSharkActive: this.oceanor.isSharkActive(),
-      oceanorSharkPhase: this.oceanor.getSharkPhase(),
-      oceanorSoakedCount: this.oceanor.getSoakedCount(),
-      huyiyangThrowCount: this.huyiyang.throwCount,
-      huyiyangPowderTargets: this.huyiyang.getPowderTargetsCount(),
-      huyiyangUltActive: this.huyiyang.isUltActive(),
-      huyiyangUltMode: this.huyiyang.getUltMode(),
-      huyiyangChargingQ: this.huyiyang.chargeStanceActive,
-      huyiyangChargePower: Math.round(this.huyiyang.chargePower * 100),
-      huyiyangChargeMode: this.huyiyang.getChargeMode(),
-      kenseiQiStacks: this.kensei.qiStacks,
-      kenseiParryActive: this.kensei.isParryActive(),
-      kenseiDomainTimer: Number(this.kensei.domainTimer.toFixed(1)),
-      chronosGhostReady: this.chronos.getPastSnapshot() !== null,
-      chronosRewindHealPreview: this.player ? this.chronos.getRewindHealPreview(this.player.hp) : 0,
-      chronosTimeStopTimer: Number(this.chronos.timeStopTimer.toFixed(1)),
-      chronosStoredDamageTotal: this.chronos.getTotalStoredDamage(),
-      nagozaeCloneCount: this.nagozae.getCloneCount(),
-      nagozaeSwapReady: this.nagozae.isSwapReady(),
-      nagozaeUltActive: this.nagozae.isUltActive(),
-      zhimingWineTargets: this.zhiming.getWineTargetCount(),
-      zhimingFireTargets: this.zhiming.getFireTargetCount(),
-      zhimingMaxFireStacks: this.zhiming.getMaxFireStacks(),
-      zhimingBreathActive: this.zhiming.breathTimer > 0,
-      zhimingBreathEmpowered: this.zhiming.breathEmpowered,
-      zhimingDrunkTimer: Number(this.zhiming.drunkTimer.toFixed(1)),
-      zhimingHangoverTimer: Number(this.zhiming.hangoverTimer.toFixed(1)),
-      zhimingDrawingQ: this.zhiming.drawingQ,
-      zhimingDrawTimer: Number(this.zhiming.drawTimer.toFixed(1)),
-      zhimingDrawBonusPct: Math.round(this.zhiming.drawStyleBonus * 100),
-      zhimingDragonActive: this.zhiming.greatDragon.active,
-      tfuneonStance: this.tfuneon.stance,
-      tfuneonAmmo: this.tfuneon.ammo,
-      tfuneonMaxAmmo: this.tfuneon.maxAmmo,
-      tfuneonReloading: this.tfuneon.reloadTimer > 0,
-      tfuneonFortifying: this.tfuneon.isFortifying(),
-      tfuneonRage: Math.round(this.tfuneon.rage),
-      tfuneonEmpoweredTimer: Number(this.tfuneon.empoweredTimer.toFixed(1)),
-      tfuneonArmorBuffTimer: Number(this.tfuneon.armorBuffTimer.toFixed(1)),
-      tfuneonSmgHeat: Math.round(this.tfuneon.smgHeat),
-      tfuneonSmgActive: this.tfuneon.smgActive,
       combo: this.combo,
       comboTimer: this.comboTimer,
       maxCombo: this.maxCombo,
@@ -13265,6 +13673,8 @@ export class StickmanGameEngine {
       bossHp: boss ? Math.ceil(boss.hp) : 0,
       bossMaxHp: boss ? boss.maxHp : 0,
       bossPhase2: Boolean(boss && boss.hp / boss.maxHp <= 0.5),
+      bossGuardRatio: boss ? Math.max(0, Math.min(1, boss.guardHp / Math.max(1, boss.maxGuardHp))) : 0,
+      bossStaggered: Boolean(boss && boss.staggerTimer > 0),
       arenaTheme: this.arenaTheme,
       activeRelics: [...this.activeRelics],
       pendingRelicChoices: this.pendingRelicChoices,

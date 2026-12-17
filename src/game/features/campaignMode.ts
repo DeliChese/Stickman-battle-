@@ -279,16 +279,16 @@ export function getCampaignStageDefinition(
   };
 
   const enemySummaries: Record<number, string> = {
-    1: '2 Chiến Binh',
-    2: '2 Chiến Binh · 1 Xạ Thủ',
-    3: '2 Sát Thủ · 1 Khiên Thép',
-    4: '2 Khiên Thép · 2 Xạ Thủ',
-    5: `${bossMeta.miniBossName} + 2 Hộ Vệ`,
-    6: '2 Chiến Binh · 2 Sát Thủ · 1 Xạ Thủ',
-    7: '3 Sát Thủ Tinh Nhuệ · 1 Khiên',
-    8: 'Đội Hình Hỗn Hợp (Biến Dị Map)',
-    9: '2 Khiên Tinh Nhuệ · 2 Sát Thủ · 2 Xạ Thủ',
-    10: `${bossMeta.bossName} (Boss Bản Đồ)`,
+    1: '1 Kiếm Sĩ Tinh Nhuệ (Đấu Tay Đôi)',
+    2: '1 Chiến Binh · 1 Xạ Thủ',
+    3: '1 Sát Thủ · 1 Khiên Thép',
+    4: '2 Vệ Binh Tinh Nhuệ · 1 Pháp Sư',
+    5: `${bossMeta.miniBossName} + 1 Hộ Vệ`,
+    6: '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư',
+    7: '2 Sát Thủ Tinh Nhuệ · 1 Khiên Thép',
+    8: '3 Tinh Nhuệ Hỗn Hợp (Biến Dị Map)',
+    9: '3 Cận Vệ Hoàng Gia Tinh Nhuệ',
+    10: `${bossMeta.bossName} (Đấu Boss 1v1)`,
   };
 
   const modifierId: ArenaModifierId | null =
@@ -375,13 +375,13 @@ export function buildCampaignStageSpawns(
     isBoss,
     dodgeChance: isBoss ? Math.min(0.48, dodgeBase + 0.1) : archetype === 'assassin' ? dodgeBase + 0.14 : dodgeBase,
     blockChance: isBoss ? Math.min(0.52, blockBase + 0.12) : archetype === 'shield' ? Math.min(0.68, blockBase + 0.28) : blockBase,
-    guardHp: isBoss ? Math.round(165 * (1 + mapIdx * 0.15)) : archetype === 'shield' ? 145 : archetype === 'berserker' ? 115 : 85,
+    guardHp: isBoss ? Math.round(220 * (1 + mapIdx * 0.16)) : archetype === 'shield' ? 175 : archetype === 'berserker' ? 150 : 120,
     palette: palOverride ?? defaultPal(archetype, isBoss),
   });
 
   // Escalating specialist roster per Map region!
   const bruiserArch: EnemyArchetype = mapIdx >= 1 ? 'berserker' : 'striker';
-  const bruiserName = mapIdx >= 1 ? 'CUỒNG CHIẾN ĐAO PHỦ' : 'CHIẾN BINH BÓNG';
+  const bruiserName = mapIdx >= 1 ? 'CUỒNG CHIẾN ĐAO PHỦ' : 'KIẾM SĨ BÓNG ĐÊM';
   const mageArch: EnemyArchetype =
     mapIdx >= 3 ? 'necro_summoner' : mapIdx >= 1 ? 'cryomancer' : 'ranger';
   const mageName =
@@ -391,71 +391,61 @@ export function buildCampaignStageSpawns(
   const eliteName =
     mapIdx >= 2 ? 'THỦ VỆ TRỌNG LỰC' : mapIdx >= 1 ? 'CUỒNG CHIẾN TINH NHUỆ' : 'KHIÊN THÉP';
 
+  // Fewer, deadlier elites (max 3 enemies) so every duel rewards telegraph reading & deflecting!
   switch (stage) {
     case 1:
       return [
-        mk('CHIẾN BINH BÓNG', 'striker', 260, 125),
-        mk(bruiserName, bruiserArch, -290, mapIdx >= 1 ? 165 : 125, mapIdx >= 1 ? 1.1 : 1.0),
+        mk(bruiserName, bruiserArch, 280, mapIdx >= 1 ? 235 : 195, 1.1),
       ];
     case 2:
       return [
-        mk('CHIẾN BINH BÓNG', 'striker', 240, 130),
-        mk(bruiserName, bruiserArch, -260, mapIdx >= 1 ? 170 : 130, mapIdx >= 1 ? 1.1 : 1.0),
-        mk(mageName, mageArch, 410, mapIdx >= 1 ? 132 : 108, 0.99),
+        mk(bruiserName, bruiserArch, 250, mapIdx >= 1 ? 215 : 185, 1.08),
+        mk(mageName, mageArch, -360, mapIdx >= 1 ? 165 : 145, 1.0),
       ];
     case 3:
       return [
-        mk('SÁT THỦ ĐÊM', 'assassin', 260, 118, 0.96),
-        mk('SÁT THỦ ĐÊM', 'assassin', -280, 118, 0.96),
-        mk(eliteName, eliteArch, 390, 175, 1.08),
+        mk('SÁT THỦ ĐÊM', 'assassin', 260, 170, 1.0),
+        mk(eliteName, eliteArch, -310, 225, 1.1),
       ];
     case 4:
       return [
-        mk('KHIÊN THÉP', 'shield', 230, 170, 1.06),
-        mk(eliteName, eliteArch, -250, 180, 1.08),
-        mk(mageName, mageArch, 420, 130, 0.99),
-        mk('XẠ THỦ PHÁP SƯ', 'ranger', -420, 118, 0.98),
+        mk('KHIÊN THÉP', 'shield', 240, 220, 1.08),
+        mk(eliteName, eliteArch, -270, 225, 1.1),
+        mk(mageName, mageArch, 430, 160, 1.0),
       ];
     case 5:
       return [
-        mk(bossMeta.miniBossName, bossMeta.miniBossArchetype, 310, 330, 1.18, true, bossMeta.bossPalette),
-        mk(bruiserName, bruiserArch, -260, 155, 1.08),
-        mk(mageName, mageArch, 460, 128, 0.99),
+        mk(bossMeta.miniBossName, bossMeta.miniBossArchetype, 310, 410, 1.2, true, bossMeta.bossPalette),
+        mk(mageName, mageArch, -360, 165, 1.0),
       ];
     case 6:
       return [
-        mk(bruiserName, bruiserArch, 230, 168, 1.1),
-        mk('CHIẾN BINH BÓNG', 'striker', -250, 145),
-        mk('SÁT THỦ ĐÊM', 'assassin', 360, 125, 0.96),
-        mk(mageName, mageArch, -390, 134, 1.0),
-        mk(eliteName, eliteArch, 490, 175, 1.06),
+        mk(bruiserName, bruiserArch, 240, 225, 1.12),
+        mk('SÁT THỦ TINH NHUỆ', 'assassin', -280, 175, 1.0),
+        mk(mageName, mageArch, 430, 170, 1.02),
       ];
     case 7:
       return [
-        mk('SÁT THỦ TINH NHUỆ', 'assassin', 230, 138, 0.98),
-        mk('SÁT THỦ TINH NHUỆ', 'assassin', -240, 138, 0.98),
-        mk(eliteName, eliteArch, 390, 185, 1.08),
-        mk(mageName, mageArch, -390, 138, 1.0),
+        mk('SÁT THỦ TINH NHUỆ', 'assassin', 240, 185, 1.0),
+        mk('SÁT THỦ TINH NHUỆ', 'assassin', -270, 185, 1.0),
+        mk(eliteName, eliteArch, 410, 235, 1.1),
       ];
     case 8:
       return [
-        mk(bruiserName, bruiserArch, 240, 182, 1.1),
-        mk(eliteName, eliteArch, -250, 195, 1.08),
-        mk('SÁT THỦ BÓNG', 'assassin', 390, 138, 0.98),
-        mk(mageName, mageArch, -430, 140, 1.0),
+        mk(bruiserName, bruiserArch, 240, 235, 1.12),
+        mk(eliteName, eliteArch, -270, 245, 1.1),
+        mk(mageName, mageArch, 430, 180, 1.02),
       ];
     case 9:
       return [
-        mk(eliteName, eliteArch, 230, 200, 1.08),
-        mk(bruiserName, bruiserArch, -240, 195, 1.12),
-        mk('CẬN VỆ SÁT THỦ', 'assassin', 370, 145, 0.98),
-        mk(mapIdx >= 3 ? 'TỬ LINH DẪN HỒN' : 'BĂNG SƯ CỰC HÀN', mapIdx >= 3 ? 'necro_summoner' : 'cryomancer', -370, 148, 1.0),
-        mk('CẬN VỆ XẠ THỦ', 'ranger', 500, 132, 0.98),
+        mk(eliteName, eliteArch, 240, 255, 1.1),
+        mk(bruiserName, bruiserArch, -260, 250, 1.14),
+        mk('CẬN VỆ SÁT THỦ', 'assassin', 410, 195, 1.02),
       ];
     case 10:
     default:
       return [
-        mk(bossMeta.bossName, bossMeta.bossArchetype, 340, 580, 1.28, true, bossMeta.bossPalette),
+        mk(bossMeta.bossName, bossMeta.bossArchetype, 340, 680, 1.28, true, bossMeta.bossPalette),
       ];
   }
 }

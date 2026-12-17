@@ -9,18 +9,20 @@
 ```text
 React Shell (src/App.tsx + src/components/* + src/hooks/useGsapOverlayEntrance.ts)
    │  ▲
-   │  │ HudSnapshot (throttled ~15–20Hz + instant on phase/event changes)
+   │  │ HudSnapshot (throttled ~15–20Hz; polymorphic statusPills[] + skillHint — zero flat per-hero fields)
    ▼  │
 StickmanGameEngine (src/game/engine.ts)
    ├── Data Layer (JSON): src/data/{heroes,attacks,enemies}/*.json + src/data/dataRegistry.ts
    ├── Rendering: PixiJS v8 (WebGPU preferred + safe WebGL fallback via pixiBootstrap.ts)
    ├── Rig & Spine 2D: src/game/rig.ts + src/game/rig/ikSolver.ts (2-Bone IK) + src/game/render/spineAdapter.ts (@esotericsoftware/spine-pixi-v8)
    ├── Motion (GSAP — VFX/Camera/UI only): src/game/features/gsapMotion.ts
+   ├── Polymorphic HUD Builders: src/game/features/heroStatusPills.ts + src/game/features/heroSkillHints.ts
+   ├── Combat Feel & Posture: src/game/features/combatFeel.ts (Active Deflect, Input Buffer, Directional Impact)
    ├── Combat Specs: src/game/attacks.ts + src/game/attacks/enemyAttacks.ts (loaded from JSON)
    ├── Heroes (17): src/game/classes.ts + src/game/heroes/<hero>.ts
-   ├── Enemies & Bosses (13): bestiaryCatalog.ts + enemiesAndBosses.ts + enemyAiController.ts
+   ├── Enemies & Bosses (13): bestiaryCatalog.ts + enemiesAndBosses.ts + enemyAiController.ts (Attack Token)
    ├── Modes: campaignMode.ts + expeditionMode.ts + waveSpawner.ts + duelAi*.ts + localPvp*.ts
-   ├── Progression: gearCatalog.ts + gearEngine.ts + relicsAndSave.ts
+   ├── Progression: gearCatalog.ts + gearEngine.ts + simpleStats.ts + relicsAndSave.ts
    └── Audio: src/game/audio.ts (Hybrid file + Web Audio API synth)
 ```
 
@@ -43,6 +45,13 @@ StickmanGameEngine (src/game/engine.ts)
 - **Quy Tắc Boss PvE:**
   - Miễn choáng cứng / trói cứng / kéo hút (chuyển thành làm chậm `25%` hoặc sát thương phụ).
   - Bùng nổ từ dấu ấn / cộng dồn áp hệ số `bossMarkScale = 0.7`.
+- **Phản Đòn Chủ Động (`Deflect`), Báo Hiệu 2 Tầng & Phá Thế (`Posture Break`):**
+  - **Phím điều khiển:** PC `K` / `C` / `Chuột Phải` (riêng ChinD khi còn cánh hoa dùng `K`/`C`), Mobile nút `PHẢN` cạnh `NÉ`. `Shift` giữ nguyên là Né (`Dodge`).
+  - **Báo hiệu 2 tầng:** Đòn **Vàng `✦`** (Parryable) có thể gạt trong cửa sổ hoàn hảo `0.24s` → chặn `100%` sát thương, vỡ mạnh Giáp Thế địch, hồi Năng Lượng và kích hoạt **Phản Công 100% Crit** cho đòn kế tiếp; đòn **Đỏ `⚠`** (Unblockable) phá phòng thủ nên bắt buộc **Né/Nhảy**.
+  - **Phá Thế (`STAGGER`):** Thanh Giáp Thế hổ phách (`guardHp`) hiển thị rõ dưới thanh máu địch & Boss; khi vỡ về `0`, kẻ địch/Boss choáng thế (`2.2s` / `1.55s`), nhận `+35%` sát thương và mở khóa `[X] KẾT LIỄU` nếu máu `≤ 30%`.
+  - **Né Lộn Nhào 360° (`Somersault Dodge`):** Né tiến lộn người về trước (`dodgeDir = +1`), né lùi khỏi kẻ địch lộn ngược về sau (`dodgeDir = -1`) nhưng vẫn giữ mặt hướng về đối thủ để sẵn sàng phản công.
+  - **Chống Khựng Địch (`Enemy Poise`), Né Chủ Động & Nhịp Đánh Nhanh:** Quái thường kháng khựng trên đòn đánh nhẹ liên tiếp (~75%, Boss/Khiên/Cuồng Chiến ~88%; chỉ khựng chắc chắn mỗi đòn thứ 4 hoặc đòn nặng/kỹ năng/Phản Công/Phá Thế) và tự lộn né khỏi chuỗi spam từ 2 đòn trở lên (`cooldown 1.4–2.1s`). Thời gian nghỉ giữa các lượt ra đòn (`aiCooldown`) rút ngắn rõ rệt để địch chủ động áp sát và đánh ngay thay vì đứng nhìn.
+  - **Ít quái & Attack Token:** Survival/Campaign giới hạn 1–3 tinh anh chất lượng mỗi đợt, tối đa 2 kẻ áp sát đánh cùng lúc (hoặc 1 khi đi cùng Boss) để trận đấu công bằng và đậm tính đọc chiêu.
 
 ---
 
@@ -64,17 +73,22 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
    - Toàn màn hình `100vw × 100vh`.
    - Khóa tiến trình tuyến tính: Ban đầu mở Map 1; vượt xong Stage 10 (hạ Boss Map) mới mở khóa Map tiếp theo (tổng 50 Stage, 5 Boss độc quyền).
 2. **Hành Trình Đột Kích Roguelike (`expeditionMode.ts` & `ExpeditionOverlay.tsx`):**
-   - 3 Chương × 5 Tầng (mỗi tầng chọn nhánh phòng: Chiến Đấu, Tinh Anh, Biến Cố Đấu Trường, Trạm Nghỉ, Boss Chương).
+   - **3 Chương × 10 Tầng** (tổng 30 tầng; tầng 5 là Tinh Anh / Thử Thách, tầng 10 là Boss Chương).
+   - Chương 1 gặp **Kurogane**; Chương 2 và Chương 3 tạm dùng **Raiden-X** và **Eclipse Sovereign** (`Boss Tạm Thời`) cho đến khi thiết kế Boss mới riêng.
    - Chọn xong tầng sẽ lập tức vào trận chiến thực tế của tầng đó; thắng trận mới mở bản đồ chọn tầng kế tiếp.
 3. **Survival Waves & Boss Rush (`waveSpawner.ts`):**
    - Survival: Quái leo thang dần qua đủ 8 chủng; mỗi 3 Wave gặp 1 Boss trong vòng xoay 5 Boss; chọn Cổ Vật (Relic) ở mốc Wave.
    - Boss Rush: Chinh phục liên tiếp 5 Boss tăng cấp sức mạnh & trang bị.
-4. **1v1 Hero Duel (BO3 AI) & Local Realtime PvP (`localPvpClient.ts`, `server/pvpRelayPlugin.mjs`):**
-   - Hỗ trợ AI 17 tướng + đấu LAN/2-Tab qua WebSocket/BroadcastChannel độ trễ ~1–3ms.
+4. **LAN / Local Realtime PvP (`localPvpClient.ts`, `server/pvpRelayPlugin.mjs`) & Phòng Tập (`Training`):**
+   - Đấu LAN/2-Tab qua WebSocket/BroadcastChannel độ trễ ~1–3ms (chế độ 1v1 Hero Duel AI đã được gỡ khỏi Battle Hub để tập trung chất lượng PvE).
 
-### D. Trang Bị, Ngọc & Gacha Pity (`gearCatalog.ts`, `gearEngine.ts`, `ArmoryOverlay.tsx`)
-- 4 ô trang bị (`Vũ Khí`, `Giáp`, `Giày`, `Lõi`) + 3 ô Ngọc (`Đỏ`, `Lam`, `Vàng`). Tối đa **1 món Thần Thoại (`mythic`)** mỗi bộ đồ.
-- **Giao diện Armory 2 cột:** Trái là sân khấu sống nhân vật chiếu đèn theo màu tướng + sơ đồ đường line dấu `[+]` xung quanh nhân vật (bấm ô hoặc nút Kho Đồ sẽ mở lưới kho gọn ngay bên trái kèm xem trước chênh lệch chỉ số xanh/đỏ trực tiếp trên bảng thông tin bên phải).
+### D. Tướng Sở Hữu, Chiêu Mộ Gacha Chuẩn % & Trang Bị (`heroTierSystem.ts`, `gearEngine.ts`, `simpleStats.ts`)
+- **Quyền sở hữu Tướng:** Người chơi mới chỉ mở khóa mặc định **Kazetsu (hạng `C`)** và trang bị khởi đầu; 16 tướng còn lại khóa trong Chiêu Mộ & Cửa Hàng.
+- **Phân tầng rõ ràng (chỉ mã hạng `C`, `B`, `A`, `A+`, `S`, `S+`, `SS`):**
+  - Mua trực tiếp bằng Souls cho hạng **`B → S`** (`B: 350`, `A: 650`, `A+: 1100`, `S: 1800`).
+  - Hạng **`S+`** và **`SS`** chỉ mở khóa qua **Gacha Chiêu Mộ** (`×1: 120 Souls`, `×10: 1080 Souls`).
+  - Tỷ lệ Gacha tổng chuẩn `100%`: `SS 1%`, `S+ 3%`, `S 8%`, `A+ 14%`, `A 22%`, `B 26%`, `C 26%`, kèm Pity `≥ S` mỗi `20` lượt và `≥ S+` mỗi `50` lượt.
+- **Trang Bị & Armory 2 cột tinh giản:** 4 ô trang bị (`Vũ Khí`, `Giáp`, `Giày`, `Lõi`) + 3 ô Ngọc (`Đỏ`, `Lam`, `Vàng`, tối đa 1 Thần Thoại). Armory chỉ liệt kê tướng đã sở hữu, hiển thị 3 Bộ Gợi Ý 1 chạm (`Cân Bằng`, `Phá Thế`, `Phản Đòn`) và 4 Chỉ Số Cốt Lõi.
 
 ---
 
@@ -85,14 +99,16 @@ Quản lý tại `src/game/features/relicsAndSave.ts`:
 - `campaignProgress`: tiến độ mở khóa Map 1–5 và số Stage cao nhất mỗi Map (`0..10`)
 - `inventory`: số lượng trang bị & ngọc sở hữu
 - `heroLoadouts`: bộ trang bị & ngọc riêng từng tướng
-- `gachaPity`: bộ đếm bảo hiểm Gacha (Epic / Legendary / Mythic)
+- `heroCopies` & `heroGachaPity`: số bản sao tướng sở hữu (`kazetsu` mặc định) và bộ đếm Pity Chiêu Mộ Tướng (`sinceS`, `sinceTop`).
+- `gachaPity`: bộ đếm bảo hiểm Gacha Trang bị (Epic / Legendary / Mythic)
 - `shopRotation`: danh sách xoay vòng cửa hàng
 - `bestiaryProgress`: bản ghi `encounters`, `kills`, `discoveredAt` cho từng trong 13 kẻ địch/Boss đã chạm trán.
 
 ---
 
-## 5. Điều Hướng Lobby & Phím Tắt
+## 5. Điều Hướng Lobby, HUD Gọn & Phím Tắt
 
-- **Lobby gọn kiểu Mobile:** Sân khấu mở toàn màn hình, thanh trên gọn (`Sổ Tay Địch [B]`, `Cửa Hàng & Gacha`, âm thanh, rig), góc dưới trái thẻ Tướng + `Đổi Tướng & Đồ [U]`, góc dưới phải 1 nút **`BATTLE!`** duy nhất.
+- **Lobby gọn kiểu Mobile:** Sân khấu mở toàn màn hình, thanh trên gọn (`Sổ Tay Địch [B]`, `Chiêu Mộ & Cửa Hàng`, âm thanh), góc dưới trái thẻ Tướng + `Đổi Tướng & Đồ [U]`, góc dưới phải 1 nút **`BATTLE!`** duy nhất.
+- **HUD Trong Trận Sạch Rối:** Đã gỡ thanh chú thích phím dưới đáy, gỡ nút `Rig [T]` và nút `Lobby` ở thanh trên khi đang chiến đấu (dùng `Tạm Dừng [Esc]` để thoát về sảnh).
 - **Hash Routes:** `#/lobby` → `#/battle` (`BattleHubOverlay`) → `#/battle/maps` (`CampaignMapPage`).
-- **Phím tắt toàn cục:** `U` (Armory ở Lobby / Soi đồ trong trận), `B` (Sổ Tay Kẻ Địch ở Lobby), `Tab` (Soi đồ 2 bên), `T` (Hiện khung xương Rig), `M` (Tắt/bật âm thanh), `Esc` (Đóng modal / Tạm dừng).
+- **Phím tắt toàn cục:** `U` (Armory ở Lobby / Soi đồ trong trận), `B` (Sổ Tay Kẻ Địch ở Lobby), `Tab` (Soi đồ 2 bên), `M` (Tắt/bật âm thanh), `Esc` (Đóng modal / Tạm dừng).

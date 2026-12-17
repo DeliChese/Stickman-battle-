@@ -8,6 +8,7 @@ import {
   FighterPalette,
   FighterState,
   SkeletonJoints,
+  TelegraphKind,
   Vec2,
 } from './types';
 
@@ -200,6 +201,7 @@ export interface Fighter {
   vx: number;
   vy: number;
   facing: 1 | -1;
+  dodgeDir: 1 | -1;
   scale: number;
   hp: number;
   maxHp: number;
@@ -209,6 +211,7 @@ export interface Fighter {
   maxGuardHp: number;
   guardRegenDelay: number;
   blockCooldown: number;
+  staggerTimer: number; // PHÁ THẾ vulnerability window (+35% damage taken!)
   stunTimer: number;
   impaleTimer: number;
   slowTimer: number; // 40% movement slow (Aether E / Boss stun fallback)
@@ -263,6 +266,9 @@ export interface Fighter {
   aiStrafeDir: number;
   aiStrafeTimer: number;
   telegraphTimer: number;
+  telegraphMax: number;
+  telegraphKind: TelegraphKind;
+  comboFollowupLeft: number;
   pendingEnemyAttack: AttackSpec | null;
   enemyDodgeCooldown: number;
   enemyDodgeChance: number;

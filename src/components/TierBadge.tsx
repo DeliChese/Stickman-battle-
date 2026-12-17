@@ -4,14 +4,12 @@ import { HeroTier } from '../game/types';
 interface TierBadgeProps {
   tier: HeroTier;
   size?: 'xs' | 'sm' | 'md' | 'lg';
-  showLabel?: boolean;
   className?: string;
 }
 
 export function TierBadge({
   tier,
   size = 'sm',
-  showLabel = false,
   className = '',
 }: TierBadgeProps) {
   const meta = HERO_TIER_META[tier];
@@ -27,10 +25,9 @@ export function TierBadge({
         borderColor: meta.borderColor,
         boxShadow: isTop ? `0 0 14px ${meta.glow}` : `0 0 8px ${meta.glow}`,
       }}
-      title={`Hạng ${meta.tier} · ${meta.labelVi}`}
+      title={`Hạng ${meta.tier}`}
     >
       <span className="tier-badge-code">{meta.tier}</span>
-      {showLabel && <span className="tier-badge-label">{meta.labelVi}</span>}
     </span>
   );
 }

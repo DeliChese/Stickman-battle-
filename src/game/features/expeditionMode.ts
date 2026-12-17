@@ -149,25 +149,28 @@ export function computeCursedBoonMods(boons: CursedBoonId[]): ComputedCursedMods
 
 const ACT_METADATA: Record<
   1 | 2 | 3,
-  { name: string; themes: ArenaThemeId[]; bossTheme: ArenaThemeId; bossTitle: string }
+  { name: string; themes: ArenaThemeId[]; bossTheme: ArenaThemeId; bossTitle: string; bossSub: string }
 > = {
   1: {
     name: 'CHƯƠNG I · ĐÊM HUYẾT NGUYỆT',
     themes: ['crimson_moon', 'sakura_ruins'],
     bossTheme: 'crimson_moon',
     bossTitle: 'BOSS CHƯƠNG I · KUROGANE',
+    bossSub: 'Boss Tầng 10 · Mở Chương II',
   },
   2: {
     name: 'CHƯƠNG II · LÒ RÈN & LÔI ĐÀI',
     themes: ['thunder_citadel', 'obsidian_foundry'],
     bossTheme: 'obsidian_foundry',
-    bossTitle: 'BOSS CHƯƠNG II · RAIDEN-X',
+    bossTitle: 'RAIDEN-X (BOSS TẠM THỜI)',
+    bossSub: 'Boss Tầng 10 tạm thời · Boss riêng thiết kế sau',
   },
   3: {
     name: 'CHƯƠNG III · ĐỈNH THÁP HƯ KHÔNG',
     themes: ['astral_void_spire', 'thunder_citadel'],
     bossTheme: 'astral_void_spire',
-    bossTitle: 'BOSS TIẾN HÓA · ECLIPSE SOVEREIGN',
+    bossTitle: 'ECLIPSE SOVEREIGN (BOSS TẠM THỜI)',
+    bossSub: 'Boss Tầng 10 tạm thời · Boss riêng thiết kế sau',
   },
 };
 
@@ -250,13 +253,16 @@ export class ExpeditionRunManager {
         type === 'boss'
           ? meta.bossTheme
           : meta.themes[(stage + lane + randSeed) % meta.themes.length];
-      const hasMod = type === 'elite' || (type === 'boss' && act >= 2) || (type === 'combat' && stage === 4);
+      const hasMod =
+        type === 'elite' ||
+        (type === 'boss' && act >= 2) ||
+        (type === 'combat' && (stage === 4 || stage === 8));
       const modifierId = hasMod ? this.pickModifier(act, stage * 3 + lane + randSeed) : null;
 
       const labels: Record<ExpeditionNodeType, { title: string; sub: string }> = {
         combat: { title: 'Giao Tranh', sub: 'Quái đa tầng · Souls & Cổ Vật' },
         elite: {
-          title: 'Tinh Anh Biến Dị',
+          title: stage === 5 ? 'Thử Thách Giữa Chương' : 'Tinh Anh Biến Dị',
           sub: 'Tinh anh + Biến Cố · Thưởng lớn',
         },
         anomaly: {
@@ -273,7 +279,7 @@ export class ExpeditionRunManager {
         },
         boss: {
           title: meta.bossTitle,
-          sub: 'Boss Chương · Mở Chương sau',
+          sub: meta.bossSub,
         },
       };
 
@@ -293,16 +299,39 @@ export class ExpeditionRunManager {
       };
     };
 
-    const s2Pool: ExpeditionNodeType[] =
-      Math.random() < 0.5 ? ['combat', 'anomaly', 'elite'] : ['elite', 'combat', 'anomaly'];
-    const s3Pool: ExpeditionNodeType[] =
-      Math.random() < 0.5 ? ['sanctuary', 'elite', 'cursed'] : ['cursed', 'sanctuary', 'elite'];
-    const s4Pool: ExpeditionNodeType[] = ['elite', 'combat'];
+    const pickOrder = <T,>(a: T[], b: T[]): T[] => (Math.random() < 0.5 ? a : b);
 
-    const bossId = `a${act}_s5_boss`;
+    const s2Pool = pickOrder<ExpeditionNodeType>(
+      ['combat', 'anomaly', 'elite'],
+      ['elite', 'combat', 'anomaly']
+    );
+    const s3Pool = pickOrder<ExpeditionNodeType>(
+      ['combat', 'sanctuary', 'anomaly'],
+      ['anomaly', 'combat', 'sanctuary']
+    );
+    const s4Pool = pickOrder<ExpeditionNodeType>(
+      ['elite', 'combat', 'anomaly'],
+      ['combat', 'elite', 'combat']
+    );
+    const s5Pool = pickOrder<ExpeditionNodeType>(['elite', 'cursed'], ['cursed', 'elite']);
+    const s6Pool = pickOrder<ExpeditionNodeType>(
+      ['sanctuary', 'combat', 'anomaly'],
+      ['anomaly', 'sanctuary', 'combat']
+    );
+    const s7Pool = pickOrder<ExpeditionNodeType>(
+      ['combat', 'elite', 'cursed'],
+      ['cursed', 'combat', 'elite']
+    );
+    const s8Pool = pickOrder<ExpeditionNodeType>(
+      ['elite', 'anomaly', 'combat'],
+      ['combat', 'elite', 'anomaly']
+    );
+    const s9Pool: ExpeditionNodeType[] = ['sanctuary', 'elite'];
+
+    const bossId = `a${act}_s10_boss`;
 
     const nodes: ExpeditionNodeView[] = [
-      // Stage 1 (2 branching paths)
+      // Stage 1 (2 opening paths)
       makeNode(`a${act}_s1_0`, 1, 0, 'combat', [`a${act}_s2_0`, `a${act}_s2_1`]),
       makeNode(`a${act}_s1_1`, 1, 2, act === 1 ? 'combat' : 'elite', [`a${act}_s2_1`, `a${act}_s2_2`]),
       // Stage 2 (3 lanes)
@@ -310,14 +339,33 @@ export class ExpeditionRunManager {
       makeNode(`a${act}_s2_1`, 2, 1, s2Pool[1], [`a${act}_s3_0`, `a${act}_s3_1`, `a${act}_s3_2`]),
       makeNode(`a${act}_s2_2`, 2, 2, s2Pool[2], [`a${act}_s3_1`, `a${act}_s3_2`]),
       // Stage 3 (3 lanes)
-      makeNode(`a${act}_s3_0`, 3, 0, s3Pool[0], [`a${act}_s4_0`]),
-      makeNode(`a${act}_s3_1`, 3, 1, s3Pool[1], [`a${act}_s4_0`, `a${act}_s4_1`]),
-      makeNode(`a${act}_s3_2`, 3, 2, s3Pool[2], [`a${act}_s4_1`]),
-      // Stage 4 (2 pre-boss rooms)
-      makeNode(`a${act}_s4_0`, 4, 0, s4Pool[0], [bossId]),
-      makeNode(`a${act}_s4_1`, 4, 2, s4Pool[1], [bossId]),
-      // Stage 5 (Act Boss)
-      makeNode(bossId, 5, 1, 'boss', []),
+      makeNode(`a${act}_s3_0`, 3, 0, s3Pool[0], [`a${act}_s4_0`, `a${act}_s4_1`]),
+      makeNode(`a${act}_s3_1`, 3, 1, s3Pool[1], [`a${act}_s4_0`, `a${act}_s4_1`, `a${act}_s4_2`]),
+      makeNode(`a${act}_s3_2`, 3, 2, s3Pool[2], [`a${act}_s4_1`, `a${act}_s4_2`]),
+      // Stage 4 (3 lanes -> converges to Stage 5 Mid-Chapter Trial)
+      makeNode(`a${act}_s4_0`, 4, 0, s4Pool[0], [`a${act}_s5_0`]),
+      makeNode(`a${act}_s4_1`, 4, 1, s4Pool[1], [`a${act}_s5_0`, `a${act}_s5_1`]),
+      makeNode(`a${act}_s4_2`, 4, 2, s4Pool[2], [`a${act}_s5_1`]),
+      // Stage 5 (2 lanes — Mid-Chapter Trial)
+      makeNode(`a${act}_s5_0`, 5, 0, s5Pool[0], [`a${act}_s6_0`, `a${act}_s6_1`]),
+      makeNode(`a${act}_s5_1`, 5, 2, s5Pool[1], [`a${act}_s6_1`, `a${act}_s6_2`]),
+      // Stage 6 (3 lanes — Recovery / Pivot)
+      makeNode(`a${act}_s6_0`, 6, 0, s6Pool[0], [`a${act}_s7_0`, `a${act}_s7_1`]),
+      makeNode(`a${act}_s6_1`, 6, 1, s6Pool[1], [`a${act}_s7_0`, `a${act}_s7_1`, `a${act}_s7_2`]),
+      makeNode(`a${act}_s6_2`, 6, 2, s6Pool[2], [`a${act}_s7_1`, `a${act}_s7_2`]),
+      // Stage 7 (3 lanes — Deep Escalation)
+      makeNode(`a${act}_s7_0`, 7, 0, s7Pool[0], [`a${act}_s8_0`, `a${act}_s8_1`]),
+      makeNode(`a${act}_s7_1`, 7, 1, s7Pool[1], [`a${act}_s8_0`, `a${act}_s8_1`, `a${act}_s8_2`]),
+      makeNode(`a${act}_s7_2`, 7, 2, s7Pool[2], [`a${act}_s8_1`, `a${act}_s8_2`]),
+      // Stage 8 (3 lanes -> converges to Stage 9 Pre-Boss)
+      makeNode(`a${act}_s8_0`, 8, 0, s8Pool[0], [`a${act}_s9_0`]),
+      makeNode(`a${act}_s8_1`, 8, 1, s8Pool[1], [`a${act}_s9_0`, `a${act}_s9_1`]),
+      makeNode(`a${act}_s8_2`, 8, 2, s8Pool[2], [`a${act}_s9_1`]),
+      // Stage 9 (2 lanes — Pre-Boss Sanctuary or Elite)
+      makeNode(`a${act}_s9_0`, 9, 0, s9Pool[0], [bossId]),
+      makeNode(`a${act}_s9_1`, 9, 2, s9Pool[1], [bossId]),
+      // Stage 10 (Act Boss)
+      makeNode(bossId, 10, 1, 'boss', []),
     ];
 
     this.nodes = nodes;
@@ -534,7 +582,7 @@ export class ExpeditionRunManager {
       act: this.act,
       actName: ACT_METADATA[this.act].name,
       stage: this.stage,
-      totalStages: 5,
+      totalStages: 10,
       screen: this.screen,
       nodes: this.nodes.map((n) => ({ ...n })),
       cursedBoons: [...this.cursedBoons],

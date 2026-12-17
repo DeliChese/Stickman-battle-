@@ -35,7 +35,14 @@ export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner'
 
 export type HeroTier = 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B' | 'C';
 
+export interface HeroGachaPityState {
+  pullsSinceS: number;
+  pullsSinceTop: number;
+  totalPulls: number;
+}
+
 export type CoinZone = 'perfect' | 'deflect' | 'danger';
+export type TelegraphKind = 'parryable' | 'unblockable';
 
 export type GameMode =
   | 'campaign'
@@ -521,6 +528,112 @@ export interface CharacterDefinition {
   };
 }
 
+export type HeroPillKind = 'gauge' | 'timer' | 'stack' | 'toggle' | 'text';
+
+export type HeroPillTone =
+  | 'default'
+  | 'buff'
+  | 'danger'
+  | 'empowered'
+  | 'aberration'
+  | 'stealth';
+
+export type HeroPillIcon =
+  | 'sword'
+  | 'flame'
+  | 'shield'
+  | 'clock'
+  | 'ghost'
+  | 'zap'
+  | 'sparkle'
+  | 'wind'
+  | 'eye'
+  | 'crosshair'
+  | 'users';
+
+export interface HeroStatusPill {
+  id: string;
+  characterId: CharacterId;
+  kind: HeroPillKind;
+  label: string;
+  value?: string;
+  detail?: string;
+  tone: HeroPillTone;
+  cssClass?: string;
+  icon: HeroPillIcon;
+  priority: number;
+}
+
+export type SkillCardHighlight = '' | 'ready-ult' | 'air-ready';
+export type SkillExtraAction = 'skillR' | 'skillF';
+export type SkillExtraIcon =
+  | 'shield'
+  | 'flame'
+  | 'sword'
+  | 'crosshair'
+  | 'users'
+  | 'zap'
+  | 'sparkle'
+  | 'hand';
+
+export interface SkillExtraButtonHint {
+  id: string;
+  keyLabel: 'R' | 'F';
+  action: SkillExtraAction;
+  label: string;
+  title: string;
+  icon: SkillExtraIcon;
+  iconColor: string;
+  highlight: SkillCardHighlight;
+  overlayText?: string;
+  overlaySmall?: boolean;
+}
+
+export interface HeroAmmoChamberHud {
+  current: number;
+  max: number;
+  reloading: boolean;
+  label: string;
+  highlightLastCrit: boolean;
+}
+
+export interface HeroCoinGaugeHud {
+  angleDeg: number;
+  zone: CoinZone;
+}
+
+export interface MobileSkillHintSnapshot {
+  atkLabel: string;
+  eLabel: string;
+  dodgeLabel: string;
+  rButton: { label: string; ready: boolean; cd: number } | null;
+  fButton: { label: string; ready: boolean } | null;
+  drawHintSubject: string | null;
+  flyJoystick: boolean;
+}
+
+export interface SkillHintSnapshot {
+  basicLabel: string;
+  basicHighlight: SkillCardHighlight;
+  basicHideCooldown: boolean;
+  basicLegendText?: string;
+  dodgeLabel: string;
+  skillELabel: string;
+  skillEHighlight: SkillCardHighlight;
+  skillEShowAirTag: boolean;
+  skillEHideCooldown: boolean;
+  skillQLabel: string;
+  ultReady: boolean;
+  ultHighlight: boolean;
+  skillQIconActive: boolean;
+  skillQHideOverlay: boolean;
+  accentHex: string | null;
+  extraButtons: SkillExtraButtonHint[];
+  ammoChamber: HeroAmmoChamberHud | null;
+  coinGauge: HeroCoinGaugeHud | null;
+  mobile: MobileSkillHintSnapshot;
+}
+
 export interface HudSnapshot {
   phase: 'lobby' | 'playing' | 'gameover';
   paused: boolean;
@@ -537,6 +650,7 @@ export interface HudSnapshot {
   activeLoadout: HeroLoadout;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
   heroCopies: Partial<Record<CharacterId, number>>;
+  heroGachaPity: HeroGachaPityState;
   inventory: InventoryState;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
@@ -554,74 +668,11 @@ export interface HudSnapshot {
   skillQMaxCooldown: number;
   dodgeCooldown: number;
   dodgeMaxCooldown: number;
-  // Ronin buffs
-  roninDmgResistTimer: number;
-  roninSwordIntent: number; // 0..5 -> 5 triggers Twin Fire Wave + Speed!
-  roninAimingQTimer: number; // 0..7.0s manual aerial aim window (cancel -> 90% Q CD refund!)
-  roninSpeedBoostTimer: number; // 3s +15% Move Speed after Kiếm Ý!
-  // Alkone buffs
-  alkoneBloodRageTimer: number;
-  alkoneBloodRageElapsed: number;
-  alkoneRageStacks: number;
-  alkoneBloodEdgeTimer: number; // 4s +20% Phys DMG after 3-Dagger X-Cross!
-  alkoneActiveDaggers: number;
-  alkoneDaggersCollected: number;
-  alkoneDaggerTimer: number;
-  alkoneEmpoweredStabReady: boolean;
-  alkoneBasicStrikes: number; // 0..5 -> 5 triggers 1.5s basic attack cooldown!
-  alkoneBlinkCooldown: number; // [R] Blink to active dagger cooldown!
-  // Denrai mechanics
-  denraiAmmo: number;
-  denraiMaxAmmo: number;
-  denraiReloading: boolean;
-  denraiStealthTimer: number;
-  denraiFocusTimer: number; // 0..11s (+30% Vision + Unblockable Basic Shots when stepping back!)
-  denraiCoinActive: boolean;
-  denraiCoinAngleDeg: number;
-  denraiCoinZone: CoinZone;
-  denraiCoinSweetSpot: boolean;
-  // ChinD mechanics
-  chindAberrationActive: boolean; // < 20% HP (+15% Phys DMG, -10% CD, +5% Duration, Kasa + Blue Eyes!)
-  chindAimingE: boolean;
-  chindAimTimer: number;
-  chindSubstituteTimer: number; // Up to 60s waiting for first hit!
-  chindBlossomPetals: number; // Remaining airborne sakura petals!
-  chindNearbyPetals: number; // Petals currently inside active combat range!
-  chindPetalRecallActive: boolean; // [F] Toggle: Call distant petals into combat range / cancel!
-  chindSwordMode: boolean; // True while straight sword is drawn during Blossom Phase!
-  chindGrabCooldown: number;
-  chindBleedMarksMax: number; // Highest ChinD 7★ Vết Cắt Sát stacks on an enemy (0..7)
-  chindWeakenedEnemies: number; // Enemies suffering -30% combat capability (24s)
-  // Aether Mage mechanics
-  aetherBeamTimer: number; // Remaining duration of 180° sweeping Lightning Beam (E)
-  aetherStormTimer: number; // Remaining duration of 7s Impenetrable Dome + Storm (Q)
-  aetherAltitudeMeters: number; // Current flight altitude in meters during Storm Q
-  // Kazetsu Wind Fighter mechanics
-  kazetsuWind: number; // 0..100 Phong Lực
-  kazetsuWindPrimedTimer: number; // 0..6.0s Phong Khai (100 Gió -> Lốc Xoáy)
-  kazetsuStormActive: boolean;
-  kazetsuPostQSpeedTimer: number; // +15% Move Speed for 5s after Q wind slashes!
-  // G-Nyx Puppet Summoner mechanics
-  gnyxPuppetHp: number;
-  gnyxPuppetMaxHp: number;
-  gnyxPuppetRespawnTimer: number; // > 0 when shattered (6s)
-  gnyxPuppetMode: 'follow' | 'hold';
-  gnyxChainPullTimer: number; // > 0 (3s window for free +30% E Pull after Throw!)
-  gnyxStageTimer: number; // > 0 (4s Q Sân Khấu Rối Ma active!)
-  gnyxLinkedCount: number; // Number of enemies currently bound by Q stage strings
-  // Juraen Hybrid Gunlance mechanics
-  juraenForm: 'lance' | 'cannon';
-  juraenHasLance: boolean;
-  juraenAimingE: boolean;
-  juraenAimingQ: boolean;
-  juraenAimQTimer: number;
-  juraenAmmo: number; // 0..4 Đạn Áp Suất
-  juraenMaxAmmo: number;
-  juraenHeat: number; // 0..100 Nhiệt Lưỡi
-  juraenOverheatTimer: number; // > 0 (3s Overheat slows Lance attack speed -35%)
-  juraenCritShotTimer: number; // > 0 (1.5s +40% Crit Cannon shot after E Blast!)
-  juraenTransformCooldown: number;
-  juraenQDashWindow: number; // Legacy kept for compatibility
+  deflectCooldown: number;
+  deflectActive: boolean;
+  counterCritTimer: number;
+  statusPills: HeroStatusPill[];
+  skillHint: SkillHintSnapshot;
   // 1v1 Hero Duel (VS AI Duelist)
   duelOpponentId: CharacterId;
   duelPlayerRounds: number;
@@ -644,69 +695,6 @@ export interface HudSnapshot {
   pvpLocalPingMs: number;
   pvpLocalDisconnected: boolean;
   pvpLocalOpponentShield: number;
-  // Mujinkafu Invisible Blade 7★ mechanics
-  mujinkafuMana: number; // 0..100 Sword Qi Mana consumed by basic attacks!
-  mujinkafuMaxMana: number;
-  mujinkafuTotalMarks: number; // Total active hidden slash marks across enemies
-  mujinkafuPerfectSheatheReady: boolean; // True when oldest mark is in final 0.5s (Nhất Thiểm!)
-  mujinkafuAfterimageTimer: number; // > 0 (2.5s E Ảnh Kiếm active -> press E again to cut!)
-  mujinkafuDrawingQ: boolean; // True during 2.2s monochrome freehand drawing phase!
-  mujinkafuDrawTimer: number; // Remaining real seconds in Q draw phase
-  mujinkafuDrawStrokes: number; // Current strokes used (max 9)
-  mujinkafuDrawIntersections: number; // Live count of detected slash intersections!
-  // Takayo Mecha Titan Fighter mechanics
-  takayoRobotTimer: number; // > 0 (10s Giant Robot Form: +Armor, +Burst, -AtkSpd!)
-  takayoMissileChannelTimer: number; // > 0 (Chest missile barrage in Q, slows move speed)
-  takayoVisionTimer: number; // > 0 (10s +20% wider camera vision after landing E!)
-  takayoDebuffedEnemies: number; // Enemies suffering -20% ATK & +5% Phys Vuln
-  // Oceanor Abyssal Summoner mechanics
-  oceanorSharkActive: boolean;
-  oceanorSharkPhase: 'none' | 'outbound' | 'returning';
-  oceanorSoakedCount: number;
-  // Huyiyang Chinese Firecracker Marksman mechanics
-  huyiyangThrowCount: number; // 0..2 (3rd throw = Tam Liên Pháo!)
-  huyiyangPowderTargets: number; // Enemies with active Powder Spark stacks
-  huyiyangUltActive: boolean;
-  huyiyangUltMode: 'none' | 'sky' | 'direct';
-  huyiyangChargingQ: boolean; // True while Huyiyang is in Q free-aim / power charge stance
-  huyiyangChargePower: number; // 0..100% power gauge
-  huyiyangChargeMode: 'sky' | 'direct';
-  // Kensei Nodachi Parry Fighter mechanics
-  kenseiQiStacks: number; // 0..3 Kiếm Khí stacks
-  kenseiParryActive: boolean; // Inside parry window
-  kenseiDomainTimer: number; // 0..4.5s Q Kiếm Vực ánh trăng
-  // Chronos Time-Space Mage mechanics
-  chronosGhostReady: boolean;
-  chronosRewindHealPreview: number; // Estimated HP restored if E pressed now
-  chronosTimeStopTimer: number; // 0..3.5s Q Đóng Băng Thời Gian
-  chronosStoredDamageTotal: number; // Accumulated Dấu Thời Gian damage pending detonation
-  // Nagozae Shadow Clone Assassin mechanics
-  nagozaeCloneCount: number; // 0..3 active Shadow Clones
-  nagozaeSwapReady: boolean; // Cursor hovering a clone for E swap
-  nagozaeUltActive: boolean;
-  // ZhiMing Dragon Wine Sword-Mage mechanics
-  zhimingWineTargets: number; // Enemies with Rượu Độc (Tửu Độc)
-  zhimingFireTargets: number; // Enemies with Lửa Đạo (Hỏa Đạo)
-  zhimingMaxFireStacks: number; // Highest Hỏa Đạo stack count on an enemy (0..6)
-  zhimingBreathActive: boolean; // E Phun Lửa Đạo active
-  zhimingBreathEmpowered: boolean; // Drunken Wine-Flared Giant Flame Breath!
-  zhimingDrunkTimer: number; // 0..5.5s Say Rượu (+28% AtkSpd, +22% DMG; Ground E flares giant fire!)
-  zhimingHangoverTimer: number; // 0..3.2s Ngấm Rượu (-30% MoveSpeed if Ground E wasn't used!)
-  zhimingDrawingQ: boolean; // Phase 1: Múa Đường Rồng (2.0s)
-  zhimingDrawTimer: number;
-  zhimingDrawBonusPct: number; // 0..35% bonus power from sinuous path
-  zhimingDragonActive: boolean; // Phase 2: Cự Long Lửa flying along path
-  // TFuneon SWAT Tactical Hybrid mechanics
-  tfuneonStance: 'melee' | 'ranged'; // Auto-switches <= 1.5m (Baton+Shield) vs > 1.5m (Rifle)
-  tfuneonAmmo: number; // 0..6 Rifle rounds
-  tfuneonMaxAmmo: number;
-  tfuneonReloading: boolean;
-  tfuneonFortifying: boolean; // Hold E / R deep SWAT shield stance (reflects 15% DMG!)
-  tfuneonRage: number; // 0..100 Ức Chế
-  tfuneonEmpoweredTimer: number; // 0..5.0s Empowered E & Q window (expires -> heals HP + Armor!)
-  tfuneonArmorBuffTimer: number; // 0..6.0s Bonus Armor from unused Rage recovery
-  tfuneonSmgHeat: number; // 0..100 SMG barrel heat during Ranged Q
-  tfuneonSmgActive: boolean;
   combo: number;
   comboTimer: number;
   maxCombo: number;
@@ -716,6 +704,8 @@ export interface HudSnapshot {
   bossName: string | null;
   bossHp: number;
   bossMaxHp: number;
+  bossGuardRatio: number;
+  bossStaggered: boolean;
   bossPhase2: boolean;
   arenaTheme: ArenaThemeId;
   activeRelics: RelicId[];
@@ -753,6 +743,7 @@ export interface HudSnapshot {
       | 'ultimate'
       | 'wave'
       | 'dodge'
+      | 'deflect'
       | 'ko'
       | 'air'
       | 'upgrade'

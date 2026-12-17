@@ -1,5 +1,7 @@
 import { AttackSpec, ENEMY_ATTACKS } from '../attacks';
 import { Fighter, JUMP_VELOCITY } from '../engineTypes';
+import { TelegraphKind } from '../types';
+import { classifyEnemyAttackTelegraph } from './combatFeel';
 import { EnemyHazardsManager } from './enemiesAndBosses';
 
 export interface EnemySpecialAiContext {
@@ -13,6 +15,7 @@ export interface EnemySpecialAiContext {
   baseSpeed: number;
   hazards: EnemyHazardsManager;
   beginAttack: (f: Fighter, spec: AttackSpec) => void;
+  queueTelegraphedAttack: (f: Fighter, spec: AttackSpec, kind: TelegraphKind, duration: number, followups?: number) => void;
   spawnBlinkBeam: (x1: number, y1: number, x2: number, y2: number, outer: number, core: number) => void;
   spawnFloatingText: (x: number, y: number, text: string, color: number, size?: number) => void;
   spawnAuraRing: (x: number, y: number, color: number, radius: number) => void;
@@ -69,13 +72,13 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
         ctx.beginAttack(e, ENEMY_ATTACKS.enemyCastSpell);
         const cdBase =
           e.archetype === 'necro_summoner'
-            ? 3.4
+            ? 2.8
             : e.archetype === 'chrono_warden'
-            ? 3.2
+            ? 2.65
             : e.archetype === 'cryomancer'
-            ? 2.85
-            : 2.25;
-        e.specialCooldown = Math.max(1.5, cdBase - Math.min(0.65, wave * 0.04));
+            ? 2.35
+            : 1.85;
+        e.specialCooldown = Math.max(1.25, cdBase - Math.min(0.55, wave * 0.04));
         return true;
       }
     }
@@ -94,7 +97,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   // 2. MELEE SPECIALIST ENEMIES (Striker, Shieldbearer, Assassin, Berserker)
   if (!isBoss && e.specialCooldown <= 0) {
     if (e.archetype === 'assassin' && distX >= 145 && distX <= 460) {
-      // Shadow Blink behind player + instant Twin-X Ambush!
+      // Shadow Blink behind player + readable Gold Parryable Ambush!
       const behindX = Math.max(
         arenaLeft + 75,
         Math.min(arenaRight - 75, player.x - player.facing * 92)
@@ -104,17 +107,19 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       e.y = Math.min(groundY, player.y);
       e.facing = player.x >= e.x ? 1 : -1;
       ctx.spawnFloatingText(e.x, e.y - 108, 'ẢNH BỘ ÁM SÁT!', 0xc084fc, 16);
-      ctx.beginAttack(e, ENEMY_ATTACKS.enemyAssassinBlink);
-      e.specialCooldown = Math.max(2.6, 4.1 - wave * 0.08);
+      const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.enemyAssassinBlink, e.archetype, false);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyAssassinBlink, t.kind, t.duration, 1);
+      e.specialCooldown = Math.max(2.1, 3.2 - wave * 0.08);
       return true;
     }
 
     if (e.archetype === 'shield' && distX >= 95 && distX <= 260) {
       e.facing = player.x >= e.x ? 1 : -1;
-      ctx.spawnAuraRing(e.x + e.facing * 18, e.y - 46, 0x38bdf8, 66);
-      ctx.spawnFloatingText(e.x, e.y - 108, 'KHIÊN XUNG KÍCH!', 0x7dd3fc, 16);
-      ctx.beginAttack(e, ENEMY_ATTACKS.enemyShieldBash);
-      e.specialCooldown = Math.max(2.8, 4.3 - wave * 0.06);
+      ctx.spawnAuraRing(e.x + e.facing * 18, e.y - 46, 0xef4444, 66);
+      ctx.spawnFloatingText(e.x, e.y - 108, '⚠ KHIÊN XUNG KÍCH!', 0xf87171, 16);
+      const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.enemyShieldBash, e.archetype, false, true);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyShieldBash, t.kind, t.duration, 0);
+      e.specialCooldown = Math.max(2.2, 3.3 - wave * 0.06);
       return true;
     }
 
@@ -123,28 +128,30 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       ctx.spawnFloatingText(
         e.x,
         e.y - 114,
-        phase2 ? 'CUỒNG HUYẾT NỘ TRẢM!' : 'NỘ TRẢM VỠ ĐẤT!',
-        0xf97316,
+        phase2 ? '⚠ CUỒNG HUYẾT NỘ TRẢM!' : '⚠ NỘ TRẢM VỠ ĐẤT!',
+        0xf87171,
         17
       );
-      ctx.beginAttack(e, ENEMY_ATTACKS.enemyBerserkerSlam);
+      const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.enemyBerserkerSlam, e.archetype, false, true);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyBerserkerSlam, t.kind, t.duration, 0);
       hazards.spawnGroundShockwave(
         e.x,
         groundY,
         e.facing,
-        Math.round(16 + wave * 1.4),
+        Math.round(18 + wave * 1.5),
         0xf97316,
         phase2 ? 490 : 410
       );
-      e.specialCooldown = phase2 ? 2.4 : 3.5;
+      e.specialCooldown = phase2 ? 1.95 : 2.75;
       return true;
     }
 
-    if (e.archetype === 'striker' && wave >= 2 && distX >= 145 && distX <= 310) {
+    if (e.archetype === 'striker' && distX >= 145 && distX <= 310) {
       e.facing = player.x >= e.x ? 1 : -1;
-      ctx.spawnFloatingText(e.x, e.y - 104, 'NGUYỆT LƯỚT!', 0xfb7185, 15);
-      ctx.beginAttack(e, ENEMY_ATTACKS.enemyStrikerDash);
-      e.specialCooldown = Math.max(2.8, 4.4 - wave * 0.06);
+      ctx.spawnFloatingText(e.x, e.y - 104, 'NGUYỆT LƯỚT!', 0xfde047, 15);
+      const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.enemyStrikerDash, e.archetype, false);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyStrikerDash, t.kind, t.duration, 1);
+      e.specialCooldown = Math.max(2.6, 4.0 - wave * 0.06);
       return true;
     }
   }
@@ -153,37 +160,37 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   if (isBoss && e.specialCooldown <= 0 && distX <= 740) {
     e.facing = player.x >= e.x ? 1 : -1;
 
-    // Close/Mid-range signature melee Boss skills (~38% chance when in melee/mid range)
+    // Close/Mid-range signature melee Boss skills (~42% chance when in melee/mid range)
     const roll = Math.random();
-    if (e.archetype === 'boss_kurogane' && distX >= 130 && distX <= 380 && roll < 0.42) {
-      // Meteor Leap Slam toward player!
+    if (e.archetype === 'boss_kurogane' && distX >= 130 && distX <= 380 && roll < 0.45) {
       e.vy = JUMP_VELOCITY * 0.72;
-      ctx.spawnFloatingText(e.x, e.y - 122, 'KUROGANE: NHẢY BỔ THIÊN THẠCH!', 0xfef08a, 18);
-      ctx.beginAttack(e, ENEMY_ATTACKS.bossMeteorSlam);
-      e.specialCooldown = phase2 ? 2.2 : 3.1;
+      ctx.spawnFloatingText(e.x, e.y - 122, '⚠ KUROGANE: THIÊN THẠCH BỔ!', 0xf87171, 18);
+      const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.bossMeteorSlam, e.archetype, true, true);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.bossMeteorSlam, t.kind, t.duration, 0);
+      e.specialCooldown = phase2 ? 2.2 : 3.0;
       return true;
     }
 
-    if (e.archetype === 'boss_ignis' && distX <= 265 && roll < 0.48) {
-      // Molten Hammer Smash + instant Lava Pool right in front!
-      ctx.spawnFloatingText(e.x, e.y - 124, 'IGNIS TITAN: ĐẬP BÚA DUNG NHAM!', 0xfef08a, 18);
-      ctx.beginAttack(e, ENEMY_ATTACKS.bossMagmaSlam);
-      hazards.spawnLavaPool(e.x + e.facing * 105, groundY, Math.round(12 + wave * 1.1), phase2 ? 5.0 : 4.0);
-      e.specialCooldown = phase2 ? 2.3 : 3.2;
+    if (e.archetype === 'boss_ignis' && distX <= 265 && roll < 0.5) {
+      ctx.spawnFloatingText(e.x, e.y - 124, '⚠ IGNIS TITAN: BÚA DUNG NHAM!', 0xf87171, 18);
+      const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.bossMagmaSlam, e.archetype, true, true);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.bossMagmaSlam, t.kind, t.duration, 0);
+      hazards.spawnLavaPool(e.x + e.facing * 105, groundY, Math.round(14 + wave * 1.2), phase2 ? 5.0 : 4.0);
+      e.specialCooldown = phase2 ? 2.3 : 3.1;
       return true;
     }
 
-    if ((e.archetype === 'boss_raiden' || e.archetype === 'boss_eclipse') && distX <= 230 && roll < 0.36) {
-      // High-speed 360° Spin Cleave!
+    if ((e.archetype === 'boss_raiden' || e.archetype === 'boss_eclipse') && distX <= 230 && roll < 0.42) {
       ctx.spawnFloatingText(
         e.x,
         e.y - 122,
         e.archetype === 'boss_eclipse' ? 'ECLIPSE: NHẬT THỰC XOÁY TRẢM!' : 'RAIDEN-X: LÔI HOÀN TRẢM!',
-        e.palette.outline,
+        0xfde047,
         18
       );
-      ctx.beginAttack(e, ENEMY_ATTACKS.bossSpinCleave);
-      e.specialCooldown = phase2 ? 2.0 : 2.9;
+      const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.bossSpinCleave, e.archetype, true);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.bossSpinCleave, t.kind, t.duration, 1);
+      e.specialCooldown = phase2 ? 2.0 : 2.8;
       return true;
     }
 
@@ -239,52 +246,87 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
 }
 
 /**
- * Picks an archetype-appropriate melee attack when in close range.
+ * Picks an archetype-appropriate melee attack with 2-tier telegraph classification
+ * (Gold Parryable vs Red Perilous Unblockable) and crisp 2-hit follow-up chains!
  */
-export function selectEnemyMeleeAttack(e: Fighter): { spec: AttackSpec; telegraph: number } {
+export function selectEnemyMeleeAttack(e: Fighter): {
+  spec: AttackSpec;
+  telegraph: number;
+  telegraphKind: TelegraphKind;
+  comboFollowup: number;
+} {
   const roll = Math.random();
+  let spec: AttackSpec;
+  let forceUnblockable = false;
+  let comboFollowup = 0;
+
   if (e.archetype === 'berserker') {
-    const heavy = roll < 0.52;
-    return {
-      spec: heavy ? ENEMY_ATTACKS.enemyBerserkerSlam : ENEMY_ATTACKS.attack2,
-      telegraph: heavy ? 0.36 : 0.28,
-    };
-  }
-  if (e.archetype === 'shield') {
-    const bash = roll < 0.45;
-    return {
-      spec: bash ? ENEMY_ATTACKS.enemyShieldBash : ENEMY_ATTACKS.attack1,
-      telegraph: bash ? 0.32 : 0.25,
-    };
-  }
-  if (e.archetype === 'assassin') {
-    const ambush = roll < 0.48;
-    return {
-      spec: ambush ? ENEMY_ATTACKS.enemyAssassinBlink : ENEMY_ATTACKS.attack1,
-      telegraph: ambush ? 0.22 : 0.2,
-    };
-  }
-  if (e.archetype === 'boss_ignis') {
+    const heavy = roll < 0.55;
+    spec = heavy ? ENEMY_ATTACKS.enemyBerserkerSlam : ENEMY_ATTACKS.attack2;
+    forceUnblockable = heavy;
+  } else if (e.archetype === 'shield') {
+    const bash = roll < 0.48;
+    spec = bash ? ENEMY_ATTACKS.enemyShieldBash : ENEMY_ATTACKS.attack1;
+    forceUnblockable = bash;
+    comboFollowup = bash ? 0 : 1;
+  } else if (e.archetype === 'assassin') {
+    const ambush = roll < 0.45;
+    spec = ambush ? ENEMY_ATTACKS.enemyAssassinBlink : ENEMY_ATTACKS.attack1;
+    comboFollowup = 1; // Fast 2-hit parry rhythm!
+  } else if (e.archetype === 'boss_ignis') {
     const slam = roll < 0.52;
-    return {
-      spec: slam ? ENEMY_ATTACKS.bossMagmaSlam : ENEMY_ATTACKS.attack2,
-      telegraph: slam ? 0.38 : 0.3,
-    };
-  }
-  if (e.isBoss) {
-    if (roll < 0.32) {
-      return { spec: ENEMY_ATTACKS.bossSpinCleave, telegraph: 0.3 };
+    spec = slam ? ENEMY_ATTACKS.bossMagmaSlam : ENEMY_ATTACKS.attack2;
+    forceUnblockable = slam;
+    comboFollowup = slam ? 0 : 1;
+  } else if (e.isBoss) {
+    if (roll < 0.34) {
+      spec = ENEMY_ATTACKS.bossSpinCleave;
+      comboFollowup = 1;
+    } else if (roll < 0.62) {
+      spec = ENEMY_ATTACKS.attack2;
+      forceUnblockable = roll < 0.46; // Occasional perilous overhead heavy!
+      comboFollowup = forceUnblockable ? 0 : 1;
+    } else {
+      spec = ENEMY_ATTACKS.attack1;
+      comboFollowup = 1;
     }
-    const useHeavy = roll < 0.68;
-    return {
-      spec: useHeavy ? ENEMY_ATTACKS.attack2 : ENEMY_ATTACKS.attack1,
-      telegraph: useHeavy ? 0.32 : 0.24,
-    };
+  } else {
+    const useHeavy = roll < 0.34;
+    spec = useHeavy ? ENEMY_ATTACKS.attack2 : ENEMY_ATTACKS.attack1;
+    forceUnblockable = useHeavy && roll < 0.14;
+    comboFollowup = useHeavy ? 0 : 1;
   }
 
-  const useHeavy = roll < 0.28;
+  const classified = classifyEnemyAttackTelegraph(spec, e.archetype, e.isBoss, forceUnblockable);
   return {
-    spec: useHeavy ? ENEMY_ATTACKS.attack2 : ENEMY_ATTACKS.attack1,
-    telegraph: useHeavy ? 0.33 : 0.24,
+    spec,
+    telegraph: classified.duration,
+    telegraphKind: classified.kind,
+    comboFollowup,
   };
+}
+
+/**
+ * Attack Token Coordinator: limits simultaneous melee attackers so fights stay intense
+ * and readable instead of unfair simultaneous dogpiling.
+ */
+export function hasEnemyAttackToken(enemy: Fighter, allEnemies: Fighter[], playerX: number): boolean {
+  if (enemy.isBoss) return true;
+  const maxAttackers = allEnemies.some((e) => e.isBoss && e.state !== 'death') ? 1 : 2;
+  let activeAttackers = 0;
+  for (const other of allEnemies) {
+    if (other.id === enemy.id || other.state === 'death' || other.isBoss) continue;
+    if (other.pendingEnemyAttack || other.currentAttack) {
+      activeAttackers++;
+    }
+  }
+  if (activeAttackers >= maxAttackers) return false;
+  // Prefer the closest non-boss enemies to take the active attack slots
+  const myDist = Math.abs(enemy.x - playerX);
+  let closerCount = 0;
+  for (const other of allEnemies) {
+    if (other.id === enemy.id || other.state === 'death' || other.isBoss) continue;
+    if (Math.abs(other.x - playerX) + 24 < myDist) closerCount++;
+  }
+  return closerCount < maxAttackers;
 }

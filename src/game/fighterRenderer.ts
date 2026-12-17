@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { FighterPalette, FighterState, SkeletonJoints, Vec2 } from './types';
+import { FighterPalette, FighterState, SkeletonJoints, TelegraphKind, Vec2 } from './types';
 import { RIG_DIMS } from './rig';
 import { NewHeroVisualOptions, renderNewHeroVisuals } from './render/newHeroVisuals';
 import { EnemyVisualOptions, renderEnemyVisuals } from './render/enemyVisuals';
@@ -239,8 +239,12 @@ export class FighterRenderer {
       invincible: boolean;
       isBlocking: boolean;
       isStunned: boolean;
+      isStaggered?: boolean;
+      playerDeflectPerfect?: boolean;
+      playerCounterCrit?: boolean;
       guardRatio: number; // 0..1
       telegraph: number;
+      telegraphKind?: TelegraphKind;
       bladeTrailR: Vec2[];
       bladeTrailL: Vec2[];
       scarfNodes?: Vec2[];
@@ -1419,63 +1423,114 @@ export class FighterRenderer {
       }
     }
 
-    // 6. Active Defensive Block Barrier Arc in front of blocking fighter
+    // 6. Active Defensive Block / Golden Perfect Deflect Arc
     if (options.isBlocking) {
       const shieldX = joints.chest.x + facing * 22 * scale;
       const shieldY = joints.chest.y + 4 * scale;
-      const r = 36 * scale;
-      const startA = facing === 1 ? -1.1 : Math.PI - 1.1;
-      const endA = facing === 1 ? 1.1 : Math.PI + 1.1;
+      const r = (options.playerDeflectPerfect ? 40 : 35) * scale;
+      const startA = facing === 1 ? -1.18 : Math.PI - 1.18;
+      const endA = facing === 1 ? 1.18 : Math.PI + 1.18;
       const arcX = shieldX + Math.cos(startA) * r;
       const arcY = shieldY + Math.sin(startA) * r;
-      const shieldColor = options.guardRatio <= 0.35 ? 0xfacc15 : 0x38bdf8;
+      const shieldColor = options.playerDeflectPerfect
+        ? 0xfacc15
+        : options.guardRatio <= 0.35
+        ? 0xf59e0b
+        : 0x38bdf8;
       gl.moveTo(arcX, arcY)
         .arc(shieldX, shieldY, r, startA, endA)
         .stroke({
-          width: 9 * scale,
+          width: (options.playerDeflectPerfect ? 11 : 8) * scale,
           color: shieldColor,
-          alpha: 0.28,
+          alpha: options.playerDeflectPerfect ? 0.42 : 0.28,
           cap: 'round',
         });
       gl.moveTo(arcX, arcY)
         .arc(shieldX, shieldY, r, startA, endA)
         .stroke({
-          width: 3.2 * scale,
-          color: 0xe0f2fe,
-          alpha: 0.9,
+          width: (options.playerDeflectPerfect ? 4 : 3.2) * scale,
+          color: options.playerDeflectPerfect ? 0xffffff : 0xe0f2fe,
+          alpha: 0.95,
           cap: 'round',
         });
     }
 
-    // 7. Enemy attack telegraph glint
-    if (options.telegraph > 0.05) {
-      const r = (14 + (1 - options.telegraph) * 16) * scale;
-      gl.moveTo(joints.head.x - r, joints.head.y).lineTo(joints.head.x + r, joints.head.y).stroke({
-        width: 3,
-        color: 0xff3b5c,
-        alpha: options.telegraph,
-      });
-      gl.moveTo(joints.head.x, joints.head.y - r * 0.85)
-        .lineTo(joints.head.x, joints.head.y + r * 0.85)
-        .stroke({ width: 3, color: 0xffffff, alpha: options.telegraph });
+    // 6b. Counter-Crit Primed Sparkle on Player Weapon Hand
+    if (options.playerCounterCrit) {
+      const hx = joints.handR.x;
+      const hy = joints.handR.y;
+      const sp = 11 * scale;
+      gl.circle(hx, hy, 8 * scale).fill({ color: 0xfacc15, alpha: 0.28 });
+      gl.moveTo(hx - sp, hy).lineTo(hx + sp, hy).stroke({ width: 2.2, color: 0xfef08a, alpha: 0.95 });
+      gl.moveTo(hx, hy - sp).lineTo(hx, hy + sp).stroke({ width: 2.2, color: 0xffffff, alpha: 0.95 });
     }
 
-    // 8. Compact overhead HP + Guard bar for non-boss enemies
+    // 7. 2-Tier Enemy Attack Telegraph (Gold Cross-Flash ✦ = Parryable | Red Triangle ⚠ = Unblockable)
+    if (options.telegraph > 0.05) {
+      const t = Math.min(1, options.telegraph);
+      if (options.telegraphKind === 'unblockable') {
+        // Non-hue-only Perilous Red Warning Triangle + Contracting Ring above head
+        const wx = joints.head.x;
+        const wy = joints.head.y - headR - 30 * scale;
+        const ringR = (11 + (1 - t) * 20) * scale;
+        gl.circle(wx, wy, ringR).stroke({ width: 2.8, color: 0xef4444, alpha: 0.55 + t * 0.4 });
+        const triH = 15 * scale;
+        const triW = 14 * scale;
+        gl.poly([wx, wy - triH * 0.72, wx + triW, wy + triH * 0.58, wx - triW, wy + triH * 0.58])
+          .fill({ color: 0x7f1d1d, alpha: 0.85 })
+          .stroke({ width: 2.6, color: 0xf87171, alpha: 0.98 });
+        // Crisp '!' symbol inside warning triangle
+        gl.moveTo(wx, wy - triH * 0.28)
+          .lineTo(wx, wy + triH * 0.16)
+          .stroke({ width: 2.5, color: 0xffffff, alpha: 0.98, cap: 'round' });
+        gl.circle(wx, wy + triH * 0.38, 1.8 * scale).fill({ color: 0xffffff, alpha: 0.98 });
+      } else {
+        // Parryable Gold Cross-Flash ✦ + Timing Ring centered on weapon/head
+        const gx = joints.handR.x * 0.45 + joints.head.x * 0.55;
+        const gy = joints.handR.y * 0.45 + joints.head.y * 0.55;
+        const r = (14 + (1 - t) * 18) * scale;
+        const ringR = (8 + (1 - t) * 20) * scale;
+        gl.circle(gx, gy, ringR).stroke({ width: 2.2, color: 0xfacc15, alpha: t * 0.8 });
+        gl.moveTo(gx - r, gy)
+          .lineTo(gx + r, gy)
+          .stroke({ width: 3.4, color: 0xfacc15, alpha: t });
+        gl.moveTo(gx, gy - r * 0.9)
+          .lineTo(gx, gy + r * 0.9)
+          .stroke({ width: 3.2, color: 0xffffff, alpha: t });
+      }
+    }
+
+    // 7b. Staggered (PHÁ THẾ) Vulnerability Halo
+    if (options.isStaggered) {
+      const sx = joints.head.x;
+      const sy = joints.head.y - headR - 10 * scale;
+      gl.ellipse(sx, sy, 18 * scale, 5 * scale).stroke({
+        width: 2.2,
+        color: 0xfacc15,
+        alpha: 0.9,
+      });
+    }
+
+    // 8. Compact overhead HP + Always-Readable Posture (Giáp Thế) bar for non-boss enemies
     if (options.showHpBar && !options.isBoss) {
-      const barW = 54 * scale;
+      const barW = 58 * scale;
       const barH = 5;
       const bx = joints.head.x - barW * 0.5;
-      const by = joints.head.y - headR - 19;
-      bd.rect(bx - 1, by - 1, barW + 2, barH + 2).fill({ color: 0x09060d, alpha: 0.8 });
+      const by = joints.head.y - headR - 22;
+      bd.rect(bx - 1, by - 1, barW + 2, barH + 6.5).fill({ color: 0x09060d, alpha: 0.82 });
       bd.rect(bx, by, barW * Math.max(0, options.hpRatio), barH).fill({ color: palette.outline });
-      // Subtle cyan/gold guard bar beneath HP when blocking or guard damaged
-      if (options.isBlocking || options.guardRatio < 0.99) {
-        const gy = by + barH + 2;
-        bd.rect(bx, gy, barW, 2.5).fill({ color: 0x0f172a, alpha: 0.85 });
-        bd.rect(bx, gy, barW * Math.max(0, options.guardRatio), 2.5).fill({
-          color: options.guardRatio <= 0.35 ? 0xfacc15 : 0x38bdf8,
-        });
-      }
+      // Posture / Guard bar directly beneath HP
+      const gy = by + barH + 1.5;
+      bd.rect(bx, gy, barW, 3).fill({ color: 0x1e293b, alpha: 0.92 });
+      const postureColor = options.isStaggered
+        ? 0xffffff
+        : options.guardRatio <= 0.3
+        ? 0xfef08a
+        : 0xf59e0b;
+      bd.rect(bx, gy, barW * Math.max(0, options.guardRatio), 3).fill({
+        color: postureColor,
+        alpha: options.isStaggered ? 0.95 : 0.92,
+      });
     }
 
     // 8. Live Rig / Bone Overlay (includes both katana bone vectors!)

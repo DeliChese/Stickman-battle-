@@ -1,7 +1,7 @@
 # STICKMAN BATTLE (V2) — BẢN ĐỒ HỆ THỐNG & CẨM NANG CODE TỪNG FILE LẺ VỚI AI NGOÀI
 
 > **Phiên bản kiến trúc:** **V2 (JSON Data-Driven + PixiJS v8 WebGPU/WebGL + Spine 2D + 2-Bone IK + GSAP + React 19)**
-> **Quy mô hiện tại:** 17 Anh Hùng (Tier `C → SS`), 13 Thực thể Sổ Tay Kẻ Địch (8 Quái + 5 Boss), 5 Bản Đồ đa tầng tương tác, 7 Chế Độ Chơi (Campaign 5×10, Expedition Roguelike 3×5, Survival, Boss Rush, 1v1 Duel AI, LAN PvP Realtime, Training), Style Rank `D → SSS` & Kết Liễu Điện Ảnh, Kho Đồ/Ngọc/Gacha & Quay Tướng Cinematic.
+> **Quy mô hiện tại:** 17 Anh Hùng (Hạng `C → SS`; khởi đầu mở khóa `Kazetsu (C)`, mua trực tiếp `B → S` và quay Gacha tỷ lệ chuẩn cho `S+`/`SS`), 13 Thực thể Sổ Tay Kẻ Địch (8 Quái + 5 Boss), 5 Bản Đồ đa tầng tương tác, 6 Chế Độ Chơi (Campaign 5×10, Expedition Roguelike 3×10, Survival, Boss Rush, LAN PvP Realtime, Training), Style Rank `D → SSS` & Kết Liễu Điện Ảnh, Kho Đồ/Ngọc/Gacha & Chiêu Mộ Tướng.
 >
 > **Cách dùng cho bạn (Non-Tech Builder) ở MỌI cuộc "chat lẻ" với AI ngoài (ChatGPT, Claude, Gemini, DeepSeek, Grok...):**
 > 1. **Kéo thả file `SYSTEM_MAP_FOR_AI.md` này** vào đầu cuộc chat mới.
@@ -116,7 +116,7 @@
 | `src/data/heroes/mages.json` | 🟢 6.5 KB | Dữ liệu các tướng **Pháp Sư (`mage`)**. |
 | `src/data/heroes/summoners.json` | 🟢 4.3 KB | Dữ liệu các tướng **Triệu Hồi Sư (`summoner`)**. |
 | `src/data/heroes/hybrids.json` | 🟢 4.5 KB | Dữ liệu các tướng **Song Hệ (`hybrid`)**. |
-| `src/data/heroes/meta.json` | 🟢 2.5 KB | Thứ tự danh sách tướng (`rosterOrder`), bộ lọc hệ (`roleFilters`) và danh mục 7 chế độ chơi (`gameModes`). |
+| `src/data/heroes/meta.json` | 🟢 2.5 KB | Thứ tự danh sách tướng (`rosterOrder`), bộ lọc hệ (`roleFilters`) và danh mục 6 chế độ chơi (`gameModes`, đã bỏ 1v1 Duel). |
 | `src/data/attacks/coreHeroes.json` | 🟡 48 KB | Thông số khung hình đòn đánh (`AttackSpec`) của nhóm tướng gốc (Ronin, Alkone, Denrai, ChinD, Aether, Kazetsu, G-Nyx, Juraen, Mujinkafu). |
 | `src/data/attacks/wave1Heroes.json` | 🟢 11.5 KB | `AttackSpec` của nhóm tướng Wave 1 (Takayo, Oceanor, Huyiyang). |
 | `src/data/attacks/wave2Heroes.json` | 🟢 22 KB | `AttackSpec` của nhóm tướng Wave 2 (Kensei, Chronos, Nagozae, ZhiMing, TFuneon). |
@@ -130,8 +130,10 @@
 ### 2. Nhóm Hợp Đồng Kiểu Dữ Liệu & Lớp Vỏ Re-export (`src/game/*.ts`)
 | Đường dẫn file | Vùng | Vai trò & Lưu ý khớp nối |
 |---|---|---|
-| `src/game/types.ts` | 🟢 23 KB | Toàn bộ kiểu dữ liệu lõi: `CharacterId`, `HeroRole`, `HeroTier`, `GameMode` (7 mode), `ArenaThemeId` (5 map), `StyleRankGrade`, `ArenaModifierId`, `ExpeditionNodeView`, `CampaignProgressData`, `EnemyArchetype` (14 loại), `RelicId`, `WeaponStyle`, `FighterState`, `CharacterDefinition`, `HudSnapshot`. |
-| `src/game/features/hudDefaults.ts` | 🟢 6 KB | Chứa `INITIAL_HUD: HudSnapshot`. **Luật sắt:** Mọi field thêm vào `HudSnapshot` trong `types.ts` PHẢI có giá trị mặc định tại đây và được cập nhật trong `engine.ts`! |
+| `src/game/types.ts` | 🟢 17 KB | Toàn bộ kiểu dữ liệu lõi: `CharacterId`, `HeroRole`, `HeroTier`, `GameMode` (7 mode), `ArenaThemeId` (5 map), `StyleRankGrade`, `ArenaModifierId`, `ExpeditionNodeView`, `CampaignProgressData`, `EnemyArchetype` (14 loại), `RelicId`, `WeaponStyle`, `FighterState`, `CharacterDefinition`, `HeroStatusPill`, `SkillHintSnapshot`, `HudSnapshot` (sạch 100%, không còn field phẳng theo từng tướng). |
+| `src/game/features/hudDefaults.ts` | 🟢 3.5 KB | Chứa `INITIAL_HUD: HudSnapshot` (gồm `statusPills: []` và `skillHint` mặc định). **Luật sắt:** Mọi field chung thêm vào `HudSnapshot` trong `types.ts` PHẢI có giá trị mặc định tại đây; dữ liệu HUD riêng của tướng chỉ thêm qua `statusPills` / `skillHint` chứ **KHÔNG** thêm field phẳng mới vào `HudSnapshot`! |
+| `src/game/features/heroStatusPills.ts` | 🟢 16 KB | Bộ sinh `HeroStatusPill[]` đa hình cho toàn bộ 17 tướng (gọi từ `emitHud` trong `engine.ts`). Thêm pill trạng thái tướng mới chỉ cần bổ sung tại đây. |
+| `src/game/features/heroSkillHints.ts` | 🟢 14 KB | Bộ sinh `SkillHintSnapshot` đa hình cho toàn bộ 17 tướng (nhãn/highlight nút LMB, SHIFT, E, Q, nút phụ R/F, widget đạn/đồng xu, và cấu hình Mobile AOV). |
 | `src/game/engineTypes.ts` | 🟢 6.3 KB | Hằng số vật lý (`GRAVITY`, `JUMP_VELOCITY`, `ARENA_CENTER_X`), interface thực thể `Fighter` và các đạn cơ bản. |
 | `src/game/features/gearTypes.ts` | 🟢 5.8 KB | Kiểu dữ liệu Trang bị, Ngọc, Độ hiếm (`common` → `mythic`), Kho đồ, Pity Gacha & Shop. |
 | `src/game/features/localPvpTypes.ts` | 🟢 5.4 KB | Kiểu dữ liệu phòng đấu LAN/Local PvP, Blind Pick & gói tin đồng bộ trận đấu. |
@@ -167,12 +169,14 @@
 | `src/game/features/stageTerrain.ts` | 🟡 43 KB | **Đấu trường đa tầng cho 5 Map:** bệ cao, bệ di chuyển, bệ bật nhảy (`bounce`), cột trụ tương tác & vật thể nổ (`ExplosiveProp`). |
 | `src/game/features/styleAndFinisher.ts` | 🟢 14 KB | **Style Rank `D → SSS` & Kết liễu điện ảnh:** chấm điểm đa dạng đòn, cảnh báo lặp chiêu, thưởng năng lượng/Souls và kích hoạt đòn Kết Liễu (`Finisher`). |
 | `src/game/features/campaignMode.ts` | 🟢 15 KB | **Chiến Dịch 5 Map × 10 Stage (50 màn):** cấu hình đội hình quái/Boss từng màn, mở khóa tuyến tính, tính thưởng qua màn. |
-| `src/game/features/expeditionMode.ts` | 🟢 18 KB | **Đột Kích Roguelike 3 Chương × 5 Tầng:** sinh cây bản đồ nhánh, Sự kiện, Biến cố Đấu trường (`ARENA_MODIFIERS`) & Phước lành Nguyền rủa (`CursedBoon`). |
+| `src/game/features/expeditionMode.ts` | 🟢 18 KB | **Đột Kích Roguelike 3 Chương × 10 Tầng:** sinh cây bản đồ nhánh 10 tầng/chương, Sự kiện, Biến cố Đấu trường (`ARENA_MODIFIERS`), Phước lành Nguyền rủa & Boss tạm thời Chương 2–3. |
 | `src/game/features/bestiaryCatalog.ts` | 🟢 3 KB | Kiểu dữ liệu `BestiaryEntry`, bảng màu quái mới và hàm làm sạch dữ liệu mở khóa Sổ Tay Kẻ Địch (`sanitizeBestiaryProgress`). |
 | `src/game/features/enemiesAndBosses.ts` | 🟢 33 KB | Hồ sơ 5 Boss (`BOSS_PROFILES`, Phase 1 & Phase 2), đạn đạo đặc biệt và vùng nguy hiểm địa hình (Băng, Trọng lực, Dung nham, Ấn tế...). |
-| `src/game/features/enemyAiController.ts` | 🟢 10 KB | Bộ não AI chiến đấu của 8 chủng quái & 5 Boss (`tryRunEnemySpecialBehavior`, `selectEnemyMeleeAttack`, leo bệ săn người chơi). |
+| `src/game/features/combatFeel.ts` | 🟢 10 KB | **Game-Feel, Phản Đòn Chủ Động (`Deflect`), Input Buffer & Phá Thế (`Posture Break`):** khung cửa sổ Perfect Deflect 0.24s, phân loại đòn báo hiệu Vàng `✦` / Đỏ `⚠`, Phản Công 100% Crit và rung/giật camera theo hướng chém. |
+| `src/game/features/simpleStats.ts` | 🟢 8 KB | **Tinh giản 4 chỉ số cốt lõi (`Máu`, `Sức Đánh`, `Phòng Thủ`, `Tốc Độ`)** + tối đa 2 dòng hiệu ứng dễ hiểu + 3 Bộ Gợi Ý 1 chạm (`Cân Bằng`, `Phá Thế`, `Phản Đòn`) tự chọn từ kho đồ hiện có. |
+| `src/game/features/enemyAiController.ts` | 🟢 11 KB | Bộ não AI chiến đấu của 8 chủng quái & 5 Boss (`tryRunEnemySpecialBehavior`, `selectEnemyMeleeAttack`, `hasEnemyAttackToken` chống úp sọt đồng loạt, chống khựng/né đòn, nhịp đánh nhanh). |
 | `src/game/features/waveSpawner.ts` | 🟢 5.9 KB | Quy luật sinh quái & xoay vòng 5 Boss theo từng Wave cho Survival và Boss Rush. |
-| `src/game/features/heroTierSystem.ts` | 🟢 6.1 KB | Hệ thống bậc phẩm chất tướng (`C → B → A → A+ → S → S+ → SS`), tỷ lệ rơi và vòng quay Chiêu Mộ Tướng (`rollHeroRecruit`). |
+| `src/game/features/heroTierSystem.ts` | 🟢 6.1 KB | Hệ thống hạng tướng (`C/B/A/A+/S/S+/SS`), quyền sở hữu (mặc định `Kazetsu`), giá mua trực tiếp `B → S`, tỷ lệ Gacha chuẩn tổng 100% + Pity (`rollHeroRecruitBatch`). |
 | `src/game/features/gearCatalog.ts` | 🟢 24.5 KB | Danh mục toàn bộ Trang bị (Gear) & Ngọc (Runes) kèm chỉ số và giá trị. |
 | `src/game/features/gearEngine.ts` | 🟢 26 KB | Tính tổng chỉ số Tướng + Đồ + Ngọc, quay Gacha đồ + Pity, xoay vòng Shop, phân rã đồ, sinh trang bị cho Boss & AI Duel. |
 | `src/game/features/relicsAndSave.ts` | 🟢 11 KB | 10 Cổ vật Roguelike & Hệ thống lưu trữ `localStorage` (`stickman_battle_save_v2`: Souls, Campaign, Expedition, Đồ, Pity, Bestiary...). |
@@ -190,18 +194,18 @@
 | Đường dẫn file | Vùng | Vai trò chính xác |
 |---|---|---|
 | `src/App.tsx` | 🔴 111 KB | Sảnh chờ tối giản kiểu Mobile, định tuyến `#/lobby` → `#/battle` → `#/battle/maps`, HUD máu/năng lượng/chiêu, và quản lý đóng/mở các Overlay. |
-| `src/components/BattleHubOverlay.tsx` | 🟢 10 KB | Trung tâm chọn 7 chế độ chơi khi bấm nút **`BATTLE!`** ở góc phải dưới Sảnh. |
+| `src/components/BattleHubOverlay.tsx` | 🟢 10 KB | Trung tâm chọn 6 chế độ chơi (đã bỏ 1v1 Duel) khi bấm nút **`BATTLE!`** ở góc phải dưới Sảnh. |
 | `src/components/CampaignMapPage.tsx` | 🟢 23 KB | Trang bản đồ Chiến Dịch toàn màn hình (5 Vùng Đất × 10 Màn, xem tiến độ & vào trận). |
-| `src/components/ExpeditionOverlay.tsx` | 🟢 10 KB | Bản đồ chọn nhánh 3 Chương × 5 Tầng và hộp thoại chọn Sự kiện/Nguyền rủa của chế độ Đột Kích. |
+| `src/components/ExpeditionOverlay.tsx` | 🟢 10 KB | Bản đồ chọn nhánh 3 Chương × 10 Tầng và hộp thoại chọn Sự kiện/Nguyền rủa của chế độ Đột Kích. |
 | `src/components/BestiaryOverlay.tsx` | 🟢 22 KB | Giao diện **Sổ Tay Kẻ Địch `[B]`**: hiển thị 13 hồ sơ Quái & Boss (tự khóa `???` nếu chưa gặp), chỉ số, chiêu thức, mẹo khắc chế & hình bóng SVG (`EnemySilhouetteSvg`). |
 | `src/components/StyleRankHud.tsx` | 🟢 4.1 KB | Đồng hồ hiển thị hạng **Style `D → SSS`**, thanh tiến độ, cảnh báo spam chiêu và nhắc phím Kết Liễu Điện Ảnh. |
-| `src/components/ArmoryOverlay.tsx` | 🟡 60 KB | Giao diện Đổi Tướng & Kho Đồ 2 cột `[U]` (Sân khấu nhân vật sống bên trái + sơ đồ lắp 4 Đồ / 3 Ngọc & so sánh chỉ số xanh/đỏ bên phải). |
-| `src/components/ShopGachaOverlay.tsx` | 🟡 42 KB | Cửa hàng xoay vòng, Gacha Trang bị/Ngọc (x1, x10, Pity) & **Chiêu Mộ Tướng (`Hero Recruit`)**. |
+| `src/components/ArmoryOverlay.tsx` | 🟡 60 KB | Giao diện Đổi Tướng (chỉ hiển thị tướng đã sở hữu) & Kho Đồ 2 cột `[U]`. |
+| `src/components/ShopGachaOverlay.tsx` | 🟡 42 KB | Cửa hàng xoay vòng, Gacha Trang bị/Ngọc & **Chiêu Mộ Tướng tỷ lệ chuẩn (`×1`/`×10` + Pity) + Mua trực tiếp `B → S`**. |
 | `src/components/HeroRevealOverlay.tsx` | 🟢 11 KB | Màn hình lật thẻ / vinh danh khi quay trúng Tướng trong Gacha. |
 | `src/components/HeroInGamePreviewCanvas.tsx` | 🟢 11 KB | Khung Canvas PixiJS mini dựng trực tiếp nhân vật in-game sống động ngay trong UI thẻ tướng / màn mở tướng. |
 | `src/components/ChindRevealCinematic2D.tsx` | 🟢 31 KB | Phim cắt cảnh 2D điện ảnh độc quyền khi quay trúng tướng bậc Tối Thượng (`SS` — ChinD). Mẫu chuẩn để làm thêm Cinematic cho các tướng `SS`/`S+` khác! |
 | `src/components/TierBadge.tsx` | 🟢 1 KB | Huy hiệu hiển thị bậc phẩm chất tướng (`SS`, `S+`, `S`, `A+`, `A`, `B`, `C`). |
-| `src/components/NewHeroStatusPills.tsx` | 🟢 8.4 KB | Các thanh/viên thuốc báo trạng thái nội tại của từng tướng trên HUD chiến đấu. |
+| `src/components/NewHeroStatusPills.tsx` | 🟢 1.5 KB | Renderer đa hình dùng chung cho `hud.statusPills` (`HeroStatusPill[]`) của cả 17 tướng trên HUD chiến đấu. |
 | `src/components/MatchGearInspector.tsx` | 🟢 16 KB | Thanh xem đồ nhanh trong trận & bảng đối chiếu trang bị 2 bên `[Tab]`. |
 | `src/components/PvpLocalModal.tsx` | 🟢 30 KB | Phòng chờ, Mã phòng LAN & Cấm/Chọn ẩn (Blind Pick) cho PvP Thời gian thực. |
 | `src/components/MobileAovControls.tsx` + `MobileLobbyOverlay.tsx` | 🟢 20 KB + 5 KB | Bộ điều khiển cảm ứng Joystick + kéo nhắm chiêu kiểu Liên Quân trên điện thoại. |
@@ -221,11 +225,11 @@
 
 UI (`App.tsx` & `src/components/*.tsx`) chỉ tương tác với game qua các hàm `public` sau trên `engine`:
 - **Vòng đời & Sảnh:** `init()`, `destroy()`, `setShowcaseMode(active)`, `startMatchWithMode(mode, arenaTheme?)`, `startGame()`, `returnToLobby()`, `restartGame()`, `setPaused(p)`
-- **Chiến Dịch (Campaign 5×10) & Đột Kích (Expedition 3×5):** `startCampaignStage(mapId, stage)`, `dismissCampaignVictory()`, `selectExpeditionNode(nodeId)`, `chooseExpeditionEvent(optionId)`
-- **Combat Đặc biệt & Phòng Tập:** `tryFinisher()`, `selectCharacter(id)`, `selectArenaTheme(themeId)`, `selectMode(mode)`, `selectDuelOpponent(id)`, `randomizeDuelOpponent()`, `setTrainingDummyMode(dm)`, `previewSkill('basic' | 'skillE' | 'skillQ')`
-- **Trang bị, Ngọc, Gacha Đồ & Chiêu Mộ Tướng:** `getHeroLoadout(id?)`, `applyHeroLoadout(characterId, nextLoadout)`, `buyShopGear(itemId)`, `buyShopRune(runeId)`, `refreshShopRotation()`, `rollGacha(1 | 10)`, `recruitHero(options)`, `salvageGear(itemId, qty?)`, `salvageRune(runeId, qty?)`, `bulkSalvageExtras()`, `addTestSouls()`, `chooseRelic(relicId)`, `resetSavedProgress()`
+- **Chiến Dịch (Campaign 5×10) & Đột Kích (Expedition 3×10):** `startCampaignStage(mapId, stage)`, `dismissCampaignVictory()`, `selectExpeditionNode(nodeId)`, `chooseExpeditionEvent(optionId)`
+- **Combat Đặc biệt & Phòng Tập:** `tryFinisher()`, `selectCharacter(id)`, `selectArenaTheme(themeId)`, `selectMode(mode)`, `setTrainingDummyMode(dm)`, `previewSkill('basic' | 'skillE' | 'skillQ')`
+- **Trang bị, Ngọc, Gacha Đồ & Chiêu Mộ Tướng:** `getHeroLoadout(id?)`, `applyHeroLoadout(characterId, nextLoadout)`, `buyShopGear(itemId)`, `buyShopRune(runeId)`, `refreshShopRotation()`, `rollGacha(1 | 10)`, `recruitHero(1 | 10)`, `buyHeroDirect(heroId)`, `salvageGear(itemId, qty?)`, `salvageRune(runeId, qty?)`, `bulkSalvageExtras()`, `addTestSouls()`, `chooseRelic(relicId)`, `resetSavedProgress()`
 - **LAN PvP Realtime:** `startLocalPvpMatch(payload)`, `stopLocalPvpMatch()`, `handleLocalPvpPacket(packet)`, `setLocalPvpPing(pingMs)`, `markLocalPvpDisconnected(message)`
-- **Điều khiển Cảm ứng & Phím UI:** `setVirtualMove(x, y)`, `setVirtualAim(dx, dy, active)`, `virtualAttack(dx?, dy?)`, `virtualJump()`, `virtualDodge(dx?, dy?)`, `virtualSkillEDown(dx?, dy?)`, `virtualSkillEUp(dx?, dy?)`, `virtualSkillQ(dx?, dy?)`, `virtualSkillR()`, `virtualSkillF()`, `triggerAttackFromUi()`, `triggerDodgeFromUi()`, `triggerSkillEFromUi()`, `triggerSkillQFromUi()`, `triggerGrabThrowFromUi()`, `triggerPetalRecallFromUi()`
+- **Điều khiển Cảm ứng & Phím UI:** `setVirtualMove(x, y)`, `setVirtualAim(dx, dy, active)`, `virtualAttack(dx?, dy?)`, `virtualJump()`, `virtualDodge(dx?, dy?)`, `virtualDeflect()`, `virtualSkillEDown(dx?, dy?)`, `virtualSkillEUp(dx?, dy?)`, `virtualSkillQ(dx?, dy?)`, `virtualSkillR()`, `virtualSkillF()`, `triggerAttackFromUi()`, `triggerDodgeFromUi()`, `triggerDeflectFromUi()`, `triggerSkillEFromUi()`, `triggerSkillQFromUi()`, `triggerGrabThrowFromUi()`, `triggerPetalRecallFromUi()`
 - **Hệ thống & Debug:** `toggleRig()`, `toggleMute()`, `toggleBgmMute()`, `nextBgmTrack()`, `refillEnergy()`, `toggleLowHpTest()`
 
 ---
@@ -276,13 +280,13 @@ Chia thành **6 chat lẻ** theo đúng dây chuyền:
 
 ### 7. Thêm 1 Tướng Mới Hoàn Chỉnh (Playable Hero thứ 18+)
 Chia thành **7 chat lẻ** sạch sẽ, không làm phình `engine.ts`:
-1. **Chat 1 — Hợp đồng Type (`types.ts` + `hudDefaults.ts`):** Thêm ID vào `CharacterId`, vũ khí vào `WeaponStyle`, state vào `FighterState`, các trường HUD riêng vào `HudSnapshot` & `INITIAL_HUD`.
+1. **Chat 1 — Hợp đồng Type (`types.ts`):** Thêm ID vào `CharacterId`, vũ khí vào `WeaponStyle`, state vào `FighterState` (không cần thêm field phẳng vào `HudSnapshot` / `INITIAL_HUD` nữa!).
 2. **Chat 2 — Hồ sơ JSON (`src/data/heroes/<role>.json` + `meta.json` + `src/data/attacks/wave2Heroes.json`):** Khai báo chỉ số, mô tả kỹ năng, màu sắc và khung hình đòn đánh bằng JSON (hoặc tạo `wave3Heroes.json` rồi nối 2 dòng vào `src/data/dataRegistry.ts`).
 3. **Chat 3 — Module Kỹ năng (`src/game/heroes/<id>.ts`):** Đính kèm `types.ts` + `src/game/heroes/kensei.ts` làm mẫu → tạo `<Id>Controller` riêng hoàn chỉnh.
 4. **Chat 4 — Rig & Ngoại hình (`rig/wave2HeroPoses.ts` + `render/wave2HeroVisuals.ts` + `render/heroRenderOptions.ts`):** Thêm dáng đứng/đòn đánh, vẽ phụ kiện vũ khí neon, và cập nhật `heroRenderOptions.ts` để tướng hiện đúng ở cả Sảnh lẫn khung Gacha Preview.
 5. **Chat 5 — AI 1v1 & Đồng bộ PvP (`features/duelAiWave2Heroes.ts` + `features/pvpHeroBridge.ts`):** Để máy biết dùng tướng này khi đấu 1v1 và đồng bộ đủ hiệu ứng khi đấu LAN PvP.
-6. **Chat 6 — Thanh trạng thái HUD (`components/NewHeroStatusPills.tsx`):** Hiển thị tài nguyên/nội tại của tướng trong trận.
-7. **Chat 7 — Cắm phích vào `engine.ts` (Bản Vá Tìm & Thay Thế):** Khởi tạo controller, nối phím đánh/E/Q/R, `update()`, `reset()` và gán field `HudSnapshot`.
+6. **Chat 6 — HUD Đa Hình (`features/heroStatusPills.ts` + `features/heroSkillHints.ts`):** Khai báo pill trạng thái (`statusPills`) và nhãn/nút chiêu PC + Mobile (`skillHint`) — không cần sửa `App.tsx` hay `MobileAovControls.tsx`!
+7. **Chat 7 — Cắm phích vào `engine.ts` (Bản Vá Tìm & Thay Thế):** Khởi tạo controller, nối phím đánh/E/Q/R, `update()`, `reset()` và truyền trạng thái vào `heroHudState` trong `emitHud()`.
 
 ### 8. Sửa hoặc Thêm Giao diện / Cửa sổ Tính năng mới (UI Overlay)
 1. **Chat 1:** Tạo component riêng `src/components/<TenOverlayMoi>.tsx` (dùng hook `useGsapOverlayEntrance` có sẵn để mở mượt đồng bộ với cả game). Nếu cần CSS mới, tạo `src/components/<TenOverlayMoi>.css` rồi import thẳng vào file `.tsx` đó để khỏi phải sửa `src/index.css` (177 KB)!

@@ -9,7 +9,7 @@ import {
   createHeroScarfNodes,
   stepHeroScarfNodes,
 } from '../game/render/heroRenderOptions';
-import { initPixiAppWithFallback } from '../game/render/pixiBootstrap';
+import { destroyPixiAppSafely, initPixiAppWithFallback } from '../game/render/pixiBootstrap';
 import {
   applyOrganicMotion,
   computeSkeleton,
@@ -221,11 +221,7 @@ export function ChindRevealCinematic2D({
       });
 
       if (cancelled) {
-        try {
-          app.destroy(true, { children: true });
-        } catch {
-          // ignore
-        }
+        destroyPixiAppSafely(app);
         return;
       }
 
@@ -858,11 +854,7 @@ export function ChindRevealCinematic2D({
       cancelled = true;
       audio.dispose();
       if (pixiApp) {
-        try {
-          pixiApp.destroy(true, { children: true });
-        } catch {
-          // ignore
-        }
+        destroyPixiAppSafely(pixiApp);
         pixiApp = null;
       }
     };

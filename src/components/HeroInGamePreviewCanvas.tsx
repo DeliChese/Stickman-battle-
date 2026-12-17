@@ -8,7 +8,7 @@ import {
   createHeroScarfNodes,
   stepHeroScarfNodes,
 } from '../game/render/heroRenderOptions';
-import { initPixiAppWithFallback } from '../game/render/pixiBootstrap';
+import { destroyPixiAppSafely, initPixiAppWithFallback } from '../game/render/pixiBootstrap';
 import {
   applyOrganicMotion,
   computeSkeleton,
@@ -117,11 +117,7 @@ export function HeroInGamePreviewCanvas({
       });
 
       if (cancelled) {
-        try {
-          app.destroy(true, { children: true });
-        } catch {
-          // ignore
-        }
+        destroyPixiAppSafely(app);
         return;
       }
 
@@ -329,11 +325,7 @@ export function HeroInGamePreviewCanvas({
     return () => {
       cancelled = true;
       if (pixiApp) {
-        try {
-          pixiApp.destroy(true, { children: true });
-        } catch {
-          // ignore
-        }
+        destroyPixiAppSafely(pixiApp);
         pixiApp = null;
       }
     };

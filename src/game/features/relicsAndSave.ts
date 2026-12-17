@@ -2,6 +2,7 @@ import {
   ArenaThemeId,
   CampaignProgressData,
   CharacterId,
+  HeroGachaPityState,
   RelicDefinition,
   RelicId,
   StyleRankGrade,
@@ -30,6 +31,11 @@ import {
   InventoryState,
   ShopRotationState,
 } from './gearTypes';
+import {
+  DEFAULT_HERO_GACHA_PITY,
+  STARTER_HERO_ID,
+  isHeroOwned,
+} from './heroTierSystem';
 
 export const RELIC_CATALOG: Record<RelicId, RelicDefinition> = {
   blood_sigil: {
@@ -164,6 +170,7 @@ export interface PersistentSaveData {
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
   heroCopies: Partial<Record<CharacterId, number>>;
+  heroGachaPity: HeroGachaPityState;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
   selectedCharacter: CharacterId;
@@ -186,9 +193,10 @@ export function createDefaultSave(): PersistentSaveData {
       kazetsu: cloneLoadout(null),
     },
     heroCopies: {},
+    heroGachaPity: { ...DEFAULT_HERO_GACHA_PITY },
     gachaPity: { ...DEFAULT_GACHA_PITY },
     shopRotation: generateShopRotation(0),
-    selectedCharacter: 'kazetsu',
+    selectedCharacter: STARTER_HERO_ID,
     selectedArena: 'crimson_moon',
     bestWave: 1,
     bestBossKills: 0,
@@ -250,10 +258,21 @@ export function loadSaveData(): PersistentSaveData {
       souls = Math.max(STARTER_SOULS, souls + legacyLvSum * 110);
     }
 
-    const selectedCharacter: CharacterId =
+    const rawCopies = parsed.heroCopies ?? {};
+    const heroCopies: Partial<Record<CharacterId, number>> = {};
+    for (const [heroId, count] of Object.entries(rawCopies)) {
+      if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
+        heroCopies[heroId as CharacterId] = Math.min(7, Math.floor(count));
+      }
+    }
+
+    const rawSelected: CharacterId =
       ((parsed.selectedCharacter as string) === 'nakage'
         ? 'nagozae'
         : (parsed.selectedCharacter as CharacterId)) ?? fallback.selectedCharacter;
+    const selectedCharacter: CharacterId = isHeroOwned(rawSelected, heroCopies)
+      ? rawSelected
+      : STARTER_HERO_ID;
 
     const rawLoadouts = parsed.heroLoadouts ?? {};
     const heroLoadouts: Partial<Record<CharacterId, HeroLoadout>> = {};
@@ -274,6 +293,12 @@ export function loadSaveData(): PersistentSaveData {
       totalPulls: Math.max(0, Math.floor(parsed.gachaPity?.totalPulls ?? 0)),
     };
 
+    const heroGachaPity: HeroGachaPityState = {
+      pullsSinceS: Math.max(0, Math.floor(parsed.heroGachaPity?.pullsSinceS ?? 0)),
+      pullsSinceTop: Math.max(0, Math.floor(parsed.heroGachaPity?.pullsSinceTop ?? 0)),
+      totalPulls: Math.max(0, Math.floor(parsed.heroGachaPity?.totalPulls ?? 0)),
+    };
+
     const shopRotation: ShopRotationState =
       parsed.shopRotation &&
       Array.isArray(parsed.shopRotation.gearIds) &&
@@ -285,20 +310,13 @@ export function loadSaveData(): PersistentSaveData {
           }
         : generateShopRotation(0);
 
-    const rawCopies = parsed.heroCopies ?? {};
-    const heroCopies: Partial<Record<CharacterId, number>> = {};
-    for (const [heroId, count] of Object.entries(rawCopies)) {
-      if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
-        heroCopies[heroId as CharacterId] = Math.min(7, Math.floor(count));
-      }
-    }
-
     return {
       version: 2,
       souls,
       inventory,
       heroLoadouts,
       heroCopies,
+      heroGachaPity,
       gachaPity,
       shopRotation,
       selectedCharacter,
@@ -306,7 +324,7 @@ export function loadSaveData(): PersistentSaveData {
       bestWave: Math.max(1, Math.floor(parsed.bestWave ?? 1)),
       bestBossKills: Math.max(0, Math.floor(parsed.bestBossKills ?? 0)),
       bestExpeditionAct: Math.max(1, Math.min(3, Math.floor(parsed.bestExpeditionAct ?? 1))),
-      bestExpeditionStage: Math.max(0, Math.min(5, Math.floor(parsed.bestExpeditionStage ?? 0))),
+      bestExpeditionStage: Math.max(0, Math.min(10, Math.floor(parsed.bestExpeditionStage ?? 0))),
       highestStyleRank: (parsed.highestStyleRank as StyleRankGrade) ?? 'D',
       campaignProgress: sanitizeCampaignProgress(parsed.campaignProgress),
       bestiaryProgress: sanitizeBestiaryProgress(parsed.bestiaryProgress),

@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
-  Film,
+  Check,
   Flame,
   Gem,
+  Lock,
   Plus,
   RefreshCw,
   ShoppingBag,
@@ -13,13 +14,19 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { CHARACTER_LIST } from '../game/classes';
+import { CHARACTER_DEFINITIONS, CHARACTER_LIST } from '../game/classes';
 import {
   HERO_RECRUIT_SINGLE_COST,
+  HERO_RECRUIT_TEN_COST,
+  HERO_S_PITY_THRESHOLD,
   HERO_TIER_META,
   HERO_TIER_ORDER,
+  HERO_TOP_PITY_THRESHOLD,
   HeroRecruitPullResult,
+  STARTER_HERO_ID,
+  getHeroDirectBuyPrice,
   getHeroResonanceBonus,
+  isHeroOwned,
 } from '../game/features/heroTierSystem';
 import {
   FIXED_SHOP_GEAR,
@@ -47,9 +54,8 @@ import {
   RUNE_COLOR_META,
   ShopRotationState,
 } from '../game/features/gearTypes';
-import { CharacterId } from '../game/types';
+import { CharacterId, HeroGachaPityState } from '../game/types';
 import { GearGlyph } from './GearIcon';
-import { HeroInGamePreviewCanvas } from './HeroInGamePreviewCanvas';
 import { HeroRevealOverlay } from './HeroRevealOverlay';
 import { TierBadge } from './TierBadge';
 
@@ -59,16 +65,15 @@ interface ShopGachaOverlayProps {
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
   heroCopies: Partial<Record<CharacterId, number>>;
+  heroGachaPity: HeroGachaPityState;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
   onBuyGear: (itemId: string) => boolean;
   onBuyRune: (runeId: string) => boolean;
   onRefreshShop: () => boolean;
   onRollGacha: (count: 1 | 10) => GachaPullResult[] | null;
-  onRecruitHero: (options: {
-    forceChindTestMode: boolean;
-    forcedHeroId?: CharacterId;
-  }) => HeroRecruitPullResult | null;
+  onRecruitHero: (count: 1 | 10) => HeroRecruitPullResult[] | null;
+  onBuyHeroDirect: (heroId: CharacterId) => boolean;
   onSelectHero: (heroId: CharacterId) => void;
   onSalvageGear: (itemId: string, qty?: number) => number;
   onSalvageRune: (runeId: string, qty?: number) => number;
@@ -86,6 +91,7 @@ export function ShopGachaOverlay({
   inventory,
   heroLoadouts,
   heroCopies,
+  heroGachaPity,
   gachaPity,
   shopRotation,
   onBuyGear,
@@ -93,6 +99,7 @@ export function ShopGachaOverlay({
   onRefreshShop,
   onRollGacha,
   onRecruitHero,
+  onBuyHeroDirect,
   onSelectHero,
   onSalvageGear,
   onSalvageRune,
@@ -103,7 +110,7 @@ export function ShopGachaOverlay({
 }: ShopGachaOverlayProps) {
   const [tab, setTab] = useState<ShopTab>('heroes');
   const [pullResults, setPullResults] = useState<GachaPullResult[] | null>(null);
-  const [forceChindTestMode, setForceChindTestMode] = useState<boolean>(true);
+  const [heroPullBatch, setHeroPullBatch] = useState<HeroRecruitPullResult[] | null>(null);
   const [activeHeroPull, setActiveHeroPull] = useState<HeroRecruitPullResult | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -124,16 +131,38 @@ export function ShopGachaOverlay({
       );
   }, []);
 
-  const handleRecruit = (forcedHeroId?: CharacterId) => {
-    const res = onRecruitHero({
-      forceChindTestMode,
-      forcedHeroId,
-    });
-    if (!res) {
-      showToast(`Cần ${HERO_RECRUIT_SINGLE_COST} Souls để chiêu mộ tướng`);
+  const handleRecruit = (count: 1 | 10 = 1) => {
+    const cost = count === 10 ? HERO_RECRUIT_TEN_COST : HERO_RECRUIT_SINGLE_COST;
+    const res = onRecruitHero(count);
+    if (!res || res.length === 0) {
+      showToast(`Cần ${cost} Souls để chiêu mộ ×${count}`);
       return;
     }
-    setActiveHeroPull(res);
+    setHeroPullBatch(res);
+    if (res.length === 1) {
+      setActiveHeroPull(res[0]);
+    } else {
+      const topPull = [...res].sort(
+        (a, b) => HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder
+      )[0];
+      if (topPull && (topPull.tier === 'SS' || topPull.tier === 'S+')) {
+        setActiveHeroPull(topPull);
+      } else {
+        showToast(`Chiêu mộ ×10 hoàn tất! Bấm tên tướng bên dưới để xem chi tiết.`);
+      }
+    }
+  };
+
+  const handleBuyHero = (heroId: CharacterId) => {
+    const hero = CHARACTER_DEFINITIONS[heroId];
+    if (!hero) return;
+    const price = getHeroDirectBuyPrice(hero.tier);
+    if (price === null) return;
+    if (onBuyHeroDirect(heroId)) {
+      showToast(`Đã mở khóa ${hero.name} (${hero.tier})!`);
+    } else {
+      showToast(`Cần ${price} Souls để mua ${hero.name}`);
+    }
   };
 
   const equippedSets = useMemo(
@@ -177,6 +206,8 @@ export function ShopGachaOverlay({
 
   const epicPct = Math.min(100, (gachaPity.pullsSinceEpic / EPIC_PITY_THRESHOLD) * 100);
   const legPct = Math.min(100, (gachaPity.pullsSinceLegendary / LEGENDARY_PITY_THRESHOLD) * 100);
+  const heroSPct = Math.min(100, (heroGachaPity.pullsSinceS / HERO_S_PITY_THRESHOLD) * 100);
+  const heroTopPct = Math.min(100, (heroGachaPity.pullsSinceTop / HERO_TOP_PITY_THRESHOLD) * 100);
 
   const modalRef = useRef<HTMLDivElement>(null);
   useGsapOverlayEntrance(modalRef, true);
@@ -251,121 +282,195 @@ export function ShopGachaOverlay({
 
         {toast && <div className="shop-toast font-display">{toast}</div>}
 
-        {/* ==================== TAB: HERO RECRUITMENT & TIER SYSTEM ==================== */}
+        {/* ==================== TAB: FORMAL HERO GACHA & DIRECT PURCHASE (B -> S) ==================== */}
         {tab === 'heroes' && (
           <div className="shop-body-scroll">
-            {/* Featured SS Banner: ChinD 3D Cutscene Preview */}
-            <div className="hero-recruit-banner">
-              <div className="hero-recruit-preview-slot">
-                <HeroInGamePreviewCanvas heroId="chind" width={210} height={225} />
-              </div>
-
-              <div className="hero-recruit-body">
-                <div className="hero-recruit-kicker font-display">
-                  <TierBadge tier="SS" size="sm" showLabel />
-                  <span>BANNER NỔI BẬT</span>
-                  <span aria-hidden="true">·</span>
-                  <span style={{ color: '#f472b6' }}>CÓ INTRO</span>
+            {/* Formal Percentage Gacha Panel — No Hero Images, Clear Drop Table & Pity */}
+            <div className="gacha-hero-banner">
+              <div className="gacha-pity-box">
+                <div
+                  className="font-display"
+                  style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', marginBottom: 8 }}
+                >
+                  CHIÊU MỘ TƯỚNG (TỔNG 100%) · ĐÃ QUAY {heroGachaPity.totalPulls}
                 </div>
 
-                <h3 className="hero-recruit-title font-display">
-                  ANH ĐÀO XÍCH ẢNH · <span style={{ color: '#c084fc' }}>CHIND</span>
-                </h3>
-                <p className="hero-recruit-quote">
-                  “Những cánh hoa này đẹp lắm, tôi ngắm có chút thôi mà.”
-                </p>
-
-                {/* Test mode toggle — defaults ON so user can immediately preview ChinD 3D SS reveal */}
-                <div className="hero-recruit-mode-bar">
-                  <button
-                    type="button"
-                    className={`recruit-mode-toggle font-display ${forceChindTestMode ? 'on' : ''}`}
-                    onClick={() => setForceChindTestMode((prev) => !prev)}
-                  >
-                    {forceChindTestMode
-                      ? 'Chế độ thử ChinD [SS]: BẬT (100% · Miễn phí)'
-                      : `Tỉ lệ chuẩn: BẬT (✦ ${HERO_RECRUIT_SINGLE_COST} Souls/lượt)`}
-                  </button>
-                  <span className="hero-recruit-rates">
-                    {HERO_TIER_ORDER.map((t, idx) => (
-                      <span key={t}>
-                        <strong style={{ color: HERO_TIER_META[t].color }}>{t}</strong>{' '}
-                        {HERO_TIER_META[t].dropRatePct}%{idx < HERO_TIER_ORDER.length - 1 ? ' · ' : ''}
-                      </span>
-                    ))}
-                  </span>
+                {/* Formal Percentage Table (Rank Codes Only: SS -> C) */}
+                <div className="hero-rate-strip font-display">
+                  {HERO_TIER_ORDER.map((t) => {
+                    const meta = HERO_TIER_META[t];
+                    return (
+                      <div
+                        key={t}
+                        className="hero-rate-cell"
+                        style={{ borderColor: `${meta.color}55` }}
+                      >
+                        <span className="hero-rate-rank" style={{ color: meta.color }}>
+                          {t}
+                        </span>
+                        <span className="hero-rate-pct">{meta.dropRatePct}%</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                <div className="hero-recruit-cta-row">
-                  <button
-                    type="button"
-                    className="hero-recruit-roll-btn font-display"
-                    disabled={!forceChindTestMode && souls < HERO_RECRUIT_SINGLE_COST}
-                    onClick={() => handleRecruit()}
-                  >
-                    <Sparkles size={16} />
-                    <span>
-                      {forceChindTestMode
-                        ? 'MỞ THỬ CHIND [SS] + INTRO'
-                        : `CHIÊU MỘ ×1 · ✦ ${HERO_RECRUIT_SINGLE_COST} SOULS`}
+                {/* S+ Pity */}
+                <div className="pity-row" style={{ marginTop: 10 }}>
+                  <div className="pity-row-top font-display">
+                    <span style={{ color: '#facc15' }}>Bảo đảm ≥ S</span>
+                    <span style={{ color: '#fef08a' }}>
+                      {heroGachaPity.pullsSinceS}/{HERO_S_PITY_THRESHOLD} (còn{' '}
+                      {Math.max(1, HERO_S_PITY_THRESHOLD - heroGachaPity.pullsSinceS)})
                     </span>
-                  </button>
-
-                  {!forceChindTestMode && (
-                    <button
-                      type="button"
-                      className="util-btn font-display"
-                      style={{ borderColor: 'rgba(244, 114, 182, 0.5)', color: '#fbcfe8' }}
-                      onClick={() => handleRecruit('chind')}
-                    >
-                      <Film size={14} /> Xem Intro ChinD
-                    </button>
-                  )}
+                  </div>
+                  <div className="pity-track">
+                    <div className="pity-fill epic" style={{ width: `${heroSPct}%` }} />
+                  </div>
                 </div>
+
+                {/* S+ / SS Pity */}
+                <div className="pity-row" style={{ marginTop: 8 }}>
+                  <div className="pity-row-top font-display">
+                    <span style={{ color: '#ff4d8d' }}>Bảo đảm S+ / SS</span>
+                    <span style={{ color: '#fda4af' }}>
+                      {heroGachaPity.pullsSinceTop}/{HERO_TOP_PITY_THRESHOLD} (còn{' '}
+                      {Math.max(1, HERO_TOP_PITY_THRESHOLD - heroGachaPity.pullsSinceTop)})
+                    </span>
+                  </div>
+                  <div className="pity-track">
+                    <div className="pity-fill legendary" style={{ width: `${heroTopPct}%` }} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="gacha-cta-stack">
+                <button
+                  type="button"
+                  className="gacha-roll-btn single font-display"
+                  disabled={souls < HERO_RECRUIT_SINGLE_COST}
+                  onClick={() => handleRecruit(1)}
+                >
+                  <Sparkles size={16} />
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 800 }}>CHIÊU MỘ ×1</div>
+                    <div style={{ fontSize: 11, opacity: 0.9 }}>✦ {HERO_RECRUIT_SINGLE_COST} SOULS</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className="gacha-roll-btn ten font-display"
+                  disabled={souls < HERO_RECRUIT_TEN_COST}
+                  onClick={() => handleRecruit(10)}
+                >
+                  <Flame size={18} />
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 800 }}>CHIÊU MỘ ×10</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}>✦ {HERO_RECRUIT_TEN_COST} SOULS (-10%)</div>
+                  </div>
+                </button>
               </div>
             </div>
 
-            {/* 17-Hero Tier Roster Directory */}
-            <div className="hero-tier-directory-head font-display">
-              <span>BẢNG PHÂN HẠNG 17 TƯỚNG (SS → C)</span>
-              <span>Bấm vào bất kỳ tướng nào để xem khung nhận thưởng</span>
+            {/* Latest Hero Pull Results (Color-Coded Names Only) */}
+            {heroPullBatch && heroPullBatch.length > 0 && (
+              <div className="hero-pull-results-box">
+                <div className="hero-tier-directory-head font-display" style={{ marginTop: 12 }}>
+                  <span style={{ color: '#fde047' }}>KẾT QUẢ CHIÊU MỘ ({heroPullBatch.length})</span>
+                  <span>Bấm vào tướng để xem khung nhận thưởng</span>
+                </div>
+                <div className="hero-pull-chips">
+                  {heroPullBatch.map((res, idx) => {
+                    const hero = CHARACTER_DEFINITIONS[res.heroId];
+                    const tMeta = HERO_TIER_META[res.tier];
+                    return (
+                      <button
+                        key={`${res.heroId}-${idx}`}
+                        type="button"
+                        className="hero-pull-chip font-display"
+                        style={{
+                          borderColor: tMeta.color,
+                          boxShadow:
+                            res.tier === 'SS' || res.tier === 'S+'
+                              ? `0 0 14px ${tMeta.glow}`
+                              : undefined,
+                        }}
+                        onClick={() => setActiveHeroPull(res)}
+                      >
+                        <TierBadge tier={res.tier} size="xs" />
+                        <span style={{ color: tMeta.color, fontWeight: 700 }}>{hero.name}</span>
+                        {res.isNew && <span className="gacha-badge new">MỚI</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Color-Coded Hero Pool & Direct Purchase (B -> S by Souls; S+/SS Gacha-only) */}
+            <div className="hero-tier-directory-head font-display" style={{ marginTop: 14 }}>
+              <span>DANH SÁCH TƯỚNG TRONG POOL (SS → C)</span>
+              <span>Mua trực tiếp hạng B → S · Hạng S+ &amp; SS chỉ quay Gacha</span>
             </div>
 
-            <div className="hero-tier-roster-grid">
+            <div className="hero-pool-list">
               {heroesSortedByTier.map((hero) => {
                 const tMeta = HERO_TIER_META[hero.tier];
                 const copies = heroCopies[hero.id] ?? 0;
-                const res = getHeroResonanceBonus(copies);
+                const owned = isHeroOwned(hero.id, heroCopies, hero.tier);
+                const isStarter = hero.id === STARTER_HERO_ID;
+                const res = getHeroResonanceBonus(copies > 0 ? copies : 1);
+                const buyPrice = getHeroDirectBuyPrice(hero.tier);
+                const canAfford = buyPrice !== null && souls >= buyPrice;
+
                 return (
-                  <button
+                  <div
                     key={hero.id}
-                    type="button"
-                    className="hero-tier-card"
-                    style={{
-                      borderColor: `${tMeta.color}55`,
-                    }}
-                    onClick={() => handleRecruit(hero.id)}
-                    title={`Xem thử màn hình nhận ${hero.name} (${hero.tier})`}
+                    className={`hero-pool-row ${owned ? 'owned' : ''}`}
+                    style={{ borderColor: `${tMeta.color}44` }}
                   >
-                    <div className="hero-tier-card-top">
+                    <div className="hero-pool-left">
                       <TierBadge tier={hero.tier} size="xs" />
-                      <span className="hero-tier-card-name font-display" style={{ color: hero.accentHex }}>
+                      <span
+                        className="hero-pool-name font-display"
+                        style={{ color: tMeta.color }}
+                      >
                         {hero.name}
                       </span>
-                      {hero.hasRevealCinematic && (
-                        <span className="hero-tier-3d-tag font-display">INTRO</span>
+                    </div>
+
+                    <div className="hero-pool-right font-display">
+                      {owned ? (
+                        <>
+                          <span className="hero-owned-tag">
+                            <Check size={12} /> {isStarter && copies <= 0 ? 'Mặc định' : `Đã mở · ${res.label}`}
+                          </span>
+                          <button
+                            type="button"
+                            className="hero-pool-equip-btn font-display"
+                            onClick={() => {
+                              onSelectHero(hero.id);
+                              onClose();
+                            }}
+                          >
+                            Chọn
+                          </button>
+                        </>
+                      ) : buyPrice !== null ? (
+                        <button
+                          type="button"
+                          className="hero-pool-buy-btn font-display"
+                          disabled={!canAfford}
+                          onClick={() => handleBuyHero(hero.id)}
+                        >
+                          Mua · ✦ {buyPrice}
+                        </button>
+                      ) : (
+                        <span className="hero-gacha-only-tag">
+                          <Lock size={11} /> Chỉ Gacha
+                        </span>
                       )}
                     </div>
-                    <div className="hero-tier-card-sub">
-                      <span>{hero.roleLabelVi}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{hero.difficultyStars}★</span>
-                      <span aria-hidden="true">·</span>
-                      <span style={{ color: copies > 0 ? '#4ade80' : '#94a3b8' }}>
-                        {copies > 0 ? `${res.label} (+${res.bonusPct}%)` : 'Chưa rút'}
-                      </span>
-                    </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -928,7 +1033,7 @@ export function ShopGachaOverlay({
             onSelectHero(heroId);
             onClose();
           }}
-          onRollAgain={() => handleRecruit()}
+          onRollAgain={() => handleRecruit(1)}
           onClose={() => setActiveHeroPull(null)}
         />
       )}

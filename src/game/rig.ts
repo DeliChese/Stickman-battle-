@@ -1168,7 +1168,8 @@ export function evaluateTargetPose(
   stance: CharacterId = 'ronin',
   chindSwordDrawn = false,
   juraenCannonForm = false,
-  enemyArchetype?: EnemyArchetype
+  enemyArchetype?: EnemyArchetype,
+  dodgeDir: 1 | -1 = 1
 ): BonePose {
   const norm = stateDuration > 0 ? clamp(stateTime / stateDuration, 0, 1) : 0;
 
@@ -1577,26 +1578,68 @@ export function evaluateTargetPose(
     }
 
     case 'dodge': {
-      const dip = Math.sin(norm * Math.PI);
+      // Athletic 360° somersault:
+      // dodgeDir === 1  -> Forward tucked somersault roll (clockwise spin +2π)
+      // dodgeDir === -1 -> Backward acrobatic backflip / handspring retreat (spin -2π)
+      const isBack = dodgeDir < 0;
+      const TAU = Math.PI * 2;
+      const spinStart = 0.1;
+      const spinEnd = 0.88;
+      const rollRaw = clamp((norm - spinStart) / (spinEnd - spinStart), 0, 1);
+      const rollEase = smoothstep(rollRaw);
+      const spin = (isBack ? -1 : 1) * rollEase * TAU;
+      const airArc = Math.sin(rollRaw * Math.PI);
+      // Tuck factor peaks smoothly mid-spin and opens cleanly at launch & landing
+      const tuck = Math.sin(clamp(norm / 0.94, 0, 1) * Math.PI);
+
+      if (isBack) {
+        // Backward 360° flip: snappy crouch launch -> high acrobatic back-tuck arc -> springy landing
+        const baseTorso = lerp(-0.34, 0.14, norm);
+        const hipY = 12 - airArc * 34 + (norm > 0.86 ? (norm - 0.86) * 55 : 0);
+        return {
+          hipY,
+          hipX: -4 - airArc * 6,
+          torso: baseTorso + spin,
+          head: -0.22 - tuck * 0.35,
+          upperArmL: lerp(-0.55, 0.92, tuck) - spin,
+          lowerArmL: lerp(0.75, 1.38, tuck),
+          upperArmR: lerp(0.45, 1.05, tuck) - spin,
+          lowerArmR: lerp(0.82, 1.42, tuck),
+          upperLegL: lerp(-0.42, 1.18, tuck) - spin,
+          lowerLegL: lerp(-0.38, -1.85, tuck),
+          upperLegR: lerp(0.54, 1.38, tuck) - spin,
+          lowerLegR: lerp(-0.46, -1.92, tuck),
+          bladeLenR: 0.96,
+          bladeAngleR: 0.42,
+          bladeLenL: 0.92,
+          bladeAngleL: -2.1,
+          scaleX: 1.06 - airArc * 0.08,
+          scaleY: 0.94 + airArc * 0.09,
+        };
+      }
+
+      // Forward 360° somersault: low dive lead-in -> tight tucked forward roll -> athletic crouch landing
+      const baseTorso = lerp(0.55, 0.24, norm);
+      const hipY = 15 - airArc * 16 + (norm > 0.86 ? (norm - 0.86) * 42 : 0);
       return {
-        hipY: 8 + dip * 12,
-        hipX: 10,
-        torso: 0.65 + dip * 0.35,
-        head: -0.35,
-        upperArmL: -0.95,
-        lowerArmL: 0.85,
-        upperArmR: 0.85,
-        lowerArmR: 1.05,
-        upperLegL: -0.85,
-        lowerLegL: -0.55,
-        upperLegR: 1.02,
-        lowerLegR: -1.05,
-        bladeLenR: 1.0,
-        bladeAngleR: 0.5,
-        bladeLenL: 0.96,
-        bladeAngleL: -2.2,
-        scaleX: 1.12,
-        scaleY: 0.9,
+        hipY,
+        hipX: 6 + airArc * 8,
+        torso: baseTorso + spin,
+        head: 0.35 + tuck * 0.25,
+        upperArmL: lerp(-0.6, 1.08, tuck) - spin,
+        lowerArmL: lerp(0.85, 1.52, tuck),
+        upperArmR: lerp(0.62, 1.18, tuck) - spin,
+        lowerArmR: lerp(0.92, 1.56, tuck),
+        upperLegL: lerp(-0.45, 1.24, tuck) - spin,
+        lowerLegL: lerp(-0.4, -1.92, tuck),
+        upperLegR: lerp(0.58, 1.42, tuck) - spin,
+        lowerLegR: lerp(-0.48, -1.98, tuck),
+        bladeLenR: 0.96,
+        bladeAngleR: 0.48,
+        bladeLenL: 0.92,
+        bladeAngleL: -2.15,
+        scaleX: 1.1 - airArc * 0.07,
+        scaleY: 0.91 + airArc * 0.07,
       };
     }
 

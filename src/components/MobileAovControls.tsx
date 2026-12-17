@@ -13,24 +13,24 @@ import {
 import { CHARACTER_DEFINITIONS } from '../game/classes';
 import { CharacterId, HudSnapshot } from '../game/types';
 
-const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }> = {
-  ronin: { atk: 'CHÉM', e: 'HỎA XUYÊN', q: 'VẠN KIẾM' },
-  alkone: { atk: 'ĐÂM', e: 'TAM GIÁC', q: 'HUYẾT NỘ' },
-  denrai: { atk: 'BẮN', e: 'ĐỒNG XU', q: 'HIGH NOON' },
-  chind: { atk: 'XÍCH', e: 'XÍCH LỬA', q: 'ANH ĐÀO' },
-  aether: { atk: 'TÚI PHÉP', e: 'LÔI QUANG', q: 'BÃO SÉT' },
-  kazetsu: { atk: 'KIẾM GIÓ', e: 'NGỰ PHONG', q: 'CUỒNG PHONG' },
-  gnyx: { atk: 'ROI CHỈ', e: 'GIẬT CHỈ', q: 'RỐI MA' },
-  juraen: { atk: 'THƯƠNG', e: 'BỔ / MÓC', q: 'PHI GIÁO' },
-  mujinkafu: { atk: 'TRẢM', e: 'HƯ KHÔNG', q: 'VÔ HÌNH' },
-  takayo: { atk: 'ĐẤM', e: 'VẬT NGÃ', q: 'ROBOT' },
-  oceanor: { atk: 'ĐINH BA', e: 'LÔI HẢI', q: 'CÁ MẬP' },
-  huyiyang: { atk: 'PHÁO', e: 'TRÀNG PHÁO', q: 'LONG PHÁO' },
-  kensei: { atk: 'ĐAO', e: 'TUYỆT PHẢN', q: 'KIẾM VỰC' },
-  chronos: { atk: 'CÁT', e: 'ĐẢO NGƯỢC', q: 'ĐÓNG BĂNG' },
-  nagozae: { atk: 'KUNAI', e: 'HOÁN BÓNG', q: 'BÁCH ẢNH' },
-  zhiming: { atk: 'TỬU KIẾM', e: 'PHUN LỬA', q: 'CỰ LONG' },
-  tfuneon: { atk: 'TÁC CHIẾN', e: 'KHIÊN ĐIỆN', q: 'ÁP CHẾ/SMG' },
+const HERO_AOV_Q_LABELS: Record<CharacterId, string> = {
+  ronin: 'VẠN KIẾM',
+  alkone: 'HUYẾT NỘ',
+  denrai: 'HIGH NOON',
+  chind: 'ANH ĐÀO',
+  aether: 'BÃO SÉT',
+  kazetsu: 'CUỒNG PHONG',
+  gnyx: 'RỐI MA',
+  juraen: 'PHI GIÁO',
+  mujinkafu: 'VÔ HÌNH',
+  takayo: 'ROBOT',
+  oceanor: 'CÁ MẬP',
+  huyiyang: 'LONG PHÁO',
+  kensei: 'KIẾM VỰC',
+  chronos: 'ĐÓNG BĂNG',
+  nagozae: 'BÁCH ẢNH',
+  zhiming: 'CỰ LONG',
+  tfuneon: 'ÁP CHẾ/SMG',
 };
 
 export interface MobileAovControlsProps {
@@ -40,6 +40,7 @@ export interface MobileAovControlsProps {
   onAttack: (aimDx?: number, aimDy?: number) => void;
   onJump: () => void;
   onDodge: (aimDx?: number, aimDy?: number) => void;
+  onDeflect: () => void;
   onSkillEDown: (aimDx?: number, aimDy?: number) => void;
   onSkillEUp: (aimDx?: number, aimDy?: number) => void;
   onSkillQ: (aimDx?: number, aimDy?: number) => void;
@@ -58,6 +59,7 @@ export function MobileAovControls({
   onAttack,
   onJump,
   onDodge,
+  onDeflect,
   onSkillEDown,
   onSkillEUp,
   onSkillQ,
@@ -259,87 +261,23 @@ export function MobileAovControls({
     }
   };
 
-  // Contextual [R] Hero Skill Label
-  const rSkillMeta = (() => {
-    switch (hud.characterId) {
-      case 'chind':
-        return { label: 'BÊ', ready: hud.chindGrabCooldown <= 0, cd: hud.chindGrabCooldown };
-      case 'alkone':
-        return {
-          label: 'BIẾN',
-          ready: hud.alkoneActiveDaggers > 0 && hud.alkoneBlinkCooldown <= 0,
-          cd: hud.alkoneBlinkCooldown,
-        };
-      case 'juraen':
-        return {
-          label: hud.juraenForm === 'lance' ? 'PHÁO' : 'THƯƠNG',
-          ready: hud.juraenTransformCooldown <= 0,
-          cd: hud.juraenTransformCooldown,
-        };
-      case 'mujinkafu':
-        return {
-          label: 'TRA',
-          ready: hud.mujinkafuTotalMarks > 0 || hud.mujinkafuDrawingQ,
-          cd: 0,
-        };
-      case 'gnyx':
-        return {
-          label: hud.gnyxPuppetMode === 'hold' ? 'THEO' : 'GIỮ',
-          ready: true,
-          cd: 0,
-        };
-      case 'tfuneon':
-        return {
-          label: hud.tfuneonFortifying ? 'HẠ' : 'KHIÊN',
-          ready: true,
-          cd: 0,
-        };
-      case 'zhiming':
-        return hud.zhimingDrawingQ ? { label: 'PHÓNG', ready: true, cd: 0 } : null;
-      default:
-        return null;
-    }
-  })();
-
-  const ultReady = hud.energy >= hud.maxEnergy && hud.skillQCooldown <= 0;
+  const { mobile: mobileHint } = hud.skillHint;
+  const rSkillMeta = mobileHint.rButton;
+  const ultReady = hud.skillHint.ultReady;
   const energyDeg = Math.round((hud.energy / Math.max(1, hud.maxEnergy)) * 360);
   const eReady = hud.skillECooldown <= 0;
   const dodgeReady = hud.dodgeCooldown <= 0;
-  const heroKit = HERO_AOV_LABELS[hud.characterId];
-  const eLabel =
-    hud.characterId === 'takayo' && hud.takayoRobotTimer > 0
-      ? 'TÊN LỬA'
-      : hud.characterId === 'juraen'
-      ? hud.juraenForm === 'cannon'
-        ? 'MÓC XÍCH'
-        : 'BỔ NHÀO'
-      : hud.characterId === 'zhiming' && hud.isAirborne
-      ? 'UỐNG RƯỢU'
-      : heroKit.e;
-  const qLabel = heroKit.q;
-  const atkLabel =
-    hud.characterId === 'denrai'
-      ? `${hud.denraiAmmo}/6`
-      : hud.characterId === 'tfuneon'
-      ? hud.tfuneonStance === 'ranged'
-        ? `SÚNG ${hud.tfuneonAmmo}/6`
-        : 'DÙI CUI'
-      : hud.characterId === 'juraen'
-      ? hud.juraenForm === 'cannon'
-        ? `PHÁO ${hud.juraenAmmo}/4`
-        : hud.juraenHasLance
-        ? 'THƯƠNG'
-        : 'DAO GĂM'
-      : hud.attackCooldown > 0.3
-      ? `${hud.attackCooldown}s`
-      : heroKit.atk;
+  const deflectReady = hud.deflectCooldown <= 0;
+  const eLabel = mobileHint.eLabel;
+  const qLabel = HERO_AOV_Q_LABELS[hud.characterId];
+  const atkLabel = mobileHint.atkLabel;
 
   return (
     <div className="aov-controls-layer">
       {/* Freehand Drawing Helper Hint for Mujinkafu / ZhiMing Q */}
-      {(hud.mujinkafuDrawingQ || hud.zhimingDrawingQ) && (
+      {mobileHint.drawHintSubject && (
         <div className="aov-draw-hint font-display">
-          ✍ VUỐT TRỰC TIẾP LÊN MÀN HÌNH ĐỂ VẼ {hud.mujinkafuDrawingQ ? 'ĐƯỜNG KIẾM' : 'ĐƯỜNG RỒNG'}!
+          ✍ VUỐT TRỰC TIẾP LÊN MÀN HÌNH ĐỂ VẼ {mobileHint.drawHintSubject}!
         </div>
       )}
 
@@ -365,7 +303,7 @@ export function MobileAovControls({
             <span className={joyKnob.x < -14 ? 'lit' : ''}>◀</span>
             <span className={joyKnob.x > 14 ? 'lit' : ''}>▶</span>
           </div>
-          {hud.aetherStormTimer > 0 && (
+          {mobileHint.flyJoystick && (
             <div className="aov-joy-fly-tag font-display">▲▼ BAY</div>
           )}
           <div
@@ -413,18 +351,18 @@ export function MobileAovControls({
           </button>
         )}
 
-        {/* ChinD [F] Petal Recall Button */}
-        {hud.characterId === 'chind' && hud.chindBlossomPetals > 0 && (
+        {/* Contextual [F] Extra Button (e.g. ChinD Petal Recall) */}
+        {mobileHint.fButton && (
           <button
             type="button"
-            className={`aov-btn aov-btn-f font-display ${hud.chindPetalRecallActive ? 'ready' : ''}`}
+            className={`aov-btn aov-btn-f font-display ${mobileHint.fButton.ready ? 'ready' : ''}`}
             onPointerDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
               onSkillF();
             }}
           >
-            <span>{hud.chindPetalRecallActive ? 'HỦY HOA' : 'GỌI HOA'}</span>
+            <span>{mobileHint.fButton.label}</span>
           </button>
         )}
 
@@ -508,11 +446,33 @@ export function MobileAovControls({
         >
           {hud.characterId === 'tfuneon' ? <Shield size={18} /> : <Wind size={18} />}
           <span className="aov-btn-label">
-            {hud.dodgeCooldown > 0
-              ? `${hud.dodgeCooldown}s`
-              : hud.characterId === 'chind' && hud.chindBlossomPetals > 0
-              ? 'BIẾN HOA'
-              : 'NÉ'}
+            {hud.dodgeCooldown > 0 ? `${hud.dodgeCooldown}s` : mobileHint.dodgeLabel}
+          </span>
+        </button>
+
+        {/* Active Deflect / Parry (Left of Dodge — crisp gold highlight when active or counter-crit ready!) */}
+        <button
+          type="button"
+          className={`aov-btn aov-btn-deflect font-display ${
+            hud.deflectActive || hud.counterCritTimer > 0
+              ? 'ult-ready'
+              : deflectReady
+              ? 'ready'
+              : 'cooling'
+          }`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onDeflect();
+          }}
+        >
+          <Shield size={18} color={hud.deflectActive || hud.counterCritTimer > 0 ? '#fef08a' : '#facc15'} />
+          <span className="aov-btn-label">
+            {hud.counterCritTimer > 0
+              ? 'CRIT!'
+              : hud.deflectCooldown > 0
+              ? `${hud.deflectCooldown.toFixed(1)}s`
+              : 'PHẢN'}
           </span>
         </button>
 

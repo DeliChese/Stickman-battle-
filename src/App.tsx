@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
-  Bone,
   BookOpen,
   Crosshair,
   Eye,
@@ -25,7 +24,6 @@ import {
   Users,
   Volume2,
   VolumeX,
-  Wind,
   X,
   Zap,
 } from 'lucide-react';
@@ -55,8 +53,19 @@ import { BestiaryOverlay } from './components/BestiaryOverlay';
 import { BESTIARY_LIST } from './game/features/bestiaryCatalog';
 import { localPvpClient } from './game/features/localPvpClient';
 import { PvpRoomView, PvpTransportKind } from './game/features/localPvpTypes';
-import { HudSnapshot } from './game/types';
+import { HudSnapshot, SkillExtraIcon } from './game/types';
 import { TierBadge } from './components/TierBadge';
+
+const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
+  shield: Shield,
+  flame: Flame,
+  sword: Swords,
+  crosshair: Crosshair,
+  users: Users,
+  zap: Zap,
+  sparkle: Sparkles,
+  hand: Hand,
+};
 
 function DifficultyStars({
   stars,
@@ -320,25 +329,13 @@ export default function App() {
   );
 
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
-  const isAlkone = hud.characterId === 'alkone';
   const isDenrai = hud.characterId === 'denrai';
-  const isChind = hud.characterId === 'chind';
   const isAether = hud.characterId === 'aether';
-  const isKazetsu = hud.characterId === 'kazetsu';
-  const isGNyx = hud.characterId === 'gnyx';
-  const isJuraen = hud.characterId === 'juraen';
-  const isMujinkafu = hud.characterId === 'mujinkafu';
-  const isTakayo = hud.characterId === 'takayo';
-  const isOceanor = hud.characterId === 'oceanor';
-  const isHuyiyang = hud.characterId === 'huyiyang';
-  const isKensei = hud.characterId === 'kensei';
-  const isChronos = hud.characterId === 'chronos';
-  const isNagozae = hud.characterId === 'nagozae';
-  const isZhiMing = hud.characterId === 'zhiming';
-  const isTFuneon = hud.characterId === 'tfuneon';
+  const { skillHint } = hud;
+  const chindAberrant = hud.statusPills.some((p) => p.id === 'chind.aberrant');
   const hpPct = Math.max(0, Math.min(100, (hud.playerHp / hud.playerMaxHp) * 100));
   const energyPct = Math.max(0, Math.min(100, (hud.energy / hud.maxEnergy) * 100));
-  const ultReady = hud.energy >= hud.maxEnergy && hud.skillQCooldown <= 0;
+  const ultReady = skillHint.ultReady;
   const atkCdPct =
     hud.attackCooldown > 0 && hud.attackMaxCooldown > 0
       ? Math.min(100, (hud.attackCooldown / hud.attackMaxCooldown) * 100)
@@ -421,13 +418,6 @@ export default function App() {
                 }}
               >
                 <ShoppingBag size={14} /> Chiêu Mộ &amp; Cửa Hàng
-              </button>
-              <button
-                type="button"
-                className={`util-btn ${hud.showRig ? 'active' : ''}`}
-                onClick={() => engineRef.current?.toggleRig()}
-              >
-                <Bone size={14} /> Rig [T]
               </button>
               <button
                 type="button"
@@ -589,8 +579,6 @@ export default function App() {
         <BattleHubOverlay
           hud={hud}
           onNavigate={navigateLobby}
-          onSelectDuelOpponent={(id) => engineRef.current?.selectDuelOpponent(id)}
-          onRandomizeDuelOpponent={() => engineRef.current?.randomizeDuelOpponent()}
           onLaunchMode={(mode, arenaTheme) => {
             navigateLobby('home');
             engineRef.current?.startMatchWithMode(mode, arenaTheme);
@@ -627,6 +615,7 @@ export default function App() {
           souls={hud.souls}
           activeLoadout={hud.activeLoadout}
           inventory={hud.inventory}
+          heroCopies={hud.heroCopies}
           isMobile={isMobileDevice}
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onApplyLoadout={(id, loadout) => engineRef.current?.applyHeroLoadout(id, loadout)}
@@ -648,12 +637,14 @@ export default function App() {
           heroLoadouts={hud.heroLoadouts}
           heroCopies={hud.heroCopies}
           gachaPity={hud.gachaPity}
+          heroGachaPity={hud.heroGachaPity}
           shopRotation={hud.shopRotation}
           onBuyGear={(id) => engineRef.current?.buyShopGear(id) ?? false}
           onBuyRune={(id) => engineRef.current?.buyShopRune(id) ?? false}
           onRefreshShop={() => engineRef.current?.refreshShopRotation() ?? false}
           onRollGacha={(count) => engineRef.current?.rollGacha(count) ?? null}
-          onRecruitHero={(opts) => engineRef.current?.recruitHero(opts) ?? null}
+          onRecruitHero={(count) => engineRef.current?.recruitHero(count) ?? null}
+          onBuyHeroDirect={(id) => engineRef.current?.buyHeroDirect(id) ?? false}
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onSalvageGear={(id, qty) => engineRef.current?.salvageGear(id, qty) ?? 0}
           onSalvageRune={(id, qty) => engineRef.current?.salvageRune(id, qty) ?? 0}
@@ -724,14 +715,11 @@ export default function App() {
                     style={{ width: `${energyPct}%` }}
                   />
                 </div>
-                <div className="vitals-meta font-display">
+                <div className="vitals-meta font-display" style={{ fontVariantNumeric: 'tabular-nums' }}>
                   <span>
                     {hud.playerHp}/{hud.playerMaxHp}
                     {hud.playerShield > 0 ? ` +🛡${hud.playerShield}` : ''}
-                    {!isMobileDevice && hud.playerArmor > 0 ? ` • 🛡${hud.playerArmor}` : ''}
-                    {!isMobileDevice && hud.playerMagicArmor > 0 ? ` • ✦${hud.playerMagicArmor}` : ''}
                   </span>
-                  {!isMobileDevice && <span style={{ color: '#94a3b8' }}>{hud.playerPosMeters}m</span>}
                   {!isMobileDevice && <span className="souls-tag">✦ {hud.souls}</span>}
                   <span style={{ color: ultReady ? '#fde047' : '#7dd3fc' }}>
                     {ultReady ? 'Q READY!' : `${hud.energy}%`}
@@ -739,48 +727,30 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Player Active Gear & Runes Bar (PC inline; on Mobile opened via tap -> LoL 2-Side Scoreboard!) */}
-              {!isMobileDevice && (
-                <HudGearStrip
-                  ownerLabel={`Bạn (${activeChar.name})`}
-                  gearIds={[
-                    hud.activeLoadout.slots.weapon,
-                    hud.activeLoadout.slots.armor,
-                    hud.activeLoadout.slots.mobility,
-                    hud.activeLoadout.slots.core,
-                  ]}
-                  runeIds={[
-                    hud.activeLoadout.runes.crimson,
-                    hud.activeLoadout.runes.azure,
-                    hud.activeLoadout.runes.amber,
-                  ]}
-                />
-              )}
-
-              {/* Denrai 6-Chamber Revolver Ammo Indicator */}
-              {isDenrai && (
+              {/* Polymorphic Ammo Chamber Indicator (e.g. Denrai 6-Chamber Revolver) */}
+              {skillHint.ammoChamber && (
                 <div className="ammo-chamber font-display">
                   <span style={{ fontSize: 11, color: '#fde68a', marginRight: 4 }}>
-                    {hud.denraiReloading ? 'RELOADING...' : `Ổ ĐẠN ${hud.denraiAmmo}/6`}
+                    {skillHint.ammoChamber.label}
                   </span>
-                  {Array.from({ length: hud.denraiMaxAmmo }).map((_, i) => (
+                  {Array.from({ length: skillHint.ammoChamber.max }).map((_, i) => (
                     <div
                       key={i}
-                      className={`bullet-pip ${i < hud.denraiAmmo ? 'loaded' : ''} ${
-                        i === 0 && hud.denraiAmmo === 1 ? 'last-crit' : ''
+                      className={`bullet-pip ${i < skillHint.ammoChamber!.current ? 'loaded' : ''} ${
+                        i === 0 && skillHint.ammoChamber!.highlightLastCrit ? 'last-crit' : ''
                       }`}
                     />
                   ))}
                 </div>
               )}
 
-              {/* Denrai Hardcore Coin Angle Gauge (0°..180° — Green Venom / Yellow Deflect / Red Self-Ricochet!) */}
-              {hud.denraiCoinActive && (
+              {/* Polymorphic Coin Angle Gauge (0°..180° — Green Venom / Yellow Deflect / Red Self-Ricochet!) */}
+              {skillHint.coinGauge && (
                 <div
                   className={`coin-gauge-box font-display ${
-                    hud.denraiCoinZone === 'perfect'
+                    skillHint.coinGauge.zone === 'perfect'
                       ? 'zone-perfect'
-                      : hud.denraiCoinZone === 'danger'
+                      : skillHint.coinGauge.zone === 'danger'
                       ? 'zone-danger'
                       : ''
                   }`}
@@ -789,25 +759,25 @@ export default function App() {
                     <span
                       style={{
                         color:
-                          hud.denraiCoinZone === 'perfect'
+                          skillHint.coinGauge.zone === 'perfect'
                             ? '#4ade80'
-                            : hud.denraiCoinZone === 'danger'
+                            : skillHint.coinGauge.zone === 'danger'
                             ? '#fb7185'
                             : '#fbbf24',
                       }}
                     >
-                      {hud.denraiCoinZone === 'perfect'
+                      {skillHint.coinGauge.zone === 'perfect'
                         ? '★ GÓC CHUẨN · ĐẠN ĐỘC'
-                        : hud.denraiCoinZone === 'danger'
+                        : skillHint.coinGauge.zone === 'danger'
                         ? '⚠ GÓC PHẢN · TỰ TRÚNG'
                         : '↗ LỆCH GÓC'}
                     </span>
-                    <span style={{ color: '#e2e8f0' }}>{hud.denraiCoinAngleDeg}°</span>
+                    <span style={{ color: '#e2e8f0' }}>{skillHint.coinGauge.angleDeg}°</span>
                   </div>
                   <div className="coin-gauge-track">
                     <div
                       className="coin-gauge-needle"
-                      style={{ left: `${(hud.denraiCoinAngleDeg / 180) * 100}%` }}
+                      style={{ left: `${(skillHint.coinGauge.angleDeg / 180) * 100}%` }}
                     />
                   </div>
                   <div className="coin-gauge-legend">
@@ -822,232 +792,19 @@ export default function App() {
 
               {/* Dynamic Character Buff Indicators */}
               <div className="buff-strip font-display">
-                {hud.roninSwordIntent > 0 && (
-                  <div className="buff-pill sword-intent">
-                    <Flame size={14} /> KIẾM Ý {hud.roninSwordIntent}/5
-                  </div>
-                )}
-
-                {hud.roninDmgResistTimer > 0 && (
-                  <div className="buff-pill resist">
-                    <Shield size={14} /> -20% ST NHẬN ({hud.roninDmgResistTimer}s)
-                  </div>
-                )}
-
-                {hud.alkoneBloodRageTimer > 0 && (
-                  <div className="buff-pill blood-rage">
-                    <Flame size={14} />
-                    HUYẾT NỘ ({hud.alkoneBloodRageTimer}s) · NỘ {hud.alkoneRageStacks}
-                    {hud.alkoneRageStacks >= 6 ? ' 🔥 100% CRIT' : '/6'}
-                  </div>
-                )}
-
-                {isAlkone && hud.alkoneBasicStrikes > 0 && hud.alkoneBloodRageTimer <= 0 && (
-                  <div className="buff-pill daggers">
-                    <Swords size={14} /> NHỊP DAO {hud.alkoneBasicStrikes}/5
-                  </div>
-                )}
-
-                {hud.alkoneActiveDaggers > 0 && (
-                  <div className="buff-pill daggers">
-                    <Zap size={14} />
-                    PHI ĐAO {hud.alkoneDaggersCollected}/3 ({hud.alkoneDaggerTimer}s) · [R] TỐC BIẾN
-                  </div>
-                )}
-
-                {hud.alkoneEmpoweredStabReady && (
-                  <div className="buff-pill stab-ready">
-                    <Swords size={14} /> CLICK / J · CHÍCH CƯỜNG HÓA
-                  </div>
-                )}
-
-                {hud.denraiStealthTimer > 0 && (
-                  <div className="buff-pill stealth">
-                    <Eye size={14} /> TÀNG HÌNH ({hud.denraiStealthTimer}s)
-                  </div>
-                )}
-
-                {hud.chindAberrationActive && (
-                  <div className="buff-pill aberration">
-                    <Sparkles size={14} /> DỊ THỂ · +15% ST · -10% CD
-                  </div>
-                )}
-
-                {hud.chindAimingE && (
-                  <div className="buff-pill chind-radar">
-                    <Crosshair size={14} /> RADAR ({hud.chindAimTimer}s) · CLICK/E PHÓNG XÍCH
-                  </div>
-                )}
-
-                {hud.chindSubstituteTimer > 0 && (
-                  <div className="buff-pill sakura-sub">
-                    <Shield size={14} /> THẾ THÂN ({hud.chindSubstituteTimer}s)
-                  </div>
-                )}
-
-                {hud.chindSwordMode && (
-                  <div className="buff-pill sakura-sword">
-                    <Swords size={14} /> HOA ANH ĐÀO ({hud.chindBlossomPetals}) · [LMB] CRIT | [RMB] BIẾN HOA
-                    {hud.chindPetalRecallActive ? ' · [F] GỌI HOA' : ''}
-                  </div>
-                )}
-
-                {isChind && (hud.chindBleedMarksMax > 0 || hud.chindWeakenedEnemies > 0) && (
-                  <div className={`buff-pill ${hud.chindBleedMarksMax >= 5 ? 'empowered' : 'venom-danger'}`}>
-                    <Flame size={14} />{' '}
-                    {hud.chindBleedMarksMax > 0 ? `VẾT CẮT ${hud.chindBleedMarksMax}/7` : ''}
-                    {hud.chindBleedMarksMax > 0 && hud.chindWeakenedEnemies > 0 ? ' · ' : ''}
-                    {hud.chindWeakenedEnemies > 0 ? `${hud.chindWeakenedEnemies} ĐỊCH SUY YẾU -30%` : ''}
-                  </div>
-                )}
-
-                {hud.aetherBeamTimer > 0 && (
-                  <div className="buff-pill aberration">
-                    <Zap size={14} /> LÔI QUANG 360° ({hud.aetherBeamTimer}s) · GIỮ LMB XOAY
-                  </div>
-                )}
-
-                {hud.aetherStormTimer > 0 && (
-                  <div className="buff-pill aberration">
-                    <Sparkles size={14} /> BÃO SÉT ({hud.aetherStormTimer}s) · {hud.aetherAltitudeMeters}m · [W/S] BAY
-                  </div>
-                )}
-
-                {isKazetsu && (
-                  <div
-                    className={`buff-pill ${
-                      hud.kazetsuWindPrimedTimer > 0 ? 'empowered' : hud.kazetsuWind >= 50 ? 'resist' : ''
-                    }`}
+                {hud.counterCritTimer > 0 && (
+                  <span
+                    className="buff-pill font-display"
+                    style={{
+                      background: 'rgba(250, 204, 21, 0.22)',
+                      borderColor: '#facc15',
+                      color: '#fef08a',
+                      boxShadow: '0 0 12px rgba(250, 204, 21, 0.45)',
+                    }}
                   >
-                    <Wind size={14} />{' '}
-                    {hud.kazetsuWindPrimedTimer > 0
-                      ? `PHONG KHAI (${hud.kazetsuWindPrimedTimer}s) · ĐÁNH PHÓNG LỐC`
-                      : `PHONG LỰC ${hud.kazetsuWind}/100${hud.kazetsuWind >= 50 ? ' (+8% TỐC)' : ''}`}
-                  </div>
+                    ✦ PHẢN CÔNG 100% CRIT ({hud.counterCritTimer.toFixed(1)}s)
+                  </span>
                 )}
-
-                {hud.kazetsuStormActive && (
-                  <div className="buff-pill empowered">
-                    <Sparkles size={14} /> CUỒNG PHONG CỬU THIÊN
-                  </div>
-                )}
-
-                {isKazetsu && hud.kazetsuPostQSpeedTimer > 0 && (
-                  <div className="buff-pill resist">
-                    <Wind size={14} /> HẬU PHONG · +15% TỐC ({hud.kazetsuPostQSpeedTimer}s)
-                  </div>
-                )}
-
-                {isGNyx && (
-                  <div
-                    className={`buff-pill ${
-                      hud.gnyxPuppetRespawnTimer > 0
-                        ? 'venom-danger'
-                        : hud.gnyxPuppetMode === 'hold'
-                        ? 'empowered'
-                        : 'resist'
-                    }`}
-                  >
-                    <Users size={14} />{' '}
-                    {hud.gnyxPuppetRespawnTimer > 0
-                      ? `RỐI TÁI SINH ${hud.gnyxPuppetRespawnTimer}s`
-                      : `RỐI ${hud.gnyxPuppetHp}/${hud.gnyxPuppetMaxHp} HP · ${
-                          hud.gnyxPuppetMode === 'hold' ? 'GIỮ CHỖ' : 'THEO'
-                        } [R]`}
-                  </div>
-                )}
-
-                {isGNyx && hud.gnyxChainPullTimer > 0 && (
-                  <div className="buff-pill empowered">
-                    <Zap size={14} /> CHUYỀN CHỈ ({hud.gnyxChainPullTimer}s) · [E] MIỄN CD (+30%)
-                  </div>
-                )}
-
-                {isGNyx && hud.gnyxStageTimer > 0 && (
-                  <div className="buff-pill aberration">
-                    <Sparkles size={14} /> SÂN KHẤU RỐI ({hud.gnyxStageTimer}s) · {hud.gnyxLinkedCount} ĐỊCH (LAN 62%)
-                  </div>
-                )}
-
-                {isJuraen && (
-                  <div
-                    className={`buff-pill ${
-                      !hud.juraenHasLance
-                        ? 'venom-danger'
-                        : hud.juraenOverheatTimer > 0
-                        ? 'venom-danger'
-                        : hud.juraenHeat >= 60
-                        ? 'empowered'
-                        : 'resist'
-                    }`}
-                  >
-                    <Crosshair size={14} />{' '}
-                    {hud.juraenForm === 'cannon'
-                      ? 'PHÁO'
-                      : hud.juraenHasLance
-                      ? 'THƯƠNG'
-                      : 'DAO (MẤT GIÁO)'}{' '}
-                    · ĐẠN {hud.juraenAmmo}/{hud.juraenMaxAmmo} · NHIỆT {hud.juraenHeat}%
-                    {!hud.juraenHasLance
-                      ? ' · NHẶT GIÁO / [R]'
-                      : hud.juraenOverheatTimer > 0
-                      ? ` (QUÁ NHIỆT ${hud.juraenOverheatTimer}s)`
-                      : hud.juraenHeat >= 60
-                      ? ' (+15% PHÁO)'
-                      : ''}
-                  </div>
-                )}
-
-                {isJuraen && hud.juraenAimingE && (
-                  <div className="buff-pill empowered">
-                    <Crosshair size={14} /> CLICK BỔ NHÀO (150 ST + CHOÁNG 1s)
-                  </div>
-                )}
-
-                {isJuraen && hud.juraenAimingQ && (
-                  <div className="buff-pill aberration">
-                    <Flame size={14} /> PHI GIÁO ({hud.juraenAimQTimer}s) · CLICK/Q PHI (HEADSHOT TẤT SÁT)
-                  </div>
-                )}
-
-                {isMujinkafu && (
-                  <div
-                    className={`buff-pill ${
-                      hud.mujinkafuMana < 14 ? 'venom-danger' : 'resist'
-                    }`}
-                  >
-                    <Zap size={14} />{' '}
-                    {hud.mujinkafuMana < 14
-                      ? `HẾT KIẾM KHÍ (${hud.mujinkafuMana}/${hud.mujinkafuMaxMana}) · [R] TRA KIẾM`
-                      : `KIẾM KHÍ ${hud.mujinkafuMana}/${hud.mujinkafuMaxMana}`}
-                  </div>
-                )}
-
-                {isMujinkafu && hud.mujinkafuTotalMarks > 0 && (
-                  <div
-                    className={`buff-pill ${
-                      hud.mujinkafuPerfectSheatheReady ? 'empowered' : 'resist'
-                    }`}
-                  >
-                    <Swords size={14} />{' '}
-                    {hud.mujinkafuPerfectSheatheReady
-                      ? `NHẤT THIỂM · [R] NGAY (${hud.mujinkafuTotalMarks} VẾT · +25%)`
-                      : `VẾT TRẢM ${hud.mujinkafuTotalMarks} · [R] KÍCH NỔ`}
-                  </div>
-                )}
-
-                {isMujinkafu && hud.mujinkafuAfterimageTimer > 0 && (
-                  <div className="buff-pill empowered">
-                    <Zap size={14} /> ẢNH KIẾM ({hud.mujinkafuAfterimageTimer}s) · [E] CẮT VỀ
-                  </div>
-                )}
-
-                {isMujinkafu && hud.mujinkafuDrawingQ && (
-                  <div className="buff-pill aberration">
-                    <Sparkles size={14} /> VÔ HÌNH TRẢM ({hud.mujinkafuDrawTimer}s) · {hud.mujinkafuDrawStrokes}/9 NÉT · [R/RMB] CHÉM
-                  </div>
-                )}
-
                 <NewHeroStatusPills hud={hud} />
 
                 {hud.activeRelics.length > 0 && (
@@ -1257,16 +1014,24 @@ export default function App() {
                     }}
                   />
                 </div>
-                {hud.opponentGear && hud.opponentGear.sourceKind === 'boss' && (
-                  <div style={{ marginTop: 6, display: 'flex', justifyContent: 'center' }}>
-                    <HudGearStrip
-                      ownerLabel={hud.opponentGear.name}
-                      gearIds={hud.opponentGear.gearIds}
-                      runeIds={hud.opponentGear.runeIds}
-                      align="center"
+                <div className="boss-posture-wrap">
+                  <div className={`boss-posture-track ${hud.bossStaggered ? 'staggered' : ''}`}>
+                    <div
+                      className="boss-posture-fill"
+                      style={{
+                        width: hud.bossStaggered ? '100%' : `${Math.round(hud.bossGuardRatio * 100)}%`,
+                      }}
                     />
                   </div>
-                )}
+                  <span
+                    className="boss-posture-label font-display"
+                    style={{ color: hud.bossStaggered ? '#fef08a' : '#f59e0b' }}
+                  >
+                    {hud.bossStaggered
+                      ? '✦ PHÁ THẾ! +35% SÁT THƯƠNG'
+                      : `GIÁP THẾ ${Math.round(hud.bossGuardRatio * 100)}%`}
+                  </span>
+                </div>
               </div>
             ) : hud.mode === 'training' ? (
               <div className="training-bar font-display">
@@ -1286,8 +1051,8 @@ export default function App() {
                   style={{
                     padding: '4px 9px',
                     fontSize: 11,
-                    borderColor: hud.chindAberrationActive ? '#38bdf8' : 'rgba(192,132,252,0.55)',
-                    color: hud.chindAberrationActive ? '#e0f2fe' : '#e9d5ff',
+                    borderColor: chindAberrant ? '#38bdf8' : 'rgba(192,132,252,0.55)',
+                    color: chindAberrant ? '#e0f2fe' : '#e9d5ff',
                   }}
                   onClick={() => engineRef.current?.toggleLowHpTest()}
                   title="Bật/tắt máu dưới 20% để test Dị Thể (Nón Kasa + Mắt Xanh của ChinD)"
@@ -1328,17 +1093,6 @@ export default function App() {
                   >
                     {hud.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                   </button>
-                  <button
-                    className="util-btn"
-                    onClick={() => {
-                      if (hud.mode === 'pvp_local') {
-                        localPvpClient.leaveRoom();
-                      }
-                      engineRef.current?.returnToLobby();
-                    }}
-                  >
-                    <Home size={14} />
-                  </button>
                 </>
               ) : (
                 <>
@@ -1355,12 +1109,6 @@ export default function App() {
                   >
                     <Pause size={14} /> Tạm Dừng [Esc]
                   </button>
-                  <button
-                    className={`util-btn ${hud.showRig ? 'active' : ''}`}
-                    onClick={() => engineRef.current?.toggleRig()}
-                  >
-                    <Bone size={14} /> Rig [T]
-                  </button>
                   {hud.mode !== 'pvp_local' && (
                     <button
                       className="util-btn"
@@ -1369,18 +1117,6 @@ export default function App() {
                       <Sparkles size={14} /> Full Energy
                     </button>
                   )}
-                  <button
-                    className="util-btn"
-                    onClick={() => {
-                      if (hud.mode === 'pvp_local') {
-                        localPvpClient.leaveRoom();
-                      }
-                      engineRef.current?.returnToLobby();
-                    }}
-                    title="Về sảnh chọn nhân vật"
-                  >
-                    <Home size={14} /> Lobby
-                  </button>
                   <button
                     className={`util-btn ${!hud.bgmMuted && !hud.muted ? 'active' : ''}`}
                     title={
@@ -1456,6 +1192,7 @@ export default function App() {
               onAttack={(dx, dy) => engineRef.current?.virtualAttack(dx, dy)}
               onJump={() => engineRef.current?.virtualJump()}
               onDodge={(dx, dy) => engineRef.current?.virtualDodge(dx, dy)}
+              onDeflect={() => engineRef.current?.virtualDeflect()}
               onSkillEDown={(dx, dy) => engineRef.current?.virtualSkillEDown(dx, dy)}
               onSkillEUp={(dx, dy) => engineRef.current?.virtualSkillEUp(dx, dy)}
               onSkillQ={(dx, dy) => engineRef.current?.virtualSkillQ(dx, dy)}
@@ -1465,126 +1202,11 @@ export default function App() {
             />
           )}
 
-          {/* Bottom Controls & Skills */}
+          {/* Bottom Skill Dock (Clean — no cluttered keybind legend) */}
           <div className={`hud-bottom ${isMobileDevice ? 'aov-hidden' : ''}`}>
-            <div className="controls-legend">
-              <span>
-                <kbd>A</kbd>
-                <kbd>D</kbd> Chạy
-              </span>
-              <span>
-                <kbd>W</kbd>/<kbd>Space</kbd> Nhảy
-              </span>
-              {isDenrai ? (
-                <>
-                  <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Bắn 360° (căn xu xanh)
-                  </span>
-                  <span>
-                    <kbd>E</kbd> Tung xu + Tàng hình
-                  </span>
-                  <span>
-                    <kbd>Shift</kbd>/<kbd>RMB</kbd> Né + Nạp đạn
-                  </span>
-                  <span>
-                    <kbd>Q</kbd> High Noon
-                  </span>
-                </>
-              ) : isAlkone ? (
-                <>
-                  <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Chích dao (5 đòn nghỉ)
-                  </span>
-                  <span>
-                    <kbd>E</kbd> Ném dao → 3 phi đao
-                  </span>
-                  <span>
-                    <kbd>R</kbd> Tốc biến tới dao
-                  </span>
-                  <span>
-                    <kbd>Q</kbd> Huyết Nộ 5s
-                  </span>
-                </>
-              ) : isAether ? (
-                <>
-                  <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Túi Phép
-                  </span>
-                  <span>
-                    <kbd>E</kbd> Lôi Quang 360° (giữ LMB xoay)
-                  </span>
-                  <span>
-                    <kbd>Q</kbd> Bão Sét 7s ([W/S] bay)
-                  </span>
-                </>
-              ) : isChind ? (
-                <>
-                  <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd>{' '}
-                    {hud.chindAimingE
-                      ? 'Phóng xích 10m'
-                      : hud.chindSwordMode
-                      ? 'LMB CRIT · RMB Biến hoa'
-                      : 'Quăng xích'}
-                  </span>
-                  <span>
-                    <kbd>E</kbd> Radar → Xích lửa
-                  </span>
-                  <span>
-                    <kbd>Q</kbd> Hoa Anh Đào
-                  </span>
-                  <span>
-                    <kbd>F</kbd> Gọi hoa
-                  </span>
-                  <span>
-                    <kbd>R</kbd> Bê ném
-                  </span>
-                </>
-              ) : isTFuneon ? (
-                <>
-                  <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Tự đổi Cận / Xa
-                  </span>
-                  <span>
-                    <kbd>E</kbd> Đẩy 5m · Air E đập choáng
-                  </span>
-                  <span>
-                    <kbd>Giữ E</kbd>/<kbd>R</kbd> Thủ SWAT
-                  </span>
-                  <span>
-                    <kbd>Q</kbd> Áp Chế / Tiểu Liên
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Combo 5-Hit
-                  </span>
-                  <span>
-                    <kbd>Lùi+Click</kbd> Xoay sau
-                  </span>
-                  <span>
-                    <kbd>Chạy+Click</kbd> Lướt đâm
-                  </span>
-                  <span>
-                    <kbd>Q</kbd> Vạn Kiếm Tự Chỉ
-                  </span>
-                </>
-              )}
-            </div>
-
             <div className="skill-dock">
               <button
-                className={`skill-card ${
-                  hud.alkoneEmpoweredStabReady ||
-                  hud.denraiCoinZone === 'perfect' ||
-                  hud.chindAimingE ||
-                  hud.chindSwordMode
-                    ? 'ready-ult'
-                    : hud.isAirborne
-                    ? 'air-ready'
-                    : ''
-                }`}
+                className={`skill-card ${skillHint.basicHighlight}`}
                 onClick={() => engineRef.current?.triggerAttackFromUi()}
               >
                 <span className="skill-key font-display">LMB / J</span>
@@ -1596,114 +1218,41 @@ export default function App() {
                 ) : (
                   <Swords size={22} color={activeChar.accentHex} />
                 )}
+                <span className="skill-name font-display">{skillHint.basicLabel}</span>
+                {atkCdPct > 0 && !skillHint.basicHideCooldown && (
+                  <>
+                    <div className="skill-cd-bar" style={{ height: `${atkCdPct}%` }} />
+                    <div className="skill-cd-overlay font-display">
+                      {hud.attackCooldown.toFixed(1)}
+                    </div>
+                  </>
+                )}
+              </button>
+
+              <button
+                className={`skill-card ${
+                  hud.deflectActive || hud.counterCritTimer > 0 ? 'ready-ult' : ''
+                }`}
+                style={{
+                  borderColor:
+                    hud.deflectActive || hud.counterCritTimer > 0
+                      ? '#facc15'
+                      : 'rgba(250, 204, 21, 0.36)',
+                }}
+                title="Phản đòn (K / C / Chuột Phải) — Gạt đòn vàng ✦ để Phá Thế & 100% Crit đòn kế!"
+                onClick={() => engineRef.current?.triggerDeflectFromUi()}
+              >
+                <span className="skill-key font-display">K / RMB</span>
+                <Shield
+                  size={22}
+                  color={hud.deflectActive || hud.counterCritTimer > 0 ? '#fef08a' : '#facc15'}
+                />
                 <span className="skill-name font-display">
-                  {hud.alkoneEmpoweredStabReady
-                    ? 'STAB!!'
-                    : hud.denraiCoinActive && hud.denraiCoinZone === 'perfect'
-                    ? 'VENOM!!'
-                    : hud.denraiCoinActive && hud.denraiCoinZone === 'danger'
-                    ? 'DANGER!'
-                    : hud.chindAimingE
-                    ? 'FIRE 10M!'
-                    : hud.chindSwordMode
-                    ? 'BLINK SLASH'
-                    : isAether
-                    ? 'MAGIC POUCH'
-                    : isChind
-                    ? 'CHAIN SPEAR'
-                    : isDenrai
-                    ? `${hud.denraiAmmo}/6 SHOT`
-                    : isAlkone
-                    ? hud.alkoneBloodRageTimer > 0
-                      ? 'INF STAB!'
-                      : `DAGGER ${hud.alkoneBasicStrikes}/5`
-                    : isTakayo
-                    ? hud.takayoRobotTimer > 0
-                      ? 'TITAN FIST'
-                      : hud.comboStep > 0
-                      ? `PUNCH ${hud.comboStep}/4`
-                      : 'GAUNTLET'
-                    : isOceanor
-                    ? hud.comboStep > 0
-                      ? `TRIDENT ${hud.comboStep}/3`
-                      : 'TRIDENT'
-                    : isHuyiyang
-                    ? hud.huyiyangThrowCount >= 2
-                      ? '3x PHÁO!'
-                      : 'PHÁO ĐỎ'
-                    : isKensei
-                    ? hud.kenseiQiStacks > 0
-                      ? `KHÍ ${hud.kenseiQiStacks}/3`
-                      : hud.comboStep > 0
-                      ? `NODACHI ${hud.comboStep}/3`
-                      : 'NODACHI'
-                    : isChronos
-                    ? 'TIA CÁT'
-                    : isNagozae
-                    ? hud.comboStep > 0
-                      ? `SHINOBI ${hud.comboStep}/4`
-                      : 'TANTO'
-                    : isZhiMing
-                    ? hud.zhimingDrawingQ
-                      ? 'MÚA RỒNG!'
-                      : hud.comboStep > 0
-                      ? `TỬU KIẾM ${hud.comboStep}/4`
-                      : 'KIẾM RƯỢU'
-                    : isTFuneon
-                    ? hud.tfuneonStance === 'melee'
-                      ? hud.comboStep > 0
-                        ? `GẬY ${hud.comboStep}/3`
-                        : 'GẬY SWAT'
-                      : hud.tfuneonReloading
-                      ? 'NẠP ĐẠN...'
-                      : `${hud.tfuneonAmmo}/${hud.tfuneonMaxAmmo} RIFLE`
-                    : isMujinkafu
-                    ? hud.mujinkafuDrawingQ
-                      ? 'DRAWING!'
-                      : hud.mujinkafuMana < 14
-                      ? 'NO MANA!'
-                      : hud.comboStep > 0
-                      ? `VOID ${hud.comboStep}/3`
-                      : 'VOID BLADE'
-                    : isJuraen
-                    ? hud.juraenAimingQ
-                      ? 'PHI GIÁO!'
-                      : hud.juraenAimingE
-                      ? 'GHIM BỔ!'
-                      : hud.juraenForm === 'cannon'
-                      ? `${hud.juraenAmmo}/4 PHÁO`
-                      : !hud.juraenHasLance
-                      ? 'DAO GĂM'
-                      : hud.comboStep > 0
-                      ? `LANCE ${hud.comboStep}/3`
-                      : 'XÍCH THƯƠNG'
-                    : isGNyx
-                    ? hud.comboStep > 0
-                      ? `WHIP ${hud.comboStep}/3`
-                      : 'THREADS'
-                    : isKazetsu
-                    ? hud.kazetsuWindPrimedTimer > 0
-                      ? 'CYCLONE!'
-                      : hud.comboStep > 0
-                      ? `WIND ${hud.comboStep}/4`
-                      : 'WIND BLADE'
-                    : hud.isAirborne
-                    ? 'AIR SLASH'
-                    : hud.comboStep > 0
-                    ? `HIT ${hud.comboStep}/5`
-                    : 'LONGSWORD'}
+                  {hud.counterCritTimer > 0 ? 'CRIT!' : 'PHẢN'}
                 </span>
-                {atkCdPct > 0 &&
-                  !hud.alkoneEmpoweredStabReady &&
-                  !hud.denraiCoinActive &&
-                  !hud.chindAimingE && (
-                    <>
-                      <div className="skill-cd-bar" style={{ height: `${atkCdPct}%` }} />
-                      <div className="skill-cd-overlay font-display">
-                        {hud.attackCooldown.toFixed(1)}
-                      </div>
-                    </>
-                  )}
+                {hud.deflectCooldown > 0 && !hud.deflectActive && (
+                  <div className="skill-cd-overlay font-display">{hud.deflectCooldown.toFixed(1)}</div>
+                )}
               </button>
 
               <button
@@ -1712,459 +1261,69 @@ export default function App() {
               >
                 <span className="skill-key font-display">SHIFT</span>
                 <Shield size={22} color="#38bdf8" />
-                <span className="skill-name font-display">
-                  {isDenrai || isTFuneon ? 'ROLL+RLD' : 'DODGE'}
-                </span>
+                <span className="skill-name font-display">{skillHint.dodgeLabel}</span>
                 {hud.dodgeCooldown > 0 && (
                   <div className="skill-cd-overlay font-display">{hud.dodgeCooldown}</div>
                 )}
               </button>
 
               <button
-                className={`skill-card ${
-                  hud.chindAimingE ||
-                  hud.aetherBeamTimer > 0 ||
-                  hud.gnyxChainPullTimer > 0 ||
-                  hud.mujinkafuAfterimageTimer > 0 ||
-                  hud.takayoRobotTimer > 0 ||
-                  hud.takayoMissileChannelTimer > 0 ||
-                  hud.kenseiParryActive ||
-                  hud.nagozaeSwapReady ||
-                  hud.zhimingBreathActive ||
-                  hud.zhimingDrunkTimer > 0 ||
-                  hud.tfuneonFortifying ||
-                  hud.tfuneonEmpoweredTimer > 0
-                    ? 'ready-ult'
-                    : hud.alkoneActiveDaggers > 0 ||
-                      hud.denraiCoinActive ||
-                      ((isZhiMing || isTFuneon) && hud.isAirborne) ||
-                      (!isAlkone &&
-                        !isDenrai &&
-                        !isChind &&
-                        !isAether &&
-                        !isGNyx &&
-                        !isJuraen &&
-                        !isMujinkafu &&
-                        !isTakayo &&
-                        !isOceanor &&
-                        !isHuyiyang &&
-                        !isKensei &&
-                        !isChronos &&
-                        !isNagozae &&
-                        !isZhiMing &&
-                        !isTFuneon &&
-                        hud.isAirborne)
-                    ? 'air-ready'
-                    : ''
-                }`}
+                className={`skill-card ${skillHint.skillEHighlight}`}
                 onClick={() => engineRef.current?.triggerSkillEFromUi()}
               >
                 <span className="skill-key font-display">E</span>
-                {!isAlkone &&
-                  !isDenrai &&
-                  !isChind &&
-                  !isAether &&
-                  !isGNyx &&
-                  !isJuraen &&
-                  !isMujinkafu &&
-                  !isTakayo &&
-                  !isOceanor &&
-                  !isHuyiyang &&
-                  !isKensei &&
-                  !isChronos &&
-                  !isNagozae &&
-                  !isZhiMing &&
-                  !isTFuneon &&
-                  hud.isAirborne && (
-                  <span className="air-tag font-display">AIR</span>
-                )}
-                {isTFuneon && hud.isAirborne && <span className="air-tag font-display">AIR</span>}
+                {skillHint.skillEShowAirTag && <span className="air-tag font-display">AIR</span>}
                 <Zap size={22} color={activeChar.accentHex} />
-                <span className="skill-name font-display">
-                  {isTFuneon
-                    ? hud.tfuneonFortifying
-                      ? 'THỦ SÂU!'
-                      : hud.isAirborne
-                      ? 'ĐẬP ĐẦU 2s'
-                      : 'CHÍCH 5M'
-                    : isTakayo
-                    ? hud.takayoRobotTimer > 0
-                      ? 'TÊN LỬA!'
-                      : 'VẬT NGÃ'
-                    : isOceanor
-                    ? 'LÔI HẢI'
-                    : isHuyiyang
-                    ? 'TRÀNG PHÁO'
-                    : isKensei
-                    ? hud.kenseiParryActive
-                      ? 'PARRYING!'
-                      : 'TUYỆT PHẢN'
-                    : isChronos
-                    ? hud.chronosRewindHealPreview > 0
-                      ? `TUA +${hud.chronosRewindHealPreview}`
-                      : 'ĐẢO NGƯỢC'
-                    : isNagozae
-                    ? hud.nagozaeSwapReady
-                      ? 'HOÁN VỊ!'
-                      : 'ẢNH BỘ'
-                    : isZhiMing
-                    ? hud.zhimingBreathActive
-                      ? hud.zhimingBreathEmpowered
-                        ? 'BÙNG LỬA!'
-                        : 'TIỂU LONG!'
-                      : hud.isAirborne
-                      ? 'UỐNG RƯỢU'
-                      : hud.zhimingDrunkTimer > 0
-                      ? 'THỔI RƯỢU!'
-                      : 'LỬA VAI'
-                    : isMujinkafu
-                    ? hud.mujinkafuAfterimageTimer > 0
-                      ? 'CUT BACK!'
-                      : 'VOID STEP'
-                    : isJuraen
-                    ? hud.juraenAimingE
-                      ? 'CLICK GHIM!'
-                      : hud.juraenForm === 'lance'
-                      ? hud.juraenHasLance
-                        ? 'BỔ NHÀO'
-                        : 'MẤT GIÁO'
-                      : 'MÓC XÍCH'
-                    : isGNyx
-                    ? hud.gnyxChainPullTimer > 0
-                      ? 'FREE PULL!'
-                      : 'TAP/HOLD'
-                    : isKazetsu
-                    ? hud.isAirborne
-                      ? 'AIR WIND'
-                      : 'WIND DASH'
-                    : isAether
-                    ? hud.aetherBeamTimer > 0
-                      ? '360° BEAM!'
-                      : '360° BEAM'
-                    : isChind
-                    ? hud.chindAimingE
-                      ? 'LOCK FIRE!'
-                      : '10M SPEAR'
-                    : isDenrai
-                    ? 'COIN+INV'
-                    : isAlkone
-                    ? 'TRI-DAGGER'
-                    : hud.isAirborne
-                    ? 'DIVE'
-                    : 'PIERCE'}
-                </span>
-                {hud.skillECooldown > 0 &&
-                  !hud.chindAimingE &&
-                  hud.aetherBeamTimer <= 0 &&
-                  hud.gnyxChainPullTimer <= 0 &&
-                  hud.mujinkafuAfterimageTimer <= 0 && (
-                    <div className="skill-cd-overlay font-display">{hud.skillECooldown}</div>
-                  )}
+                <span className="skill-name font-display">{skillHint.skillELabel}</span>
+                {hud.skillECooldown > 0 && !skillHint.skillEHideCooldown && (
+                  <div className="skill-cd-overlay font-display">{hud.skillECooldown}</div>
+                )}
               </button>
 
               <button
-                className={`skill-card ${
-                  ultReady ||
-                  hud.alkoneBloodRageTimer > 0 ||
-                  hud.chindSubstituteTimer > 0 ||
-                  hud.chindSwordMode ||
-                  hud.aetherStormTimer > 0 ||
-                  hud.kazetsuStormActive ||
-                  hud.gnyxStageTimer > 0 ||
-                  hud.juraenAimingQ ||
-                  hud.mujinkafuDrawingQ ||
-                  hud.takayoRobotTimer > 0 ||
-                  hud.oceanorSharkActive ||
-                  hud.huyiyangUltActive ||
-                  hud.kenseiDomainTimer > 0 ||
-                  hud.chronosTimeStopTimer > 0 ||
-                  hud.nagozaeUltActive ||
-                  hud.zhimingDrawingQ ||
-                  hud.zhimingDragonActive ||
-                  hud.tfuneonSmgActive ||
-                  hud.roninAimingQTimer > 0
-                    ? 'ready-ult'
-                    : ''
-                }`}
+                className={`skill-card ${skillHint.ultHighlight ? 'ready-ult' : ''}`}
                 onClick={() => engineRef.current?.triggerSkillQFromUi()}
               >
                 <span className="skill-key font-display">Q</span>
                 <Flame
                   size={24}
-                  color={
-                    ultReady ||
-                    hud.chindSwordMode ||
-                    hud.aetherStormTimer > 0 ||
-                    hud.juraenAimingQ ||
-                    hud.mujinkafuDrawingQ ||
-                    hud.takayoRobotTimer > 0 ||
-                    hud.oceanorSharkActive ||
-                    hud.huyiyangUltActive ||
-                    hud.kenseiDomainTimer > 0 ||
-                    hud.chronosTimeStopTimer > 0 ||
-                    hud.nagozaeUltActive ||
-                    hud.zhimingDrawingQ ||
-                    hud.zhimingDragonActive ||
-                    hud.tfuneonSmgActive ||
-                    hud.roninAimingQTimer > 0
-                      ? '#fde047'
-                      : '#fb7185'
-                  }
+                  color={skillHint.skillQIconActive ? '#fde047' : '#fb7185'}
                 />
-                <span className="skill-name font-display">
-                  {isTFuneon
-                    ? hud.tfuneonSmgActive
-                      ? `SMG ${hud.tfuneonSmgHeat}%`
-                      : hud.tfuneonStance === 'melee'
-                      ? 'ÁP CHẾ Q'
-                      : 'TIỂU LIÊN Q'
-                    : isTakayo
-                    ? hud.takayoRobotTimer > 0
-                      ? `${hud.takayoRobotTimer}s ROBOT`
-                      : 'TITAN Q'
-                    : isOceanor
-                    ? hud.oceanorSharkActive
-                      ? 'SHARK!'
-                      : 'CÁ MẬP Q'
-                    : isHuyiyang
-                    ? hud.huyiyangUltActive
-                      ? 'PHÁO HOA!'
-                      : 'LONG PHÁO'
-                    : isKensei
-                    ? hud.kenseiDomainTimer > 0
-                      ? `${hud.kenseiDomainTimer}s VỰC`
-                      : 'KIẾM VỰC'
-                    : isChronos
-                    ? hud.chronosTimeStopTimer > 0
-                      ? `${hud.chronosTimeStopTimer}s STOP`
-                      : 'ĐÓNG BĂNG'
-                    : isNagozae
-                    ? hud.nagozaeUltActive
-                      ? 'LOẠN TRẢM!'
-                      : 'BÁCH ẢNH'
-                    : isZhiMing
-                    ? hud.zhimingDrawingQ
-                      ? `${hud.zhimingDrawTimer}s MÚA`
-                      : hud.zhimingDragonActive
-                      ? 'CỰ LONG!'
-                      : 'LONG ĐẠO'
-                    : isMujinkafu
-                    ? hud.mujinkafuDrawingQ
-                      ? `${hud.mujinkafuDrawTimer}s DRAW`
-                      : 'VOID SLASH'
-                    : isJuraen
-                    ? hud.juraenAimingQ
-                      ? 'PHI NGAY!'
-                      : hud.juraenHasLance
-                      ? 'PHI GIÁO'
-                      : 'NHẶT GIÁO'
-                    : isGNyx
-                    ? hud.gnyxStageTimer > 0
-                      ? `${hud.gnyxStageTimer}s STAGE`
-                      : 'STAGE Q'
-                    : isKazetsu
-                    ? hud.kazetsuStormActive
-                      ? 'STORMING!'
-                      : 'TYPHOON Q'
-                    : isAether
-                    ? hud.aetherStormTimer > 0
-                      ? `${hud.aetherStormTimer}s STORM`
-                      : '7S STORM'
-                    : isChind
-                    ? hud.chindSubstituteTimer > 0
-                      ? 'SHATTER!'
-                      : hud.chindSwordMode
-                      ? 'BLOSSOM'
-                      : 'SAKURA SUB'
-                    : isDenrai
-                    ? 'DUAL NOON'
-                    : isAlkone
-                    ? 'BLOOD RAGE'
-                    : hud.roninAimingQTimer > 0
-                    ? `${hud.roninAimingQTimer}s CHỈ!`
-                    : '15 SWORDS'}
-                </span>
-                {!ultReady &&
-                  hud.alkoneBloodRageTimer <= 0 &&
-                  hud.chindSubstituteTimer <= 0 &&
-                  !hud.chindSwordMode &&
-                  hud.aetherStormTimer <= 0 &&
-                  hud.roninAimingQTimer <= 0 &&
-                  !hud.tfuneonSmgActive && (
-                    <div className="skill-cd-overlay font-display">
-                      {hud.skillQCooldown > 0 ? hud.skillQCooldown : `${hud.energy}%`}
-                    </div>
-                  )}
+                <span className="skill-name font-display">{skillHint.skillQLabel}</span>
+                {!skillHint.skillQHideOverlay && (
+                  <div className="skill-cd-overlay font-display">
+                    {hud.skillQCooldown > 0 ? hud.skillQCooldown : `${hud.energy}%`}
+                  </div>
+                )}
               </button>
 
-              {isTFuneon && (
-                <button
-                  className={`skill-card ${
-                    hud.tfuneonFortifying || hud.tfuneonEmpoweredTimer > 0 ? 'ready-ult' : ''
-                  }`}
-                  onClick={() => engineRef.current?.triggerGrabThrowFromUi()}
-                  title="Bật/tắt Thủ Sâu SWAT (-55% ST, Phản 15% mọi ST & tích Ức Chế)!"
-                >
-                  <span className="skill-key font-display">R</span>
-                  <Shield size={22} color={hud.tfuneonFortifying ? '#fde047' : '#3b82f6'} />
-                  <span className="skill-name font-display">
-                    {hud.tfuneonFortifying ? 'ĐANG THỦ!' : `THỦ (${hud.tfuneonRage}%)`}
-                  </span>
-                </button>
-              )}
-
-              {isZhiMing && hud.zhimingDrawingQ && (
-                <button
-                  className="skill-card ready-ult"
-                  onClick={() => engineRef.current?.triggerGrabThrowFromUi()}
-                  title="Phóng Cự Long Lửa ngay lập tức dọc theo đường rồng vừa múa!"
-                >
-                  <span className="skill-key font-display">R</span>
-                  <Flame size={22} color="#fde047" />
-                  <span className="skill-name font-display">PHÓNG RỒNG!</span>
-                </button>
-              )}
-
-              {isMujinkafu && (
-                <button
-                  className={`skill-card ${
-                    hud.mujinkafuPerfectSheatheReady || hud.mujinkafuDrawingQ
-                      ? 'ready-ult'
-                      : hud.mujinkafuTotalMarks > 0
-                      ? 'air-ready'
-                      : ''
-                  }`}
-                  onClick={() => engineRef.current?.triggerGrabThrowFromUi()}
-                  title="Tra Kiếm kích nổ toàn bộ Vết Trảm Ẩn (bấm đúng 0.5s cuối nhấp nháy kích Nhất Thiểm!) hoặc kết thúc sớm Q!"
-                >
-                  <span className="skill-key font-display">R</span>
-                  <Swords
-                    size={22}
-                    color={
-                      hud.mujinkafuPerfectSheatheReady
-                        ? '#fde047'
-                        : hud.mujinkafuTotalMarks > 0 || hud.mujinkafuDrawingQ
-                        ? '#ffffff'
-                        : '#94a3b8'
-                    }
-                  />
-                  <span className="skill-name font-display">
-                    {hud.mujinkafuDrawingQ
-                      ? 'FINISH Q!'
-                      : hud.mujinkafuPerfectSheatheReady
-                      ? 'NHẤT THIỂM!'
-                      : `SHEATHE (${hud.mujinkafuTotalMarks})`}
-                  </span>
-                </button>
-              )}
-
-              {isJuraen && (
-                <button
-                  className={`skill-card ${hud.juraenForm === 'cannon' ? 'ready-ult' : ''}`}
-                  onClick={() => engineRef.current?.triggerGrabThrowFromUi()}
-                  title="Đổi dạng giữa Xích Thương (cận chiến) và Pháo Áp Suất (tầm xa)!"
-                >
-                  <span className="skill-key font-display">R</span>
-                  <Crosshair size={22} color={hud.juraenForm === 'cannon' ? '#facc15' : '#14b8a6'} />
-                  <span className="skill-name font-display">
-                    {hud.juraenForm === 'cannon' ? '→ LANCE' : '→ CANNON'}
-                  </span>
-                  {hud.juraenTransformCooldown > 0 && (
-                    <div className="skill-cd-overlay font-display">{hud.juraenTransformCooldown}</div>
-                  )}
-                </button>
-              )}
-
-              {isGNyx && (
-                <button
-                  className={`skill-card ${hud.gnyxPuppetMode === 'hold' ? 'ready-ult' : ''}`}
-                  onClick={() => engineRef.current?.triggerGrabThrowFromUi()}
-                  title="Chuyển Hình Nhân giữa Theo Chân và Giữ Chỗ để dựng gọng kìm Kẹp Chỉ!"
-                >
-                  <span className="skill-key font-display">R</span>
-                  <Users size={22} color={hud.gnyxPuppetMode === 'hold' ? '#e0f2fe' : '#d946ef'} />
-                  <span className="skill-name font-display">
-                    {hud.gnyxPuppetMode === 'hold' ? 'HOLDING' : 'FOLLOW'}
-                  </span>
-                  {hud.gnyxPuppetRespawnTimer > 0 && (
-                    <div className="skill-cd-overlay font-display">{hud.gnyxPuppetRespawnTimer}s</div>
-                  )}
-                </button>
-              )}
-
-              {isAlkone && (
-                <button
-                  className={`skill-card ${
-                    hud.alkoneActiveDaggers > 0 && hud.alkoneBlinkCooldown <= 0 ? 'ready-ult' : ''
-                  }`}
-                  onClick={() => engineRef.current?.triggerGrabThrowFromUi()}
-                  title="Tốc biến tức thì đến vị trí phi đao đang lơ lửng!"
-                >
-                  <span className="skill-key font-display">R</span>
-                  <Zap size={22} color={hud.alkoneActiveDaggers > 0 ? '#f43f5e' : '#94a3b8'} />
-                  <span className="skill-name font-display">
-                    {hud.alkoneActiveDaggers > 0 ? 'BLINK DAO' : 'NEED E'}
-                  </span>
-                  {hud.alkoneBlinkCooldown > 0 ? (
-                    <div className="skill-cd-overlay font-display">{hud.alkoneBlinkCooldown}</div>
-                  ) : hud.alkoneActiveDaggers <= 0 ? (
-                    <div className="skill-cd-overlay font-display" style={{ fontSize: 11 }}>
-                      NO DAO
-                    </div>
-                  ) : null}
-                </button>
-              )}
-
-              {isChind && (
-                <>
+              {skillHint.extraButtons.map((btn) => {
+                const Icon = EXTRA_SKILL_ICONS[btn.icon];
+                return (
                   <button
-                    className={`skill-card ${
-                      hud.chindPetalRecallActive
-                        ? 'ready-ult'
-                        : hud.chindSwordMode && hud.chindNearbyPetals <= 2
-                        ? 'air-ready'
-                        : ''
-                    }`}
-                    onClick={() => engineRef.current?.triggerPetalRecallFromUi()}
-                    title="Bật/tắt gọi hoa anh đào từ xa bay về vùng đánh địch (bấm lại F để hủy khi cần an toàn!)"
+                    key={btn.id}
+                    className={`skill-card ${btn.highlight}`}
+                    onClick={() =>
+                      btn.action === 'skillF'
+                        ? engineRef.current?.triggerPetalRecallFromUi()
+                        : engineRef.current?.triggerGrabThrowFromUi()
+                    }
+                    title={btn.title}
                   >
-                    <span className="skill-key font-display">F</span>
-                    <Sparkles
-                      size={22}
-                      color={hud.chindPetalRecallActive ? '#fde047' : hud.chindSwordMode ? '#f472b6' : '#94a3b8'}
-                    />
-                    <span className="skill-name font-display">
-                      {hud.chindPetalRecallActive ? 'HỦY GỌI' : hud.chindSwordMode ? 'GỌI HOA' : 'NEED Q'}
-                    </span>
-                    {!hud.chindSwordMode && (
-                      <div className="skill-cd-overlay font-display" style={{ fontSize: 11 }}>
-                        NO HOA
+                    <span className="skill-key font-display">{btn.keyLabel}</span>
+                    <Icon size={22} color={btn.iconColor} />
+                    <span className="skill-name font-display">{btn.label}</span>
+                    {btn.overlayText && (
+                      <div
+                        className="skill-cd-overlay font-display"
+                        style={btn.overlaySmall ? { fontSize: 11 } : undefined}
+                      >
+                        {btn.overlayText}
                       </div>
                     )}
                   </button>
-
-                  <button
-                    className={`skill-card ${
-                      hud.chindSwordMode && hud.chindGrabCooldown <= 0 ? 'ready-ult' : ''
-                    }`}
-                    onClick={() => engineRef.current?.triggerGrabThrowFromUi()}
-                    title="Bê đối thủ lên và ném ngang làm ngã dồn đội địch (dùng khi đang rút Kiếm Anh Đào)"
-                  >
-                    <span className="skill-key font-display">R</span>
-                    <Hand size={22} color={hud.chindSwordMode ? '#f472b6' : '#94a3b8'} />
-                    <span className="skill-name font-display">
-                      {hud.chindSwordMode ? 'GRAB THROW' : 'NEED Q'}
-                    </span>
-                    {hud.chindGrabCooldown > 0 ? (
-                      <div className="skill-cd-overlay font-display">{hud.chindGrabCooldown}</div>
-                    ) : !hud.chindSwordMode ? (
-                      <div className="skill-cd-overlay font-display" style={{ fontSize: 11 }}>
-                        LOCKED
-                      </div>
-                    ) : null}
-                  </button>
-                </>
-              )}
+                );
+              })}
             </div>
           </div>
         </div>

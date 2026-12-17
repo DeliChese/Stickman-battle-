@@ -141,12 +141,6 @@ export function HeroRevealOverlay({
             <span style={{ color: tierMeta.color }}>CHIÊU MỘ THÀNH CÔNG</span>
             <span aria-hidden="true">·</span>
             <span>{pull.isNew ? 'TƯỚNG MỚI' : `CỘNG HƯỞNG ${resonance.label} (+${resonance.bonusPct}% ATK & HP)`}</span>
-            {pull.wasTestForced && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span style={{ color: '#fde047' }}>CHẾ ĐỘ THỬ NGHIỆM</span>
-              </>
-            )}
           </div>
           <button
             type="button"
@@ -203,9 +197,8 @@ export function HeroRevealOverlay({
                 }}
               >
                 <span className="tier-emblem-rank">{tierMeta.tier}</span>
-                <span className="tier-emblem-sub">{tierMeta.labelVi.toUpperCase()}</span>
               </div>
-              <TierBadge tier={pull.tier} size="md" showLabel />
+              <TierBadge tier={pull.tier} size="md" />
             </div>
 
             <div className="hero-reveal-identity">

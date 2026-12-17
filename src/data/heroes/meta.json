@@ -61,8 +61,8 @@
     {
       "id": "expedition",
       "name": "HÀNH TRÌNH ĐỘT KÍCH",
-      "subtitle": "Roguelike 3 Chương chọn nhánh phòng, biến cố chiến trường, Ấn Nguyền & Boss Tiến Hóa.",
-      "badge": "ROGUELIKE · MỚI"
+      "subtitle": "Roguelike 3 Chương × 10 Tầng chọn nhánh phòng, biến cố chiến trường, Ấn Nguyền & Boss Chương.",
+      "badge": "3×10 TẦNG"
     },
     {
       "id": "survival",
@@ -75,12 +75,6 @@
       "name": "BOSS RUSH",
       "subtitle": "Đối đầu trực diện chuỗi Boss hạng nặng biết đỡ đòn, né đòn & phản công.",
       "badge": "HARDCORE"
-    },
-    {
-      "id": "duel",
-      "name": "1v1 HERO DUEL",
-      "subtitle": "Đấu 1v1 tốc độ cao (BO3) với AI đa tướng — biết né chiêu, va chiêu & dùng bộ skill thật!",
-      "badge": "AI PVP • BO3"
     },
     {
       "id": "pvp_local",
