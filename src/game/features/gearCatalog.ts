@@ -68,7 +68,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
     stats: { atkPct: 0.28, armorPenPct: 0.16, magicPenPct: 0.16 },
     statLines: [{ text: '+28% ATK' }, { text: '+16% Xuyên Giáp & GP' }],
     passiveTitle: 'Phá Trận',
-    passiveDesc: 'Đòn đánh xuyên giáp và giáp phép ổn định trước Boss & Khiên Nặng.',
+    passiveDesc: 'Xuyên Giáp & GP ổn định trước Boss và Khiên.',
   },
   {
     id: 'wpn_obsidian_sunder',
@@ -85,7 +85,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '-12% Tốc Đánh', negative: true },
     ],
     passiveTitle: 'Trọng Lực Xuyên Thấu',
-    passiveDesc: 'Đòn ra chậm hơn nhưng xuyên 30% cả Giáp Vật Lý lẫn Giáp Phép.',
+    passiveDesc: 'Đổi tốc đánh lấy 30% Xuyên Giáp & GP.',
   },
   {
     id: 'wpn_astral_saber',
@@ -98,7 +98,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
     stats: { atkPct: 0.38, critRate: 0.14, critDamage: 0.22, killHealPct: 0.08 },
     statLines: [{ text: '+38% ATK' }, { text: '+14% CRIT' }, { text: '+22% ST CRIT' }],
     passiveTitle: 'Tinh Hồn Thu Hoạch',
-    passiveDesc: 'Hạ gục kẻ địch lập tức hồi 8% Max HP.',
+    passiveDesc: 'Hạ địch hồi ngay 8% Max HP.',
   },
   {
     id: 'wpn_crimson_reaper',
@@ -114,8 +114,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+12% Hút Máu' },
       { text: '-22% Max HP', negative: true },
     ],
-    passiveTitle: 'Cuồng Huyết Khát Máu',
-    passiveDesc: 'Khi HP dưới 50%, gây thêm +18% sát thương và hồi máu cực mạnh.',
+    passiveTitle: 'Cuồng Huyết',
+    passiveDesc: 'HP <50%: +18% sát thương.',
   },
   {
     id: 'wpn_mythic_godslayer',
@@ -138,8 +138,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+32% CRIT • +38% ST CRIT' },
       { text: '-18 Giáp & -18 GP', negative: true },
     ],
-    passiveTitle: 'Hỏa Ngục Đoạt Hồn (Thần Thoại)',
-    passiveDesc: 'Mọi đòn đánh đốt cháy 18 ST/s trong 2.5s. Sát thương đỉnh cao nhưng mỏng manh.',
+    passiveTitle: 'Hỏa Ngục Đoạt Hồn',
+    passiveDesc: 'Đòn đánh thiêu đốt 18 ST/s trong 2.5s.',
   },
 
   // ======================== ARMOR (7 MÓN) ========================
@@ -194,7 +194,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
     stats: { flatHp: 105, armor: 30, magicArmor: 26, openingShieldPct: 0.12 },
     statLines: [{ text: '+105 HP' }, { text: '+30 Giáp • +26 GP' }],
     passiveTitle: 'Khiên Khởi Chiến',
-    passiveDesc: 'Đầu mỗi Wave hoặc Hiệp Duel nhận Khiên bằng 12% Max HP.',
+    passiveDesc: 'Đầu mỗi Wave/Hiệp nhận Khiên 12% Max HP.',
   },
   {
     id: 'arm_citadel_fortress',
@@ -211,7 +211,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '-16% Tốc Chạy', negative: true },
     ],
     passiveTitle: 'Bức Tường Thép',
-    passiveDesc: 'Giảm tốc chạy mạnh nhưng sở hữu giáp siêu dày + Khiên 14% HP đầu trận.',
+    passiveDesc: 'Khiên 14% Max HP đầu mỗi giao tranh.',
   },
   {
     id: 'arm_dragon_scale',
@@ -224,7 +224,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
     stats: { flatHp: 155, armor: 42, magicArmor: 36, openingShieldPct: 0.16, killHealPct: 0.06 },
     statLines: [{ text: '+155 HP' }, { text: '+42 Giáp • +36 GP' }],
     passiveTitle: 'Long Huyết Hộ Thể',
-    passiveDesc: 'Khiên 16% HP đầu giao tranh & hạ gục địch hồi thêm 6% Max HP.',
+    passiveDesc: 'Khiên 16% HP đầu trận · Hạ địch hồi 6% HP.',
   },
   {
     id: 'arm_mythic_aegis',
@@ -247,8 +247,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+52 Giáp • +46 GP' },
       { text: '-10% Hồi Chiêu' },
     ],
-    passiveTitle: 'Thiên Giáp Bất Diệt (Thần Thoại)',
-    passiveDesc: 'Khiên 22% HP mỗi Wave/Hiệp Duel & hạ địch hồi 10% Max HP.',
+    passiveTitle: 'Thiên Giáp Bất Diệt',
+    passiveDesc: 'Khiên 22% HP đầu Wave/Hiệp · Hạ địch hồi 10% HP.',
   },
 
   // ======================== MOBILITY (7 MÓN) ========================
@@ -318,7 +318,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: 'Dùng chiêu tốn 4% HP hiện tại', negative: true },
     ],
     passiveTitle: 'Khế Ước Huyết Thời',
-    passiveDesc: 'Xả chiêu E/Q liên tục cực nhanh nhưng mỗi lần kích chiêu đốt 4% HP hiện tại.',
+    passiveDesc: 'Spam E/Q cực nhanh, mỗi chiêu đốt 4% HP hiện tại.',
   },
   {
     id: 'mob_zephyr_wings',
@@ -333,8 +333,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+82 Tốc Chạy • +22% Tốc Đánh' },
       { text: '-18% Hồi Chiêu • +20% Tích NL' },
     ],
-    passiveTitle: 'Ngự Phong Thần Hành',
-    passiveDesc: 'Toàn diện cơ động, tốc đánh và tích năng lượng Q siêu mượt.',
+    passiveTitle: 'Ngự Phong',
+    passiveDesc: 'Toàn diện cơ động, tốc đánh và tích Q.',
   },
   {
     id: 'mob_mythic_chrono',
@@ -357,8 +357,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '-30% Hồi Chiêu • +30% Tích NL' },
       { text: '-15% Max HP • Chiêu tốn 3% HP', negative: true },
     ],
-    passiveTitle: 'Vượt Nhịp Thời Không (Thần Thoại)',
-    passiveDesc: 'Biến tướng thành cỗ máy xả kỹ năng thần tốc với cái giá sinh lực.',
+    passiveTitle: 'Vượt Nhịp Thời Không',
+    passiveDesc: 'Xả chiêu siêu tốc, đánh đổi sinh lực.',
   },
 
   // ======================== CORE (8 MÓN) ========================
@@ -414,8 +414,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+18% ATK • +55 HP' },
       { text: '+14% Xuyên Giáp & GP' },
     ],
-    passiveTitle: 'Sương Giá Khống Chế',
-    passiveDesc: 'Đòn đánh làm chậm kẻ địch trong 1.6 giây (Boss chịu làm chậm 25%).',
+    passiveTitle: 'Sương Giá',
+    passiveDesc: 'Đòn đánh làm chậm 1.6s (Boss 25%).',
   },
   {
     id: 'cor_eclipse_sigil',
@@ -432,7 +432,7 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '-18 Giáp & -18 GP', negative: true },
     ],
     passiveTitle: 'Tử Thần Đánh Cược',
-    passiveDesc: 'Đẩy tỉ lệ và sát thương chí mạng lên ngưỡng hủy diệt, đánh đổi toàn bộ giáp.',
+    passiveDesc: 'Chí mạng tối đa, đánh đổi toàn bộ giáp.',
   },
   {
     id: 'cor_solar_reactor',
@@ -454,8 +454,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+24% ATK • +90 HP' },
       { text: '+28% Tích NL • -14% CD' },
     ],
-    passiveTitle: 'Nhật Quang Thiêu Đốt',
-    passiveDesc: 'Đốt 14 ST/s khi trúng đòn & tạo Khiên 10% HP đầu mỗi giao tranh.',
+    passiveTitle: 'Nhật Quang',
+    passiveDesc: 'Đốt 14 ST/s khi trúng · Khiên 10% HP đầu trận.',
   },
   {
     id: 'cor_void_overdrive',
@@ -477,8 +477,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+28% Xuyên Giáp & GP • +25% NL' },
       { text: '-20% Max HP', negative: true },
     ],
-    passiveTitle: 'Xung Phá Hư Không',
-    passiveDesc: 'Tối đa hóa sát thương xuyên giáp & tốc độ lên Q cho lối chơi né hoàn hảo.',
+    passiveTitle: 'Xung Phá',
+    passiveDesc: 'Dồn xuyên giáp và tích Q cho lối chơi né thuần.',
   },
   {
     id: 'cor_mythic_elder_heart',
@@ -503,8 +503,8 @@ export const GEAR_CATALOG_LIST: GearItemDefinition[] = [
       { text: '+18% CRIT • +25% ST CRIT' },
       { text: '+10% Hút Máu • +25% Tích NL' },
     ],
-    passiveTitle: 'Mạch Nguồn Vĩnh Hằng (Thần Thoại)',
-    passiveDesc: 'Làm chậm địch 1.5s khi đánh trúng & hạ gục hồi 8% Max HP.',
+    passiveTitle: 'Mạch Nguồn Vĩnh Hằng',
+    passiveDesc: 'Làm chậm 1.5s khi trúng · Hạ địch hồi 8% HP.',
   },
 ];
 
@@ -523,7 +523,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     inFixedShop: true,
     stats: { atkPct: 0.05, critRate: 0.03 },
     statLines: [{ text: '+5% ATK' }, { text: '+3% CRIT' }],
-    shortDesc: 'Tăng nhẹ Công kích và Tỉ lệ Chí Mạng.',
+    shortDesc: 'Tăng ATK và CRIT cơ bản.',
   },
   {
     id: 'rune_crimson_rare',
@@ -535,7 +535,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     inFixedShop: true,
     stats: { atkPct: 0.09, critRate: 0.06, armorPenPct: 0.06, magicPenPct: 0.06 },
     statLines: [{ text: '+9% ATK • +6% CRIT' }, { text: '+6% Xuyên Giáp & GP' }],
-    shortDesc: 'Cân bằng sát thương, chí mạng và xuyên phòng thủ.',
+    shortDesc: 'Cân bằng ATK, CRIT và xuyên giáp.',
   },
   {
     id: 'rune_crimson_epic',
@@ -549,7 +549,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
       { text: '+14% ATK • +10% CRIT' },
       { text: '+14% ST CRIT • +12% Xuyên' },
     ],
-    shortDesc: 'Ngọc Sử Thi tăng mạnh sức công phá và chí mạng.',
+    shortDesc: 'Dồn công phá, chí mạng và xuyên thủ.',
   },
   {
     id: 'rune_crimson_legendary',
@@ -564,7 +564,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
       { text: '+18% Xuyên Giáp & GP' },
       { text: '-8% Max HP', negative: true },
     ],
-    shortDesc: 'Trade-off: hy sinh 8% HP để đạt sát thương chí mạng vượt trội.',
+    shortDesc: 'Đổi 8% HP lấy sát thương chí mạng cực lớn.',
   },
   {
     id: 'rune_crimson_mythic',
@@ -578,7 +578,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
       { text: '+26% ATK • +18% CRIT • +28% ST CRIT' },
       { text: '+22% Xuyên Giáp & GP • +6% Hút Máu' },
     ],
-    shortDesc: 'Viên Ngọc Đỏ Thần Thoại đỉnh cao cho mọi build dồn sát thương.',
+    shortDesc: 'Tối thượng cho mọi build dồn sát thương.',
   },
 
   // ---- AZURE (XANH — HP / Giáp / Hồi) ----
@@ -592,7 +592,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     inFixedShop: true,
     stats: { flatHp: 22, armor: 6, magicArmor: 6 },
     statLines: [{ text: '+22 HP' }, { text: '+6 Giáp • +6 GP' }],
-    shortDesc: 'Gia cố sinh lực và phòng thủ cơ bản.',
+    shortDesc: 'Tăng HP và giáp cơ bản.',
   },
   {
     id: 'rune_azure_rare',
@@ -604,7 +604,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     inFixedShop: true,
     stats: { flatHp: 45, armor: 12, magicArmor: 12, lifestealPct: 0.03 },
     statLines: [{ text: '+45 HP • +12 Giáp/GP' }, { text: '+3% Hút Máu' }],
-    shortDesc: 'Tăng HP, giáp và khả năng hồi phục khi giao tranh.',
+    shortDesc: 'Tăng HP, giáp và hút máu.',
   },
   {
     id: 'rune_azure_epic',
@@ -615,7 +615,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     buyCost: 360,
     stats: { flatHp: 75, armor: 20, magicArmor: 20, killHealPct: 0.05 },
     statLines: [{ text: '+75 HP • +20 Giáp/GP' }, { text: 'Hạ địch hồi 5% Max HP' }],
-    shortDesc: 'Cực bền bỉ trong Survival Waves nhờ hồi HP mỗi lần hạ gục.',
+    shortDesc: 'Bền bỉ đánh Wave nhờ hồi HP khi hạ địch.',
   },
   {
     id: 'rune_azure_legendary',
@@ -629,7 +629,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
       { text: '+115 HP • +28 Giáp/GP' },
       { text: 'Khiên 10% HP đầu trận • Hạ địch hồi 6% HP' },
     ],
-    shortDesc: 'Tạo lớp Khiên bảo vệ đầu giao tranh và hồi phục vượt trội.',
+    shortDesc: 'Khiên đầu trận và hồi phục cao.',
   },
   {
     id: 'rune_azure_mythic',
@@ -643,7 +643,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
       { text: '+165 HP • +38 Giáp/GP' },
       { text: 'Khiên 15% HP • +6% Hút Máu • +8% Hồi khi hạ' },
     ],
-    shortDesc: 'Viên Ngọc Xanh Thần Thoại biến tướng thành pháo đài bất khả chiến bại.',
+    shortDesc: 'Tối thượng phòng thủ, khiên và hồi phục.',
   },
 
   // ---- AMBER (VÀNG — Tốc Đánh / CD / Năng Lượng) ----
@@ -657,7 +657,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     inFixedShop: true,
     stats: { attackSpeedPct: 0.05, cdrPct: 0.04, energyGainPct: 0.06 },
     statLines: [{ text: '+5% Tốc Đánh' }, { text: '-4% CD • +6% Tích NL' }],
-    shortDesc: 'Đẩy nhẹ nhịp đánh và hồi năng lượng.',
+    shortDesc: 'Tăng nhẹ nhịp đánh và tích NL.',
   },
   {
     id: 'rune_amber_rare',
@@ -669,7 +669,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     inFixedShop: true,
     stats: { attackSpeedPct: 0.1, cdrPct: 0.08, energyGainPct: 0.12, moveSpeedFlat: 16 },
     statLines: [{ text: '+10% Tốc Đánh • -8% CD' }, { text: '+12% Tích NL • +16 Tốc Chạy' }],
-    shortDesc: 'Cải thiện mượt mà tốc đánh, chạy và tốc độ hồi chiêu.',
+    shortDesc: 'Tăng tốc đánh, chạy và giảm hồi chiêu.',
   },
   {
     id: 'rune_amber_epic',
@@ -680,7 +680,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
     buyCost: 360,
     stats: { attackSpeedPct: 0.15, cdrPct: 0.13, energyGainPct: 0.2, moveSpeedFlat: 26 },
     statLines: [{ text: '+15% Tốc Đánh • -13% CD' }, { text: '+20% Tích NL • +26 Tốc Chạy' }],
-    shortDesc: 'Xoay vòng kỹ năng E & Q nhanh hơn hẳn ở mọi trận đấu.',
+    shortDesc: 'Xoay vòng kỹ năng E & Q nhanh hơn hẳn.',
   },
   {
     id: 'rune_amber_legendary',
@@ -695,7 +695,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
       { text: '+28% Tích NL • +34 Tốc Chạy' },
       { text: '-8 Giáp & -8 GP', negative: true },
     ],
-    shortDesc: 'Trade-off: giảm nhẹ giáp để đạt nhịp đánh & hồi chiêu siêu tốc.',
+    shortDesc: 'Đổi giáp lấy tốc đánh & hồi chiêu siêu tốc.',
   },
   {
     id: 'rune_amber_mythic',
@@ -709,7 +709,7 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
       { text: '+28% Tốc Đánh • -22% CD' },
       { text: '+35% Tích NL • +44 Tốc Chạy' },
     ],
-    shortDesc: 'Viên Ngọc Vàng Thần Thoại tối ưu tốc độ ra đòn và xả Tuyệt Chiêu.',
+    shortDesc: 'Tối thượng tốc độ đánh và xả Tuyệt Chiêu.',
   },
 ];
 

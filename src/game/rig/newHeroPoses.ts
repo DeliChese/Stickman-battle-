@@ -424,24 +424,91 @@ export function evaluateNewHeroActionPose(
         bladeLenL: 0,
       };
     }
-    case 'huyiyangSkillQ': {
-      // Aim Dragon Skyrocket launcher high or straight forward with dramatic recoil!
-      const recoil = smoothstep(Math.min(1, norm * 2.2));
+    case 'huyiyangChargeQ': {
+      // Braced athletic stance coiling back with Dragon Firework ready to hurl!
+      const sway = Math.sin(animClock * 9.5) * 0.04;
       return {
-        hipY: 5,
-        hipX: -recoil * 8,
-        torso: -0.18 * recoil,
-        head: -0.16,
-        upperArmL: 1.35,
-        lowerArmL: 0.45,
-        upperArmR: 1.65 + recoil * 0.2,
-        lowerArmR: 0.25,
-        upperLegL: -0.48,
-        lowerLegL: -0.28,
-        upperLegR: 0.54,
-        lowerLegR: -0.32,
+        hipY: 9,
+        hipX: -7,
+        torso: -0.14 + sway,
+        head: 0.08,
+        upperArmL: 1.05,
+        lowerArmL: 0.72,
+        upperArmR: 2.35 + sway,
+        lowerArmR: 0.68,
+        upperLegL: -0.58,
+        lowerLegL: -0.36,
+        upperLegR: 0.62,
+        lowerLegR: -0.44,
         bladeLenR: 0,
         bladeLenL: 0,
+        scaleX: 1.03,
+        scaleY: 0.97,
+      };
+    }
+    case 'huyiyangSkillQ': {
+      // Dramatic 3-phase full-body Dragon Firework hurl animation:
+      // 0.00..0.28: Deep wind-up coil -> 0.28..0.58: Explosive whip throw -> 0.58..1.00: Recoil follow-through!
+      if (norm < 0.28) {
+        const w = smoothstep(norm / 0.28);
+        return {
+          hipY: 9 + w * 4,
+          hipX: -7 - w * 7,
+          torso: -0.16 - w * 0.22,
+          head: 0.1 + w * 0.12,
+          upperArmL: 1.15 + w * 0.45,
+          lowerArmL: 0.65 - w * 0.2,
+          upperArmR: 2.35 + w * 0.55,
+          lowerArmR: 0.75 + w * 0.25,
+          upperLegL: -0.62 - w * 0.1,
+          lowerLegL: -0.42,
+          upperLegR: 0.66 + w * 0.12,
+          lowerLegR: -0.52,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.05 + w * 0.04,
+          scaleY: 0.95 - w * 0.04,
+        };
+      }
+      if (norm < 0.58) {
+        const h = smoothstep((norm - 0.28) / 0.3);
+        return {
+          hipY: 13 - h * 7,
+          hipX: -14 + h * 28,
+          torso: -0.38 + h * 0.76,
+          head: 0.22 - h * 0.36,
+          upperArmL: 1.6 - h * 2.45,
+          lowerArmL: 0.45 + h * 0.2,
+          upperArmR: 2.9 - h * 1.45,
+          lowerArmR: 1.0 - h * 0.85,
+          upperLegL: -0.72,
+          lowerLegL: -0.22,
+          upperLegR: 0.78,
+          lowerLegR: -0.34,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.1 - h * 0.06,
+          scaleY: 0.91 + h * 0.08,
+        };
+      }
+      const r = smoothstep((norm - 0.58) / 0.42);
+      return {
+        hipY: 6 - r * 2,
+        hipX: 14 - r * 14,
+        torso: 0.38 - r * 0.28,
+        head: -0.14 + r * 0.1,
+        upperArmL: -0.85 + r * 0.5,
+        lowerArmL: 0.65,
+        upperArmR: 1.45 - r * 0.35,
+        lowerArmR: 0.15 + r * 0.35,
+        upperLegL: -0.72 + r * 0.32,
+        lowerLegL: -0.22 - r * 0.04,
+        upperLegR: 0.78 - r * 0.3,
+        lowerLegR: -0.34 + r * 0.06,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.04 - r * 0.04,
+        scaleY: 0.99 + r * 0.01,
       };
     }
     default:

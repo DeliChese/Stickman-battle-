@@ -1,7 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
-import { FighterPalette, SkeletonJoints, Vec2 } from './types';
+import { FighterPalette, FighterState, SkeletonJoints, Vec2 } from './types';
 import { RIG_DIMS } from './rig';
 import { NewHeroVisualOptions, renderNewHeroVisuals } from './render/newHeroVisuals';
+import { EnemyVisualOptions, renderEnemyVisuals } from './render/enemyVisuals';
+import { SpineCharacterView, spineRegistry } from './render/spineAdapter';
 
 export class FighterRenderer {
   public readonly container = new Container();
@@ -9,6 +11,8 @@ export class FighterRenderer {
   private readonly glowGfx = new Graphics();
   private readonly bodyGfx = new Graphics();
   private readonly rigGfx = new Graphics();
+  private spineView: SpineCharacterView | null = null;
+  private spineEntityId: string | null = null;
 
   constructor() {
     this.glowGfx.blendMode = 'add';
@@ -16,6 +20,35 @@ export class FighterRenderer {
     this.container.addChild(this.glowGfx);
     this.container.addChild(this.bodyGfx);
     this.container.addChild(this.rigGfx);
+  }
+
+  private ensureSpineView(entityId?: string): SpineCharacterView | null {
+    if (!entityId || !spineRegistry.hasConfig(entityId)) {
+      if (this.spineView) {
+        this.container.removeChild(this.spineView.container);
+        this.spineView.destroy();
+        this.spineView = null;
+        this.spineEntityId = null;
+      }
+      return null;
+    }
+    if (this.spineEntityId === entityId && this.spineView) {
+      return this.spineView;
+    }
+    if (spineRegistry.isLoaded(entityId)) {
+      if (this.spineView) {
+        this.container.removeChild(this.spineView.container);
+        this.spineView.destroy();
+      }
+      this.spineView = spineRegistry.createInstance(entityId);
+      this.spineEntityId = entityId;
+      if (this.spineView) {
+        this.container.addChildAt(this.spineView.container, 1);
+      }
+      return this.spineView;
+    }
+    void spineRegistry.preload(entityId);
+    return null;
   }
 
   private drawBladeTrail(
@@ -201,7 +234,7 @@ export class FighterRenderer {
     facing: 1 | -1,
     palette: FighterPalette,
     scale: number,
-    options: NewHeroVisualOptions & {
+    options: NewHeroVisualOptions & EnemyVisualOptions & {
       flashWhite: boolean;
       invincible: boolean;
       isBlocking: boolean;
@@ -215,6 +248,9 @@ export class FighterRenderer {
       hasRevolver?: boolean;
       gunSpinning?: boolean;
       revolverAngleOffset?: number;
+      revolverWorldAimAngle?: number;
+      spineEntityId?: string;
+      fighterState?: FighterState;
       isStealthed?: boolean;
       isPoisoned?: boolean;
       // Ronin Fighter Light Armor + Single Longsword
@@ -278,6 +314,22 @@ export class FighterRenderer {
     gl.clear();
     bd.clear();
     rg.clear();
+
+    // Optional Spine 2D rendering when an entity has a registered Spine asset in spineManifest.json
+    const activeSpine = this.ensureSpineView(options.spineEntityId);
+    if (activeSpine && options.fighterState) {
+      activeSpine.container.visible = true;
+      activeSpine.sync({
+        x,
+        y,
+        facing,
+        scale,
+        state: options.fighterState,
+        alpha: options.isStealthed ? 0.25 : 1,
+        aimWorldAngle: options.revolverWorldAimAngle ?? options.huyiyangChargeAimAngle,
+      });
+      return;
+    }
 
     // Ground contact shadow + subtle glow reflection
     const altitude = Math.max(0, groundY - y);
@@ -767,14 +819,23 @@ export class FighterRenderer {
 
     if (options.hasRevolver) {
       const h = joints.handR;
-      const aimAngle = options.gunSpinning
-        ? options.clock * 11 * facing
-        : (options.revolverAngleOffset ?? 0);
-      const dx = Math.cos(aimAngle) * facing;
-      const dy = Math.sin(aimAngle);
+      let dx: number;
+      let dy: number;
+      if (options.gunSpinning) {
+        const spinAngle = options.clock * 11 * facing;
+        dx = Math.cos(spinAngle) * facing;
+        dy = Math.sin(spinAngle);
+      } else if (options.revolverWorldAimAngle !== undefined) {
+        dx = Math.cos(options.revolverWorldAimAngle);
+        dy = Math.sin(options.revolverWorldAimAngle);
+      } else {
+        const aimAngle = options.revolverAngleOffset ?? 0;
+        dx = Math.cos(aimAngle) * facing;
+        dy = Math.sin(aimAngle);
+      }
       // True downward perpendicular vector for BOTH left & right facing so grip always points DOWN into palm!
       const downX = -dy * facing;
-      const downY = Math.cos(aimAngle);
+      const downY = dx * facing;
 
       const barrelStart = { x: h.x + dx * 2 * scale - downX * 3 * scale, y: h.y + dy * 2 * scale - downY * 3 * scale };
       const barrelTip = { x: barrelStart.x + dx * 23 * scale, y: barrelStart.y + dy * 23 * scale };
@@ -1275,6 +1336,8 @@ export class FighterRenderer {
 
     // 4d3. New Heroes (Takayo Giant Robot, Oceanor Trident, Huyiyang Firecrackers) + Denrai Dual Revolver + Debuffs!
     renderNewHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, options.clock, options);
+    // 4d4. Dedicated Enemy & Boss Silhouettes, Weapons, Shields, Halberds, Lanterns & Crowns!
+    renderEnemyVisuals(gl, bd, joints, facing, palette, scale, alphaMult, options.clock, options);
 
     // 4e. Escalating Venom Poison Aura, Aether Slow Frost-Arc & Electrified Numb Sparks on Enemies!
     if (options.isSlowed) {

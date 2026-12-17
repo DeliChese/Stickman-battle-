@@ -1,0 +1,194 @@
+{
+  "striker": {
+    "id": "striker",
+    "code": "E-01",
+    "name": "Shadow Striker",
+    "titleVi": "Chiến Binh Bóng Đêm",
+    "category": "common",
+    "categoryLabelVi": "Quái Thường",
+    "threatStars": 1,
+    "firstSeenHint": "Map 1 · Đêm Trăng Đỏ / Wave 1",
+    "weaponLabel": "Kiếm Hắc Ảnh",
+    "accentHex": "#f43f5e",
+    "palette": {
+      "core": "#0d0914",
+      "outline": "#f43f5e",
+      "glow": "#e11d48",
+      "slashOuter": "#9f1239",
+      "slashMid": "#fb7185",
+      "slashCore": "#ffe4e6",
+      "eye": "#fda4af",
+      "aura": "#f43f5e",
+      "bladeEdge": "#fda4af",
+      "bladeHilt": "#4c0519"
+    },
+    "baseStats": {
+      "hp": 130,
+      "atk": 14,
+      "armor": 8,
+      "magicArmor": 10,
+      "speed": 255,
+      "dodgePct": 20,
+      "blockPct": 42,
+      "guardHp": 95
+    },
+    "skills": [
+      {
+        "name": "Liên Trảm Áp Sát",
+        "tag": "Cận Chiến",
+        "description": "Chém 2 nhịp kết thúc bằng cú bổ hất lùi."
+      },
+      {
+        "name": "Nguyệt Lướt Xung Kích",
+        "tag": "Cận Chiến",
+        "description": "Lướt nhanh tầm trung, phóng kiếm khí tầm thấp."
+      }
+    ],
+    "counterTip": "Canh tia sáng đỏ để Né Hoàn Hảo lúc lướt kiếm rồi hất tung.",
+    "lore": "Cận vệ cổ bị Nhật Thực nuốt chửng, chỉ còn lại phản xạ kiếm thuật."
+  },
+  "shield": {
+    "id": "shield",
+    "code": "E-02",
+    "name": "Iron Shieldbearer",
+    "titleVi": "Thiết Khiên Vệ Binh",
+    "category": "common",
+    "categoryLabelVi": "Quái Thường",
+    "threatStars": 2,
+    "firstSeenHint": "Map 1 Stage 3 · Wave 2",
+    "weaponLabel": "Đại Khiên Thép & Trường Kiếm",
+    "accentHex": "#38bdf8",
+    "palette": {
+      "core": "#101820",
+      "outline": "#38bdf8",
+      "glow": "#0284c7",
+      "slashOuter": "#1e3a8a",
+      "slashMid": "#60a5fa",
+      "slashCore": "#e0f2fe",
+      "eye": "#bae6fd",
+      "aura": "#38bdf8",
+      "bladeEdge": "#e0f2fe",
+      "bladeHilt": "#1e293b"
+    },
+    "baseStats": {
+      "hp": 170,
+      "atk": 16,
+      "armor": 24,
+      "magicArmor": 10,
+      "speed": 215,
+      "dodgePct": 8,
+      "blockPct": 68,
+      "guardHp": 145
+    },
+    "skills": [
+      {
+        "name": "Phòng Tuyến Thiết Bích",
+        "tag": "Hỗ Trợ",
+        "description": "Dựng đại khiên chặn cận chiến với thanh Guard dày."
+      },
+      {
+        "name": "Khiên Xung Kích",
+        "tag": "Khống Chế",
+        "description": "Gồng khiên húc thẳng tạo sóng chấn động phá nhịp."
+      }
+    ],
+    "counterTip": "Dùng đòn nặng, chiêu xuyên giáp/phép hoặc nhảy vòng sau lưng phá Guard.",
+    "lore": "Hộ vệ cổng thành cổ mang khiên thiên thạch hấp thụ chấn động."
+  },
+  "ranger": {
+    "id": "ranger",
+    "code": "E-03",
+    "name": "Arcane Ranger",
+    "titleVi": "Pháp Sư Tinh Thể",
+    "category": "common",
+    "categoryLabelVi": "Quái Thường",
+    "threatStars": 2,
+    "firstSeenHint": "Map 1 Stage 2 · Wave 3",
+    "weaponLabel": "Trượng Ma Pháp Lục Bảo",
+    "accentHex": "#34d399",
+    "palette": {
+      "core": "#0d1a14",
+      "outline": "#34d399",
+      "glow": "#059669",
+      "slashOuter": "#065f46",
+      "slashMid": "#6ee7b7",
+      "slashCore": "#ecfdf5",
+      "eye": "#fef08a",
+      "aura": "#34d399",
+      "bladeEdge": "#a7f3d0",
+      "bladeHilt": "#064e3b"
+    },
+    "baseStats": {
+      "hp": 115,
+      "atk": 15,
+      "armor": 6,
+      "magicArmor": 22,
+      "speed": 245,
+      "dodgePct": 32,
+      "blockPct": 16,
+      "guardHp": 65
+    },
+    "skills": [
+      {
+        "name": "Cầu Ma Pháp Truy Kích",
+        "tag": "Tầm Xa",
+        "description": "Bắn cầu phép tầm xa và liên tục lùi giữ cự ly."
+      },
+      {
+        "name": "Quạt 3 Tia Tinh Thể",
+        "tag": "Tầm Xa",
+        "description": "Phóng 3 cầu phép hình quạt phủ cả mặt đất lẫn trên không."
+      }
+    ],
+    "counterTip": "Áp sát hạ trước bằng chiêu lướt E hoặc vật thể nổ; giáp vật lý rất mỏng.",
+    "lore": "Học giả Tháp Cổ bị Nhật Thực đồng hóa, lơ lửng và giữ khoảng cách tuyệt đối."
+  },
+  "assassin": {
+    "id": "assassin",
+    "code": "E-04",
+    "name": "Abyss Assassin",
+    "titleVi": "Sát Thủ Vực Thẳm",
+    "category": "common",
+    "categoryLabelVi": "Quái Thường",
+    "threatStars": 3,
+    "firstSeenHint": "Map 1 Stage 3 · Wave 1",
+    "weaponLabel": "Song Đoản Kiếm Hư Vô",
+    "accentHex": "#a855f7",
+    "palette": {
+      "core": "#0a0918",
+      "outline": "#a855f7",
+      "glow": "#9333ea",
+      "slashOuter": "#6b21a8",
+      "slashMid": "#c084fc",
+      "slashCore": "#f3e8ff",
+      "eye": "#e9d5ff",
+      "aura": "#a855f7",
+      "bladeEdge": "#e9d5ff",
+      "bladeHilt": "#3b0764"
+    },
+    "baseStats": {
+      "hp": 122,
+      "atk": 17,
+      "armor": 5,
+      "magicArmor": 10,
+      "speed": 330,
+      "dodgePct": 46,
+      "blockPct": 18,
+      "guardHp": 70
+    },
+    "skills": [
+      {
+        "name": "Ảnh Bộ Ám Sát",
+        "tag": "Cận Chiến",
+        "description": "Dịch chuyển tức thì ra sau lưng và chém chữ X."
+      },
+      {
+        "name": "Phản Né Bóng Đêm",
+        "tag": "Hỗ Trợ",
+        "description": "Tỉ lệ né cao, nhảy bám lên bệ tầng cao rất nhanh."
+      }
+    ],
+    "counterTip": "Thấy khói tím biến mất, bấm Né [Shift] hoặc tung chiêu rộng 2 phía.",
+    "lore": "Kẻ săn mồi câm lặng trong Rừng Anh Đào Đêm, luôn ra đòn từ sau lưng."
+  }
+}

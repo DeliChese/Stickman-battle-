@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
   Bone,
+  BookOpen,
   Crosshair,
   Eye,
   Flame,
   Gem,
   Hand,
   Home,
-  Map,
   Maximize2,
   Music,
   Pause,
@@ -25,16 +25,15 @@ import {
   Users,
   Volume2,
   VolumeX,
-  Wifi,
   Wind,
   X,
   Zap,
 } from 'lucide-react';
-import { ARENA_THEMES } from './game/arena';
+import {
+  ARENA_THEMES,
+} from './game/arena';
 import {
   CHARACTER_DEFINITIONS,
-  CHARACTER_LIST,
-  GAME_MODES,
   MAX_DIFFICULTY_STARS,
 } from './game/classes';
 import { StickmanGameEngine } from './game/engine';
@@ -48,9 +47,16 @@ import { NewHeroStatusPills } from './components/NewHeroStatusPills';
 import { PvpLocalModal } from './components/PvpLocalModal';
 import { MobileAovControls } from './components/MobileAovControls';
 import { MobileLobbyOverlay } from './components/MobileLobbyOverlay';
+import { BattleHubOverlay, LobbyRoute } from './components/BattleHubOverlay';
+import { CampaignMapPage } from './components/CampaignMapPage';
+import { ExpeditionOverlay } from './components/ExpeditionOverlay';
+import { StyleRankHud } from './components/StyleRankHud';
+import { BestiaryOverlay } from './components/BestiaryOverlay';
+import { BESTIARY_LIST } from './game/features/bestiaryCatalog';
 import { localPvpClient } from './game/features/localPvpClient';
 import { PvpRoomView, PvpTransportKind } from './game/features/localPvpTypes';
 import { HudSnapshot } from './game/types';
+import { TierBadge } from './components/TierBadge';
 
 function DifficultyStars({
   stars,
@@ -90,10 +96,42 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [bannerText, setBannerText] = useState('');
 
-  // Armory, Shop/Gacha, In-Match Gear Inspector, Local PvP & Mobile AOV Controls
+  // Armory, Shop/Gacha, In-Match Gear Inspector, Lobby Router (Battle Hub & Map Router), Local PvP
   const [armoryOpen, setArmoryOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [bestiaryOpen, setBestiaryOpen] = useState(false);
   const [matchInspectorOpen, setMatchInspectorOpen] = useState(false);
+  const [lobbyRoute, setLobbyRoute] = useState<LobbyRoute>(() => {
+    if (typeof window === 'undefined') return 'home';
+    const hash = window.location.hash;
+    if (hash === '#/battle/maps') return 'map_select';
+    if (hash === '#/battle') return 'battle_modes';
+    return 'home';
+  });
+
+  const navigateLobby = (next: LobbyRoute) => {
+    setLobbyRoute(next);
+    try {
+      const nextHash =
+        next === 'map_select' ? '#/battle/maps' : next === 'battle_modes' ? '#/battle' : '#/lobby';
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+    } catch {
+      // Ignore history API restrictions inside sandboxed iframes
+    }
+  };
+
+  useEffect(() => {
+    const onHash = () => {
+      const h = window.location.hash;
+      if (h === '#/battle/maps') setLobbyRoute('map_select');
+      else if (h === '#/battle') setLobbyRoute('battle_modes');
+      else setLobbyRoute('home');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const [initialRoomCode] = useState<string>(() => {
     try {
@@ -185,11 +223,17 @@ export default function App() {
     if (hud.phase !== 'lobby') {
       setArmoryOpen(false);
       setShopOpen(false);
+      setBestiaryOpen(false);
     }
     if (hud.phase !== 'playing') {
       setMatchInspectorOpen(false);
     }
   }, [hud.phase]);
+
+  // Toggle Solo Hero Showcase mode (hides Lobby Dummy, frames Hero on Left 1/5 with Hero-Colored Spotlight)
+  useEffect(() => {
+    engineRef.current?.setShowcaseMode(hud.phase === 'lobby' && armoryOpen);
+  }, [hud.phase, armoryOpen]);
 
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
@@ -200,19 +244,29 @@ export default function App() {
       } else if (e.code === 'KeyU') {
         if (hud.phase === 'lobby') {
           setShopOpen(false);
+          setBestiaryOpen(false);
+          navigateLobby('home');
           setArmoryOpen((prev) => !prev);
         } else if (hud.phase === 'playing') {
           setMatchInspectorOpen((prev) => !prev);
         }
+      } else if (e.code === 'KeyB' && hud.phase === 'lobby') {
+        setArmoryOpen(false);
+        setShopOpen(false);
+        navigateLobby('home');
+        setBestiaryOpen((prev) => !prev);
       } else if (e.code === 'Escape') {
-        if (shopOpen) setShopOpen(false);
+        if (bestiaryOpen) setBestiaryOpen(false);
+        else if (shopOpen) setShopOpen(false);
         else if (armoryOpen) setArmoryOpen(false);
         else if (matchInspectorOpen) setMatchInspectorOpen(false);
+        else if (hud.phase === 'lobby' && lobbyRoute === 'map_select') navigateLobby('battle_modes');
+        else if (hud.phase === 'lobby' && lobbyRoute === 'battle_modes') navigateLobby('home');
       }
     };
     window.addEventListener('keydown', onGlobalKey);
     return () => window.removeEventListener('keydown', onGlobalKey);
-  }, [hud.phase, armoryOpen, shopOpen, matchInspectorOpen]);
+  }, [hud.phase, armoryOpen, shopOpen, bestiaryOpen, matchInspectorOpen, lobbyRoute]);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -295,98 +349,116 @@ export default function App() {
       <div ref={hostRef} className="canvas-host" />
 
       {/* ==================== MOBILE FULLSCREEN NATIVE LOBBY ==================== */}
-      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && isMobileDevice && (
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && isMobileDevice && (
         <MobileLobbyOverlay
           hud={hud}
-          onSelectMode={(mode) => engineRef.current?.selectMode(mode)}
-          onSelectArena={(theme) => engineRef.current?.selectArenaTheme(theme)}
           onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
           onOpenArmory={() => {
             setShopOpen(false);
+            setBestiaryOpen(false);
             setArmoryOpen(true);
           }}
           onOpenShop={() => {
             setArmoryOpen(false);
+            setBestiaryOpen(false);
             setShopOpen(true);
           }}
-          onOpenPvp={() => {
+          onOpenBestiary={() => {
             setArmoryOpen(false);
             setShopOpen(false);
-            setPvpModalOpen(true);
+            setBestiaryOpen(true);
           }}
-          onStartGame={() => engineRef.current?.startGame()}
+          onOpenBattleHub={() => {
+            setArmoryOpen(false);
+            setShopOpen(false);
+            setBestiaryOpen(false);
+            navigateLobby('battle_modes');
+          }}
           onToggleMute={() => engineRef.current?.toggleMute()}
           onToggleFullscreen={toggleFullscreen}
         />
       )}
 
-      {/* ==================== CLEAN SLIM LIVE LOBBY (PC) ==================== */}
-      {hud.phase === 'lobby' && !armoryOpen && !isMobileDevice && (
-        <div className="lobby-shell">
-          <div className="lobby-topbar">
-            <div className="lobby-brand">
+      {/* ==================== STREAMLINED MOBILE-STYLE OPEN-STAGE LOBBY (PC) ==================== */}
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && !isMobileDevice && (
+        <div className="clean-lobby-shell">
+          {/* Clean Topbar — Zero duplicate Armory / PvP buttons */}
+          <div className="clean-lobby-top">
+            <div className="clean-lobby-brand">
               <span className="lobby-logo font-display">STICKMAN BATTLE</span>
-              <span className="lobby-subtag font-display">LIVE LOBBY</span>
-            </div>
-            <div className="utility-bar">
-              <span
-                className="fps-badge font-display"
-                title="Kỷ lục đã lưu tự động trên trình duyệt"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#fde047' }}
-              >
-                <Trophy size={12} /> W{hud.bestWave} • BOSS {hud.bestBossKills}
+              <span className="clean-lobby-meta font-display">
+                <Trophy size={12} color="#facc15" /> W{hud.bestWave} · Chương {hud.bestExpeditionAct} · Hạng{' '}
+                {hud.highestStyleRank}
               </span>
               <span className="souls-pill font-display" style={{ padding: '4px 10px', fontSize: 12 }}>
                 ✦ {hud.souls} SOULS
               </span>
-              <span className="fps-badge font-display">{hud.fps} FPS</span>
+            </div>
+
+            <div className="utility-bar">
               <button
-                className="util-btn pvp-highlight"
+                type="button"
+                className="util-btn"
+                style={{ borderColor: 'rgba(192, 132, 252, 0.5)', color: '#e9d5ff' }}
                 onClick={() => {
                   setArmoryOpen(false);
                   setShopOpen(false);
-                  setPvpModalOpen(true);
+                  setBestiaryOpen(true);
                 }}
               >
-                <Wifi size={14} /> PvP Local (Phòng ID)
-              </button>
-              {isMobileDevice && (
-                <button
-                  className="util-btn"
-                  title="Toàn màn hình"
-                  onClick={toggleFullscreen}
-                >
-                  <Maximize2 size={14} />
-                </button>
-              )}
-              <button
-                className="util-btn armory-highlight"
-                onClick={() => {
-                  setShopOpen(false);
-                  setArmoryOpen(true);
-                }}
-              >
-                <Users size={14} /> Armory &amp; Build Đồ [U]
+                <BookOpen size={14} /> Sổ Tay Địch (
+                {BESTIARY_LIST.filter((e) => Boolean(hud.bestiaryProgress[e.id])).length}/
+                {BESTIARY_LIST.length}) [B]
               </button>
               <button
+                type="button"
                 className="util-btn"
                 style={{ borderColor: 'rgba(250, 204, 21, 0.55)', color: '#fef08a' }}
                 onClick={() => {
                   setArmoryOpen(false);
+                  setBestiaryOpen(false);
                   setShopOpen(true);
                 }}
               >
-                <ShoppingBag size={14} /> Cửa Hàng &amp; Gacha
+                <ShoppingBag size={14} /> Chiêu Mộ &amp; Cửa Hàng
               </button>
               <button
+                type="button"
                 className={`util-btn ${hud.showRig ? 'active' : ''}`}
                 onClick={() => engineRef.current?.toggleRig()}
               >
                 <Bone size={14} /> Rig [T]
               </button>
               <button
+                type="button"
+                className={`util-btn ${!hud.bgmMuted && !hud.muted ? 'active' : ''}`}
+                title={hud.bgmLabel ? `Nhạc nền: ${hud.bgmLabel}` : 'Bật/tắt nhạc nền'}
+                onClick={() => engineRef.current?.toggleBgmMute()}
+              >
+                <Music size={14} /> {hud.bgmMuted ? 'BGM Off' : hud.bgmLabel ?? 'BGM'}
+              </button>
+              {hud.bgmTrackCount > 1 && (
+                <button
+                  type="button"
+                  className="util-btn"
+                  title="Chuyển bài nhạc"
+                  onClick={() => engineRef.current?.nextBgmTrack()}
+                >
+                  <SkipForward size={14} />
+                </button>
+              )}
+              <button
+                type="button"
                 className="util-btn"
-                title="Xóa dữ liệu đã lưu (Souls, Hòm đồ, Pity, Kỷ lục)"
+                title="Bật/tắt toàn bộ âm thanh [M]"
+                onClick={() => engineRef.current?.toggleMute()}
+              >
+                {hud.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              </button>
+              <button
+                type="button"
+                className="util-btn"
+                title="Xóa dữ liệu đã lưu"
                 onClick={() => {
                   if (window.confirm('Xóa toàn bộ Souls, Hòm đồ, Loadout và kỷ lục đã lưu?')) {
                     engineRef.current?.resetSavedProgress();
@@ -395,203 +467,75 @@ export default function App() {
               >
                 <Trash2 size={14} />
               </button>
-              <button
-                className={`util-btn ${!hud.bgmMuted && !hud.muted ? 'active' : ''}`}
-                title={
-                  hud.bgmLabel
-                    ? `Nhạc nền: ${hud.bgmLabel} (Bấm để bật/tắt nhạc nền)`
-                    : 'Bật/tắt Nhạc Nền (BGM)'
-                }
-                onClick={() => engineRef.current?.toggleBgmMute()}
-              >
-                <Music size={14} /> {hud.bgmMuted ? 'BGM Off' : hud.bgmLabel ?? 'BGM'}
-              </button>
-              {hud.bgmTrackCount > 1 && (
-                <button
-                  className="util-btn"
-                  title={`Chuyển sang bài nhạc khác (${hud.bgmTrackCount} bài)`}
-                  onClick={() => engineRef.current?.nextBgmTrack()}
-                >
-                  <SkipForward size={14} />
-                </button>
-              )}
-              <button
-                className="util-btn"
-                title="Bật/tắt toàn bộ âm thanh [M]"
-                onClick={() => engineRef.current?.toggleMute()}
-              >
-                {hud.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              </button>
             </div>
           </div>
 
-          <div className="lobby-body">
-            {/* Left: Slim Selected Hero Identity Card + Open Hero Vault CTA */}
-            <div className="lobby-roster">
-              <div className="selected-hero-card" style={{ borderColor: `${activeChar.accentHex}66` }}>
-                <span
-                  className="role-chip font-display"
-                  style={{ color: activeChar.accentHex, borderColor: `${activeChar.accentHex}66` }}
-                >
-                  {activeChar.roleLabelVi}
-                </span>
+          {/* Open Live PixiJS Center Stage — Completely Unobstructed */}
+          <div className="clean-lobby-bottom">
+            {/* Bottom-Left: Compact Mobile-Style Hero, Stats, Gear & Skill Preview Card */}
+            <div className="clean-hero-dock" style={{ borderColor: `${activeChar.accentHex}66` }}>
+              <div className="clean-hero-head">
                 <div>
                   <div
-                    className="font-display"
-                    style={{ fontSize: 28, fontWeight: 700, color: activeChar.accentHex, lineHeight: 1.05 }}
+                    className="clean-hero-name font-display"
+                    style={{ color: activeChar.accentHex, display: 'flex', alignItems: 'center', gap: 8 }}
                   >
-                    {activeChar.name}
+                    <span>{activeChar.name}</span>
+                    <TierBadge tier={activeChar.tier} size="xs" />
                   </div>
-                  <div className="roster-meta font-display" style={{ marginTop: 3 }}>
-                    {activeChar.titleVi} • {activeChar.weaponName}
-                  </div>
-                </div>
-                <div
-                  className="font-display"
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                    gap: '6px 10px',
-                    padding: '10px 11px',
-                    borderRadius: 10,
-                    background: 'rgba(15, 23, 42, 0.72)',
-                    border: `1px solid ${activeChar.accentHex}33`,
-                    fontSize: 11.5,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Max HP</span>
-                    <strong style={{ color: '#4ade80' }}>{computedLobbyStats.maxHp}</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>
-                      {activeChar.stats.damageType === 'magic'
-                        ? 'ATK Phép'
-                        : activeChar.stats.damageType === 'hybrid'
-                        ? 'ATK Lai'
-                        : 'ATK V.Lý'}
-                    </span>
-                    <strong
-                      style={{
-                        color: activeChar.stats.damageType === 'magic' ? '#38bdf8' : '#fb923c',
-                      }}
-                    >
-                      {computedLobbyStats.effectiveAtk}
-                    </strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>DEF (Giáp)</span>
-                    <strong style={{ color: '#e2e8f0' }}>{computedLobbyStats.armor}</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>M.DEF (GP)</span>
-                    <strong style={{ color: '#7dd3fc' }}>{computedLobbyStats.magicArmor}</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Tỉ Lệ CRIT</span>
-                    <strong style={{ color: '#fde047' }}>
-                      {Math.round(computedLobbyStats.critRate * 100)}%
-                    </strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>ST CRIT</span>
-                    <strong style={{ color: '#facc15' }}>
-                      {Math.round(computedLobbyStats.critDamage * 100)}%
-                    </strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Tốc Chạy</span>
-                    <strong style={{ color: '#cbd5e1' }}>{computedLobbyStats.moveSpeed}</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Tốc Đánh</span>
-                    <strong style={{ color: '#cbd5e1' }}>{computedLobbyStats.attackSpeedMult.toFixed(2)}x</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Giảm CD</span>
-                    <strong style={{ color: '#c084fc' }}>{Math.round(computedLobbyStats.cdrPct * 100)}%</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Hút Máu</span>
-                    <strong style={{ color: '#fb7185' }}>{Math.round(computedLobbyStats.lifestealPct * 100)}%</strong>
+                  <div className="clean-hero-sub font-display">
+                    {activeChar.roleLabelVi} · {activeChar.weaponName} ·{' '}
+                    <DifficultyStars stars={activeChar.difficultyStars} size={10} showScore={false} />
                   </div>
                 </div>
-
-                {/* Equipped Gear & Runes Compact Preview */}
-                <div style={{ marginTop: 2 }}>
-                  <HudGearStrip
-                    ownerLabel={activeChar.name}
-                    gearIds={[
-                      hud.activeLoadout.slots.weapon,
-                      hud.activeLoadout.slots.armor,
-                      hud.activeLoadout.slots.mobility,
-                      hud.activeLoadout.slots.core,
-                    ]}
-                    runeIds={[
-                      hud.activeLoadout.runes.crimson,
-                      hud.activeLoadout.runes.azure,
-                      hud.activeLoadout.runes.amber,
-                    ]}
-                  />
-                </div>
-
-                <div className="rating-list font-display">
-                  <div className="rating-row">
-                    <span>Sức mạnh</span>
-                    <div className="rating-right">
-                      <div className="rating-pips">
-                        {Array.from({ length: 9 }).map((_, i) => (
-                          <div
-                            key={i}
-                            className={`rating-pip power ${i < activeChar.ratings.power ? 'on' : ''}`}
-                          />
-                        ))}
-                      </div>
-                      <span className="rating-val">{activeChar.ratings.power}/9</span>
-                    </div>
-                  </div>
-                  <div className="rating-row">
-                    <span>Cơ động</span>
-                    <div className="rating-right">
-                      <div className="rating-pips">
-                        {Array.from({ length: 9 }).map((_, i) => (
-                          <div
-                            key={i}
-                            className={`rating-pip mobility ${
-                              i < activeChar.ratings.mobility ? 'on' : ''
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <span className="rating-val">{activeChar.ratings.mobility}/9</span>
-                    </div>
-                  </div>
-                  <div className="rating-row">
-                    <span>Độ khó</span>
-                    <DifficultyStars stars={activeChar.difficultyStars} size={11} />
-                  </div>
-                </div>
-
                 <button
-                  className="vault-open-btn"
+                  type="button"
+                  className="clean-armory-btn font-display"
                   onClick={() => {
                     setShopOpen(false);
                     setArmoryOpen(true);
                   }}
                 >
-                  <Users size={15} /> ARMORY — ĐỔI TƯỚNG &amp; BUILD ĐỒ [U]
+                  <Users size={14} /> Đổi Tướng &amp; Đồ [U]
                 </button>
               </div>
-            </div>
 
-            {/* Center: Open Live PixiJS Preview Stage + Skill Preview Buttons */}
-            <div className="lobby-stage-center">
-              <div className="preview-dock">
-                <span className="preview-label font-display">
-                  <Eye size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  XEM CHIÊU:
+              <div className="clean-hero-quickstats font-display">
+                <span>
+                  HP <strong style={{ color: '#4ade80' }}>{computedLobbyStats.maxHp}</strong>
                 </span>
+                <span>·</span>
+                <span>
+                  ATK <strong style={{ color: '#fb923c' }}>{computedLobbyStats.effectiveAtk}</strong>
+                </span>
+                <span>·</span>
+                <span>
+                  CRIT <strong style={{ color: '#fde047' }}>{Math.round(computedLobbyStats.critRate * 100)}%</strong>
+                </span>
+                <span>·</span>
+                <span>
+                  SPD <strong style={{ color: '#cbd5e1' }}>{computedLobbyStats.attackSpeedMult.toFixed(2)}x</strong>
+                </span>
+              </div>
+
+              <HudGearStrip
+                ownerLabel={activeChar.name}
+                gearIds={[
+                  hud.activeLoadout.slots.weapon,
+                  hud.activeLoadout.slots.armor,
+                  hud.activeLoadout.slots.mobility,
+                  hud.activeLoadout.slots.core,
+                ]}
+                runeIds={[
+                  hud.activeLoadout.runes.crimson,
+                  hud.activeLoadout.runes.azure,
+                  hud.activeLoadout.runes.amber,
+                ]}
+              />
+
+              <div className="clean-preview-row">
                 <button
+                  type="button"
                   className="preview-btn"
                   onClick={() => engineRef.current?.previewSkill('basic')}
                 >
@@ -602,15 +546,17 @@ export default function App() {
                   ) : (
                     <Swords size={13} color={activeChar.accentHex} />
                   )}{' '}
-                  Đánh Thường
+                  Đánh
                 </button>
                 <button
+                  type="button"
                   className="preview-btn"
                   onClick={() => engineRef.current?.previewSkill('skillE')}
                 >
                   <Zap size={13} color={activeChar.accentHex} /> Chiêu E
                 </button>
                 <button
+                  type="button"
                   className="preview-btn"
                   onClick={() => engineRef.current?.previewSkill('skillQ')}
                 >
@@ -619,215 +565,59 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right: Selected Character Kit + Game Mode Selector + FIGHT CTA */}
-            <div className="lobby-right-panel" style={{ borderColor: `${activeChar.accentHex}55` }}>
-              <div className="kit-header">
-                <span className="kit-hero-name font-display" style={{ color: activeChar.accentHex }}>
-                  {activeChar.name}
-                </span>
-                <DifficultyStars stars={activeChar.difficultyStars} size={11} />
-              </div>
-              <div className="kit-archetype font-display">
-                {activeChar.archetype} • {activeChar.difficultyLabel}
-              </div>
-
-              <div className="kit-skill-list">
-                <div>
-                  <strong>Nội tại:</strong> {activeChar.skills.passive}
-                </div>
-                <div>
-                  <strong>Đánh (LMB/J):</strong> {activeChar.skills.basic}
-                </div>
-                <div>
-                  <strong>Chiêu E:</strong> {activeChar.skills.skillE}
-                </div>
-                <div>
-                  <strong>Chiêu Q:</strong> {activeChar.skills.skillQ}
-                </div>
-              </div>
-
-              <div>
-                <div className="lobby-section-label font-display" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <Map size={12} /> ĐẤU TRƯỜNG
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginBottom: 8 }}>
-                  {ARENA_THEMES.map((t) => {
-                    const selected = hud.arenaTheme === t.id;
-                    return (
-                      <button
-                        key={t.id}
-                        className={`mode-btn ${selected ? 'selected' : ''}`}
-                        style={{
-                          padding: '6px 7px',
-                          textAlign: 'center',
-                          borderColor: selected ? t.accentHex : undefined,
-                          boxShadow: selected ? `0 0 12px ${t.accentHex}33` : undefined,
-                        }}
-                        title={t.subtitle}
-                        onClick={() => engineRef.current?.selectArenaTheme(t.id)}
-                      >
-                        <div
-                          className="font-display"
-                          style={{
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            color: selected ? t.accentHex : '#e2e8f0',
-                            lineHeight: 1.2,
-                          }}
-                        >
-                          {t.name}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="lobby-section-label font-display">CHẾ ĐỘ ĐẤU</div>
-                <div className="mode-list">
-                  {GAME_MODES.map((m) => (
-                    <button
-                      key={m.id}
-                      className={`mode-btn ${hud.mode === m.id ? 'selected' : ''}`}
-                      onClick={() => engineRef.current?.selectMode(m.id)}
-                    >
-                      <div className="mode-btn-top font-display">
-                        <span>{m.name}</span>
-                        <span className="mode-badge">{m.badge}</span>
-                      </div>
-                      <div className="mode-sub">{m.subtitle}</div>
-                    </button>
-                  ))}
-                </div>
-
-                {hud.mode === 'duel' && (
-                  <div
-                    style={{
-                      marginTop: 8,
-                      padding: '8px 9px',
-                      borderRadius: 10,
-                      background: 'rgba(15, 23, 42, 0.78)',
-                      border: '1px solid rgba(250, 204, 21, 0.35)',
-                    }}
-                  >
-                    <div
-                      className="font-display"
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: 6,
-                        fontSize: 10.5,
-                        color: '#fde047',
-                        fontWeight: 700,
-                      }}
-                    >
-                      <span>ĐỐI THỦ 1v1 (AI DUELIST)</span>
-                      <span style={{ display: 'flex', gap: 5 }}>
-                        <button
-                          className="util-btn"
-                          style={{ padding: '2px 7px', fontSize: 10 }}
-                          onClick={() => engineRef.current?.selectDuelOpponent(hud.characterId)}
-                          title="Đấu Gương với chính tướng bạn đang chọn"
-                        >
-                          MIRROR
-                        </button>
-                        <button
-                          className="util-btn"
-                          style={{ padding: '2px 7px', fontSize: 10 }}
-                          onClick={() => engineRef.current?.randomizeDuelOpponent()}
-                          title="Chọn đối thủ ngẫu nhiên"
-                        >
-                          NGẪU NHIÊN
-                        </button>
-                      </span>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4 }}>
-                      {CHARACTER_LIST.map((ch) => {
-                        const sel = hud.duelOpponentId === ch.id;
-                        return (
-                          <button
-                            key={ch.id}
-                            className={`mode-btn ${sel ? 'selected' : ''}`}
-                            style={{
-                              padding: '4px 5px',
-                              textAlign: 'center',
-                              borderColor: sel ? ch.accentHex : undefined,
-                              boxShadow: sel ? `0 0 10px ${ch.accentHex}40` : undefined,
-                            }}
-                            onClick={() => engineRef.current?.selectDuelOpponent(ch.id)}
-                          >
-                            <div
-                              className="font-display"
-                              style={{
-                                fontSize: 10,
-                                fontWeight: 700,
-                                color: sel ? ch.accentHex : '#cbd5e1',
-                              }}
-                            >
-                              {ch.name}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-
+            {/* Bottom-Right: Single Dominant [BATTLE!] Hub Entry CTA */}
+            <div className="clean-battle-dock">
               <button
-                className="cta-btn"
+                type="button"
+                className="battle-entry-cta font-display"
                 style={{
-                  width: '100%',
-                  background: isAlkone
-                    ? 'linear-gradient(135deg, #be123c, #e11d48, #f43f5e)'
-                    : isDenrai
-                    ? 'linear-gradient(135deg, #b45309, #d97706, #f59e0b)'
-                    : isChind
-                    ? 'linear-gradient(135deg, #581c87, #9333ea, #be123c)'
-                    : isAether
-                    ? 'linear-gradient(135deg, #0369a1, #0284c7, #38bdf8)'
-                    : isKazetsu
-                    ? 'linear-gradient(135deg, #3f6212, #65a30d, #a3e635)'
-                    : isGNyx
-                    ? 'linear-gradient(135deg, #701a75, #a21caf, #d946ef)'
-                    : isJuraen
-                    ? 'linear-gradient(135deg, #115e59, #0d9488, #facc15)'
-                    : isTakayo
-                    ? 'linear-gradient(135deg, #312e81, #4f46e5, #38bdf8)'
-                    : isOceanor
-                    ? 'linear-gradient(135deg, #0e7490, #06b6d4, #67e8f9)'
-                    : isHuyiyang
-                    ? 'linear-gradient(135deg, #991b1b, #ef4444, #facc15)'
-                    : isKensei
-                    ? 'linear-gradient(135deg, #7f1d1d, #dc2626, #e2e8f0)'
-                    : isChronos
-                    ? 'linear-gradient(135deg, #0c4a6e, #38bdf8, #fbbf24)'
-                    : isNagozae
-                    ? 'linear-gradient(135deg, #2e1065, #7c3aed, #38bdf8)'
-                    : isZhiMing
-                    ? 'linear-gradient(135deg, #991b1b, #f97316, #10b981)'
-                    : isMujinkafu
-                    ? 'linear-gradient(135deg, #0f172a, #334155, #e2e8f0)'
-                    : undefined,
+                  background: `linear-gradient(135deg, ${activeChar.accentHex}, #ea580c)`,
+                  boxShadow: `0 10px 32px ${activeChar.accentHex}55`,
                 }}
-                onClick={() => {
-                  if (hud.mode === 'pvp_local') {
-                    setArmoryOpen(false);
-                    setShopOpen(false);
-                    setPvpModalOpen(true);
-                  } else {
-                    engineRef.current?.startGame();
-                  }
-                }}
+                onClick={() => navigateLobby('battle_modes')}
               >
-                {hud.mode === 'pvp_local' ? <Wifi size={19} /> : <Play size={19} fill="currentColor" />}
-                {hud.mode === 'pvp_local' ? 'MỞ PHÒNG PVP LOCAL (PHÒNG ID)' : `CHIẾN ĐẤU — ${activeChar.name}`}
+                <Play size={24} fill="currentColor" />
+                <span>BATTLE!</span>
               </button>
             </div>
           </div>
-
-          <div />
         </div>
+      )}
+
+      {/* ==================== BATTLE MODE HUB (battle_modes) ==================== */}
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && lobbyRoute === 'battle_modes' && (
+        <BattleHubOverlay
+          hud={hud}
+          onNavigate={navigateLobby}
+          onSelectDuelOpponent={(id) => engineRef.current?.selectDuelOpponent(id)}
+          onRandomizeDuelOpponent={() => engineRef.current?.randomizeDuelOpponent()}
+          onLaunchMode={(mode, arenaTheme) => {
+            navigateLobby('home');
+            engineRef.current?.startMatchWithMode(mode, arenaTheme);
+          }}
+          onOpenPvpModal={() => {
+            setArmoryOpen(false);
+            setShopOpen(false);
+            setPvpModalOpen(true);
+          }}
+        />
+      )}
+
+      {/* ==================== FULLSCREEN CAMPAIGN MAP SELECTION PAGE (100vw × 100vh) ==================== */}
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && lobbyRoute === 'map_select' && (
+        <CampaignMapPage
+          hud={hud}
+          onBack={() => navigateLobby('battle_modes')}
+          onSelectArena={(theme) => engineRef.current?.selectArenaTheme(theme)}
+          onStartCampaignStage={(mapId, stage) => {
+            navigateLobby('home');
+            engineRef.current?.startCampaignStage(mapId, stage);
+          }}
+          onStartArenaMode={(mode, mapId) => {
+            navigateLobby('home');
+            engineRef.current?.startMatchWithMode(mode, mapId);
+          }}
+        />
       )}
 
       {/* ==================== NEW 3-COLUMN ARMORY OVERLAY (LIVE STAGE + PREVIEW DIFF) ==================== */}
@@ -853,14 +643,18 @@ export default function App() {
       {hud.phase === 'lobby' && shopOpen && (
         <ShopGachaOverlay
           souls={hud.souls}
+          muted={hud.muted}
           inventory={hud.inventory}
           heroLoadouts={hud.heroLoadouts}
+          heroCopies={hud.heroCopies}
           gachaPity={hud.gachaPity}
           shopRotation={hud.shopRotation}
           onBuyGear={(id) => engineRef.current?.buyShopGear(id) ?? false}
           onBuyRune={(id) => engineRef.current?.buyShopRune(id) ?? false}
           onRefreshShop={() => engineRef.current?.refreshShopRotation() ?? false}
           onRollGacha={(count) => engineRef.current?.rollGacha(count) ?? null}
+          onRecruitHero={(opts) => engineRef.current?.recruitHero(opts) ?? null}
+          onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onSalvageGear={(id, qty) => engineRef.current?.salvageGear(id, qty) ?? 0}
           onSalvageRune={(id, qty) => engineRef.current?.salvageRune(id, qty) ?? 0}
           onBulkSalvage={() =>
@@ -872,6 +666,14 @@ export default function App() {
             setArmoryOpen(true);
           }}
           onClose={() => setShopOpen(false)}
+        />
+      )}
+
+      {/* ==================== SỔ TAY KẺ ĐỊCH & BOSS (BESTIARY) ==================== */}
+      {hud.phase === 'lobby' && bestiaryOpen && (
+        <BestiaryOverlay
+          progress={hud.bestiaryProgress}
+          onClose={() => setBestiaryOpen(false)}
         />
       )}
 
@@ -906,6 +708,8 @@ export default function App() {
                         : `PHÒNG #${hud.pvpLocalRoomId ?? '---'} • ${hud.pvpLocalPingMs}ms`
                       : hud.mode === 'training'
                       ? 'TRAINING'
+                      : hud.mode === 'campaign'
+                      ? `STAGE ${hud.campaignStage}/10`
                       : hud.mode === 'boss_rush'
                       ? `BOSS ${hud.wave}`
                       : `W${hud.wave} • KO ${hud.defeated}`}
@@ -993,10 +797,10 @@ export default function App() {
                       }}
                     >
                       {hud.denraiCoinZone === 'perfect'
-                        ? '★ GÓC CHUẨN — CLICK BẮN ĐẠN ĐỘC!'
+                        ? '★ GÓC CHUẨN · ĐẠN ĐỘC'
                         : hud.denraiCoinZone === 'danger'
-                        ? '⚠ GÓC PHẢN — SẼ TỰ TRÚNG MÌNH!'
-                        : '↗ LỆCH GÓC — NẢY CHÉO'}
+                        ? '⚠ GÓC PHẢN · TỰ TRÚNG'
+                        : '↗ LỆCH GÓC'}
                     </span>
                     <span style={{ color: '#e2e8f0' }}>{hud.denraiCoinAngleDeg}°</span>
                   </div>
@@ -1020,97 +824,92 @@ export default function App() {
               <div className="buff-strip font-display">
                 {hud.roninSwordIntent > 0 && (
                   <div className="buff-pill sword-intent">
-                    <Flame size={14} /> KIẾM Ý: {hud.roninSwordIntent}/5 — ĐỦ 5 PHÓNG SÓNG HỎA KIẾM!
+                    <Flame size={14} /> KIẾM Ý {hud.roninSwordIntent}/5
                   </div>
                 )}
 
                 {hud.roninDmgResistTimer > 0 && (
                   <div className="buff-pill resist">
-                    <Shield size={14} /> 20% KHÁNG SÁT THƯƠNG • {hud.roninDmgResistTimer}s
+                    <Shield size={14} /> -20% ST NHẬN ({hud.roninDmgResistTimer}s)
                   </div>
                 )}
 
                 {hud.alkoneBloodRageTimer > 0 && (
                   <div className="buff-pill blood-rage">
                     <Flame size={14} />
-                    HUYẾT NỘ (5s • -15% TỐC • ĐÁNH VÔ HẠN!): {hud.alkoneBloodRageTimer}s • NỘ {hud.alkoneRageStacks}
-                    {hud.alkoneRageStacks >= 6 ? ' 🔥 100% CRIT & HÚT 14%!' : '/6'}
+                    HUYẾT NỘ ({hud.alkoneBloodRageTimer}s) · NỘ {hud.alkoneRageStacks}
+                    {hud.alkoneRageStacks >= 6 ? ' 🔥 100% CRIT' : '/6'}
                   </div>
                 )}
 
                 {isAlkone && hud.alkoneBasicStrikes > 0 && hud.alkoneBloodRageTimer <= 0 && (
                   <div className="buff-pill daggers">
-                    <Swords size={14} />
-                    NHỊP DAO THƯỜNG: {hud.alkoneBasicStrikes}/5 (ĐỦ 5 HỒI 1.5s)
+                    <Swords size={14} /> NHỊP DAO {hud.alkoneBasicStrikes}/5
                   </div>
                 )}
 
                 {hud.alkoneActiveDaggers > 0 && (
                   <div className="buff-pill daggers">
                     <Zap size={14} />
-                    PHI ĐAO (▽): {hud.alkoneDaggersCollected}/3 ({hud.alkoneDaggerTimer}s) • NHẢY HOẶC BẤM [R] TỐC BIẾN!
+                    PHI ĐAO {hud.alkoneDaggersCollected}/3 ({hud.alkoneDaggerTimer}s) · [R] TỐC BIẾN
                   </div>
                 )}
 
                 {hud.alkoneEmpoweredStabReady && (
                   <div className="buff-pill stab-ready">
-                    <Swords size={14} /> CLICK / J NGAY — CHÍCH CỰC THỐN!
+                    <Swords size={14} /> CLICK / J · CHÍCH CƯỜNG HÓA
                   </div>
                 )}
 
                 {hud.denraiStealthTimer > 0 && (
                   <div className="buff-pill stealth">
-                    <Eye size={14} /> TÀNG HÌNH • {hud.denraiStealthTimer}s
+                    <Eye size={14} /> TÀNG HÌNH ({hud.denraiStealthTimer}s)
                   </div>
                 )}
 
                 {hud.chindAberrationActive && (
                   <div className="buff-pill aberration">
-                    <Sparkles size={14} /> DỊ THỂ (&lt;20% HP): +15% ST • -10% CD • +5% THỜI GIAN
+                    <Sparkles size={14} /> DỊ THỂ · +15% ST · -10% CD
                   </div>
                 )}
 
                 {hud.chindAimingE && (
                   <div className="buff-pill chind-radar">
-                    <Crosshair size={14} /> RADAR QUÉT ({hud.chindAimTimer}s) — CLICK / E PHÓNG XÍCH LỬA 10M!
+                    <Crosshair size={14} /> RADAR ({hud.chindAimTimer}s) · CLICK/E PHÓNG XÍCH
                   </div>
                 )}
 
                 {hud.chindSubstituteTimer > 0 && (
                   <div className="buff-pill sakura-sub">
-                    <Shield size={14} /> ANH ĐÀO THẾ THÂN: {hud.chindSubstituteTimer}s (ĐỢI ĐÒN ĐẦU • Q VỠ NGAY)
+                    <Shield size={14} /> THẾ THÂN ({hud.chindSubstituteTimer}s)
                   </div>
                 )}
 
                 {hud.chindSwordMode && (
                   <div className="buff-pill sakura-sword">
-                    <Swords size={14} /> HOA ANH ĐÀO 7★ ({hud.chindBlossomPetals} LÁ • KHÔNG TRỪ HOA): [LMB] TIẾN ĐÁNH CRIT VỌT • [RMB] BIẾN HOA NÉ ĐÒN!
-                    {hud.chindPetalRecallActive ? ' • ĐANG GỌI HOA [F]' : ''}
+                    <Swords size={14} /> HOA ANH ĐÀO ({hud.chindBlossomPetals}) · [LMB] CRIT | [RMB] BIẾN HOA
+                    {hud.chindPetalRecallActive ? ' · [F] GỌI HOA' : ''}
                   </div>
                 )}
 
                 {isChind && (hud.chindBleedMarksMax > 0 || hud.chindWeakenedEnemies > 0) && (
                   <div className={`buff-pill ${hud.chindBleedMarksMax >= 5 ? 'empowered' : 'venom-danger'}`}>
                     <Flame size={14} />{' '}
-                    {hud.chindBleedMarksMax > 0
-                      ? `VẾT CẮT SÁT: ${hud.chindBleedMarksMax}/7 (ĐỦ 7 TỰ SIẾT NỔ MÁU & -30% CHIẾN ĐẤU 24s!)`
-                      : ''}
-                    {hud.chindBleedMarksMax > 0 && hud.chindWeakenedEnemies > 0 ? ' • ' : ''}
-                    {hud.chindWeakenedEnemies > 0
-                      ? `${hud.chindWeakenedEnemies} ĐỊCH SUY YẾU -30% CHIẾN ĐẤU (24s)!`
-                      : ''}
+                    {hud.chindBleedMarksMax > 0 ? `VẾT CẮT ${hud.chindBleedMarksMax}/7` : ''}
+                    {hud.chindBleedMarksMax > 0 && hud.chindWeakenedEnemies > 0 ? ' · ' : ''}
+                    {hud.chindWeakenedEnemies > 0 ? `${hud.chindWeakenedEnemies} ĐỊCH SUY YẾU -30%` : ''}
                   </div>
                 )}
 
                 {hud.aetherBeamTimer > 0 && (
                   <div className="buff-pill aberration">
-                    <Zap size={14} /> LÔI QUANG 360°: {hud.aetherBeamTimer}s — GIỮ CHUỘT TRÁI XOAY TRÒN 360° (+15% XUYÊN GP • CHẬM 40%)
+                    <Zap size={14} /> LÔI QUANG 360° ({hud.aetherBeamTimer}s) · GIỮ LMB XOAY
                   </div>
                 )}
 
                 {hud.aetherStormTimer > 0 && (
                   <div className="buff-pill aberration">
-                    <Sparkles size={14} /> BÃO SÉT TRƯỢNG THIÊN: {hud.aetherStormTimer}s • ĐỘ CAO: {hud.aetherAltitudeMeters}m — [W / S] BAY NÉ SÉT • CHOÁNG 1.2s!
+                    <Sparkles size={14} /> BÃO SÉT ({hud.aetherStormTimer}s) · {hud.aetherAltitudeMeters}m · [W/S] BAY
                   </div>
                 )}
 
@@ -1122,20 +921,20 @@ export default function App() {
                   >
                     <Wind size={14} />{' '}
                     {hud.kazetsuWindPrimedTimer > 0
-                      ? `PHONG KHAI (${hud.kazetsuWindPrimedTimer}s) — ĐÁNH THƯỜNG PHÓNG LỐC XOÁY!`
-                      : `PHONG LỰC: ${hud.kazetsuWind}/100${hud.kazetsuWind >= 50 ? ' (+8% TỐC CHẠY)' : ''}`}
+                      ? `PHONG KHAI (${hud.kazetsuWindPrimedTimer}s) · ĐÁNH PHÓNG LỐC`
+                      : `PHONG LỰC ${hud.kazetsuWind}/100${hud.kazetsuWind >= 50 ? ' (+8% TỐC)' : ''}`}
                   </div>
                 )}
 
                 {hud.kazetsuStormActive && (
                   <div className="buff-pill empowered">
-                    <Sparkles size={14} /> CUỒNG PHONG CỬU THIÊN ĐANG HOẠT ĐỘNG!
+                    <Sparkles size={14} /> CUỒNG PHONG CỬU THIÊN
                   </div>
                 )}
 
                 {isKazetsu && hud.kazetsuPostQSpeedTimer > 0 && (
                   <div className="buff-pill resist">
-                    <Wind size={14} /> HẬU PHONG: +15% TỐC CHẠY ({hud.kazetsuPostQSpeedTimer}s)
+                    <Wind size={14} /> HẬU PHONG · +15% TỐC ({hud.kazetsuPostQSpeedTimer}s)
                   </div>
                 )}
 
@@ -1151,22 +950,22 @@ export default function App() {
                   >
                     <Users size={14} />{' '}
                     {hud.gnyxPuppetRespawnTimer > 0
-                      ? `HÌNH NHÂN VỠ — TÁI SINH SAU ${hud.gnyxPuppetRespawnTimer}s`
-                      : `HÌNH NHÂN ${hud.gnyxPuppetHp}/${hud.gnyxPuppetMaxHp} HP • [${
-                          hud.gnyxPuppetMode === 'hold' ? 'GIỮ CHỖ' : 'THEO CHÂN'
-                        }] (R)`}
+                      ? `RỐI TÁI SINH ${hud.gnyxPuppetRespawnTimer}s`
+                      : `RỐI ${hud.gnyxPuppetHp}/${hud.gnyxPuppetMaxHp} HP · ${
+                          hud.gnyxPuppetMode === 'hold' ? 'GIỮ CHỖ' : 'THEO'
+                        } [R]`}
                   </div>
                 )}
 
                 {isGNyx && hud.gnyxChainPullTimer > 0 && (
                   <div className="buff-pill empowered">
-                    <Zap size={14} /> CHUYỀN CHỈ ({hud.gnyxChainPullTimer}s) — CHẠM E KÉO RỐI MIỄN CD (+30% ST)!
+                    <Zap size={14} /> CHUYỀN CHỈ ({hud.gnyxChainPullTimer}s) · [E] MIỄN CD (+30%)
                   </div>
                 )}
 
                 {isGNyx && hud.gnyxStageTimer > 0 && (
                   <div className="buff-pill aberration">
-                    <Sparkles size={14} /> SÂN KHẤU RỐI MA ({hud.gnyxStageTimer}s) — NỐI {hud.gnyxLinkedCount} ĐỊCH (LAN 62% ST)!
+                    <Sparkles size={14} /> SÂN KHẤU RỐI ({hud.gnyxStageTimer}s) · {hud.gnyxLinkedCount} ĐỊCH (LAN 62%)
                   </div>
                 )}
 
@@ -1184,30 +983,30 @@ export default function App() {
                   >
                     <Crosshair size={14} />{' '}
                     {hud.juraenForm === 'cannon'
-                      ? 'PHÁO ÁP SUẤT'
+                      ? 'PHÁO'
                       : hud.juraenHasLance
-                      ? 'XÍCH THƯƠNG'
-                      : 'DAO GĂM (MẤT GIÁO!)'}{' '}
-                    • ĐẠN {hud.juraenAmmo}/{hud.juraenMaxAmmo} • NHIỆT {hud.juraenHeat}%
+                      ? 'THƯƠNG'
+                      : 'DAO (MẤT GIÁO)'}{' '}
+                    · ĐẠN {hud.juraenAmmo}/{hud.juraenMaxAmmo} · NHIỆT {hud.juraenHeat}%
                     {!hud.juraenHasLance
-                      ? ' — CHẠY LẠI NHẶT GIÁO HOẶC [R] SANG PHÁO!'
+                      ? ' · NHẶT GIÁO / [R]'
                       : hud.juraenOverheatTimer > 0
                       ? ` (QUÁ NHIỆT ${hud.juraenOverheatTimer}s)`
                       : hud.juraenHeat >= 60
-                      ? ' (ÁP SUẤT CAO +15% PHÁO!)'
+                      ? ' (+15% PHÁO)'
                       : ''}
                   </div>
                 )}
 
                 {isJuraen && hud.juraenAimingE && (
                   <div className="buff-pill empowered">
-                    <Crosshair size={14} /> GHIM VỊ TRÍ BỔ NHÀO — CLICK CHUỘT ĐỂ NHẢY VÒNG CUNG (150 ST + CHOÁNG 1s)!
+                    <Crosshair size={14} /> CLICK BỔ NHÀO (150 ST + CHOÁNG 1s)
                   </div>
                 )}
 
                 {isJuraen && hud.juraenAimingQ && (
                   <div className="buff-pill aberration">
-                    <Flame size={14} /> PHI GIÁO RADAR ({hud.juraenAimQTimer}s) — BẤM [Q] / CLICK ĐỂ PHI (TRÚNG ĐẦU = TẤT SÁT!)
+                    <Flame size={14} /> PHI GIÁO ({hud.juraenAimQTimer}s) · CLICK/Q PHI (HEADSHOT TẤT SÁT)
                   </div>
                 )}
 
@@ -1219,8 +1018,8 @@ export default function App() {
                   >
                     <Zap size={14} />{' '}
                     {hud.mujinkafuMana < 14
-                      ? `HẾT KIẾM KHÍ (${hud.mujinkafuMana}/${hud.mujinkafuMaxMana}) — CHỜ HỒI HOẶC BẤM [R] TRA KIẾM!`
-                      : `KIẾM KHÍ (MANA): ${hud.mujinkafuMana}/${hud.mujinkafuMaxMana} (-14/đòn thường)`}
+                      ? `HẾT KIẾM KHÍ (${hud.mujinkafuMana}/${hud.mujinkafuMaxMana}) · [R] TRA KIẾM`
+                      : `KIẾM KHÍ ${hud.mujinkafuMana}/${hud.mujinkafuMaxMana}`}
                   </div>
                 )}
 
@@ -1232,20 +1031,20 @@ export default function App() {
                   >
                     <Swords size={14} />{' '}
                     {hud.mujinkafuPerfectSheatheReady
-                      ? `NHẤT THIỂM SẴN SÀNG! BẤM [R] NGAY (${hud.mujinkafuTotalMarks} VẾT • +25% ST & +15 NL)`
-                      : `VẾT TRẢM ẨN: ${hud.mujinkafuTotalMarks} — BẤM [R] TRA KIẾM KÍCH NỔ!`}
+                      ? `NHẤT THIỂM · [R] NGAY (${hud.mujinkafuTotalMarks} VẾT · +25%)`
+                      : `VẾT TRẢM ${hud.mujinkafuTotalMarks} · [R] KÍCH NỔ`}
                   </div>
                 )}
 
                 {isMujinkafu && hud.mujinkafuAfterimageTimer > 0 && (
                   <div className="buff-pill empowered">
-                    <Zap size={14} /> ẢNH KIẾM ({hud.mujinkafuAfterimageTimer}s) — BẤM [E] LẦN 2 CẮT XUYÊN VỀ!
+                    <Zap size={14} /> ẢNH KIẾM ({hud.mujinkafuAfterimageTimer}s) · [E] CẮT VỀ
                   </div>
                 )}
 
                 {isMujinkafu && hud.mujinkafuDrawingQ && (
                   <div className="buff-pill aberration">
-                    <Sparkles size={14} /> VÔ HÌNH TRẢM ({hud.mujinkafuDrawTimer}s) — KÉO CHUỘT VẼ TỰ DO ({hud.mujinkafuDrawStrokes}/9 NÉT • {hud.mujinkafuDrawIntersections} GIAO ĐIỂM) • [R]/RMB CHÉM NGAY!
+                    <Sparkles size={14} /> VÔ HÌNH TRẢM ({hud.mujinkafuDrawTimer}s) · {hud.mujinkafuDrawStrokes}/9 NÉT · [R/RMB] CHÉM
                   </div>
                 )}
 
@@ -1641,6 +1440,13 @@ export default function App() {
             </div>
           )}
 
+          {/* Hardcore Style Rank D-SSS Meter + Active Arena Modifier + [X] Finisher Prompt */}
+          <StyleRankHud
+            hud={hud}
+            isMobile={isMobileDevice}
+            onTriggerFinisher={() => engineRef.current?.tryFinisher()}
+          />
+
           {/* Mobile Multi-Touch Control Overlay (auto-active on Mobile, completely hidden on PC) */}
           {isMobileDevice && (
             <MobileAovControls
@@ -1655,6 +1461,7 @@ export default function App() {
               onSkillQ={(dx, dy) => engineRef.current?.virtualSkillQ(dx, dy)}
               onSkillR={() => engineRef.current?.virtualSkillR()}
               onSkillF={() => engineRef.current?.virtualSkillF()}
+              onFinisher={() => engineRef.current?.tryFinisher()}
             />
           )}
 
@@ -1663,7 +1470,7 @@ export default function App() {
             <div className="controls-legend">
               <span>
                 <kbd>A</kbd>
-                <kbd>D</kbd> Di chuyển
+                <kbd>D</kbd> Chạy
               </span>
               <span>
                 <kbd>W</kbd>/<kbd>Space</kbd> Nhảy
@@ -1671,13 +1478,13 @@ export default function App() {
               {isDenrai ? (
                 <>
                   <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Bắn (căn vùng xanh trên thanh góc!)
+                    <kbd>Click</kbd>/<kbd>J</kbd> Bắn 360° (căn xu xanh)
                   </span>
                   <span>
                     <kbd>E</kbd> Tung xu + Tàng hình
                   </span>
                   <span>
-                    <kbd>Shift</kbd>/<kbd>RMB</kbd> Né + Nạp đầy đạn
+                    <kbd>Shift</kbd>/<kbd>RMB</kbd> Né + Nạp đạn
                   </span>
                   <span>
                     <kbd>Q</kbd> High Noon
@@ -1686,28 +1493,28 @@ export default function App() {
               ) : isAlkone ? (
                 <>
                   <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Chích dao (5 đòn hồi 1.5s • Q đánh vô hạn!)
+                    <kbd>Click</kbd>/<kbd>J</kbd> Chích dao (5 đòn nghỉ)
                   </span>
                   <span>
-                    <kbd>E</kbd> Ném dao choáng 1s → 3 dao ngược (▽)
+                    <kbd>E</kbd> Ném dao → 3 phi đao
                   </span>
                   <span>
-                    <kbd>R</kbd> Tốc biến tới phi đao đang bay!
+                    <kbd>R</kbd> Tốc biến tới dao
                   </span>
                   <span>
-                    <kbd>Q</kbd> Huyết Nộ 5s (-15% tốc • Kill reset E!)
+                    <kbd>Q</kbd> Huyết Nộ 5s
                   </span>
                 </>
               ) : isAether ? (
                 <>
                   <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Ném Túi Phép (Sát thương phép)
+                    <kbd>Click</kbd>/<kbd>J</kbd> Túi Phép
                   </span>
                   <span>
-                    <kbd>E</kbd> Tia Sét 180° (Giữ Chuột Trái di lên/xuống • Chậm 40% • +15% Xuyên GP)
+                    <kbd>E</kbd> Lôi Quang 360° (giữ LMB xoay)
                   </span>
                   <span>
-                    <kbd>Q</kbd> Bão Sét 7s / CD 17s (Khiên bất khả xâm phạm • Mở rộng map!)
+                    <kbd>Q</kbd> Bão Sét 7s ([W/S] bay)
                   </span>
                 </>
               ) : isChind ? (
@@ -1715,43 +1522,43 @@ export default function App() {
                   <span>
                     <kbd>Click</kbd>/<kbd>J</kbd>{' '}
                     {hud.chindAimingE
-                      ? 'BẮN XÍCH LỬA 10M!'
+                      ? 'Phóng xích 10m'
                       : hud.chindSwordMode
-                      ? 'LMB tiến đánh CRIT • RMB biến sang hoa khác!'
-                      : 'Quăng chuỗi xích đầu giáo'}
+                      ? 'LMB CRIT · RMB Biến hoa'
+                      : 'Quăng xích'}
                   </span>
                   <span>
-                    <kbd>E</kbd> Quét Radar 3s → Xích lửa 10m
+                    <kbd>E</kbd> Radar → Xích lửa
                   </span>
                   <span>
-                    <kbd>Q</kbd> Anh Đào (map 100m • trúng đòn mất hoa!)
+                    <kbd>Q</kbd> Hoa Anh Đào
                   </span>
                   <span>
-                    <kbd>F</kbd> Gọi hoa bay về / Hủy gọi (an toàn)
+                    <kbd>F</kbd> Gọi hoa
                   </span>
                   <span>
-                    <kbd>R</kbd> Bê &amp; Ném địch ngã dồn!
+                    <kbd>R</kbd> Bê ném
                   </span>
                 </>
               ) : isTFuneon ? (
                 <>
                   <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Tự đổi &lt;=1.5m Dùi Cui+Khiên / &gt;1.5m Súng Trường
+                    <kbd>Click</kbd>/<kbd>J</kbd> Tự đổi Cận / Xa
                   </span>
                   <span>
-                    <kbd>E</kbd> Chạm: Đẩy 5m + Chích điện • Air E: Đập đầu 2s choáng
+                    <kbd>E</kbd> Đẩy 5m · Air E đập choáng
                   </span>
                   <span>
-                    <kbd>Giữ E</kbd>/<kbd>R</kbd> Thủ sâu SWAT (Phản 15% ST + Tích Ức Chế)
+                    <kbd>Giữ E</kbd>/<kbd>R</kbd> Thủ SWAT
                   </span>
                   <span>
-                    <kbd>Q</kbd> Gần: Áp Chế 190% CRIT • Xa: Tiểu Liên sấy xuyên giáp
+                    <kbd>Q</kbd> Áp Chế / Tiểu Liên
                   </span>
                 </>
               ) : (
                 <>
                   <span>
-                    <kbd>Click</kbd>/<kbd>J</kbd> Trường Kiếm 5-Hit (+28 Giáp • Song Kiếm Ý)
+                    <kbd>Click</kbd>/<kbd>J</kbd> Combo 5-Hit
                   </span>
                   <span>
                     <kbd>Lùi+Click</kbd> Xoay sau
@@ -1760,7 +1567,7 @@ export default function App() {
                     <kbd>Chạy+Click</kbd> Lướt đâm
                   </span>
                   <span>
-                    <kbd>Q</kbd> +40% Map • 7s Tự chỉ 15 Kiếm (hết 7s hoàn 90% CD!)
+                    <kbd>Q</kbd> Vạn Kiếm Tự Chỉ
                   </span>
                 </>
               )}
@@ -2363,6 +2170,20 @@ export default function App() {
         </div>
       )}
 
+      {/* ==================== 3-ACT ROGUELIKE EXPEDITION MAP / EVENT / VICTORY ==================== */}
+      {hud.phase === 'playing' &&
+        hud.expedition?.active &&
+        hud.expedition.screen !== 'combat' &&
+        !(hud.pendingRelicChoices && hud.pendingRelicChoices.length > 0) && (
+          <ExpeditionOverlay
+            hud={hud}
+            onSelectNode={(nodeId) => engineRef.current?.selectExpeditionNode(nodeId)}
+            onChooseEvent={(optId) => engineRef.current?.chooseExpeditionEvent(optId)}
+            onRestartExpedition={() => engineRef.current?.restartGame()}
+            onReturnLobby={() => engineRef.current?.returnToLobby()}
+          />
+        )}
+
       {/* ==================== ROGUELIKE RELIC DRAFT MODAL (1 OF 3) ==================== */}
       {hud.phase === 'playing' &&
         hud.pendingRelicChoices &&
@@ -2375,14 +2196,14 @@ export default function App() {
                     className="armory-title font-display"
                     style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fde047' }}
                   >
-                    <Gem size={22} /> CHỌN CỔ VẬT (RELIC DRAFT)
+                    <Gem size={22} /> CHỌN CỔ VẬT
                   </div>
                   <div style={{ fontSize: 12.5, color: '#cbd5e1', marginTop: 2 }}>
-                    Chọn 1 trong 3 Cổ Vật để cường hóa sức mạnh cho lượt chơi hiện tại
+                    Chọn 1 trong 3 Cổ Vật cho lượt chơi này
                   </div>
                 </div>
                 <span className="souls-pill font-display">
-                  ĐÃ SỞ HỮU: {hud.activeRelics.length} RELIC
+                  ĐANG CÓ: {hud.activeRelics.length}
                 </span>
               </div>
 
@@ -2397,10 +2218,10 @@ export default function App() {
                 {hud.pendingRelicChoices.map((relic) => {
                   const rarityLabel =
                     relic.rarity === 'epic'
-                      ? 'SỬ THI (EPIC)'
+                      ? 'SỬ THI'
                       : relic.rarity === 'rare'
-                      ? 'HIẾM (RARE)'
-                      : 'THƯỜNG (COMMON)';
+                      ? 'HIẾM'
+                      : 'THƯỜNG';
                   return (
                     <button
                       key={relic.id}
@@ -2464,7 +2285,7 @@ export default function App() {
                           fontWeight: 800,
                         }}
                       >
-                        CHỌN CỔ VẬT NÀY
+                        CHỌN
                       </div>
                     </button>
                   );
@@ -2484,15 +2305,97 @@ export default function App() {
         />
       )}
 
+      {/* ==================== CAMPAIGN STAGE VICTORY / MAP UNLOCKED ==================== */}
+      {hud.phase === 'playing' && hud.campaignVictory && (() => {
+        const cv = hud.campaignVictory;
+        const clearedArena = ARENA_THEMES.find((t) => t.id === cv.mapId) ?? ARENA_THEMES[0];
+        const unlockedArena = cv.unlockedNextMapId
+          ? ARENA_THEMES.find((t) => t.id === cv.unlockedNextMapId) ?? null
+          : null;
+        return (
+          <div className="center-overlay">
+            <div className="cmp-victory-card" style={{ borderColor: `${clearedArena.accentHex}88` }}>
+              <div className="cmp-victory-kicker font-display" style={{ color: clearedArena.accentHex }}>
+                {clearedArena.name} · STAGE {cv.stage}/10 HOÀN THÀNH
+              </div>
+              <h2 className="cmp-victory-title font-display">VƯỢT ẢI THÀNH CÔNG!</h2>
+
+              {unlockedArena && (
+                <div className="cmp-unlock-banner font-display">
+                  <Sparkles size={16} color="#fde047" />
+                  <span>ĐÃ MỞ KHÓA BẢN ĐỒ MỚI: {unlockedArena.name.toUpperCase()}!</span>
+                </div>
+              )}
+
+              <div className="cmp-victory-stats font-display">
+                <div>
+                  <span>HẠNG STYLE</span>
+                  <strong style={{ color: '#facc15' }}>{cv.peakStyle}</strong>
+                </div>
+                <div>
+                  <span>SOULS THƯỞNG</span>
+                  <strong style={{ color: '#4ade80' }}>+{cv.soulsEarned}</strong>
+                </div>
+                <div>
+                  <span>TRẠNG THÁI</span>
+                  <strong>{cv.isFirstClear ? 'LẦN ĐẦU' : 'VƯỢT LẠI'}</strong>
+                </div>
+              </div>
+
+              <div className="cmp-victory-actions">
+                {cv.unlockedNextStage !== null && (
+                  <button
+                    type="button"
+                    className="cta-btn font-display"
+                    onClick={() => engineRef.current?.startCampaignStage(cv.mapId, cv.unlockedNextStage!)}
+                  >
+                    <Play size={17} fill="currentColor" /> STAGE {cv.unlockedNextStage} TIẾP THEO
+                  </button>
+                )}
+                {cv.unlockedNextStage === null && unlockedArena && (
+                  <button
+                    type="button"
+                    className="cta-btn font-display"
+                    onClick={() => engineRef.current?.startCampaignStage(unlockedArena.id, 1)}
+                  >
+                    <Play size={17} fill="currentColor" /> SANG {unlockedArena.name.toUpperCase()} — STAGE 1
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="util-btn active font-display"
+                  style={{ padding: '11px 18px' }}
+                  onClick={() => {
+                    engineRef.current?.dismissCampaignVictory();
+                    engineRef.current?.returnToLobby();
+                    navigateLobby('map_select');
+                  }}
+                >
+                  <Trophy size={15} /> Về Bản Đồ Chiến Dịch
+                </button>
+                <button
+                  type="button"
+                  className="util-btn font-display"
+                  style={{ padding: '11px 16px' }}
+                  onClick={() => engineRef.current?.startCampaignStage(cv.mapId, cv.stage)}
+                >
+                  <RotateCcw size={14} /> Đánh Lại
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ==================== PAUSE MODAL (ESC) ==================== */}
-      {hud.phase === 'playing' && hud.paused && !hud.pendingRelicChoices && (
+      {hud.phase === 'playing' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && (
         <div className="center-overlay">
           <div className="armory-modal" style={{ maxWidth: 460 }}>
             <div className="armory-header">
               <div>
-                <div className="armory-title font-display">TẠM DỪNG — {activeChar.name}</div>
+                <div className="armory-title font-display">TẠM DỪNG · {activeChar.name}</div>
                 <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                  Muốn đổi tướng, phối đồ hoặc mở Shop &amp; Gacha hãy quay về Lobby
+                  Về Sảnh để đổi tướng, phối đồ hoặc mở Shop
                 </div>
               </div>
               <span className="souls-pill font-display">✦ {hud.souls}</span>
@@ -2504,7 +2407,7 @@ export default function App() {
                 style={{ width: '100%' }}
                 onClick={() => engineRef.current?.setPaused(false)}
               >
-                <Play size={17} fill="currentColor" /> TIẾP TỤC CHIẾN ĐẤU [ESC]
+                <Play size={17} fill="currentColor" /> TIẾP TỤC [ESC]
               </button>
               <button
                 className="util-btn armory-highlight"
@@ -2529,7 +2432,7 @@ export default function App() {
                   style={{ justifyContent: 'center', padding: '10px 12px' }}
                   onClick={() => engineRef.current?.returnToLobby()}
                 >
-                  <Home size={14} /> Về Lobby / Build Đồ
+                  <Home size={14} /> Về Sảnh
                 </button>
               </div>
             </div>
@@ -2590,8 +2493,14 @@ export default function App() {
             ) : (
               <>
                 <div className="stat-card">
-                  <div className="stat-value">{hud.wave}</div>
-                  <div className="stat-label">STAGE</div>
+                  <div className="stat-value">
+                    {hud.mode === 'expedition'
+                      ? `C${hud.expedition?.act ?? 1}-${Math.max(1, hud.expedition?.stage ?? 1)}`
+                      : hud.mode === 'campaign'
+                      ? `S${hud.campaignStage}/10`
+                      : hud.wave}
+                  </div>
+                  <div className="stat-label">{hud.mode === 'expedition' ? 'CHƯƠNG - TẦNG' : 'STAGE'}</div>
                 </div>
                 <div className="stat-card">
                   <div className="stat-value">{hud.defeated}</div>
@@ -2600,6 +2509,12 @@ export default function App() {
                 <div className="stat-card">
                   <div className="stat-value">{hud.maxCombo}</div>
                   <div className="stat-label">MAX COMBO</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-value" style={{ color: '#facc15' }}>
+                    {hud.style.peakGrade}
+                  </div>
+                  <div className="stat-label">PEAK STYLE</div>
                 </div>
               </>
             )}
@@ -2637,12 +2552,24 @@ export default function App() {
                 <button className="cta-btn" onClick={() => engineRef.current?.restartGame()}>
                   <RotateCcw size={19} /> {hud.mode === 'duel' ? 'TÁI ĐẤU NGAY' : 'ĐÁNH LẠI NGAY'}
                 </button>
+                {hud.mode === 'campaign' && (
+                  <button
+                    className="util-btn active"
+                    style={{ padding: '12px 20px', fontSize: 15 }}
+                    onClick={() => {
+                      engineRef.current?.returnToLobby();
+                      navigateLobby('map_select');
+                    }}
+                  >
+                    <Trophy size={17} /> VỀ BẢN ĐỒ
+                  </button>
+                )}
                 <button
                   className="util-btn"
                   style={{ padding: '12px 22px', fontSize: 15 }}
                   onClick={() => engineRef.current?.returnToLobby()}
                 >
-                  <Home size={18} /> {hud.mode === 'duel' ? 'VỀ LOBBY ĐỔI ĐỐI THỦ' : 'VỀ LOBBY'}
+                  <Home size={18} /> VỀ SẢNH
                 </button>
               </>
             )}

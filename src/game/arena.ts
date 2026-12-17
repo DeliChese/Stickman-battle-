@@ -1,4 +1,6 @@
 import { Assets, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import obsidianFoundryBg from '../assets/images/obsidian_foundry_arena_1797435629451.jpg';
+import astralVoidSpireBg from '../assets/images/astral_void_spire_arena_1797435629784.jpg';
 import { ArenaThemeId } from './types';
 
 export const PIXELS_PER_METER = 50;
@@ -13,42 +15,106 @@ export interface ArenaThemeMeta {
   tint: number;
   floorLineColor: number;
   emberColors: [number, number];
-  particleStyle: 'ember' | 'petal' | 'spark';
+  particleStyle: 'ember' | 'petal' | 'spark' | 'ash' | 'star';
+  tierSummary: string;
+  pillarEffectSummary: string;
+  hazardSummary: string;
+  jumpPadSummary: string;
+  movingPlatformSummary: string;
+  explosivePropSummary: string;
+  difficultyLabel: string;
 }
 
 export const ARENA_THEMES: ArenaThemeMeta[] = [
   {
     id: 'crimson_moon',
     name: 'ĐÊM TRĂNG ĐỎ',
-    subtitle: 'Đền cổ trăng huyết — Tàn lửa đêm',
+    subtitle: 'Đền cổ trăng huyết',
     accentHex: '#f97316',
     imageUrl: '/backgrounds/crimson_moon.jpg',
     tint: 0xffffff,
     floorLineColor: 0xf97316,
     emberColors: [0xff6b2b, 0xfef08a],
     particleStyle: 'ember',
+    tierSummary: '2 tầng mái đền & cầu trượt',
+    pillarEffectSummary: 'Trụ đèn vỡ nổ đốt lửa xung quanh',
+    hazardSummary: 'Xung Nguyệt Thực tăng nhịp trận',
+    jumpPadSummary: 'Ấn Bật phóng lên mái tầng 2',
+    movingPlatformSummary: 'Cầu gỗ trượt ngang',
+    explosivePropSummary: 'Thùng Hỏa Dược nổ 220px & đốt 3.5s',
+    difficultyLabel: 'Map 1 · Khởi Đầu',
   },
   {
     id: 'sakura_ruins',
     name: 'RỪNG ANH ĐÀO ĐÊM',
-    subtitle: 'Trăng lam tím — Cánh hoa phát sáng',
+    subtitle: 'Trăng lam · Cánh hoa sáng',
     accentHex: '#f472b6',
     imageUrl: '/backgrounds/crimson_moon.jpg',
     tint: 0x9aa6ff,
     floorLineColor: 0xf472b6,
     emberColors: [0xf472b6, 0xe879f9],
     particleStyle: 'petal',
+    tierSummary: '2 tầng Torii & bè gió',
+    pillarEffectSummary: 'Trụ gỗ vỡ tạo lốc hoa hất tung',
+    hazardSummary: 'Luồng gió nâng hai cánh rừng',
+    jumpPadSummary: 'Đài Gió phóng mở Air Combo',
+    movingPlatformSummary: 'Bè Anh Đào lướt ngang',
+    explosivePropSummary: 'Lồng Đèn nổ hất tung bầy địch',
+    difficultyLabel: 'Map 2 · Cơ Động',
   },
   {
     id: 'thunder_citadel',
     name: 'ĐỈNH LÔI ĐÀI CỔ',
-    subtitle: 'Bão sét cổ đại — Tia điện xanh',
+    subtitle: 'Bão sét cổ đại',
     accentHex: '#38bdf8',
     imageUrl: '/backgrounds/thunder_citadel.jpg',
     tint: 0xffffff,
     floorLineColor: 0x38bdf8,
     emberColors: [0x38bdf8, 0xe0f2fe],
     particleStyle: 'spark',
+    tierSummary: '2 tầng phù văn & ray từ trường',
+    pillarEffectSummary: 'Trụ thu lôi vỡ phóng sét lan 3 địch',
+    hazardSummary: 'Sét trời đánh theo cột báo',
+    jumpPadSummary: 'Bệ Từ Trường phóng lên tầng đỉnh',
+    movingPlatformSummary: 'Phiến Ray Điện trượt nhanh',
+    explosivePropSummary: 'Cuộn Lôi nổ giật sét & choáng 1.4s',
+    difficultyLabel: 'Map 3 · Nguy Hiểm',
+  },
+  {
+    id: 'obsidian_foundry',
+    name: 'HẦM LÒ HUYẾT THIẾT',
+    subtitle: 'Xưởng rèn dung nham',
+    accentHex: '#ef4444',
+    imageUrl: obsidianFoundryBg,
+    tint: 0xffffff,
+    floorLineColor: 0xef4444,
+    emberColors: [0xef4444, 0xfbbf24],
+    particleStyle: 'ash',
+    tierSummary: '2 tầng cầu thép & thang nâng',
+    pillarEffectSummary: 'Vạc dung nham vỡ tạo vũng lửa 5.5s',
+    hazardSummary: 'Cột lửa phun định kỳ dưới sàn',
+    jumpPadSummary: 'Van Hơi thổi lên cầu thép cao',
+    movingPlatformSummary: 'Thang Thép nâng hạ giữa 2 tầng',
+    explosivePropSummary: 'Lõi Dung Nham nổ tạo vũng lửa',
+    difficultyLabel: 'Map 4 · Khắc Nghiệt',
+  },
+  {
+    id: 'astral_void_spire',
+    name: 'THÁP HƯ KHÔNG',
+    subtitle: 'Đá nổi 3 tầng không trọng lực',
+    accentHex: '#a855f7',
+    imageUrl: astralVoidSpireBg,
+    tint: 0xffffff,
+    floorLineColor: 0xc084fc,
+    emberColors: [0xc084fc, 0xfde047],
+    particleStyle: 'star',
+    tierSummary: '3 tầng đá nổi quỹ đạo',
+    pillarEffectSummary: 'Tinh thể vỡ hút xoáy & nổ sát thương',
+    hazardSummary: 'Trọng lực thấp kéo dài không chiến',
+    jumpPadSummary: 'Cổng Tinh Tú phóng lên tầng 3',
+    movingPlatformSummary: 'Đá Nguyên Khối bay ngang & dọc',
+    explosivePropSummary: 'Cầu Hư Không hút quái · +22 NL Q',
+    difficultyLabel: 'Map 5 · Cực Hạn',
   },
 ];
 
@@ -112,6 +178,10 @@ export class ArenaScene {
     return this.theme.id;
   }
 
+  public getThemeMeta(): ArenaThemeMeta {
+    return this.theme;
+  }
+
   public setTheme(themeId: ArenaThemeId): void {
     const found = ARENA_THEMES.find((t) => t.id === themeId) ?? ARENA_THEMES[0];
     this.theme = found;
@@ -130,7 +200,6 @@ export class ArenaScene {
       if (this.theme.id !== meta.id) return;
       this.bgSprite.texture = tex;
       this.bgSprite.tint = meta.tint;
-      // Cover wide viewport smoothly (16:9 scaled generously so Dutch-angle tilt & wider zoom never show edges!)
       const targetW = 2400;
       const targetH = 1350;
       this.bgSprite.width = targetW;
@@ -139,13 +208,11 @@ export class ArenaScene {
       this.bgSprite.y = this.groundY - 270;
       this.bgSprite.alpha = 0.84;
 
-      // Subtle atmospheric bottom darkening gradient so bright neon stickmen pop sharply!
       const vig = this.bgVignette;
       vig.clear();
       vig.rect(-600, this.groundY - 190, 2600, 210).fill({ color: 0x060710, alpha: 0.48 });
       vig.rect(-600, this.groundY - 75, 2600, 90).fill({ color: 0x060710, alpha: 0.62 });
     } catch {
-      // Fallback gracefully to procedural sky if image asset is unavailable
       this.bgSprite.alpha = 0;
     }
   }
@@ -157,14 +224,43 @@ export class ArenaScene {
   private drawSky(): void {
     const g = this.skyLayer;
     g.clear();
-    const isThunder = this.theme.id === 'thunder_citadel';
-    const isSakura = this.theme.id === 'sakura_ruins';
-    const bands = [
-      { y: -620, h: 520, color: isThunder ? 0x050914 : isSakura ? 0x0c0718 : 0x070812 },
-      { y: -100, h: 200, color: isThunder ? 0x0b1529 : isSakura ? 0x1a0e2c : 0x101124 },
-      { y: 100, h: 220, color: isThunder ? 0x10203a : isSakura ? 0x26133a : 0x18152e },
-      { y: 320, h: 260, color: isThunder ? 0x132440 : isSakura ? 0x2b1742 : 0x201533 },
-    ];
+    const id = this.theme.id;
+    const bands =
+      id === 'thunder_citadel'
+        ? [
+            { y: -620, h: 520, color: 0x050914 },
+            { y: -100, h: 200, color: 0x0b1529 },
+            { y: 100, h: 220, color: 0x10203a },
+            { y: 320, h: 260, color: 0x132440 },
+          ]
+        : id === 'sakura_ruins'
+        ? [
+            { y: -620, h: 520, color: 0x0c0718 },
+            { y: -100, h: 200, color: 0x1a0e2c },
+            { y: 100, h: 220, color: 0x26133a },
+            { y: 320, h: 260, color: 0x2b1742 },
+          ]
+        : id === 'obsidian_foundry'
+        ? [
+            { y: -620, h: 520, color: 0x0b0506 },
+            { y: -100, h: 200, color: 0x1a090a },
+            { y: 100, h: 220, color: 0x280d0c },
+            { y: 320, h: 260, color: 0x35120e },
+          ]
+        : id === 'astral_void_spire'
+        ? [
+            { y: -620, h: 520, color: 0x050412 },
+            { y: -100, h: 200, color: 0x0d0a24 },
+            { y: 100, h: 220, color: 0x160f38 },
+            { y: 320, h: 260, color: 0x1f1448 },
+          ]
+        : [
+            { y: -620, h: 520, color: 0x070812 },
+            { y: -100, h: 200, color: 0x101124 },
+            { y: 100, h: 220, color: 0x18152e },
+            { y: 320, h: 260, color: 0x201533 },
+          ];
+
     for (const b of bands) {
       g.rect(-900, b.y, 3200, b.h).fill({ color: b.color });
     }
@@ -184,7 +280,6 @@ export class ArenaScene {
       .lineTo(this.arenaRight + 900, this.groundY)
       .stroke({ width: 2.6, color: lineCol, alpha: 0.55 });
 
-    // Clean stone grid lines (no meter text clutter!)
     for (let m = 0; m <= MAP_LENGTH_METERS; m += 5) {
       const gx = this.arenaLeft + m * PIXELS_PER_METER;
       const isMajor = m % 10 === 0;
@@ -204,7 +299,6 @@ export class ArenaScene {
         .stroke({ width: 1, color: 0x4338ca, alpha: 0.12 });
     }
 
-    // Glowing arena boundary pillars at 0m and 100m
     for (const bx of [this.arenaLeft, this.arenaRight]) {
       fl.rect(bx - 6, this.groundY - 340, 12, 340).fill({ color: lineCol, alpha: 0.28 });
       fl.rect(bx - 2, this.groundY - 340, 4, 340).fill({ color: 0xffffff, alpha: 0.85 });
@@ -212,27 +306,31 @@ export class ArenaScene {
   }
 
   public update(dt: number, cameraX: number, clock: number): void {
-    // Parallax glide across the 100m arena: background image smoothly follows camera with subtle depth shift!
     this.skyLayer.x = cameraX;
     this.bgImageContainer.x = cameraX - (cameraX - 2500) * 0.08;
 
     const g = this.emberLayer;
     g.clear();
-    const isPetal = this.theme.particleStyle === 'petal';
-    const isSpark = this.theme.particleStyle === 'spark';
+    const style = this.theme.particleStyle;
+    const isPetal = style === 'petal';
+    const isSpark = style === 'spark';
+    const isStar = style === 'star';
+    const isAsh = style === 'ash';
 
     for (const e of this.embers) {
       if (isPetal) {
-        // Gentle drifting sakura petals falling down diagonally!
         e.x += (Math.sin(clock * 1.4 + e.phase) * 28 - 16) * dt;
         e.y += (26 + e.size * 6) * dt;
         if (e.y > this.groundY - 2) {
           e.y = -40;
           e.x = this.arenaLeft + Math.random() * (this.arenaRight - this.arenaLeft);
         }
+      } else if (isStar) {
+        e.x += Math.sin(clock * 0.9 + e.phase) * 14 * dt;
+        e.y += Math.cos(clock * 1.1 + e.phase) * 10 * dt;
       } else {
-        e.x += (e.vx + Math.sin(clock * 1.8 + e.phase) * 14) * dt;
-        e.y += (isSpark ? e.vy * 1.35 : e.vy) * dt;
+        e.x += (e.vx + Math.sin(clock * 1.8 + e.phase) * (isAsh ? 22 : 14)) * dt;
+        e.y += (isSpark ? e.vy * 1.35 : isAsh ? e.vy * 1.15 : e.vy) * dt;
         if (e.y < -60) {
           e.y = this.groundY - 4;
           e.x = this.arenaLeft + Math.random() * (this.arenaRight - this.arenaLeft);
@@ -243,6 +341,11 @@ export class ArenaScene {
       const twinkle = 0.45 + 0.55 * Math.sin(clock * 5 + e.phase);
       if (isPetal) {
         g.ellipse(e.x, e.y, e.size * 2.1, e.size * 1.1).fill({ color: col, alpha: 0.62 * twinkle });
+      } else if (isStar) {
+        g.circle(e.x, e.y, e.size * 0.9).fill({ color: col, alpha: 0.72 * twinkle });
+        g.moveTo(e.x - e.size * 2.4, e.y)
+          .lineTo(e.x + e.size * 2.4, e.y)
+          .stroke({ width: 1, color: col, alpha: 0.45 * twinkle });
       } else {
         g.circle(e.x, e.y, e.size).fill({ color: col, alpha: 0.55 * twinkle });
         g.circle(e.x, e.y, e.size * 2.5).fill({ color: col, alpha: 0.14 * twinkle });

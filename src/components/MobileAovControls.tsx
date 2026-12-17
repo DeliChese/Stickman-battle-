@@ -45,6 +45,7 @@ export interface MobileAovControlsProps {
   onSkillQ: (aimDx?: number, aimDy?: number) => void;
   onSkillR: () => void;
   onSkillF: () => void;
+  onFinisher?: () => void;
 }
 
 const JOY_RADIUS = 52;
@@ -62,6 +63,7 @@ export function MobileAovControls({
   onSkillQ,
   onSkillR,
   onSkillF,
+  onFinisher,
 }: MobileAovControlsProps) {
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
   const accent = activeChar.accentHex;
@@ -379,6 +381,22 @@ export function MobileAovControls({
 
       {/* RIGHT SIDE: AOV Curved Skill Fan (Quạt Chiêu Liên Quân Mobile) */}
       <div className="aov-right-wheel">
+        {/* Cinematic Finisher Execution Button when Target is Marked */}
+        {hud.finisherReady && !hud.finisherActive && onFinisher && (
+          <button
+            type="button"
+            className="aov-btn aov-btn-finisher font-display"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onFinisher();
+            }}
+          >
+            <Crosshair size={18} />
+            <span>KẾT LIỄU</span>
+          </button>
+        )}
+
         {/* Contextual [R] Button */}
         {rSkillMeta && (
           <button

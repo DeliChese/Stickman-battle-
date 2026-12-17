@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
+  Film,
   Flame,
   Gem,
   Plus,
@@ -8,8 +10,17 @@ import {
   Sparkles,
   Store,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
+import { CHARACTER_LIST } from '../game/classes';
+import {
+  HERO_RECRUIT_SINGLE_COST,
+  HERO_TIER_META,
+  HERO_TIER_ORDER,
+  HeroRecruitPullResult,
+  getHeroResonanceBonus,
+} from '../game/features/heroTierSystem';
 import {
   FIXED_SHOP_GEAR,
   FIXED_SHOP_RUNES,
@@ -38,17 +49,27 @@ import {
 } from '../game/features/gearTypes';
 import { CharacterId } from '../game/types';
 import { GearGlyph } from './GearIcon';
+import { HeroInGamePreviewCanvas } from './HeroInGamePreviewCanvas';
+import { HeroRevealOverlay } from './HeroRevealOverlay';
+import { TierBadge } from './TierBadge';
 
 interface ShopGachaOverlayProps {
   souls: number;
+  muted: boolean;
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  heroCopies: Partial<Record<CharacterId, number>>;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
   onBuyGear: (itemId: string) => boolean;
   onBuyRune: (runeId: string) => boolean;
   onRefreshShop: () => boolean;
   onRollGacha: (count: 1 | 10) => GachaPullResult[] | null;
+  onRecruitHero: (options: {
+    forceChindTestMode: boolean;
+    forcedHeroId?: CharacterId;
+  }) => HeroRecruitPullResult | null;
+  onSelectHero: (heroId: CharacterId) => void;
   onSalvageGear: (itemId: string, qty?: number) => number;
   onSalvageRune: (runeId: string, qty?: number) => number;
   onBulkSalvage: () => { soulsGained: number; itemsSalvaged: number };
@@ -57,18 +78,22 @@ interface ShopGachaOverlayProps {
   onClose: () => void;
 }
 
-type ShopTab = 'fixed' | 'rotation' | 'gacha' | 'salvage';
+type ShopTab = 'heroes' | 'fixed' | 'rotation' | 'gacha' | 'salvage';
 
 export function ShopGachaOverlay({
   souls,
+  muted,
   inventory,
   heroLoadouts,
+  heroCopies,
   gachaPity,
   shopRotation,
   onBuyGear,
   onBuyRune,
   onRefreshShop,
   onRollGacha,
+  onRecruitHero,
+  onSelectHero,
   onSalvageGear,
   onSalvageRune,
   onBulkSalvage,
@@ -76,8 +101,10 @@ export function ShopGachaOverlay({
   onOpenArmory,
   onClose,
 }: ShopGachaOverlayProps) {
-  const [tab, setTab] = useState<ShopTab>('gacha');
+  const [tab, setTab] = useState<ShopTab>('heroes');
   const [pullResults, setPullResults] = useState<GachaPullResult[] | null>(null);
+  const [forceChindTestMode, setForceChindTestMode] = useState<boolean>(true);
+  const [activeHeroPull, setActiveHeroPull] = useState<HeroRecruitPullResult | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -85,6 +112,28 @@ export function ShopGachaOverlay({
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 2400);
+  };
+
+  const heroesSortedByTier = useMemo(() => {
+    return [...CHARACTER_LIST]
+      .filter((h) => h.playable)
+      .sort(
+        (a, b) =>
+          HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder ||
+          b.difficultyStars - a.difficultyStars
+      );
+  }, []);
+
+  const handleRecruit = (forcedHeroId?: CharacterId) => {
+    const res = onRecruitHero({
+      forceChindTestMode,
+      forcedHeroId,
+    });
+    if (!res) {
+      showToast(`Cần ${HERO_RECRUIT_SINGLE_COST} Souls để chiêu mộ tướng`);
+      return;
+    }
+    setActiveHeroPull(res);
   };
 
   const equippedSets = useMemo(
@@ -129,17 +178,20 @@ export function ShopGachaOverlay({
   const epicPct = Math.min(100, (gachaPity.pullsSinceEpic / EPIC_PITY_THRESHOLD) * 100);
   const legPct = Math.min(100, (gachaPity.pullsSinceLegendary / LEGENDARY_PITY_THRESHOLD) * 100);
 
+  const modalRef = useRef<HTMLDivElement>(null);
+  useGsapOverlayEntrance(modalRef, true);
+
   return (
     <div className="center-overlay" style={{ zIndex: 45 }}>
-      <div className="shop-modal">
+      <div className="shop-modal" ref={modalRef}>
         {/* Header */}
         <div className="armory-header">
           <div>
             <div className="armory-title font-display" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ShoppingBag size={20} color="#facc15" /> CỬA HÀNG &amp; ĐÚC CỔ VẬT (GACHA PITY)
+              <ShoppingBag size={20} color="#facc15" /> CỬA HÀNG &amp; ĐÚC ĐỒ
             </div>
             <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
-              Dùng Souls mua Đồ Bảo Đảm, săn Kệ Hiếm xoay vòng, hoặc quay Gacha có bảo đảm Sử Thi (10) &amp; Huyền Thoại+ (30)
+              Mua đồ trực tiếp, săn Kệ Hiếm hoặc đúc Cổ Vật có bảo đảm Pity
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -148,14 +200,14 @@ export function ShopGachaOverlay({
               className="util-btn"
               onClick={() => {
                 onAddTestSouls();
-                showToast('Đã nhận +300 Souls thử nghiệm!');
+                showToast('+300 Souls thử nghiệm');
               }}
-              title="Nhận nhanh +300 Souls để test Shop & Gacha"
+              title="Nhận +300 Souls thử nghiệm"
             >
               <Plus size={13} /> +300 Souls
             </button>
             <button className="util-btn armory-highlight" onClick={onOpenArmory}>
-              <Gem size={13} /> Lắp Đồ (Armory)
+              <Gem size={13} /> Kho Đồ
             </button>
             <button className="util-btn active" onClick={onClose}>
               <X size={14} /> Đóng
@@ -166,32 +218,159 @@ export function ShopGachaOverlay({
         {/* Navigation Tabs */}
         <div className="shop-tabs font-display">
           <button
+            className={`shop-tab-btn ${tab === 'heroes' ? 'active' : ''}`}
+            onClick={() => setTab('heroes')}
+          >
+            <Users size={14} /> Chiêu Mộ Tướng
+          </button>
+          <button
             className={`shop-tab-btn ${tab === 'gacha' ? 'active' : ''}`}
             onClick={() => setTab('gacha')}
           >
-            <Sparkles size={14} /> Đúc Cổ Vật (Gacha)
+            <Sparkles size={14} /> Đúc Cổ Vật
           </button>
           <button
             className={`shop-tab-btn ${tab === 'fixed' ? 'active' : ''}`}
             onClick={() => setTab('fixed')}
           >
-            <Store size={14} /> Đồ Cố Định (Bảo Đảm)
+            <Store size={14} /> Cửa Hàng
           </button>
           <button
             className={`shop-tab-btn ${tab === 'rotation' ? 'active' : ''}`}
             onClick={() => setTab('rotation')}
           >
-            <Flame size={14} /> Kệ Hiếm Xoay Vòng (4)
+            <Flame size={14} /> Kệ Hiếm (4)
           </button>
           <button
             className={`shop-tab-btn ${tab === 'salvage' ? 'active' : ''}`}
             onClick={() => setTab('salvage')}
           >
-            <Trash2 size={14} /> Phân Giải (Hoàn 45%)
+            <Trash2 size={14} /> Phân Giải
           </button>
         </div>
 
         {toast && <div className="shop-toast font-display">{toast}</div>}
+
+        {/* ==================== TAB: HERO RECRUITMENT & TIER SYSTEM ==================== */}
+        {tab === 'heroes' && (
+          <div className="shop-body-scroll">
+            {/* Featured SS Banner: ChinD 3D Cutscene Preview */}
+            <div className="hero-recruit-banner">
+              <div className="hero-recruit-preview-slot">
+                <HeroInGamePreviewCanvas heroId="chind" width={210} height={225} />
+              </div>
+
+              <div className="hero-recruit-body">
+                <div className="hero-recruit-kicker font-display">
+                  <TierBadge tier="SS" size="sm" showLabel />
+                  <span>BANNER NỔI BẬT</span>
+                  <span aria-hidden="true">·</span>
+                  <span style={{ color: '#f472b6' }}>CÓ INTRO</span>
+                </div>
+
+                <h3 className="hero-recruit-title font-display">
+                  ANH ĐÀO XÍCH ẢNH · <span style={{ color: '#c084fc' }}>CHIND</span>
+                </h3>
+                <p className="hero-recruit-quote">
+                  “Những cánh hoa này đẹp lắm, tôi ngắm có chút thôi mà.”
+                </p>
+
+                {/* Test mode toggle — defaults ON so user can immediately preview ChinD 3D SS reveal */}
+                <div className="hero-recruit-mode-bar">
+                  <button
+                    type="button"
+                    className={`recruit-mode-toggle font-display ${forceChindTestMode ? 'on' : ''}`}
+                    onClick={() => setForceChindTestMode((prev) => !prev)}
+                  >
+                    {forceChindTestMode
+                      ? 'Chế độ thử ChinD [SS]: BẬT (100% · Miễn phí)'
+                      : `Tỉ lệ chuẩn: BẬT (✦ ${HERO_RECRUIT_SINGLE_COST} Souls/lượt)`}
+                  </button>
+                  <span className="hero-recruit-rates">
+                    {HERO_TIER_ORDER.map((t, idx) => (
+                      <span key={t}>
+                        <strong style={{ color: HERO_TIER_META[t].color }}>{t}</strong>{' '}
+                        {HERO_TIER_META[t].dropRatePct}%{idx < HERO_TIER_ORDER.length - 1 ? ' · ' : ''}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+
+                <div className="hero-recruit-cta-row">
+                  <button
+                    type="button"
+                    className="hero-recruit-roll-btn font-display"
+                    disabled={!forceChindTestMode && souls < HERO_RECRUIT_SINGLE_COST}
+                    onClick={() => handleRecruit()}
+                  >
+                    <Sparkles size={16} />
+                    <span>
+                      {forceChindTestMode
+                        ? 'MỞ THỬ CHIND [SS] + INTRO'
+                        : `CHIÊU MỘ ×1 · ✦ ${HERO_RECRUIT_SINGLE_COST} SOULS`}
+                    </span>
+                  </button>
+
+                  {!forceChindTestMode && (
+                    <button
+                      type="button"
+                      className="util-btn font-display"
+                      style={{ borderColor: 'rgba(244, 114, 182, 0.5)', color: '#fbcfe8' }}
+                      onClick={() => handleRecruit('chind')}
+                    >
+                      <Film size={14} /> Xem Intro ChinD
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 17-Hero Tier Roster Directory */}
+            <div className="hero-tier-directory-head font-display">
+              <span>BẢNG PHÂN HẠNG 17 TƯỚNG (SS → C)</span>
+              <span>Bấm vào bất kỳ tướng nào để xem khung nhận thưởng</span>
+            </div>
+
+            <div className="hero-tier-roster-grid">
+              {heroesSortedByTier.map((hero) => {
+                const tMeta = HERO_TIER_META[hero.tier];
+                const copies = heroCopies[hero.id] ?? 0;
+                const res = getHeroResonanceBonus(copies);
+                return (
+                  <button
+                    key={hero.id}
+                    type="button"
+                    className="hero-tier-card"
+                    style={{
+                      borderColor: `${tMeta.color}55`,
+                    }}
+                    onClick={() => handleRecruit(hero.id)}
+                    title={`Xem thử màn hình nhận ${hero.name} (${hero.tier})`}
+                  >
+                    <div className="hero-tier-card-top">
+                      <TierBadge tier={hero.tier} size="xs" />
+                      <span className="hero-tier-card-name font-display" style={{ color: hero.accentHex }}>
+                        {hero.name}
+                      </span>
+                      {hero.hasRevealCinematic && (
+                        <span className="hero-tier-3d-tag font-display">INTRO</span>
+                      )}
+                    </div>
+                    <div className="hero-tier-card-sub">
+                      <span>{hero.roleLabelVi}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{hero.difficultyStars}★</span>
+                      <span aria-hidden="true">·</span>
+                      <span style={{ color: copies > 0 ? '#4ade80' : '#94a3b8' }}>
+                        {copies > 0 ? `${res.label} (+${res.bonusPct}%)` : 'Chưa rút'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* ==================== TAB: GACHA ==================== */}
         {tab === 'gacha' && (
@@ -199,15 +378,15 @@ export function ShopGachaOverlay({
             <div className="gacha-hero-banner">
               <div className="gacha-pity-box">
                 <div className="font-display" style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', marginBottom: 8 }}>
-                  HỆ THỐNG BẢO ĐẢM (PITY TRACKER) • TỔNG ĐÃ RÚT: {gachaPity.totalPulls}
+                  BẢO ĐẢM PITY · ĐÃ RÚT {gachaPity.totalPulls}
                 </div>
 
                 {/* Epic+ Pity */}
                 <div className="pity-row">
                   <div className="pity-row-top font-display">
-                    <span style={{ color: '#c084fc' }}>Bảo đảm ≥ Sử Thi (Epic+)</span>
+                    <span style={{ color: '#c084fc' }}>≥ Sử Thi</span>
                     <span style={{ color: '#e9d5ff' }}>
-                      {gachaPity.pullsSinceEpic} / {EPIC_PITY_THRESHOLD} (Còn {Math.max(1, EPIC_PITY_THRESHOLD - gachaPity.pullsSinceEpic)} lần)
+                      {gachaPity.pullsSinceEpic}/{EPIC_PITY_THRESHOLD} (còn {Math.max(1, EPIC_PITY_THRESHOLD - gachaPity.pullsSinceEpic)})
                     </span>
                   </div>
                   <div className="pity-track">
@@ -218,9 +397,9 @@ export function ShopGachaOverlay({
                 {/* Legendary+ Pity */}
                 <div className="pity-row" style={{ marginTop: 10 }}>
                   <div className="pity-row-top font-display">
-                    <span style={{ color: '#facc15' }}>Bảo đảm Huyền Thoại / Thần Thoại</span>
+                    <span style={{ color: '#facc15' }}>Huyền Thoại / Thần Thoại</span>
                     <span style={{ color: '#fef08a' }}>
-                      {gachaPity.pullsSinceLegendary} / {LEGENDARY_PITY_THRESHOLD} (Còn {Math.max(1, LEGENDARY_PITY_THRESHOLD - gachaPity.pullsSinceLegendary)} lần)
+                      {gachaPity.pullsSinceLegendary}/{LEGENDARY_PITY_THRESHOLD} (còn {Math.max(1, LEGENDARY_PITY_THRESHOLD - gachaPity.pullsSinceLegendary)})
                     </span>
                   </div>
                   <div className="pity-track">
@@ -229,10 +408,10 @@ export function ShopGachaOverlay({
                 </div>
 
                 <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 10 }}>
-                  Tỉ lệ cơ bản: <span style={{ color: '#f43f5e' }}>Thần Thoại 2.5%</span> •{' '}
-                  <span style={{ color: '#facc15' }}>Huyền Thoại 8.5%</span> •{' '}
-                  <span style={{ color: '#c084fc' }}>Sử Thi 21%</span> •{' '}
-                  <span style={{ color: '#38bdf8' }}>Hiếm 36%</span> • Thường 32%
+                  Tỉ lệ: <span style={{ color: '#f43f5e' }}>Thần Thoại 2.5%</span> ·{' '}
+                  <span style={{ color: '#facc15' }}>Huyền Thoại 8.5%</span> ·{' '}
+                  <span style={{ color: '#c084fc' }}>Sử Thi 21%</span> ·{' '}
+                  <span style={{ color: '#38bdf8' }}>Hiếm 36%</span> · Thường 32%
                 </div>
               </div>
 
@@ -244,7 +423,7 @@ export function ShopGachaOverlay({
                 >
                   <Sparkles size={16} />
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 800 }}>ĐÚC x1 CỔ VẬT</div>
+                    <div style={{ fontSize: 14, fontWeight: 800 }}>ĐÚC x1</div>
                     <div style={{ fontSize: 11, opacity: 0.9 }}>✦ {GACHA_SINGLE_COST} SOULS</div>
                   </div>
                 </button>
@@ -255,8 +434,8 @@ export function ShopGachaOverlay({
                 >
                   <Flame size={18} />
                   <div>
-                    <div style={{ fontSize: 15, fontWeight: 800 }}>ĐÚC x10 (CHẮC CHẮN ≥ SỬ THI!)</div>
-                    <div style={{ fontSize: 11.5, opacity: 0.95 }}>✦ {GACHA_TEN_COST} SOULS (GIẢM 10%)</div>
+                    <div style={{ fontSize: 15, fontWeight: 800 }}>ĐÚC x10 (≥ SỬ THI)</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}>✦ {GACHA_TEN_COST} SOULS (-10%)</div>
                   </div>
                 </button>
               </div>
@@ -343,7 +522,7 @@ export function ShopGachaOverlay({
         {tab === 'fixed' && (
           <div className="shop-body-scroll">
             <div className="font-display" style={{ fontSize: 11.5, color: '#94a3b8', marginBottom: 8 }}>
-              TRANG BỊ BẢO ĐẢM (THƯỜNG → SỬ THI) — MUA TRỰC TIẾP ĐỂ CHỦ ĐỘNG BUILD KÈO
+              TRANG BỊ CỐ ĐỊNH (THƯỜNG → SỬ THI)
             </div>
             <div className="shop-cards-grid">
               {FIXED_SHOP_GEAR.map((item) => {
@@ -471,19 +650,18 @@ export function ShopGachaOverlay({
               }}
             >
               <div style={{ fontSize: 12, color: '#cbd5e1' }}>
-                Kệ 4 món ngẫu nhiên có tỉ lệ xuất hiện <strong>Sử Thi</strong>, <strong>Huyền Thoại</strong>, đồ{' '}
-                <strong style={{ color: '#fb923c' }}>Trade-off</strong> &amp; Ngọc cao cấp! (Đã làm mới:{' '}
-                {shopRotation.refreshCount} lần)
+                4 món xoay vòng gồm <strong>Sử Thi</strong>, <strong>Huyền Thoại</strong> &amp; đồ{' '}
+                <strong style={{ color: '#fb923c' }}>Đánh Đổi</strong> · Đã đổi {shopRotation.refreshCount} lần
               </div>
               <button
                 className="util-btn armory-highlight"
                 disabled={souls < SHOP_REFRESH_COST}
                 style={{ opacity: souls < SHOP_REFRESH_COST ? 0.45 : 1 }}
                 onClick={() => {
-                  if (onRefreshShop()) showToast('Đã làm mới Kệ Hiếm!');
+                  if (onRefreshShop()) showToast('Đã làm mới Kệ Hiếm');
                 }}
               >
-                <RefreshCw size={13} /> Làm Mới Kệ (✦ {SHOP_REFRESH_COST})
+                <RefreshCw size={13} /> Đổi Kệ (✦ {SHOP_REFRESH_COST})
               </button>
             </div>
 
@@ -623,20 +801,20 @@ export function ShopGachaOverlay({
               }}
             >
               <div style={{ fontSize: 12, color: '#cbd5e1' }}>
-                Phân giải trang bị hoặc ngọc thừa để hoàn lại <strong>45% Souls</strong>. Đồ đang lắp trên bất kỳ tướng nào được tự động giữ lại ít nhất 1 món!
+                Hoàn <strong>45% Souls</strong> · Đồ đang mặc tự giữ lại 1 món.
               </div>
               <button
                 className="util-btn armory-highlight"
                 onClick={() => {
                   const res = onBulkSalvage();
                   if (res.itemsSalvaged > 0) {
-                    showToast(`Đã phân giải ${res.itemsSalvaged} món Thường/Hiếm thừa → +${res.soulsGained} Souls!`);
+                    showToast(`Phân giải ${res.itemsSalvaged} món thừa → +${res.soulsGained} Souls`);
                   } else {
-                    showToast('Không có đồ Thường/Hiếm thừa nào để phân giải.');
+                    showToast('Không có đồ Thường/Hiếm thừa');
                   }
                 }}
               >
-                <Trash2 size={13} /> Phân Giải Nhanh Thường/Hiếm Thừa
+                <Trash2 size={13} /> Phân Giải Nhanh Đồ Thừa
               </button>
             </div>
 
@@ -739,6 +917,21 @@ export function ShopGachaOverlay({
           </div>
         )}
       </div>
+
+      {/* Fullscreen Hero Reveal Sequence (ChinD 3D Cutscene -> Live In-Game Banner + Tier Slam) */}
+      {activeHeroPull && (
+        <HeroRevealOverlay
+          pull={activeHeroPull}
+          totalCopies={heroCopies[activeHeroPull.heroId] ?? 1}
+          muted={muted}
+          onSelectHero={(heroId) => {
+            onSelectHero(heroId);
+            onClose();
+          }}
+          onRollAgain={() => handleRecruit()}
+          onClose={() => setActiveHeroPull(null)}
+        />
+      )}
     </div>
   );
 }

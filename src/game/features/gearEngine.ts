@@ -668,6 +668,28 @@ export function generateBossLoadout(
       runeIds: ['rune_crimson_legendary', 'rune_azure_epic', 'rune_amber_epic'],
     };
   }
+  if (bossArchetype === 'boss_ignis') {
+    return {
+      sourceKind: 'boss',
+      name: bossName,
+      subtitle: highTier ? 'Boss Lò Rèn • Dung Nham Thần Thoại' : 'Boss Lò Rèn • Bộ Đồ Huyết Thiết',
+      bossArchetype,
+      gearIds: highTier
+        ? ['wpn_obsidian_sunder', 'arm_mythic_aegis', 'mob_crimson_greaves', 'cor_solar_reactor']
+        : ['wpn_siege_cleaver', 'arm_citadel_fortress', 'mob_crimson_greaves', 'cor_solar_reactor'],
+      runeIds: ['rune_crimson_legendary', 'rune_azure_legendary', 'rune_amber_epic'],
+    };
+  }
+  if (bossArchetype === 'boss_eclipse') {
+    return {
+      sourceKind: 'boss',
+      name: bossName,
+      subtitle: 'Hắc Đế Nhật Thực • Trang Bị Hư Không Thần Thoại',
+      bossArchetype,
+      gearIds: ['wpn_mythic_godslayer', 'arm_mythic_aegis', 'mob_void_pact_boots', 'cor_mythic_elder_heart'],
+      runeIds: ['rune_crimson_legendary', 'rune_azure_legendary', 'rune_amber_legendary'],
+    };
+  }
   // boss_raiden or fallback
   return {
     sourceKind: 'boss',

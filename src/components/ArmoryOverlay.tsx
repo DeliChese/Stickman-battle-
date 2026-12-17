@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
   Crosshair,
-  Eye,
   Flame,
   Gem,
+  Info,
   LayoutGrid,
+  Package,
+  Plus,
   RotateCcw,
   Search,
   ShoppingBag,
@@ -33,7 +37,6 @@ import {
 } from '../game/features/gearCatalog';
 import {
   canEquipGearInLoadout,
-  computeHeroStatsWithLoadout,
   computeLoadoutStatDiffs,
   countMythicGearInLoadout,
   loadoutsEqual,
@@ -52,8 +55,10 @@ import {
   RuneDefinition,
   RuneSlotColor,
 } from '../game/features/gearTypes';
-import { CharacterId, HeroRole } from '../game/types';
+import { CharacterId, HeroRole, HeroTier } from '../game/types';
+import { HERO_TIER_META, HERO_TIER_ORDER } from '../game/features/heroTierSystem';
 import { GearGlyph } from './GearIcon';
+import { TierBadge } from './TierBadge';
 
 interface ArmoryOverlayProps {
   characterId: CharacterId;
@@ -74,41 +79,58 @@ const RUNES_ORDER: RuneSlotColor[] = ['crimson', 'azure', 'amber'];
 type InvTabFilter = 'all' | GearSlotType | 'runes';
 type GroupFilter = 'all' | GearGroup;
 
+/** Coordinates on the 600×460 SVG radial overlay surrounding the live PixiJS hero at (300, 212) */
+const HERO_RING_CENTER = { x: 300, y: 212, radius: 92 };
+
+const GEAR_NODE_COORDS: Record<GearSlotType, { x: number; y: number; side: 'left' | 'right' }> = {
+  weapon: { x: 112, y: 112, side: 'left' },
+  armor: { x: 488, y: 112, side: 'right' },
+  mobility: { x: 112, y: 286, side: 'left' },
+  core: { x: 488, y: 286, side: 'right' },
+};
+
+const RUNE_NODE_COORDS: Record<RuneSlotColor, { x: number; y: number }> = {
+  crimson: { x: 176, y: 404 },
+  azure: { x: 300, y: 416 },
+  amber: { x: 424, y: 404 },
+};
+
 export function ArmoryOverlay({
   characterId,
   souls,
   activeLoadout,
   inventory,
-  isMobile = false,
   onSelectHero,
   onApplyLoadout,
   onPreviewSkill,
   onOpenShop,
   onClose,
 }: ArmoryOverlayProps) {
-  // Mobile Hero Picker popup & compact view state (declared unconditionally at top for Rules of Hooks)
-  const [mobileHeroPickerOpen, setMobileHeroPickerOpen] = useState(false);
-  // Left column: hero roster search & role filter
+  // Top-left square [⊞] Hero Filter & Direct Picker popover
+  const [heroPickerOpen, setHeroPickerOpen] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
+  const [tierFilter, setTierFilter] = useState<'all' | HeroTier>('all');
   const [heroSearch, setHeroSearch] = useState('');
 
-  // Mandatory Preview (Draft) Loadout state — changes here DO NOT apply until user clicks [ÁP DỤNG BỘ ĐỒ]!
+  // Left-pane mode: false = Live Hero + Radial [+] Diagram | true = Compact Grid Inventory
+  // Right-pane ALWAYS stays visible with Combat Info & Live Before→After Stat Diffs!
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [focusedRuneColor, setFocusedRuneColor] = useState<RuneSlotColor | null>(null);
+  const [expandedDetailKey, setExpandedDetailKey] = useState<string | null>(null);
+
+  // Draft Loadout state — changes preview live in Right Stat Diffs until user clicks [ÁP DỤNG BỘ ĐỒ]
   const [draftLoadout, setDraftLoadout] = useState<HeroLoadout>(() => cloneLoadout(activeLoadout));
-  const [inspected, setInspected] = useState<
-    { kind: 'gear'; item: GearItemDefinition } | { kind: 'rune'; rune: RuneDefinition } | null
-  >(null);
   const [mythicWarning, setMythicWarning] = useState<{
     message: string;
     pendingItemId?: string;
     conflictingSlot?: GearSlotType;
   } | null>(null);
 
-  // Right column: Inventory filters
+  // Inventory filters
   const [invFilter, setInvFilter] = useState<InvTabFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | ItemRarity>('all');
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
 
-  // Stable key so periodic HUD snapshot updates from engine.ts don't wipe user's preview draft!
   const activeLoadoutKey = [
     characterId,
     activeLoadout.slots.weapon ?? '',
@@ -120,46 +142,86 @@ export function ArmoryOverlay({
     activeLoadout.runes.amber ?? '',
   ].join('|');
 
-  // Sync draft ONLY when user switches character or the equipped loadout actually changes
   useEffect(() => {
     setDraftLoadout(cloneLoadout(activeLoadout));
     setMythicWarning(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLoadoutKey]);
 
+  const playableHeroes = useMemo(() => CHARACTER_LIST.filter((c) => c.playable), []);
+  const currentHeroIdx = useMemo(
+    () => Math.max(0, playableHeroes.findIndex((c) => c.id === characterId)),
+    [playableHeroes, characterId]
+  );
+
+  const cycleHero = (delta: -1 | 1) => {
+    const next = playableHeroes[(currentHeroIdx + delta + playableHeroes.length) % playableHeroes.length];
+    if (next) onSelectHero(next.id);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        cycleHero(-1);
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        cycleHero(1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentHeroIdx, playableHeroes]);
+
   const activeChar = CHARACTER_DEFINITIONS[characterId];
   const hasDraftChanges = useMemo(
     () => !loadoutsEqual(activeLoadout, draftLoadout),
     [activeLoadout, draftLoadout]
   );
-
   const statDiffs = useMemo(
     () => computeLoadoutStatDiffs(characterId, activeLoadout, draftLoadout),
     [characterId, activeLoadout, draftLoadout]
   );
-
-  const previewStats = useMemo(
-    () => computeHeroStatsWithLoadout(characterId, draftLoadout),
-    [characterId, draftLoadout]
-  );
-
   const mythicCount = useMemo(() => countMythicGearInLoadout(draftLoadout), [draftLoadout]);
+
+  const equippedPassives = useMemo(() => {
+    const list: { itemName: string; title: string; desc: string; color: string }[] = [];
+    for (const slot of SLOTS_ORDER) {
+      const id = draftLoadout.slots[slot];
+      if (!id) continue;
+      const item = GEAR_BY_ID[id];
+      if (item?.passiveTitle && item.passiveDesc) {
+        list.push({
+          itemName: item.name,
+          title: item.passiveTitle,
+          desc: item.passiveDesc,
+          color: RARITY_META[item.rarity].color,
+        });
+      }
+    }
+    return list;
+  }, [draftLoadout]);
 
   const filteredHeroes = useMemo(() => {
     const q = heroSearch.trim().toLowerCase();
-    return CHARACTER_LIST.filter((c) => {
-      if (roleFilter !== 'all' && c.role !== roleFilter) return false;
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.titleVi.toLowerCase().includes(q) ||
-        c.roleLabelVi.toLowerCase().includes(q) ||
-        c.weaponName.toLowerCase().includes(q)
-      );
-    });
-  }, [roleFilter, heroSearch]);
+    return playableHeroes
+      .filter((c) => {
+        if (roleFilter !== 'all' && c.role !== roleFilter) return false;
+        if (tierFilter !== 'all' && c.tier !== tierFilter) return false;
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.titleVi.toLowerCase().includes(q) ||
+          c.roleLabelVi.toLowerCase().includes(q) ||
+          c.weaponName.toLowerCase().includes(q) ||
+          c.tier.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder);
+  }, [playableHeroes, roleFilter, tierFilter, heroSearch]);
 
-  // Build owned inventory lists sorted by rarity descending
   const ownedGearList = useMemo(() => {
     const list: { item: GearItemDefinition; count: number }[] = [];
     for (const [id, count] of Object.entries(inventory.gear)) {
@@ -182,17 +244,44 @@ export function ArmoryOverlay({
       if (count <= 0) continue;
       const rune = RUNE_BY_ID[id];
       if (!rune) continue;
+      if (invFilter === 'runes' && focusedRuneColor && rune.color !== focusedRuneColor) continue;
       if (rarityFilter !== 'all' && rune.rarity !== rarityFilter) continue;
       if (groupFilter !== 'all' && rune.group !== groupFilter) continue;
       list.push({ rune, count });
     }
     return list.sort((a, b) => RARITY_META[b.rune.rarity].rank - RARITY_META[a.rune.rarity].rank);
-  }, [inventory.runes, invFilter, rarityFilter, groupFilter]);
+  }, [inventory.runes, invFilter, focusedRuneColor, rarityFilter, groupFilter]);
+
+  const openInventoryForSlot = (slot: GearSlotType) => {
+    setHeroPickerOpen(false);
+    setFocusedRuneColor(null);
+    setInvFilter(slot);
+    setExpandedDetailKey(null);
+    setInventoryOpen(true);
+  };
+
+  const openInventoryForRune = (color: RuneSlotColor) => {
+    setHeroPickerOpen(false);
+    setInvFilter('runes');
+    setFocusedRuneColor(color);
+    setExpandedDetailKey(null);
+    setInventoryOpen(true);
+  };
+
+  const handleToggleInventory = () => {
+    setHeroPickerOpen(false);
+    if (!inventoryOpen) {
+      setFocusedRuneColor(null);
+      setInvFilter('all');
+      setExpandedDetailKey(null);
+      setInventoryOpen(true);
+    } else {
+      setInventoryOpen(false);
+    }
+  };
 
   const handlePreviewGear = (item: GearItemDefinition) => {
-    setInspected({ kind: 'gear', item });
     setMythicWarning(null);
-    // Toggle off if clicking the same item already in draft
     if (draftLoadout.slots[item.slot] === item.id) {
       setDraftLoadout((prev) => ({
         ...prev,
@@ -231,7 +320,6 @@ export function ArmoryOverlay({
   };
 
   const handlePreviewRune = (rune: RuneDefinition) => {
-    setInspected({ kind: 'rune', rune });
     setMythicWarning(null);
     if (draftLoadout.runes[rune.color] === rune.id) {
       setDraftLoadout((prev) => ({
@@ -270,1121 +358,1121 @@ export function ArmoryOverlay({
     setMythicWarning(null);
   };
 
-  // ==================== DEDICATED MOBILE ARMORY: 1/5 LIVE STATS + 2/5 SPOTLIGHT HERO + 2/5 GEAR ====================
-  if (isMobile) {
-    const playableList = CHARACTER_LIST.filter((c) => c.playable);
-    const curIdx = Math.max(
-      0,
-      playableList.findIndex((c) => c.id === characterId)
-    );
-    const cycleHero = (delta: -1 | 1) => {
-      const next = playableList[(curIdx + delta + playableList.length) % playableList.length];
-      if (next) onSelectHero(next.id);
-    };
-
-    return (
-      <div className="m-armory-shell">
-        {/* Slim Native Top Bar */}
-        <div className="m-armory-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button
-              className={`m-grid9-btn ${mobileHeroPickerOpen ? 'active' : ''}`}
-              title="Chọn nhân vật (17 tướng)"
-              onClick={() => setMobileHeroPickerOpen((prev) => !prev)}
-            >
-              <LayoutGrid size={15} />
-            </button>
-            <span className="font-display" style={{ fontSize: 13.5, fontWeight: 700, color: activeChar.accentHex }}>
-              {activeChar.name}
-            </span>
-            <span className="m-pill font-display">
-              {activeChar.roleLabelVi} • {activeChar.difficultyStars}★
-            </span>
-            <span className="m-pill gold font-display">✦ {souls}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            {hasDraftChanges && (
-              <button className="m-top-btn armory font-display" onClick={handleApply}>
-                <Check size={13} /> Áp Dụng
-              </button>
-            )}
-            <button className="m-top-btn shop font-display" onClick={onOpenShop}>
-              <ShoppingBag size={12} /> Shop
-            </button>
-            <button className="m-top-btn icon" onClick={onClose} aria-label="Đóng">
-              <X size={14} />
-            </button>
-          </div>
-        </div>
-
-        {/* 1/5 Left Live Stats & Skills | 2/5 Center Spotlight Hero + ◀▶ | 2/5 Right Gear & Inventory */}
-        <div className="m-armory-body-spotlight">
-          {/* LEFT 1/5 (20%): Live Stat Diff + Compact Skill Summary (always visible when trying gear!) */}
-          <div className="m-armory-left-1-5">
-            <div className="m-left-title font-display" style={{ color: activeChar.accentHex }}>
-              CHỈ SỐ &amp; CHIÊU
-            </div>
-            <div className="m-left-scroll">
-              <div className="m-left-stats font-display">
-                {statDiffs.map((row) => {
-                  const changed = row.direction !== 'same';
-                  return (
-                    <div key={row.key} className={`m-left-stat-row ${changed ? 'changed' : ''}`}>
-                      <span className="m-left-lbl">{row.label}</span>
-                      <span
-                        className="m-left-val"
-                        style={{
-                          color: changed ? (row.isBeneficial ? '#4ade80' : '#fb7185') : '#f8fafc',
-                        }}
-                      >
-                        {changed ? row.afterText : row.beforeText}
-                        {changed && row.deltaText ? (
-                          <em className="m-left-delta">{row.deltaText}</em>
-                        ) : null}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="m-left-skills">
-                <div><strong>Nội tại:</strong> {activeChar.skills.passive}</div>
-                <div><strong>E:</strong> {activeChar.skills.skillE}</div>
-                <div><strong>Q:</strong> {activeChar.skills.skillQ}</div>
-              </div>
-            </div>
-          </div>
-
-          {/* CENTER 2/5 (40%): Centered Hero Under Neon Spotlight + ◀ ▶ Arrows */}
-          <div className="m-armory-spotlight">
-            <div
-              className="m-spotlight-cone"
-              style={{
-                background: `radial-gradient(ellipse 68% 85% at 50% 8%, ${activeChar.accentHex}38 0%, ${activeChar.accentHex}10 52%, transparent 80%)`,
-              }}
-            />
-            <div
-              className="m-spotlight-floor"
-              style={{
-                background: `radial-gradient(ellipse at center, ${activeChar.accentHex}55 0%, transparent 72%)`,
-              }}
-            />
-
-            {/* Top Hero Title */}
-            <div className="m-spotlight-header">
-              <div className="font-display" style={{ fontSize: 11, color: '#cbd5e1', fontWeight: 700 }}>
-                {activeChar.titleVi}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 2, marginTop: 2 }}>
-                {Array.from({ length: MAX_DIFFICULTY_STARS }).map((_, i) => (
-                  <Star
-                    key={i}
-                    size={9}
-                    className={`diff-star ${i < activeChar.difficultyStars ? 'filled' : ''} ${
-                      activeChar.difficultyStars >= 6 ? 'extreme' : ''
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Left & Right Hero Switch Arrows Flanking the Stickman! */}
-            <div className="m-spotlight-arrows">
-              <button
-                className="m-arrow-btn"
-                onClick={() => cycleHero(-1)}
-                aria-label="Tướng trước"
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <button
-                className="m-arrow-btn"
-                onClick={() => cycleHero(1)}
-                aria-label="Tướng tiếp theo"
-              >
-                <ChevronRight size={20} />
-              </button>
-            </div>
-
-            {/* Bottom Preview Skill Buttons */}
-            <div className="m-spotlight-footer">
-              <button className="m-mini-btn font-display" onClick={() => onPreviewSkill('basic')}>
-                <Swords size={11} color={activeChar.accentHex} /> Đánh
-              </button>
-              <button className="m-mini-btn font-display" onClick={() => onPreviewSkill('skillE')}>
-                <Zap size={11} color={activeChar.accentHex} /> Chiêu E
-              </button>
-              <button className="m-mini-btn font-display" onClick={() => onPreviewSkill('skillQ')}>
-                <Flame size={11} color="#fde047" /> Chiêu Q
-              </button>
-            </div>
-          </div>
-
-          {/* RIGHT 2/5 (40%): 4 Gear Slots + 3 Rune Slots + Inventory Grid */}
-          <div className="m-armory-panel">
-            <div className="m-armory-scroll">
-              <div className="m-armory-tab-content">
-                {mythicWarning && (
-                  <div className="armory3-warning" style={{ padding: '5px 7px', fontSize: 10 }}>
-                    <AlertTriangle size={12} color="#fda4af" />
-                    <span style={{ flex: 1 }}>{mythicWarning.message}</span>
-                    {mythicWarning.pendingItemId && (
-                      <button className="m-mini-btn font-display" onClick={handleSwapConflictingMythic}>
-                        Đổi
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* 4 Gear Slots */}
-                <div className="m-slots-4">
-                  {SLOTS_ORDER.map((slot) => {
-                    const eqId = draftLoadout.slots[slot];
-                    const item = eqId ? GEAR_BY_ID[eqId] : null;
-                    const rarity = item ? RARITY_META[item.rarity] : null;
-                    const modified = activeLoadout.slots[slot] !== draftLoadout.slots[slot];
-                    return (
-                      <button
-                        key={slot}
-                        className={`m-slot-pill ${modified ? 'modified' : ''}`}
-                        style={{
-                          borderColor: rarity ? rarity.color : 'rgba(148,163,184,0.28)',
-                          background: rarity ? rarity.bg : 'rgba(15,23,42,0.75)',
-                        }}
-                        onClick={() => {
-                          setInvFilter(slot);
-                          if (item) setInspected({ kind: 'gear', item });
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                          <span className="font-display" style={{ fontSize: 8.5, color: '#94a3b8' }}>
-                            {GEAR_SLOT_LABELS[slot].shortVi}
-                          </span>
-                          {item && (
-                            <span
-                              style={{ fontSize: 9.5, color: '#fda4af' }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleClearSlot(slot);
-                              }}
-                            >
-                              ✕
-                            </span>
-                          )}
-                        </div>
-                        {item && rarity ? (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 3, width: '100%' }}>
-                            <GearGlyph icon={item.icon} size={12} color={rarity.color} />
-                            <span className="font-display m-ellipsis" style={{ fontSize: 9.5, color: rarity.color, fontWeight: 700 }}>
-                              {item.name}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="font-display" style={{ fontSize: 9.5, color: '#64748b' }}>+ Trống</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* 3 Rune Slots */}
-                <div className="m-runes-3">
-                  {RUNES_ORDER.map((color) => {
-                    const rid = draftLoadout.runes[color];
-                    const rune = rid ? RUNE_BY_ID[rid] : null;
-                    const rMeta = RUNE_COLOR_META[color];
-                    const rarity = rune ? RARITY_META[rune.rarity] : null;
-                    return (
-                      <button
-                        key={color}
-                        className="m-rune-pill"
-                        style={{
-                          borderColor: rarity ? rarity.color : `${rMeta.color}44`,
-                          background: rarity ? rarity.bg : 'rgba(15,23,42,0.7)',
-                        }}
-                        onClick={() => {
-                          setInvFilter('runes');
-                          if (rune) setInspected({ kind: 'rune', rune });
-                        }}
-                      >
-                        <Gem size={10} color={rMeta.color} />
-                        <span className="font-display m-ellipsis" style={{ fontSize: 9, color: rarity ? rarity.color : '#94a3b8' }}>
-                          {rune ? rune.name : rMeta.shortVi}
-                        </span>
-                        {rune && (
-                          <span
-                            style={{ fontSize: 9, color: '#fda4af', marginLeft: 'auto' }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleClearRune(color);
-                            }}
-                          >
-                            ✕
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {inspected && (
-                  <div className="m-inspect-strip">
-                    <strong
-                      className="font-display"
-                      style={{
-                        fontSize: 10.5,
-                        color: RARITY_META[inspected.kind === 'gear' ? inspected.item.rarity : inspected.rune.rarity].color,
-                      }}
-                    >
-                      {inspected.kind === 'gear' ? inspected.item.name : inspected.rune.name}:{' '}
-                    </strong>
-                    <span style={{ fontSize: 9.5, color: '#cbd5e1' }}>
-                      {(inspected.kind === 'gear' ? inspected.item.statLines : inspected.rune.statLines)
-                        .map((l) => l.text)
-                        .join(' • ')}
-                    </span>
-                  </div>
-                )}
-
-                {/* Inventory Filter Chips */}
-                <div className="m-chip-row">
-                  {(['all', 'weapon', 'armor', 'mobility', 'core', 'runes'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      className={`m-chip font-display ${invFilter === tab ? 'active' : ''}`}
-                      onClick={() => setInvFilter(tab)}
-                    >
-                      {tab === 'all' ? 'Tất Cả' : tab === 'runes' ? 'Ngọc' : GEAR_SLOT_LABELS[tab].shortVi}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Inventory Grid */}
-                <div className="m-inv-grid-2">
-                  {invFilter !== 'runes' &&
-                    ownedGearList.map(({ item, count }) => {
-                      const rarity = RARITY_META[item.rarity];
-                      const eq = draftLoadout.slots[item.slot] === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          className={`m-inv-card ${eq ? 'equipped' : ''}`}
-                          style={{ borderColor: eq ? '#4ade80' : `${rarity.color}77`, background: rarity.bg }}
-                          onClick={() => handlePreviewGear(item)}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                            <GearGlyph icon={item.icon} size={12} color={rarity.color} />
-                            <span className="font-display" style={{ fontSize: 8.5, color: eq ? '#4ade80' : '#cbd5e1' }}>
-                              {eq ? '✓ MẶC' : `x${count}`}
-                            </span>
-                          </div>
-                          <div className="font-display m-ellipsis" style={{ fontSize: 10, fontWeight: 700, color: rarity.color, width: '100%' }}>
-                            {item.name}
-                          </div>
-                          <div className="m-ellipsis" style={{ fontSize: 8.5, color: '#cbd5e1', width: '100%' }}>
-                            {item.statLines[0]?.text ?? ''}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  {(invFilter === 'all' || invFilter === 'runes') &&
-                    ownedRuneList.map(({ rune, count }) => {
-                      const rarity = RARITY_META[rune.rarity];
-                      const eq = draftLoadout.runes[rune.color] === rune.id;
-                      return (
-                        <button
-                          key={rune.id}
-                          className={`m-inv-card ${eq ? 'equipped' : ''}`}
-                          style={{ borderColor: eq ? '#4ade80' : `${rarity.color}77`, background: rarity.bg }}
-                          onClick={() => handlePreviewRune(rune)}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                            <Gem size={11} color={RUNE_COLOR_META[rune.color].color} />
-                            <span className="font-display" style={{ fontSize: 8.5, color: eq ? '#4ade80' : '#cbd5e1' }}>
-                              {eq ? '✓ GẮN' : `x${count}`}
-                            </span>
-                          </div>
-                          <div className="font-display m-ellipsis" style={{ fontSize: 10, fontWeight: 700, color: rarity.color, width: '100%' }}>
-                            {rune.name}
-                          </div>
-                          <div className="m-ellipsis" style={{ fontSize: 8.5, color: '#cbd5e1', width: '100%' }}>
-                            {rune.statLines[0]?.text ?? ''}
-                          </div>
-                        </button>
-                      );
-                    })}
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Action Bar */}
-            <div className="m-armory-footer">
-              <button className="m-mini-btn font-display" onClick={handleUnequipAll} title="Gỡ hết đồ">
-                <Trash2 size={11} />
-              </button>
-              {hasDraftChanges && (
-                <button className="m-mini-btn font-display" onClick={handleDiscardDraft} title="Hoàn tác">
-                  <RotateCcw size={11} />
-                </button>
-              )}
-              <button
-                className={`m-apply-btn font-display ${hasDraftChanges ? 'ready' : ''}`}
-                disabled={!hasDraftChanges}
-                onClick={handleApply}
-              >
-                <Check size={12} /> {hasDraftChanges ? 'ÁP DỤNG ĐỒ' : `MT ${mythicCount}/1`}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* 9-Square Grid Hero Picker Modal (Opens when tapping top-left ⊞ button!) */}
-        {mobileHeroPickerOpen && (
-          <div className="m-picker-overlay" onClick={() => setMobileHeroPickerOpen(false)}>
-            <div className="m-picker-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="m-picker-head">
-                <span className="font-display" style={{ fontSize: 14, fontWeight: 700, color: '#fde047' }}>
-                  CHỌN NHÂN VẬT ({playableList.length} TƯỚNG)
-                </span>
-                <button className="m-top-btn icon" onClick={() => setMobileHeroPickerOpen(false)}>
-                  <X size={14} />
-                </button>
-              </div>
-              <div className="m-chip-row" style={{ marginBottom: 6 }}>
-                {HERO_ROLE_FILTERS.map((rf) => (
-                  <button
-                    key={rf.id}
-                    className={`m-chip font-display ${roleFilter === rf.id ? 'active' : ''}`}
-                    style={roleFilter === rf.id ? { borderColor: rf.color, color: rf.color } : undefined}
-                    onClick={() => setRoleFilter(rf.id)}
-                  >
-                    {rf.label}
-                  </button>
-                ))}
-              </div>
-              <div className="m-picker-grid">
-                {filteredHeroes.map((h) => {
-                  const sel = h.id === characterId;
-                  return (
-                    <button
-                      key={h.id}
-                      className={`m-hero-tile ${sel ? 'selected' : ''}`}
-                      style={{
-                        borderColor: sel ? h.accentHex : `${h.accentHex}44`,
-                        boxShadow: sel ? `0 0 14px ${h.accentHex}55` : undefined,
-                      }}
-                      onClick={() => {
-                        onSelectHero(h.id);
-                        setMobileHeroPickerOpen(false);
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-                        <span className="font-display" style={{ fontSize: 11.5, fontWeight: 700, color: sel ? h.accentHex : '#f8fafc' }}>
-                          {h.name}
-                        </span>
-                        <span className="font-display" style={{ fontSize: 9, color: '#fde047' }}>
-                          {h.difficultyStars}★
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 9, color: '#94a3b8' }}>{h.roleLabelVi}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
+  const shellRef = useRef<HTMLDivElement>(null);
+  useGsapOverlayEntrance(shellRef, true);
 
   return (
-    <div className="armory3-shell">
-      {/* Top Bar */}
-      <div className="armory3-topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className="armory-title font-display" style={{ fontSize: 19 }}>
-            ARMORY — QUẢN LÝ TƯỚNG &amp; BUILD ĐỒ
-          </span>
-          <span
-            className="lobby-subtag font-display"
-            style={{ color: activeChar.accentHex, borderColor: `${activeChar.accentHex}66` }}
-          >
-            {activeChar.name} • {activeChar.roleLabelVi}
-          </span>
-          {hasDraftChanges && (
-            <span className="armory-draft-pill font-display">
-              <Eye size={12} /> ĐANG XEM TRƯỚC (CHƯA ÁP DỤNG)
-            </span>
-          )}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="souls-pill font-display">✦ {souls} SOULS</span>
-          <button
-            className="util-btn armory-highlight"
-            onClick={onOpenShop}
-            title="Mở Cửa Hàng & Gacha Đúc Cổ Vật"
-          >
-            <ShoppingBag size={14} /> Cửa Hàng &amp; Gacha
-          </button>
-          <button className="util-btn active" onClick={onClose}>
-            <X size={14} /> Đóng [Esc]
-          </button>
-        </div>
-      </div>
+    <div
+      ref={shellRef}
+      className="arm-showcase-shell"
+      role="dialog"
+      aria-label="Kho Tướng & Sơ Đồ Trang Bị"
+      style={{ ['--hero-accent' as string]: activeChar.accentHex }}
+    >
+      {/* ==================== LEFT 52%: LIVE HERO + RADIAL [+] DIAGRAM  <->  COMPACT GRID INVENTORY ==================== */}
+      {!inventoryOpen ? (
+        <section className="arm-hero-stage" aria-label="Nhân vật sống và sơ đồ lắp đồ xung quanh">
+          {/* Soft CSS Spotlight Glow complementing PixiJS Volumetric Spotlight */}
+          <div
+            className="arm-spotlight-beam"
+            style={{
+              background: `radial-gradient(ellipse 68% 72% at 50% 44%, ${activeChar.accentHex}2e 0%, ${activeChar.accentHex}0b 48%, transparent 78%)`,
+            }}
+          />
+          <div
+            className="arm-spotlight-floor"
+            style={{
+              background: `radial-gradient(ellipse 52% 24% at 50% 50%, ${activeChar.accentHex}66 0%, transparent 72%)`,
+            }}
+          />
 
-      {/* 3-Column Body */}
-      <div className="armory3-body">
-        {/* ==================== COLUMN 1: HERO ROSTER ==================== */}
-        <aside className="armory3-col armory3-left">
-          <div className="armory3-section-head font-display">
-            <span>DANH SÁCH TƯỚNG ({CHARACTER_LIST.length})</span>
-          </div>
-          <div className="vault-search-wrap" style={{ flex: 'none' }}>
-            <Search size={14} className="vault-search-icon" />
-            <input
-              type="text"
-              className="vault-search-input"
-              style={{ padding: '7px 10px 7px 32px', fontSize: 12 }}
-              placeholder="Tìm tên tướng, vũ khí..."
-              value={heroSearch}
-              onChange={(e) => setHeroSearch(e.target.value)}
-            />
-          </div>
-          <div className="armory3-role-chips">
-            {HERO_ROLE_FILTERS.map((rf) => (
+          {/* Top Bar of Left Stage: Square [⊞] Filter Trigger + Hero Index + Mythic Counter */}
+          <div className="arm-stage-top">
+            <div className="arm-stage-top-left">
               <button
-                key={rf.id}
-                className={`role-filter-btn ${roleFilter === rf.id ? 'active' : ''}`}
+                type="button"
+                className={`arm-grid-trigger ${heroPickerOpen ? 'active' : ''}`}
                 style={{
-                  padding: '4px 8px',
-                  fontSize: 10.5,
-                  borderColor: roleFilter === rf.id ? rf.color : undefined,
-                  color: roleFilter === rf.id ? '#fff' : undefined,
+                  borderColor: heroPickerOpen ? activeChar.accentHex : undefined,
+                  color: heroPickerOpen ? activeChar.accentHex : undefined,
                 }}
-                onClick={() => setRoleFilter(rf.id)}
+                title="Bộ lọc & chọn nhanh 17 nhân vật"
+                aria-label="Mở bộ lọc và chọn nhân vật trực tiếp"
+                onClick={() => setHeroPickerOpen((prev) => !prev)}
               >
-                {rf.label}
+                <LayoutGrid size={20} />
               </button>
-            ))}
+              <span className="arm-stage-index font-display">
+                {String(currentHeroIdx + 1).padStart(2, '0')}
+                <span className="arm-dim">/{playableHeroes.length}</span>
+              </span>
+            </div>
+
+            <div className="arm-stage-top-right font-display">
+              <span className="arm-mythic-readout">
+                Thần Thoại:{' '}
+                <strong style={{ color: mythicCount > 0 ? '#f43f5e' : '#e2e8f0' }}>{mythicCount}/1</strong>
+              </span>
+            </div>
           </div>
 
-          <div className="armory3-hero-list">
-            {filteredHeroes.map((char) => {
-              const selected = char.id === characterId;
-              return (
-                <button
-                  key={char.id}
-                  className={`armory3-hero-row ${selected ? 'selected' : ''}`}
-                  style={{
-                    borderColor: selected ? char.accentHex : undefined,
-                    boxShadow: selected ? `0 0 16px ${char.accentHex}33` : undefined,
-                  }}
-                  onClick={() => {
-                    if (!char.playable) return;
-                    onSelectHero(char.id);
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="font-display" style={{ fontSize: 14, fontWeight: 700, color: char.accentHex }}>
-                      {char.name}
-                    </span>
-                    <span
-                      className="font-display"
-                      style={{
-                        fontSize: 9.5,
-                        padding: '1px 6px',
-                        borderRadius: 99,
-                        border: `1px solid ${char.accentHex}55`,
-                        color: char.accentHex,
-                      }}
-                    >
-                      {char.roleLabelVi}
-                    </span>
-                  </div>
+          {/* Center Interactive Radial Diagram Directly Around Live PixiJS Hero */}
+          <div className="arm-radial-hero-zone">
+            {/* Outer Flanking Hero Cycle Arrows */}
+            <button
+              type="button"
+              className="arm-cycle-arrow left"
+              aria-label="Nhân vật trước"
+              onClick={() => cycleHero(-1)}
+            >
+              <ChevronLeft size={24} />
+            </button>
+            <button
+              type="button"
+              className="arm-cycle-arrow right"
+              aria-label="Nhân vật tiếp theo"
+              onClick={() => cycleHero(1)}
+            >
+              <ChevronRight size={24} />
+            </button>
+
+            {/* Radial Connector Line Canvas surrounding the Live Hero */}
+            <div className="arm-radial-canvas">
+              <svg
+                className="arm-radial-svg"
+                viewBox="0 0 600 460"
+                preserveAspectRatio="xMidYMid meet"
+                aria-hidden="true"
+              >
+                {/* Open Halo Rings framing the Live Stickman Hero */}
+                <circle
+                  cx={HERO_RING_CENTER.x}
+                  cy={HERO_RING_CENTER.y}
+                  r={HERO_RING_CENTER.radius}
+                  fill="none"
+                  stroke={activeChar.accentHex}
+                  strokeOpacity="0.34"
+                  strokeWidth="1.4"
+                  strokeDasharray="6 7"
+                />
+                <circle
+                  cx={HERO_RING_CENTER.x}
+                  cy={HERO_RING_CENTER.y}
+                  r={HERO_RING_CENTER.radius + 38}
+                  fill="none"
+                  stroke="#94a3b8"
+                  strokeOpacity="0.14"
+                  strokeWidth="1"
+                />
+
+                {/* Angled Connector Lines from Hero Halo Ring to 4 Gear Slots */}
+                {SLOTS_ORDER.map((slot) => {
+                  const pt = GEAR_NODE_COORDS[slot];
+                  const eqId = draftLoadout.slots[slot];
+                  const eqItem = eqId ? GEAR_BY_ID[eqId] : null;
+                  const lineColor = eqItem ? RARITY_META[eqItem.rarity].color : activeChar.accentHex;
+                  const angle = Math.atan2(pt.y - HERO_RING_CENTER.y, pt.x - HERO_RING_CENTER.x);
+                  const sx = HERO_RING_CENTER.x + Math.cos(angle) * HERO_RING_CENTER.radius;
+                  const sy = HERO_RING_CENTER.y + Math.sin(angle) * HERO_RING_CENTER.radius;
+                  const elbowX = pt.side === 'left' ? HERO_RING_CENTER.x - 122 : HERO_RING_CENTER.x + 122;
+                  const pathD = `M ${sx} ${sy} L ${elbowX} ${pt.y} L ${pt.x} ${pt.y}`;
+                  return (
+                    <g key={slot}>
+                      <path
+                        d={pathD}
+                        fill="none"
+                        stroke={lineColor}
+                        strokeWidth={eqItem ? 2.1 : 1.4}
+                        strokeOpacity={eqItem ? 0.82 : 0.42}
+                        strokeDasharray={eqItem ? undefined : '5 5'}
+                      />
+                      <circle cx={sx} cy={sy} r={3.5} fill={lineColor} fillOpacity={0.85} />
+                      <circle cx={elbowX} cy={pt.y} r={3} fill={lineColor} fillOpacity={eqItem ? 0.9 : 0.45} />
+                    </g>
+                  );
+                })}
+
+                {/* Lower Arc Connector Lines from Beneath Hero Halo to 3 Rune Slots */}
+                {RUNES_ORDER.map((color) => {
+                  const pt = RUNE_NODE_COORDS[color];
+                  const eqId = draftLoadout.runes[color];
+                  const runeMeta = RUNE_COLOR_META[color];
+                  const startX =
+                    color === 'crimson'
+                      ? HERO_RING_CENTER.x - 42
+                      : color === 'amber'
+                      ? HERO_RING_CENTER.x + 42
+                      : HERO_RING_CENTER.x;
+                  const startY = HERO_RING_CENTER.y + HERO_RING_CENTER.radius - 4;
+                  const elbowY = 344;
+                  const pathD = `M ${startX} ${startY} L ${startX} ${elbowY} L ${pt.x} ${pt.y - 22}`;
+                  return (
+                    <g key={color}>
+                      <path
+                        d={pathD}
+                        fill="none"
+                        stroke={runeMeta.color}
+                        strokeWidth={eqId ? 2 : 1.3}
+                        strokeOpacity={eqId ? 0.85 : 0.38}
+                        strokeDasharray={eqId ? undefined : '4 5'}
+                      />
+                      <circle cx={startX} cy={startY} r={3} fill={runeMeta.color} fillOpacity={0.8} />
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {/* 4 Radial Gear [+] Nodes Surrounding Hero */}
+              {SLOTS_ORDER.map((slot) => {
+                const pt = GEAR_NODE_COORDS[slot];
+                const slotMeta = GEAR_SLOT_LABELS[slot];
+                const eqId = draftLoadout.slots[slot];
+                const eqItem = eqId ? GEAR_BY_ID[eqId] : null;
+                const rarity = eqItem ? RARITY_META[eqItem.rarity] : null;
+                const isDraftChanged = activeLoadout.slots[slot] !== draftLoadout.slots[slot];
+
+                return (
                   <div
+                    key={slot}
+                    className={`arm-node-anchor gear ${pt.side}`}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginTop: 3,
+                      left: `${(pt.x / 600) * 100}%`,
+                      top: `${(pt.y / 460) * 100}%`,
                     }}
                   >
-                    <span style={{ fontSize: 10.5, color: '#94a3b8' }}>{char.titleVi}</span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-                      {Array.from({ length: MAX_DIFFICULTY_STARS }).map((_, idx) => (
-                        <Star
-                          key={idx}
-                          size={9}
-                          className={`diff-star ${idx < char.difficultyStars ? 'filled' : ''} ${
-                            char.difficultyStars >= 6 ? 'extreme' : ''
-                          }`}
-                        />
-                      ))}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
+                    <button
+                      type="button"
+                      className={`arm-gear-node ${eqItem ? 'equipped' : 'empty'} ${
+                        isDraftChanged ? 'changed' : ''
+                      }`}
+                      style={{
+                        borderColor: rarity ? rarity.color : undefined,
+                        background: rarity ? rarity.bg : undefined,
+                        boxShadow: rarity ? `0 0 18px ${rarity.glow}` : undefined,
+                      }}
+                      title={
+                        eqItem
+                          ? `${eqItem.name} (${rarity?.labelVi}) — Bấm để mở kho ${slotMeta.shortVi}`
+                          : `Bấm [+] để chọn ${slotMeta.labelVi}`
+                      }
+                      onClick={() => openInventoryForSlot(slot)}
+                    >
+                      {eqItem && rarity ? (
+                        <>
+                          <GearGlyph icon={eqItem.icon} size={22} color={rarity.color} />
+                          <span className="arm-node-item-name font-display" style={{ color: rarity.color }}>
+                            {eqItem.name}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={22} className="arm-node-plus" />
+                          <span className="arm-node-slot-label font-display">{slotMeta.shortVi}</span>
+                        </>
+                      )}
+                    </button>
 
-        {/* ==================== COLUMN 2: TRANSPARENT LIVE STAGE + LIVE STATS DIFF ==================== */}
-        <main className="armory3-center">
-          {/* Transparent live PixiJS hero window */}
-          <div className="armory3-stage-window">
-            <div className="armory3-stage-badge font-display">
-              <span style={{ color: activeChar.accentHex, fontWeight: 700 }}>{activeChar.name}</span>
-              <span style={{ color: '#94a3b8', fontSize: 11 }}>{activeChar.weaponName}</span>
-            </div>
-
-            <div className="preview-dock" style={{ marginTop: 'auto' }}>
-              <span className="preview-label font-display">TEST CHIÊU:</span>
-              <button className="preview-btn" onClick={() => onPreviewSkill('basic')}>
-                {characterId === 'denrai' ? (
-                  <Crosshair size={12} color={activeChar.accentHex} />
-                ) : (
-                  <Swords size={12} color={activeChar.accentHex} />
-                )}{' '}
-                Đánh
-              </button>
-              <button className="preview-btn" onClick={() => onPreviewSkill('skillE')}>
-                <Zap size={12} color={activeChar.accentHex} /> Chiêu E
-              </button>
-              <button className="preview-btn" onClick={() => onPreviewSkill('skillQ')}>
-                <Flame size={12} color="#fde047" /> Chiêu Q
-              </button>
-            </div>
-          </div>
-
-          {/* Live Stats + Preview Diff + Inspected Item Card + Apply Actions */}
-          <div className="armory3-stats-panel">
-            {/* Mythic Limit Warning Banner */}
-            {mythicWarning && (
-              <div className="armory3-warning font-display">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <AlertTriangle size={14} color="#fb7185" />
-                  <span>{mythicWarning.message}</span>
-                </div>
-                {mythicWarning.pendingItemId && mythicWarning.conflictingSlot && (
-                  <button
-                    className="util-btn"
-                    style={{ padding: '3px 8px', fontSize: 10.5, borderColor: '#f43f5e', color: '#fda4af' }}
-                    onClick={handleSwapConflictingMythic}
-                  >
-                    Đổi sang món này
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Inspected / Previewed Item Card */}
-            {inspected && (
-              <div
-                className="armory3-inspect-card"
-                style={{
-                  borderColor:
-                    RARITY_META[inspected.kind === 'gear' ? inspected.item.rarity : inspected.rune.rarity]
-                      .color,
-                }}
-              >
-                {inspected.kind === 'gear' ? (
-                  <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                        <GearGlyph
-                          icon={inspected.item.icon}
-                          size={16}
-                          color={RARITY_META[inspected.item.rarity].color}
-                        />
-                        <span
-                          className="font-display"
-                          style={{
-                            fontWeight: 700,
-                            fontSize: 13.5,
-                            color: RARITY_META[inspected.item.rarity].color,
-                          }}
-                        >
-                          {inspected.item.name}
-                        </span>
-                        <span className="armory3-tag font-display">
-                          {RARITY_META[inspected.item.rarity].labelVi} • {GEAR_SLOT_LABELS[inspected.item.slot].shortVi}
-                        </span>
-                      </div>
-                      <span
-                        className={`armory3-group-badge font-display ${inspected.item.group}`}
+                    {eqItem && (
+                      <button
+                        type="button"
+                        className="arm-node-clear"
+                        aria-label={`Tháo ${slotMeta.shortVi}`}
+                        title={`Tháo ${eqItem.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleClearSlot(slot);
+                        }}
                       >
-                        {inspected.item.group === 'tradeoff' ? 'TRADE-OFF' : 'BẢO ĐẢM'}
-                      </span>
-                    </div>
-                    <div className="armory3-inspect-lines">
-                      {inspected.item.statLines.map((l, i) => (
-                        <span key={i} className={l.negative ? 'neg' : 'pos'}>
-                          {l.text}
-                        </span>
-                      ))}
-                    </div>
-                    {inspected.item.passiveDesc && (
-                      <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 4 }}>
-                        <strong style={{ color: '#fde047' }}>{inspected.item.passiveTitle}:</strong>{' '}
-                        {inspected.item.passiveDesc}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                        <Gem size={15} color={RUNE_COLOR_META[inspected.rune.color].color} />
-                        <span
-                          className="font-display"
-                          style={{
-                            fontWeight: 700,
-                            fontSize: 13.5,
-                            color: RARITY_META[inspected.rune.rarity].color,
-                          }}
-                        >
-                          {inspected.rune.name}
-                        </span>
-                        <span className="armory3-tag font-display">
-                          {RARITY_META[inspected.rune.rarity].labelVi} • Ngọc {RUNE_COLOR_META[inspected.rune.color].shortVi}
-                        </span>
-                      </div>
-                      <span className={`armory3-group-badge font-display ${inspected.rune.group}`}>
-                        {inspected.rune.group === 'tradeoff' ? 'TRADE-OFF' : 'BẢO ĐẢM'}
-                      </span>
-                    </div>
-                    <div className="armory3-inspect-lines">
-                      {inspected.rune.statLines.map((l, i) => (
-                        <span key={i} className={l.negative ? 'neg' : 'pos'}>
-                          {l.text}
-                        </span>
-                      ))}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>
-                      {inspected.rune.shortDesc}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* Live Stats Table with Before -> After Preview Diff */}
-            <div className="armory3-stats-grid font-display">
-              {statDiffs.map((row) => {
-                const changed = row.direction !== 'same';
-                return (
-                  <div key={row.key} className={`armory3-stat-row ${changed ? 'changed' : ''}`}>
-                    <span className="stat-lbl">{row.label}</span>
-                    {changed ? (
-                      <span className="stat-val-diff">
-                        <span className="old">{row.beforeText}</span>
-                        <span className="arrow">→</span>
-                        <span className={row.isBeneficial ? 'good' : 'bad'}>{row.afterText}</span>
-                        <span className={`delta ${row.isBeneficial ? 'good' : 'bad'}`}>
-                          ({row.deltaText})
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="stat-val">{row.beforeText}</span>
+                        <X size={11} />
+                      </button>
                     )}
                   </div>
                 );
               })}
-            </div>
 
-            {/* Active Passive Effects Summary */}
-            {(previewStats.openingShieldPct > 0 ||
-              previewStats.killHealPct > 0 ||
-              previewStats.skillHpCostPct > 0 ||
-              previewStats.onHitBurnDps > 0 ||
-              previewStats.onHitSlowSec > 0 ||
-              previewStats.lowHpDmgBonus > 0) && (
-              <div className="armory3-passives-bar font-display">
-                {previewStats.openingShieldPct > 0 && (
-                  <span className="pos">Khiên đầu trận {Math.round(previewStats.openingShieldPct * 100)}% HP</span>
-                )}
-                {previewStats.killHealPct > 0 && (
-                  <span className="pos">Hạ địch hồi {Math.round(previewStats.killHealPct * 100)}% HP</span>
-                )}
-                {previewStats.onHitBurnDps > 0 && (
-                  <span className="pos">Đốt {previewStats.onHitBurnDps} ST/s</span>
-                )}
-                {previewStats.onHitSlowSec > 0 && (
-                  <span className="pos">Làm chậm {previewStats.onHitSlowSec}s</span>
-                )}
-                {previewStats.lowHpDmgBonus > 0 && (
-                  <span className="pos">&lt;50% HP +{Math.round(previewStats.lowHpDmgBonus * 100)}% ST</span>
-                )}
-                {previewStats.skillHpCostPct > 0 && (
-                  <span className="neg">Chiêu E/Q tốn {Math.round(previewStats.skillHpCostPct * 100)}% HP</span>
-                )}
-              </div>
-            )}
+              {/* 3 Lower-Arc Rune [+] Nodes Beneath Hero */}
+              {RUNES_ORDER.map((color) => {
+                const pt = RUNE_NODE_COORDS[color];
+                const meta = RUNE_COLOR_META[color];
+                const eqId = draftLoadout.runes[color];
+                const eqRune = eqId ? RUNE_BY_ID[eqId] : null;
+                const rarity = eqRune ? RARITY_META[eqRune.rarity] : null;
 
-            {/* Action Buttons: APPLY / DISCARD / UNEQUIP ALL */}
-            <div className="armory3-actions-row">
-              <button
-                className={`armory3-apply-btn font-display ${hasDraftChanges ? 'ready' : ''}`}
-                disabled={!hasDraftChanges}
-                onClick={handleApply}
-              >
-                <Check size={16} /> ÁP DỤNG BỘ ĐỒ
-              </button>
-              <button
-                className="util-btn"
-                disabled={!hasDraftChanges}
-                style={{ opacity: hasDraftChanges ? 1 : 0.45 }}
-                onClick={handleDiscardDraft}
-              >
-                <RotateCcw size={13} /> Hủy Thử
-              </button>
-              <button className="util-btn" onClick={handleUnequipAll}>
-                <Trash2 size={13} /> Tháo Tất Cả
-              </button>
-            </div>
-          </div>
-        </main>
+                return (
+                  <div
+                    key={color}
+                    className="arm-node-anchor rune"
+                    style={{
+                      left: `${(pt.x / 600) * 100}%`,
+                      top: `${(pt.y / 460) * 100}%`,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className={`arm-rune-node ${eqRune ? 'equipped' : 'empty'}`}
+                      style={{
+                        borderColor: eqRune ? meta.color : `${meta.color}66`,
+                        background: rarity ? rarity.bg : undefined,
+                      }}
+                      title={
+                        eqRune
+                          ? `${eqRune.name} — Bấm để mở kho ${meta.labelVi}`
+                          : `Bấm [+] để khảm ${meta.labelVi}`
+                      }
+                      onClick={() => openInventoryForRune(color)}
+                    >
+                      {eqRune ? (
+                        <>
+                          <Gem size={15} color={meta.color} />
+                          <span className="arm-rune-name font-display" style={{ color: rarity?.color ?? meta.color }}>
+                            {eqRune.name}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={15} color={meta.color} />
+                          <span className="arm-rune-label font-display">Ngọc {meta.shortVi}</span>
+                        </>
+                      )}
+                    </button>
 
-        {/* ==================== COLUMN 3: 4 GEAR SLOTS + 3-RUNE RING + INVENTORY ==================== */}
-        <aside className="armory3-col armory3-right">
-          {/* Top: 4 Gear Slots */}
-          <div className="armory3-section-head font-display">
-            <span>4 SLOT TRANG BỊ</span>
-            <span style={{ color: mythicCount >= 1 ? '#fb7185' : '#94a3b8', fontSize: 10.5 }}>
-              THẦN THOẠI: {mythicCount}/1
-            </span>
-          </div>
-          <div className="armory3-slots-grid">
-            {SLOTS_ORDER.map((slot) => {
-              const draftId = draftLoadout.slots[slot];
-              const equippedId = activeLoadout.slots[slot];
-              const item = draftId ? GEAR_BY_ID[draftId] : null;
-              const isModified = draftId !== equippedId;
-              const isSelectedFilter = invFilter === slot;
-              const rarity = item ? RARITY_META[item.rarity] : null;
-              return (
-                <div
-                  key={slot}
-                  className={`armory3-slot-card ${isModified ? 'modified' : ''} ${
-                    isSelectedFilter ? 'filter-active' : ''
-                  } ${item?.rarity === 'mythic' ? 'mythic-glow' : ''}`}
-                  style={{
-                    borderColor: rarity ? rarity.color : undefined,
-                    boxShadow: rarity ? `0 0 14px ${rarity.glow}` : undefined,
-                  }}
-                  onClick={() => {
-                    setInvFilter(invFilter === slot ? 'all' : slot);
-                    if (item) setInspected({ kind: 'gear', item });
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="font-display" style={{ fontSize: 9.5, color: '#94a3b8' }}>
-                      {GEAR_SLOT_LABELS[slot].shortVi.toUpperCase()}
-                    </span>
-                    {item && (
+                    {eqRune && (
                       <button
-                        className="armory3-mini-x"
-                        title="Tháo khỏi bản xem trước"
+                        type="button"
+                        className="arm-node-clear small"
+                        aria-label={`Tháo Ngọc ${meta.shortVi}`}
+                        title={`Tháo ${eqRune.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleClearSlot(slot);
+                          handleClearRune(color);
                         }}
                       >
                         <X size={10} />
                       </button>
                     )}
                   </div>
-                  {item ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                      <GearGlyph icon={item.icon} size={16} color={rarity!.color} />
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          className="font-display"
-                          style={{
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            color: rarity!.color,
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {item.name}
-                        </div>
-                        <div style={{ fontSize: 9.5, color: item.group === 'tradeoff' ? '#fb923c' : '#94a3b8' }}>
-                          {rarity!.labelVi} • {item.group === 'tradeoff' ? 'Trade-off' : 'Bảo đảm'}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>+ Trống</div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
-          {/* 3-Color Rune Ring */}
-          <div className="armory3-section-head font-display" style={{ marginTop: 4 }}>
-            <span>VÒNG NGỌC (3 Ô)</span>
-            <button
-              className="armory3-link-btn font-display"
-              onClick={() => setInvFilter(invFilter === 'runes' ? 'all' : 'runes')}
-            >
-              {invFilter === 'runes' ? 'Hiện tất cả' : 'Lọc Vòng Ngọc'}
-            </button>
-          </div>
-          <div className="armory3-runes-row">
-            {RUNES_ORDER.map((color) => {
-              const meta = RUNE_COLOR_META[color];
-              const draftId = draftLoadout.runes[color];
-              const equippedId = activeLoadout.runes[color];
-              const rune = draftId ? RUNE_BY_ID[draftId] : null;
-              const rarity = rune ? RARITY_META[rune.rarity] : null;
-              const isModified = draftId !== equippedId;
-              return (
-                <div
-                  key={color}
-                  className={`armory3-rune-slot ${isModified ? 'modified' : ''}`}
-                  style={{
-                    borderColor: rarity ? rarity.color : `${meta.color}55`,
-                    boxShadow: rarity ? `0 0 12px ${rarity.glow}` : undefined,
-                  }}
-                  onClick={() => {
-                    setInvFilter('runes');
-                    if (rune) setInspected({ kind: 'rune', rune });
-                  }}
+          {/* Bottom Bar of Left Stage: Skill Preview + Apply/Reset Actions */}
+          <div className="arm-stage-bottom">
+            <div className="arm-stage-bottom-row">
+              <div className="arm-preview-strip">
+                <button
+                  type="button"
+                  className="arm-preview-btn font-display"
+                  onClick={() => onPreviewSkill('basic')}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="font-display" style={{ fontSize: 9.5, color: meta.color, fontWeight: 700 }}>
-                      {meta.shortVi.toUpperCase()}
-                    </span>
-                    {rune && (
-                      <button
-                        className="armory3-mini-x"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleClearRune(color);
-                        }}
-                      >
-                        <X size={9} />
-                      </button>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3 }}>
-                    <Gem size={13} color={rune ? rarity!.color : meta.color} />
-                    <span
-                      className="font-display"
+                  {characterId === 'denrai' ? (
+                    <Crosshair size={13} color={activeChar.accentHex} />
+                  ) : characterId === 'aether' ? (
+                    <Sparkles size={13} color={activeChar.accentHex} />
+                  ) : (
+                    <Swords size={13} color={activeChar.accentHex} />
+                  )}
+                  Đánh
+                </button>
+                <button
+                  type="button"
+                  className="arm-preview-btn font-display"
+                  onClick={() => onPreviewSkill('skillE')}
+                >
+                  <Zap size={13} color={activeChar.accentHex} /> Chiêu E
+                </button>
+                <button
+                  type="button"
+                  className="arm-preview-btn font-display"
+                  onClick={() => onPreviewSkill('skillQ')}
+                >
+                  <Flame size={13} color="#fde047" /> Chiêu Q
+                </button>
+              </div>
+
+              <div className="arm-stage-loadout-actions">
+                <button
+                  type="button"
+                  className={`arm-apply-btn compact font-display ${hasDraftChanges ? 'ready' : ''}`}
+                  disabled={!hasDraftChanges}
+                  style={
+                    hasDraftChanges
+                      ? {
+                          background: `linear-gradient(135deg, ${activeChar.accentHex}, #ea580c)`,
+                        }
+                      : undefined
+                  }
+                  onClick={handleApply}
+                >
+                  <Check size={15} /> {hasDraftChanges ? 'ÁP DỤNG' : 'ĐÃ LƯU'}
+                </button>
+                {hasDraftChanges && (
+                  <button
+                    type="button"
+                    className="arm-sec-btn compact font-display"
+                    title="Hủy thay đổi đang thử"
+                    onClick={handleDiscardDraft}
+                  >
+                    <RotateCcw size={13} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="arm-sec-btn compact font-display"
+                  title="Tháo toàn bộ đồ & ngọc"
+                  onClick={handleUnequipAll}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Floating Top-Left Hero Filter & Direct Picker Popover */}
+          {heroPickerOpen && (
+            <div className="arm-hero-popover" role="dialog" aria-label="Bộ lọc và chọn nhân vật">
+              <div className="arm-popover-head">
+                <span className="font-display">
+                  CHỌN NHÂN VẬT ({filteredHeroes.length}/{playableHeroes.length})
+                </span>
+                <button
+                  type="button"
+                  className="arm-icon-close"
+                  aria-label="Đóng danh sách nhân vật"
+                  onClick={() => setHeroPickerOpen(false)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="arm-popover-search">
+                <Search size={14} color="#94a3b8" />
+                <input
+                  type="text"
+                  value={heroSearch}
+                  onChange={(e) => setHeroSearch(e.target.value)}
+                  placeholder="Tìm tên tướng, vũ khí, vai trò..."
+                />
+              </div>
+
+              <div className="arm-role-tabs font-display">
+                {HERO_ROLE_FILTERS.map((rf) => (
+                  <button
+                    key={rf.id}
+                    type="button"
+                    className={`arm-role-btn ${roleFilter === rf.id ? 'active' : ''}`}
+                    onClick={() => setRoleFilter(rf.id)}
+                  >
+                    {rf.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="arm-role-tabs font-display" style={{ marginTop: 6 }}>
+                <button
+                  type="button"
+                  className={`arm-role-btn ${tierFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setTierFilter('all')}
+                >
+                  Mọi Hạng
+                </button>
+                {HERO_TIER_ORDER.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`arm-role-btn ${tierFilter === t ? 'active' : ''}`}
+                    style={{ color: tierFilter === t ? '#fff' : HERO_TIER_META[t].color }}
+                    onClick={() => setTierFilter(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              <div className="arm-hero-picker-grid">
+                {filteredHeroes.map((hero) => {
+                  const selected = hero.id === characterId;
+                  return (
+                    <button
+                      key={hero.id}
+                      type="button"
+                      className={`arm-hero-tile ${selected ? 'selected' : ''}`}
                       style={{
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        color: rune ? rarity!.color : '#64748b',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        borderColor: selected ? hero.accentHex : undefined,
+                        boxShadow: selected ? `0 0 18px ${hero.accentHex}38` : undefined,
+                      }}
+                      onClick={() => {
+                        onSelectHero(hero.id);
+                        setHeroPickerOpen(false);
                       }}
                     >
-                      {rune ? rune.name : 'Trống'}
-                    </span>
-                  </div>
-                </div>
+                      <div className="arm-hero-tile-top">
+                        <TierBadge tier={hero.tier} size="xs" />
+                        <span
+                          className="arm-hero-tile-name font-display"
+                          style={{ color: selected ? hero.accentHex : '#f8fafc' }}
+                        >
+                          {hero.name}
+                        </span>
+                      </div>
+                      <div className="arm-hero-tile-meta">
+                        <span>{hero.roleLabelVi}</span>
+                        <span>·</span>
+                        <span style={{ color: hero.difficultyStars >= 6 ? '#f43f5e' : '#facc15' }}>
+                          {hero.difficultyStars}★
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
+        /* ==================== LEFT 52% SWAPPED: COMPACT GRID INVENTORY (RIGHT STATS STAY LIVE!) ==================== */
+        <section className="arm-left-inv" aria-label="Kho Trang Bị & Ngọc Dạng Lưới Gọn">
+          {/* Top Navigation Bar */}
+          <div className="arm-inv-topbar">
+            <button
+              type="button"
+              className="arm-back-diagram-btn font-display"
+              onClick={() => setInventoryOpen(false)}
+            >
+              <ArrowLeft size={15} /> Về Sơ Đồ
+            </button>
+            <div className="arm-inv-top-meta font-display">
+              <span style={{ color: activeChar.accentHex }}>
+                {invFilter === 'all'
+                  ? 'KHO ĐỒ'
+                  : invFilter === 'runes'
+                  ? focusedRuneColor
+                    ? RUNE_COLOR_META[focusedRuneColor].labelVi.toUpperCase()
+                    : 'NGỌC'
+                  : GEAR_SLOT_LABELS[invFilter].labelVi.toUpperCase()}
+              </span>
+              <span>·</span>
+              <span>
+                Thần Thoại: <strong style={{ color: mythicCount > 0 ? '#f43f5e' : '#e2e8f0' }}>{mythicCount}/1</strong>
+              </span>
+            </div>
+          </div>
+
+          {/* Mini Equipped Strip (4 Gear + 3 Runes) for Fast Slot Switching */}
+          <div className="arm-mini-loadout-bar">
+            {SLOTS_ORDER.map((slot) => {
+              const eqId = draftLoadout.slots[slot];
+              const eqItem = eqId ? GEAR_BY_ID[eqId] : null;
+              const rarity = eqItem ? RARITY_META[eqItem.rarity] : null;
+              const active = invFilter === slot;
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  className={`arm-mini-slot ${active ? 'active' : ''} ${eqItem ? 'filled' : ''}`}
+                  style={{
+                    borderColor: active ? activeChar.accentHex : rarity ? rarity.color : undefined,
+                  }}
+                  title={eqItem ? `${eqItem.name} (${GEAR_SLOT_LABELS[slot].shortVi})` : `Trống: ${GEAR_SLOT_LABELS[slot].shortVi}`}
+                  onClick={() => {
+                    setInvFilter(slot);
+                    setFocusedRuneColor(null);
+                  }}
+                >
+                  {eqItem && rarity ? (
+                    <GearGlyph icon={eqItem.icon} size={15} color={rarity.color} />
+                  ) : (
+                    <Plus size={14} color="#64748b" />
+                  )}
+                  <span className="font-display">{GEAR_SLOT_LABELS[slot].shortVi}</span>
+                </button>
+              );
+            })}
+            <span className="arm-mini-divider" aria-hidden="true" />
+            {RUNES_ORDER.map((color) => {
+              const eqId = draftLoadout.runes[color];
+              const eqRune = eqId ? RUNE_BY_ID[eqId] : null;
+              const meta = RUNE_COLOR_META[color];
+              const active = invFilter === 'runes' && focusedRuneColor === color;
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  className={`arm-mini-slot rune ${active ? 'active' : ''} ${eqRune ? 'filled' : ''}`}
+                  style={{
+                    borderColor: active ? activeChar.accentHex : eqRune ? meta.color : `${meta.color}55`,
+                  }}
+                  title={eqRune ? eqRune.name : `Trống: Ngọc ${meta.shortVi}`}
+                  onClick={() => {
+                    setInvFilter('runes');
+                    setFocusedRuneColor(color);
+                  }}
+                >
+                  {eqRune ? <Gem size={14} color={meta.color} /> : <Plus size={13} color={meta.color} />}
+                  <span className="font-display">{meta.shortVi}</span>
+                </button>
               );
             })}
           </div>
 
-          {/* Inventory Filters */}
-          <div className="armory3-section-head font-display" style={{ marginTop: 6 }}>
-            <span>HÒM ĐỒ (BẤM ĐỂ XEM TRƯỚC)</span>
-            <Sparkles size={12} color="#fde047" />
-          </div>
-          <div className="armory3-inv-filters">
-            {(
-              [
-                ['all', 'Tất cả'],
-                ['weapon', 'Vũ Khí'],
-                ['armor', 'Giáp'],
-                ['mobility', 'Cơ Động'],
-                ['core', 'Lõi'],
-                ['runes', 'Vòng Ngọc'],
-              ] as [InvTabFilter, string][]
-            ).map(([val, lbl]) => (
+          {/* Compact Filter Row */}
+          <div className="arm-inv-filters">
+            <div className="arm-filter-tabs font-display">
               <button
-                key={val}
-                className={`armory3-chip ${invFilter === val ? 'active' : ''}`}
-                onClick={() => setInvFilter(val)}
+                type="button"
+                className={`arm-tab ${invFilter === 'all' ? 'active' : ''}`}
+                onClick={() => {
+                  setInvFilter('all');
+                  setFocusedRuneColor(null);
+                }}
               >
-                {lbl}
+                Tất Cả
               </button>
-            ))}
-          </div>
-
-          <div className="armory3-inv-filters" style={{ marginTop: 2 }}>
-            <button
-              className={`armory3-chip ${groupFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setGroupFilter('all')}
-            >
-              Mọi nhóm
-            </button>
-            <button
-              className={`armory3-chip ${groupFilter === 'safe' ? 'active' : ''}`}
-              onClick={() => setGroupFilter('safe')}
-            >
-              Bảo Đảm
-            </button>
-            <button
-              className={`armory3-chip ${groupFilter === 'tradeoff' ? 'active' : ''}`}
-              onClick={() => setGroupFilter('tradeoff')}
-            >
-              Trade-off
-            </button>
-            <select
-              className="armory3-rarity-select font-display"
-              value={rarityFilter}
-              onChange={(e) => setRarityFilter(e.target.value as 'all' | ItemRarity)}
-            >
-              <option value="all">Mọi bậc hiếm</option>
-              {RARITY_ORDER.map((r) => (
-                <option key={r} value={r}>
-                  {RARITY_META[r].labelVi}
-                </option>
+              {SLOTS_ORDER.map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  className={`arm-tab ${invFilter === slot ? 'active' : ''}`}
+                  onClick={() => {
+                    setInvFilter(slot);
+                    setFocusedRuneColor(null);
+                  }}
+                >
+                  {GEAR_SLOT_LABELS[slot].shortVi}
+                </button>
               ))}
-            </select>
+              <button
+                type="button"
+                className={`arm-tab ${invFilter === 'runes' ? 'active' : ''}`}
+                onClick={() => {
+                  setInvFilter('runes');
+                  setFocusedRuneColor(null);
+                }}
+              >
+                Ngọc
+              </button>
+            </div>
+
+            <div className="arm-compact-subfilters font-display">
+              {invFilter === 'runes' && (
+                <div className="arm-mini-group">
+                  <button
+                    type="button"
+                    className={`arm-mini-chip ${focusedRuneColor === null ? 'active' : ''}`}
+                    onClick={() => setFocusedRuneColor(null)}
+                  >
+                    Mọi màu
+                  </button>
+                  {RUNES_ORDER.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`arm-mini-chip ${focusedRuneColor === c ? 'active' : ''}`}
+                      style={{ color: RUNE_COLOR_META[c].color }}
+                      onClick={() => setFocusedRuneColor(c)}
+                    >
+                      {RUNE_COLOR_META[c].shortVi}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="arm-mini-group">
+                <button
+                  type="button"
+                  className={`arm-mini-chip ${rarityFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setRarityFilter('all')}
+                >
+                  Mọi phẩm
+                </button>
+                {RARITY_ORDER.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`arm-mini-chip ${rarityFilter === r ? 'active' : ''}`}
+                    style={{ color: RARITY_META[r].color }}
+                    onClick={() => setRarityFilter(r)}
+                  >
+                    {RARITY_META[r].labelVi}
+                  </button>
+                ))}
+                <span className="arm-mini-sep">|</span>
+                <button
+                  type="button"
+                  className={`arm-mini-chip ${groupFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setGroupFilter('all')}
+                >
+                  Mọi loại
+                </button>
+                <button
+                  type="button"
+                  className={`arm-mini-chip ${groupFilter === 'safe' ? 'active' : ''}`}
+                  onClick={() => setGroupFilter('safe')}
+                >
+                  Bảo Đảm
+                </button>
+                <button
+                  type="button"
+                  className={`arm-mini-chip ${groupFilter === 'tradeoff' ? 'active' : ''}`}
+                  onClick={() => setGroupFilter('tradeoff')}
+                >
+                  Đánh Đổi
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Inventory Grid */}
-          <div className="armory3-inv-list">
+          {/* Mythic Conflict Alert */}
+          {mythicWarning && (
+            <div className="arm-mythic-alert">
+              <div className="arm-mythic-alert-text">
+                <AlertTriangle size={15} color="#f43f5e" />
+                <span>{mythicWarning.message}</span>
+              </div>
+              {mythicWarning.pendingItemId && mythicWarning.conflictingSlot && (
+                <button
+                  type="button"
+                  className="arm-swap-btn font-display"
+                  onClick={handleSwapConflictingMythic}
+                >
+                  Hoán Đổi Thần Thoại
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Compact Grid of Items — Clicking [i] Expands Details INLINE Right On That Item Card! */}
+          <div className="arm-compact-grid">
             {ownedGearList.map(({ item, count }) => {
               const rarity = RARITY_META[item.rarity];
-              const isInDraft = draftLoadout.slots[item.slot] === item.id;
-              const isCurrentlyEquipped = activeLoadout.slots[item.slot] === item.id;
-              return (
-                <button
-                  key={item.id}
-                  className={`armory3-inv-item ${isInDraft ? 'in-draft' : ''} ${
-                    item.rarity === 'mythic' ? 'mythic-glow' : ''
-                  }`}
-                  style={{
-                    borderColor: isInDraft ? '#fde047' : `${rarity.color}88`,
-                    background: rarity.bg,
-                  }}
-                  onClick={() => handlePreviewGear(item)}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-                      <GearGlyph icon={item.icon} size={14} color={rarity.color} />
-                      <span
-                        className="font-display"
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          color: rarity.color,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {item.name}
-                      </span>
-                    </span>
-                    <span className="font-display" style={{ fontSize: 10, color: '#cbd5e1' }}>
-                      x{count}
-                    </span>
-                  </div>
+              const equippedInDraft = draftLoadout.slots[item.slot] === item.id;
+              const detailKey = `gear:${item.id}`;
+              const isExpanded = expandedDetailKey === detailKey;
+
+              if (isExpanded) {
+                return (
                   <div
+                    key={detailKey}
+                    className={`arm-grid-tile expanded ${equippedInDraft ? 'equipped' : ''}`}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      width: '100%',
-                      marginTop: 3,
-                      fontSize: 9.5,
+                      borderColor: rarity.color,
+                      background: rarity.bg,
                     }}
                   >
-                    <span style={{ color: item.group === 'tradeoff' ? '#fb923c' : '#94a3b8' }}>
-                      {GEAR_SLOT_LABELS[item.slot].shortVi} • {item.group === 'tradeoff' ? 'Trade-off' : 'Bảo đảm'}
-                    </span>
-                    {isInDraft ? (
-                      <span className="font-display" style={{ color: '#fde047', fontWeight: 700 }}>
-                        {isCurrentlyEquipped ? 'ĐANG MẶC' : 'XEM TRƯỚC'}
-                      </span>
-                    ) : isCurrentlyEquipped ? (
-                      <span className="font-display" style={{ color: '#94a3b8' }}>
-                        SẼ THÁO
-                      </span>
-                    ) : null}
+                    <div className="arm-exp-head">
+                      <div className="arm-exp-title-wrap">
+                        <GearGlyph icon={item.icon} size={20} color={rarity.color} />
+                        <div>
+                          <div className="arm-exp-name font-display" style={{ color: rarity.color }}>
+                            {item.name}
+                          </div>
+                          <div className="arm-exp-sub font-display">
+                            {GEAR_SLOT_LABELS[item.slot].shortVi} · {rarity.labelVi} ·{' '}
+                            {item.group === 'tradeoff' ? 'Đánh Đổi' : 'Bảo Đảm'}
+                            {count > 1 ? ` · ×${count}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="arm-exp-btns">
+                        <button
+                          type="button"
+                          className={`arm-exp-equip-btn font-display ${equippedInDraft ? 'unequip' : ''}`}
+                          onClick={() => handlePreviewGear(item)}
+                        >
+                          {equippedInDraft ? 'Tháo Ra' : 'Lắp Thử'}
+                        </button>
+                        <button
+                          type="button"
+                          className="arm-icon-close"
+                          aria-label="Thu gọn chi tiết"
+                          onClick={() => setExpandedDetailKey(null)}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="arm-exp-stats">
+                      {item.statLines.map((line, idx) => (
+                        <span
+                          key={idx}
+                          className="font-display"
+                          style={{ color: line.negative ? '#fb7185' : '#4ade80' }}
+                        >
+                          {line.text}
+                        </span>
+                      ))}
+                    </div>
+
+                    {item.passiveTitle && item.passiveDesc && (
+                      <div className="arm-exp-passive">
+                        <strong style={{ color: rarity.color }}>{item.passiveTitle}:</strong> {item.passiveDesc}
+                      </div>
+                    )}
                   </div>
-                </button>
+                );
+              }
+
+              return (
+                <div
+                  key={detailKey}
+                  className={`arm-grid-tile ${equippedInDraft ? 'equipped' : ''}`}
+                  style={{
+                    borderColor: equippedInDraft ? rarity.color : `${rarity.color}48`,
+                    background: equippedInDraft ? rarity.bg : undefined,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="arm-tile-main"
+                    title={`Bấm để ${equippedInDraft ? 'tháo' : 'lắp thử'} ${item.name} (xem chỉ số tăng/giảm bên phải)`}
+                    onClick={() => handlePreviewGear(item)}
+                  >
+                    <div className="arm-tile-icon-row">
+                      <GearGlyph icon={item.icon} size={22} color={rarity.color} />
+                      {equippedInDraft && (
+                        <span className="arm-tile-check" aria-label="Đang lắp">
+                          <Check size={12} />
+                        </span>
+                      )}
+                    </div>
+                    <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
+                      {item.name}
+                    </div>
+                    <div className="arm-tile-sub font-display">
+                      <span>{GEAR_SLOT_LABELS[item.slot].shortVi}</span>
+                      {count > 1 && <span>×{count}</span>}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="arm-tile-info-btn"
+                    title="Xem chi tiết ngay tại ô này"
+                    aria-label={`Xem chi tiết ${item.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpandedDetailKey(detailKey);
+                    }}
+                  >
+                    <Info size={13} />
+                  </button>
+                </div>
               );
             })}
 
             {ownedRuneList.map(({ rune, count }) => {
               const rarity = RARITY_META[rune.rarity];
               const colorMeta = RUNE_COLOR_META[rune.color];
-              const isInDraft = draftLoadout.runes[rune.color] === rune.id;
-              const isCurrentlyEquipped = activeLoadout.runes[rune.color] === rune.id;
-              return (
-                <button
-                  key={rune.id}
-                  className={`armory3-inv-item ${isInDraft ? 'in-draft' : ''}`}
-                  style={{
-                    borderColor: isInDraft ? '#fde047' : `${rarity.color}88`,
-                    background: rarity.bg,
-                  }}
-                  onClick={() => handlePreviewRune(rune)}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-                      <Gem size={13} color={colorMeta.color} />
-                      <span
-                        className="font-display"
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          color: rarity.color,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {rune.name}
-                      </span>
-                    </span>
-                    <span className="font-display" style={{ fontSize: 10, color: '#cbd5e1' }}>
-                      x{count}
-                    </span>
-                  </div>
+              const equippedInDraft = draftLoadout.runes[rune.color] === rune.id;
+              const detailKey = `rune:${rune.id}`;
+              const isExpanded = expandedDetailKey === detailKey;
+
+              if (isExpanded) {
+                return (
                   <div
+                    key={detailKey}
+                    className={`arm-grid-tile expanded ${equippedInDraft ? 'equipped' : ''}`}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      width: '100%',
-                      marginTop: 3,
-                      fontSize: 9.5,
+                      borderColor: colorMeta.color,
+                      background: rarity.bg,
                     }}
                   >
-                    <span style={{ color: colorMeta.color }}>
-                      Ngọc {colorMeta.shortVi} • {rarity.labelVi}
-                    </span>
-                    {isInDraft && (
-                      <span className="font-display" style={{ color: '#fde047', fontWeight: 700 }}>
-                        {isCurrentlyEquipped ? 'ĐANG MẶC' : 'XEM TRƯỚC'}
-                      </span>
-                    )}
+                    <div className="arm-exp-head">
+                      <div className="arm-exp-title-wrap">
+                        <Gem size={19} color={colorMeta.color} />
+                        <div>
+                          <div className="arm-exp-name font-display" style={{ color: rarity.color }}>
+                            {rune.name}
+                          </div>
+                          <div className="arm-exp-sub font-display">
+                            Ngọc {colorMeta.shortVi} · {rarity.labelVi}
+                            {count > 1 ? ` · ×${count}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="arm-exp-btns">
+                        <button
+                          type="button"
+                          className={`arm-exp-equip-btn font-display ${equippedInDraft ? 'unequip' : ''}`}
+                          onClick={() => handlePreviewRune(rune)}
+                        >
+                          {equippedInDraft ? 'Tháo Ngọc' : 'Khảm Thử'}
+                        </button>
+                        <button
+                          type="button"
+                          className="arm-icon-close"
+                          aria-label="Thu gọn chi tiết"
+                          onClick={() => setExpandedDetailKey(null)}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="arm-exp-stats">
+                      {rune.statLines.map((line, idx) => (
+                        <span
+                          key={idx}
+                          className="font-display"
+                          style={{ color: line.negative ? '#fb7185' : '#4ade80' }}
+                        >
+                          {line.text}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </button>
+                );
+              }
+
+              return (
+                <div
+                  key={detailKey}
+                  className={`arm-grid-tile ${equippedInDraft ? 'equipped' : ''}`}
+                  style={{
+                    borderColor: equippedInDraft ? colorMeta.color : `${colorMeta.color}48`,
+                    background: equippedInDraft ? rarity.bg : undefined,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="arm-tile-main"
+                    title={`Bấm để ${equippedInDraft ? 'tháo' : 'khảm thử'} ${rune.name}`}
+                    onClick={() => handlePreviewRune(rune)}
+                  >
+                    <div className="arm-tile-icon-row">
+                      <Gem size={20} color={colorMeta.color} />
+                      {equippedInDraft && (
+                        <span className="arm-tile-check" aria-label="Đang khảm">
+                          <Check size={12} />
+                        </span>
+                      )}
+                    </div>
+                    <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
+                      {rune.name}
+                    </div>
+                    <div className="arm-tile-sub font-display">
+                      <span style={{ color: colorMeta.color }}>Ngọc {colorMeta.shortVi}</span>
+                      {count > 1 && <span>×{count}</span>}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="arm-tile-info-btn"
+                    title="Xem chi tiết ngay tại ô này"
+                    aria-label={`Xem chi tiết ${rune.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpandedDetailKey(detailKey);
+                    }}
+                  >
+                    <Info size={13} />
+                  </button>
+                </div>
               );
             })}
 
             {ownedGearList.length === 0 && ownedRuneList.length === 0 && (
-              <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 20, color: '#94a3b8', fontSize: 12 }}>
-                Không có món đồ nào khớp bộ lọc. Hãy vào <strong>Cửa Hàng &amp; Gacha</strong> để săn thêm!
+              <div className="arm-empty-state">
+                <p>Không có món nào khớp bộ lọc.</p>
+                <button type="button" className="arm-action-btn shop font-display" onClick={onOpenShop}>
+                  <ShoppingBag size={14} /> Mở Cửa Hàng
+                </button>
               </div>
             )}
           </div>
-        </aside>
-      </div>
+
+          {/* Sticky Bottom Apply / Discard / Clear Footer */}
+          <div className="arm-inv-footer">
+            <button
+              type="button"
+              className={`arm-apply-btn font-display ${hasDraftChanges ? 'ready' : ''}`}
+              disabled={!hasDraftChanges}
+              style={
+                hasDraftChanges
+                  ? {
+                      background: `linear-gradient(135deg, ${activeChar.accentHex}, #ea580c)`,
+                    }
+                  : undefined
+              }
+              onClick={handleApply}
+            >
+              <Check size={16} /> {hasDraftChanges ? 'ÁP DỤNG' : 'ĐÃ LƯU'}
+            </button>
+            {hasDraftChanges && (
+              <button type="button" className="arm-sec-btn font-display" onClick={handleDiscardDraft}>
+                <RotateCcw size={14} /> Hủy Thử
+              </button>
+            )}
+            <button type="button" className="arm-sec-btn font-display" onClick={handleUnequipAll}>
+              <Trash2 size={14} /> Tháo Hết
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ==================== RIGHT 48%: ALWAYS-VISIBLE COMBAT INFO, LIVE STAT DIFFS & SKILL KIT ==================== */}
+      <aside className="arm-workspace" aria-label="Thông tin chiến đấu và chỉ số thực chiến">
+        <header className="arm-header">
+          <div className="arm-header-identity">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <h2 className="arm-hero-heading font-display" style={{ color: activeChar.accentHex }}>
+                {activeChar.name}
+              </h2>
+              <TierBadge tier={activeChar.tier} size="sm" showLabel />
+            </div>
+            <div className="arm-header-meta font-display">
+              <span>{activeChar.roleLabelVi}</span>
+              <span>·</span>
+              <span>{activeChar.weaponName}</span>
+              <span>·</span>
+              <span
+                className="arm-stars-inline"
+                title={`Độ khó ${activeChar.difficultyStars}/${MAX_DIFFICULTY_STARS} sao`}
+              >
+                {Array.from({ length: MAX_DIFFICULTY_STARS }).map((_, idx) => (
+                  <Star
+                    key={idx}
+                    size={11}
+                    className={`diff-star ${idx < activeChar.difficultyStars ? 'filled' : ''} ${
+                      activeChar.difficultyStars >= 6 ? 'extreme' : ''
+                    }`}
+                  />
+                ))}
+                <span>
+                  {activeChar.difficultyStars}/{MAX_DIFFICULTY_STARS}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div className="arm-header-actions">
+            <span className="arm-souls-readout font-display">✦ {souls}</span>
+            <button
+              type="button"
+              className={`arm-action-btn font-display ${inventoryOpen ? 'active' : ''}`}
+              onClick={handleToggleInventory}
+            >
+              <Package size={15} /> {inventoryOpen ? 'Về Sơ Đồ' : 'Mở Kho Đồ'}
+            </button>
+            <button type="button" className="arm-action-btn shop font-display" onClick={onOpenShop}>
+              <ShoppingBag size={15} /> Cửa Hàng
+            </button>
+            <button
+              type="button"
+              className="arm-close-btn font-display"
+              aria-label="Đóng Kho Tướng"
+              onClick={onClose}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </header>
+
+        <div className="arm-info-scroll">
+          {/* Live Computed Stats + Real-Time Before→After Diffs (Always Visible!) */}
+          <section className="arm-info-section">
+            <div className="arm-pane-head font-display">
+              <span>CHỈ SỐ</span>
+              {hasDraftChanges ? (
+                <span style={{ color: '#fde047' }}>XEM TRƯỚC</span>
+              ) : (
+                <span style={{ color: '#64748b' }}>
+                  Công {activeChar.ratings.power}/9 · Cơ động {activeChar.ratings.mobility}/9
+                </span>
+              )}
+            </div>
+            <div className="arm-stats-grid font-display">
+              {statDiffs.map((entry) => (
+                <div
+                  key={entry.key}
+                  className={`arm-stat-row ${
+                    entry.direction !== 'same' ? (entry.isBeneficial ? 'diff-up' : 'diff-down') : ''
+                  }`}
+                >
+                  <span className="arm-stat-label">{entry.label}</span>
+                  <span className="arm-stat-val">
+                    {entry.direction !== 'same' ? (
+                      <>
+                        <span className="arm-stat-old">{entry.beforeText}</span>
+                        <span className="arm-stat-arrow">→</span>
+                        <strong style={{ color: entry.isBeneficial ? '#4ade80' : '#fb7185' }}>
+                          {entry.afterText}
+                        </strong>
+                        <span
+                          className="arm-stat-delta"
+                          style={{ color: entry.isBeneficial ? '#4ade80' : '#fb7185' }}
+                        >
+                          ({entry.deltaText})
+                        </span>
+                      </>
+                    ) : (
+                      <strong>{entry.afterText}</strong>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Active Gear Passives (updates live when trying gear!) */}
+          {equippedPassives.length > 0 && (
+            <section className="arm-info-section">
+              <div className="arm-pane-head font-display">
+                <span>NỘI TẠI ĐỒ</span>
+              </div>
+              <div className="arm-passive-list">
+                {equippedPassives.map((p) => (
+                  <div key={`${p.itemName}-${p.title}`} className="arm-passive-item">
+                    <div className="arm-passive-title font-display" style={{ color: p.color }}>
+                      {p.title} · <span style={{ color: '#cbd5e1' }}>{p.itemName}</span>
+                    </div>
+                    <p>{p.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Combat Bio */}
+          <section className="arm-info-section">
+            <div className="arm-pane-head font-display">
+              <span>TỔNG QUAN</span>
+            </div>
+            <p className="arm-hero-desc">{activeChar.description}</p>
+          </section>
+
+          {/* Skill Kit */}
+          <section className="arm-info-section">
+            <div className="arm-pane-head font-display">
+              <span>BỘ KỸ NĂNG</span>
+            </div>
+            <div className="arm-skill-list">
+              <div className="arm-skill-item">
+                <span className="arm-skill-key font-display">NỘI TẠI</span>
+                <p>{activeChar.skills.passive}</p>
+              </div>
+              <div className="arm-skill-item">
+                <span className="arm-skill-key font-display">ĐÁNH THƯỜNG</span>
+                <p>{activeChar.skills.basic}</p>
+              </div>
+              <div className="arm-skill-item">
+                <span className="arm-skill-key font-display" style={{ color: activeChar.accentHex }}>
+                  CHIÊU E
+                </span>
+                <p>{activeChar.skills.skillE}</p>
+              </div>
+              <div className="arm-skill-item">
+                <span className="arm-skill-key font-display" style={{ color: '#fde047' }}>
+                  CHIÊU Q
+                </span>
+                <p>{activeChar.skills.skillQ}</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
     </div>
   );
 }

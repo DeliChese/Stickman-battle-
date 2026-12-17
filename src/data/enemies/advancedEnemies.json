@@ -1,0 +1,194 @@
+{
+  "berserker": {
+    "id": "berserker",
+    "code": "E-05",
+    "name": "Crimson Berserker",
+    "titleVi": "Cuồng Chiến Đao Phủ",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 3,
+    "firstSeenHint": "Map 2+ · Wave 4+ · Đột Kích Tinh Anh",
+    "weaponLabel": "Đại Cưa Hỏa Đao",
+    "accentHex": "#f97316",
+    "palette": {
+      "core": "#1a0808",
+      "outline": "#f97316",
+      "glow": "#ea580c",
+      "slashOuter": "#9a3412",
+      "slashMid": "#fb923c",
+      "slashCore": "#fef08a",
+      "eye": "#fde047",
+      "aura": "#f97316",
+      "bladeEdge": "#fed7aa",
+      "bladeHilt": "#431407"
+    },
+    "baseStats": {
+      "hp": 220,
+      "atk": 24,
+      "armor": 16,
+      "magicArmor": 8,
+      "speed": 248,
+      "dodgePct": 10,
+      "blockPct": 22,
+      "guardHp": 110
+    },
+    "skills": [
+      {
+        "name": "Nộ Trảm Vỡ Đất",
+        "tag": "Cận Chiến",
+        "description": "Nhảy bổ đại đao tạo chấn động kèm sóng lửa lăn."
+      },
+      {
+        "name": "Huyết Cuồng (<50% HP)",
+        "tag": "Hỗ Trợ",
+        "description": "Tăng +28% tốc chạy và đánh liên tục khó ngắt."
+      }
+    ],
+    "counterTip": "Tránh đổi đòn trực diện lúc Cuồng Huyết. Lên bệ cao né sóng lửa.",
+    "lore": "Chiến binh Lò Rèn hàn lõi lửa thẳng vào xương tay để vung đại đao."
+  },
+  "cryomancer": {
+    "id": "cryomancer",
+    "code": "E-06",
+    "name": "Frost Cryomancer",
+    "titleVi": "Băng Sư Cực Hàn",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 2 Stage 6+ · Wave 5+ · Chương II",
+    "weaponLabel": "Trường Kích Hàn Băng",
+    "accentHex": "#22d3ee",
+    "palette": {
+      "core": "#071521",
+      "outline": "#22d3ee",
+      "glow": "#06b6d4",
+      "slashOuter": "#155e75",
+      "slashMid": "#67e8f9",
+      "slashCore": "#ecfeff",
+      "eye": "#cffafe",
+      "aura": "#22d3ee",
+      "bladeEdge": "#a5f3fc",
+      "bladeHilt": "#083344"
+    },
+    "baseStats": {
+      "hp": 155,
+      "atk": 19,
+      "armor": 10,
+      "magicArmor": 26,
+      "speed": 235,
+      "dodgePct": 26,
+      "blockPct": 20,
+      "guardHp": 85
+    },
+    "skills": [
+      {
+        "name": "Liên Hoàn Băng Trụ",
+        "tag": "Địa Hình",
+        "description": "Gọi 3 gai băng trồi từ sàn đuổi theo mục tiêu, làm chậm 40%."
+      },
+      {
+        "name": "Vòng Băng Đẩy Lùi",
+        "tag": "Khống Chế",
+        "description": "Kích nổ sương lạnh quanh thân đẩy văng khi bị áp sát."
+      }
+    ],
+    "counterTip": "Di chuyển liên tục hoặc dùng Bệ Bật né gai băng; đánh Vật Lý hiệu quả.",
+    "lore": "Pháp sư phế tích lạnh phía bắc Đỉnh Lôi Đài, bước đi đóng băng mặt đất."
+  },
+  "chrono_warden": {
+    "id": "chrono_warden",
+    "code": "E-07",
+    "name": "Gravity Warden",
+    "titleVi": "Thủ Vệ Trọng Lực",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 3+ · Wave 7+ · Chương II–III",
+    "weaponLabel": "Vòng Trọng Lực Hư Không",
+    "accentHex": "#c084fc",
+    "palette": {
+      "core": "#120a24",
+      "outline": "#c084fc",
+      "glow": "#9333ea",
+      "slashOuter": "#581c87",
+      "slashMid": "#d8b4fe",
+      "slashCore": "#faf5ff",
+      "eye": "#fef08a",
+      "aura": "#a855f7",
+      "bladeEdge": "#e9d5ff",
+      "bladeHilt": "#2e1065"
+    },
+    "baseStats": {
+      "hp": 190,
+      "atk": 21,
+      "armor": 18,
+      "magicArmor": 24,
+      "speed": 250,
+      "dodgePct": 30,
+      "blockPct": 38,
+      "guardHp": 120
+    },
+    "skills": [
+      {
+        "name": "Giếng Trọng Lực",
+        "tag": "Khống Chế",
+        "description": "Mở hố đen hút 1.1s rồi phát nổ sát thương lớn."
+      },
+      {
+        "name": "Sóng Đảo Chiều",
+        "tag": "Tầm Xa",
+        "description": "Phóng sóng hư không xuyên khiên phòng thủ."
+      }
+    ],
+    "counterTip": "Bấm Né [Shift] hoặc chiêu lướt thoát tâm Giếng Trọng Lực trước khi nổ.",
+    "lore": "Thực thể canh Tháp Hư Không mang hai vòng xoay bẻ cong trọng lực."
+  },
+  "necro_summoner": {
+    "id": "necro_summoner",
+    "code": "E-08",
+    "name": "Soul Necromancer",
+    "titleVi": "Tử Linh Dẫn Hồn",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 4+ · Wave 8+ · Chương III",
+    "weaponLabel": "Đèn Lồng U Hồn",
+    "accentHex": "#4ade80",
+    "palette": {
+      "core": "#071610",
+      "outline": "#4ade80",
+      "glow": "#16a34a",
+      "slashOuter": "#14532d",
+      "slashMid": "#86efac",
+      "slashCore": "#f0fdf4",
+      "eye": "#bef264",
+      "aura": "#22c55e",
+      "bladeEdge": "#bbf7d0",
+      "bladeHilt": "#052e16"
+    },
+    "baseStats": {
+      "hp": 165,
+      "atk": 18,
+      "armor": 10,
+      "magicArmor": 28,
+      "speed": 228,
+      "dodgePct": 24,
+      "blockPct": 16,
+      "guardHp": 80
+    },
+    "skills": [
+      {
+        "name": "Bầy Oan Hồn Truy Đuổi",
+        "tag": "Tầm Xa",
+        "description": "Thả 2–3 oan hồn tự đuổi theo quỹ đạo người chơi."
+      },
+      {
+        "name": "Ấn Tế Hút Hồn",
+        "tag": "Hỗ Trợ",
+        "description": "Đặt trận pháp gây sát thương lên người chơi và hồi 12% HP đồng minh."
+      }
+    ],
+    "counterTip": "Ưu tiên hạ trước để cắt nguồn hồi máu và oan hồn truy đuổi.",
+    "lore": "Kẻ gác đèn lồng thu thập tàn hồn hầm lò, giữ quân đoàn bất tử đứng dậy."
+  }
+}

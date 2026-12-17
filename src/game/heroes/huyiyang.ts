@@ -76,9 +76,9 @@ interface DragonRocket {
   y: number;
   vx: number;
   vy: number;
-  targetEnemyId: number | null;
-  targetX: number;
-  targetY: number;
+  power: number;
+  gravity: number;
+  targetSkyY: number;
   life: number;
   trail: Vec2[];
 }
@@ -102,7 +102,6 @@ interface FallingSpark {
   damage: number;
   burnDps: number;
   burnDuration: number;
-  lockedEnemyId: number | null; // In direct Q mode, sparks rain tightly onto the locked target!
   life: number;
 }
 
@@ -111,12 +110,20 @@ interface SkyRainSequence {
   mode: 'sky' | 'direct';
   centerX: number;
   centerY: number;
-  targetEnemyId: number | null;
+  power: number;
   burstsLeft: number;
   burstAcc: number;
 }
 
+interface PendingThrowRelease {
+  timer: number;
+  power: number;
+  aimAngle: number;
+  mode: 'sky' | 'direct';
+}
+
 const FIREWORK_COLORS = [0xef4444, 0xfacc15, 0x10b981, 0xf43f5e, 0xfb923c, 0xa855f7];
+const CHARGE_FULL_DURATION = 1.05; // Seconds holding LMB to reach 100% power
 
 export class HuyiyangController {
   public readonly container = new Container();
@@ -125,6 +132,13 @@ export class HuyiyangController {
 
   public throwCount = 0; // 0..2 -> on 2 (3rd throw), fires Tam Liên Pháo!
   private powderStacks = new Map<number, { stacks: number; timer: number }>();
+
+  // --- Q Free-Throw Charge Stance State (ZERO Lock-On / Homing!) ---
+  public chargeStanceActive = false;
+  public isHoldingCharge = false;
+  public chargePower = 0; // 0..1
+  public chargeAimAngle = -0.35; // Free-aim world angle (radians)
+  private pendingRelease: PendingThrowRelease | null = null;
 
   private crackers: ThrownCracker[] = [];
   private strings: RollingString[] = [];
@@ -136,7 +150,7 @@ export class HuyiyangController {
     mode: 'sky',
     centerX: 0,
     centerY: 0,
-    targetEnemyId: null,
+    power: 1,
     burstsLeft: 0,
     burstAcc: 0,
   };
@@ -152,7 +166,7 @@ export class HuyiyangController {
         fontWeight: '700',
         fill: '#fef08a',
         stroke: { color: '#09090b', width: 3.5 },
-        letterSpacing: 0.8,
+        letterSpacing: 0.7,
       },
     });
     this.aimLabel.anchor.set(0.5, 1);
@@ -163,6 +177,10 @@ export class HuyiyangController {
   public reset(): void {
     this.throwCount = 0;
     this.powderStacks.clear();
+    this.chargeStanceActive = false;
+    this.isHoldingCharge = false;
+    this.chargePower = 0;
+    this.pendingRelease = null;
     this.crackers = [];
     this.strings = [];
     this.rockets = [];
@@ -173,12 +191,69 @@ export class HuyiyangController {
     this.gfx.clear();
   }
 
+  /** Slower movement (~55%) while aiming & charging Q so player can reposition freely! */
+  public getMoveSpeedMult(): number {
+    return this.chargeStanceActive ? 0.55 : 1.0;
+  }
+
+  public getChargeMode(): 'sky' | 'direct' {
+    // Aiming clearly upward (sin < -0.44 => > ~26 deg above horizontal) throws Sky Fireworks!
+    return Math.sin(this.chargeAimAngle) < -0.44 ? 'sky' : 'direct';
+  }
+
+  public isPendingThrowRelease(): boolean {
+    return this.pendingRelease !== null;
+  }
+
+  public enterChargeStance(playerX: number, playerY: number, mouseWorld: Vec2): void {
+    this.chargeStanceActive = true;
+    this.isHoldingCharge = false;
+    this.chargePower = 0;
+    this.chargeAimAngle = Math.atan2(mouseWorld.y - (playerY - 54), mouseWorld.x - playerX);
+  }
+
+  public beginChargeHold(): void {
+    if (!this.chargeStanceActive) return;
+    this.isHoldingCharge = true;
+  }
+
+  public cancelChargeStance(): void {
+    this.chargeStanceActive = false;
+    this.isHoldingCharge = false;
+    this.chargePower = 0;
+    this.aimLabel.visible = false;
+  }
+
+  /**
+   * Commits the charged free-aim throw: schedules rocket release right at the whip-throw frame (~0.17s)
+   * so it syncs cleanly with Huyiyang's dramatic throwing rig animation + GSAP camera zoom!
+   */
+  public commitChargedThrow(): { power: number; mode: 'sky' | 'direct'; aimAngle: number } {
+    const power = Math.max(0.22, Math.min(1, this.chargePower));
+    const aimAngle = this.chargeAimAngle;
+    const mode = this.getChargeMode();
+
+    this.chargeStanceActive = false;
+    this.isHoldingCharge = false;
+    this.chargePower = 0;
+    this.aimLabel.visible = false;
+
+    this.pendingRelease = {
+      timer: 0.17,
+      power,
+      aimAngle,
+      mode,
+    };
+
+    return { power, mode, aimAngle };
+  }
+
   public getPowderTargetsCount(): number {
     return this.powderStacks.size;
   }
 
   public isUltActive(): boolean {
-    return this.rockets.length > 0 || this.rainSeq.active;
+    return this.rockets.length > 0 || this.rainSeq.active || this.pendingRelease !== null;
   }
 
   public getPvpFxState(): {
@@ -195,20 +270,21 @@ export class HuyiyangController {
   }
 
   public getUltMode(): 'none' | 'sky' | 'direct' {
+    if (this.pendingRelease) return this.pendingRelease.mode;
     if (this.rockets.length > 0) return this.rockets[0].mode;
     if (this.rainSeq.active) return this.rainSeq.mode;
     return 'none';
   }
 
-  /** Basic Attack: Toss Chinese Red Firecracker(s) toward cursor (+15% range!); every 3rd throw is Tam Liên Pháo! */
+  /** Basic Attack: Pure free-throw Chinese Red Firecracker(s) toward cursor; every 3rd throw is Tam Liên Pháo! */
   public throwBasicFirecracker(ctx: HuyiyangUpdateContext, isAerial: boolean): void {
     const ox = ctx.handPos.x;
     const oy = ctx.handPos.y;
     const dx = ctx.mouseWorld.x - ox;
     const dy = ctx.mouseWorld.y - oy;
-    const dist = Math.max(138, Math.min(835, Math.hypot(dx, dy))); // +15% throw reach!
+    const dist = Math.max(138, Math.min(835, Math.hypot(dx, dy)));
     const baseAngle = Math.atan2(dy - (isAerial ? -22 : Math.min(138, dist * 0.22)), dx);
-    const baseSpeed = Math.max(760, Math.min(1130, (560 + dist * 0.65) * 1.15)); // +15% speed/range!
+    const baseSpeed = Math.max(760, Math.min(1130, (560 + dist * 0.65) * 1.15));
 
     const isTriple = this.throwCount >= 2;
     this.throwCount = isTriple ? 0 : this.throwCount + 1;
@@ -223,7 +299,7 @@ export class HuyiyangController {
         vy: Math.sin(ang) * baseSpeed,
         rot: Math.random() * Math.PI * 2,
         damage: Math.round((isTriple ? 16 : 23) * ctx.damageMult),
-        radius: isTriple ? 88 : 104, // +15% AoE splash radius!
+        radius: isTriple ? 88 : 104,
         isTriplePiece: isTriple,
         life: 1.72,
         trail: [{ x: ox, y: oy }],
@@ -241,7 +317,7 @@ export class HuyiyangController {
     this.strings.push({
       x: ctx.playerX + dir * 48,
       y: ctx.groundY - 10,
-      vx: dir * 645, // +15% range!
+      vx: dir * 645,
       popsLeft: 6,
       popAcc: 0.04,
       active: true,
@@ -251,71 +327,76 @@ export class HuyiyangController {
   }
 
   /**
-   * Q: LONG PHÁO KHAI XUÂN — Dual Mode!
-   * - Aim UP into sky (`mouseWorld.y < playerY - 165`): Launches Dragon Skyrocket into the sky -> wide Fireworks Rain + Falling Burning Sparks!
-   * - Aim STRAIGHT AT enemy (`mouseWorld.y >= playerY - 165`): Launches Direct Dragon Rocket straight into the target -> 100% concentrated bursts + burning sparks on that enemy (không tách lẻ)!
+   * Q: LONG PHÁO KHAI XUÂN — 100% Free-Aim (NO Lock-On / NO Homing)!
+   * - Throw UP into the sky (`sin(aimAngle) < -0.44`): Soars to peak altitude scaled by charge power -> Sky Fireworks Rain + Free-Falling Burning Sparks!
+   * - Throw HORIZONTAL / DIAGONAL: Hurls a high-speed Dragon Firework along the exact aimed trajectory -> Detonates 6 concentrated mega bursts at impact point!
    */
-  public launchDragonFireworkQ(ctx: HuyiyangUpdateContext): void {
-    const aimSky = ctx.mouseWorld.y < ctx.playerY - 165;
+  public launchDragonFireworkQ(
+    ctx: HuyiyangUpdateContext,
+    power = 0.85,
+    explicitAngle?: number
+  ): void {
+    const p = Math.max(0.22, Math.min(1, power));
     const ox = ctx.handPos.x;
     const oy = ctx.handPos.y;
+    const aimAngle =
+      explicitAngle !== undefined
+        ? explicitAngle
+        : Math.atan2(ctx.mouseWorld.y - oy, ctx.mouseWorld.x - ox);
+    const mode: 'sky' | 'direct' = Math.sin(aimAngle) < -0.44 ? 'sky' : 'direct';
 
-    if (aimSky) {
-      const targetX = Math.max(ctx.arenaLeft + 160, Math.min(ctx.arenaRight - 160, ctx.mouseWorld.x));
-      const targetY = Math.max(95, ctx.groundY - 355);
-      const ang = Math.atan2(targetY - oy, targetX - ox);
-      const speed = 1150;
+    if (mode === 'sky') {
+      const speed = 980 + p * 540;
+      const targetSkyY = Math.max(85, ctx.groundY - (280 + p * 140));
       this.rockets.push({
         mode: 'sky',
         x: ox,
         y: oy,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        targetEnemyId: null,
-        targetX,
-        targetY,
-        life: 0.65,
+        vx: Math.cos(aimAngle) * speed,
+        vy: Math.sin(aimAngle) * speed,
+        power: p,
+        gravity: 220,
+        targetSkyY,
+        life: 0.42 + p * 0.34,
         trail: [{ x: ox, y: oy }],
       });
       ctx.playFireworkLaunch();
-      ctx.addShake(12);
-      ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 135, 'LONG PHÁO BẮN TRỜI!', 0xfef08a, 21);
-      ctx.pushEvent('Q: PHÁO HOA CỬU THIÊN — MƯA PHÁO HOA & TIA ĐỐT DIỆN RỘNG!');
+      ctx.addShake(11 + p * 8);
+      ctx.spawnAuraRing(ox, oy, 0xfacc15, 76 + p * 44);
+      ctx.spawnFloatingText(
+        ctx.playerX,
+        ctx.playerY - 135,
+        p >= 0.85 ? 'LONG PHÁO TUNG TRỜI (MAX LỰC)!' : 'LONG PHÁO BẮN TRỜI!',
+        0xfef08a,
+        21
+      );
+      ctx.pushEvent('Q: PHÁO HOA CỬU THIÊN — NÉM TỰ DO MƯA PHÁO HOA & TIA ĐỐT!');
     } else {
-      // Find best target along cursor / facing direction for concentrated single-target barrage!
-      const dir = ctx.mouseWorld.x >= ctx.playerX ? 1 : -1;
-      let locked: HuyiyangEnemyTarget | null = null;
-      let bestScore = Infinity;
-      for (const e of ctx.enemies) {
-        if (e.state === 'death') continue;
-        const distCursor = Math.hypot(e.x - ctx.mouseWorld.x, e.y - 48 - ctx.mouseWorld.y);
-        const sameSide = (e.x - ctx.playerX) * dir >= -60;
-        const score = distCursor + (sameSide ? 0 : 420);
-        if (score < bestScore) {
-          bestScore = score;
-          locked = e;
-        }
-      }
-      const tx = locked ? locked.x : Math.max(ctx.arenaLeft + 80, Math.min(ctx.arenaRight - 80, ctx.mouseWorld.x));
-      const ty = locked ? locked.y - 50 : ctx.groundY - 48;
-      const ang = Math.atan2(ty - oy, tx - ox);
-      const speed = 1380;
+      // Pure free-aim horizontal / diagonal power hurl — zero target lock or homing!
+      const speed = 1040 + p * 640;
       this.rockets.push({
         mode: 'direct',
         x: ox,
         y: oy,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        targetEnemyId: locked ? locked.id : null,
-        targetX: tx,
-        targetY: ty,
-        life: 0.9,
+        vx: Math.cos(aimAngle) * speed,
+        vy: Math.sin(aimAngle) * speed,
+        power: p,
+        gravity: 480 * (1.12 - p * 0.65), // Higher charge flies flatter and farther!
+        targetSkyY: 0,
+        life: 0.52 + p * 0.55,
         trail: [{ x: ox, y: oy }],
       });
       ctx.playFireworkLaunch();
-      ctx.addShake(14);
-      ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 135, 'LONG PHÁO TẬP TRUNG 100%!', 0xff5252, 21);
-      ctx.pushEvent('Q: LONG PHÁO TẬP TRUNG — DỒN TOÀN BỘ PHÁO HOA & TIA ĐỐT VÀO MỤC TIÊU!');
+      ctx.addShake(12 + p * 9);
+      ctx.spawnAuraRing(ox, oy, 0xff5252, 82 + p * 46);
+      ctx.spawnFloatingText(
+        ctx.playerX,
+        ctx.playerY - 135,
+        p >= 0.85 ? 'LONG PHÁO CÔNG PHÁ (MAX LỰC)!' : 'LONG PHÁO CÔNG PHÁ!',
+        0xff5252,
+        21
+      );
+      ctx.pushEvent('Q: LONG PHÁO CÔNG PHÁ — QUĂNG TỰ DO DỒN NỔ LIÊN HOÀN!');
     }
   }
 
@@ -324,7 +405,6 @@ export class HuyiyangController {
     const nextStacks = (prev?.stacks ?? 0) + 1;
     if (nextStacks >= 4) {
       this.powderStacks.delete(enemy.id);
-      // CHAIN DETONATION!
       const chainDmg = Math.round((enemy.isBoss ? 24 : 34) * ctx.damageMult);
       this.bursts.push({
         x: enemy.x,
@@ -355,27 +435,46 @@ export class HuyiyangController {
     y: number,
     count: number,
     color: number,
-    lockedEnemyId: number | null,
+    tightSpread: boolean,
     damageMult: number
   ): void {
     for (let i = 0; i < count; i++) {
-      const spreadX = lockedEnemyId !== null ? (Math.random() - 0.5) * 140 : (Math.random() - 0.5) * 340;
+      const spreadX = tightSpread ? (Math.random() - 0.5) * 180 : (Math.random() - 0.5) * 360;
       this.sparks.push({
         x: x + (Math.random() - 0.5) * 26,
         y: y + (Math.random() - 0.5) * 20,
         vx: spreadX,
-        vy: lockedEnemyId !== null ? -80 - Math.random() * 140 : -140 - Math.random() * 160,
+        vy: tightSpread ? -90 - Math.random() * 140 : -140 - Math.random() * 160,
         color,
-        damage: Math.round((lockedEnemyId !== null ? 10 : 9) * damageMult),
-        burnDps: Math.round((lockedEnemyId !== null ? 20 : 13) * damageMult),
-        burnDuration: lockedEnemyId !== null ? 8.0 : 6.5, // Extended Burn DoT duration!
-        lockedEnemyId,
+        damage: Math.round((tightSpread ? 10 : 9) * damageMult),
+        burnDps: Math.round((tightSpread ? 19 : 13) * damageMult),
+        burnDuration: tightSpread ? 8.0 : 6.5,
         life: 1.5,
       });
     }
   }
 
   public update(dt: number, ctx: HuyiyangUpdateContext): void {
+    // 0. Update Q free-aim charge stance & delayed throw-whip release
+    if (this.chargeStanceActive) {
+      this.chargeAimAngle = Math.atan2(
+        ctx.mouseWorld.y - (ctx.playerY - 54),
+        ctx.mouseWorld.x - ctx.playerX
+      );
+      if (this.isHoldingCharge) {
+        this.chargePower = Math.min(1, this.chargePower + dt / CHARGE_FULL_DURATION);
+      }
+    }
+
+    if (this.pendingRelease) {
+      this.pendingRelease.timer -= dt;
+      if (this.pendingRelease.timer <= 0) {
+        const rel = this.pendingRelease;
+        this.pendingRelease = null;
+        this.launchDragonFireworkQ(ctx, rel.power, rel.aimAngle);
+      }
+    }
+
     // 1. Decay powder stacks
     for (const [id, st] of this.powderStacks) {
       st.timer -= dt;
@@ -478,35 +577,26 @@ export class HuyiyangController {
       }
     }
 
-    // 4. Update Q — Dragon Rockets (Sky vs Direct Lock-On!)
+    // 4. Update Q — Free-Flying Dragon Rockets (ZERO Homing / ZERO Auto-Lock!)
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
       r.life -= dt;
-      // Gently steer toward locked enemy in direct mode!
-      if (r.mode === 'direct' && r.targetEnemyId !== null) {
-        const target = ctx.enemies.find((e) => e.id === r.targetEnemyId && e.state !== 'death');
-        if (target) {
-          const ang = Math.atan2(target.y - 48 - r.y, target.x - r.x);
-          const spd = 1380;
-          r.vx = Math.cos(ang) * spd;
-          r.vy = Math.sin(ang) * spd;
-        }
-      }
+      r.vy += r.gravity * dt;
       r.x += r.vx * dt;
       r.y += r.vy * dt;
       r.trail.push({ x: r.x, y: r.y });
-      if (r.trail.length > 14) r.trail.shift();
+      if (r.trail.length > 16) r.trail.shift();
 
       let trigger = r.life <= 0;
       let hitEnemyObj: HuyiyangEnemyTarget | null = null;
       if (r.mode === 'sky') {
-        if (r.y <= r.targetY || Math.hypot(r.x - r.targetX, r.y - r.targetY) <= 38) {
+        if (r.y <= r.targetSkyY || r.x <= ctx.arenaLeft + 48 || r.x >= ctx.arenaRight - 48) {
           trigger = true;
         }
       } else {
         for (const e of ctx.enemies) {
           if (e.state === 'death') continue;
-          if (Math.abs(e.x - r.x) <= 52 && Math.abs(e.y - 48 - r.y) <= 68) {
+          if (Math.abs(e.x - r.x) <= 54 && Math.abs(e.y - 48 - r.y) <= 68) {
             trigger = true;
             hitEnemyObj = e;
             break;
@@ -522,87 +612,77 @@ export class HuyiyangController {
           this.rainSeq = {
             active: true,
             mode: 'sky',
-            centerX: r.x,
-            centerY: Math.min(ctx.groundY - 260, r.y),
-            targetEnemyId: null,
-            burstsLeft: 8,
+            centerX: Math.max(ctx.arenaLeft + 110, Math.min(ctx.arenaRight - 110, r.x)),
+            centerY: Math.min(ctx.groundY - 240, Math.max(90, r.y)),
+            power: r.power,
+            burstsLeft: Math.round(6 + r.power * 3), // 6..9 bursts scaled by throw power!
             burstAcc: 0,
           };
         } else {
-          // Direct Mode: Concentrate ALL 6 mega firework bursts + burning sparks onto this single enemy (không tách lẻ!)
-          const lockId = hitEnemyObj?.id ?? r.targetEnemyId;
+          // Direct Free-Throw Mode: Detonates all concentrated bursts right at the impact location!
           this.rainSeq = {
             active: true,
             mode: 'direct',
-            centerX: hitEnemyObj ? hitEnemyObj.x : r.x,
-            centerY: hitEnemyObj ? hitEnemyObj.y - 52 : Math.min(ctx.groundY - 48, r.y),
-            targetEnemyId: lockId,
-            burstsLeft: 6,
+            centerX: hitEnemyObj ? hitEnemyObj.x : Math.max(ctx.arenaLeft + 50, Math.min(ctx.arenaRight - 50, r.x)),
+            centerY: hitEnemyObj ? hitEnemyObj.y - 52 : Math.min(ctx.groundY - 42, r.y),
+            power: r.power,
+            burstsLeft: Math.round(5 + r.power * 2), // 5..7 bursts scaled by throw power!
             burstAcc: 0,
           };
         }
         ctx.playFireworkBurst();
-        ctx.addShake(20);
+        ctx.addShake(16 + r.power * 8);
         this.rockets.splice(i, 1);
       }
     }
 
-    // 5. Update Q Fireworks Sequence (Sky Rain OR Direct Concentrated!)
+    // 5. Update Q Fireworks Sequence (Sky Rain OR Direct Impact Detonation — pure spatial AoE!)
     if (this.rainSeq.active) {
       this.rainSeq.burstAcc -= dt;
       if (this.rainSeq.burstAcc <= 0 && this.rainSeq.burstsLeft > 0) {
         this.rainSeq.burstsLeft--;
         const color = FIREWORK_COLORS[this.rainSeq.burstsLeft % FIREWORK_COLORS.length];
+        const powerMult = 0.82 + this.rainSeq.power * 0.36; // Full charge = +18% bonus punch!
 
         if (this.rainSeq.mode === 'sky') {
-          this.rainSeq.burstAcc = 0.24;
+          this.rainSeq.burstAcc = 0.23;
+          const spread = 460 + this.rainSeq.power * 180;
           const bx = Math.max(
             ctx.arenaLeft + 90,
-            Math.min(ctx.arenaRight - 90, this.rainSeq.centerX + (Math.random() - 0.5) * 580)
+            Math.min(ctx.arenaRight - 90, this.rainSeq.centerX + (Math.random() - 0.5) * spread)
           );
-          const by = Math.max(95, this.rainSeq.centerY + (Math.random() - 0.5) * 120);
-          this.bursts.push({ x: bx, y: by, life: 0.52, maxLife: 0.52, radius: 155, color, spokes: 14 });
-          // Ground blast below sky firework + 5 burning sparks raining down!
-          this.bursts.push({ x: bx, y: ctx.groundY - 26, life: 0.36, maxLife: 0.36, radius: 130, color, spokes: 10 });
-          this.spawnFallingSparks(bx, by, 5, color, null, ctx.damageMult);
+          const by = Math.max(90, this.rainSeq.centerY + (Math.random() - 0.5) * 120);
+          const blastRadius = Math.round(145 + this.rainSeq.power * 25);
+          this.bursts.push({ x: bx, y: by, life: 0.52, maxLife: 0.52, radius: blastRadius, color, spokes: 14 });
+          this.bursts.push({ x: bx, y: ctx.groundY - 26, life: 0.36, maxLife: 0.36, radius: blastRadius * 0.84, color, spokes: 10 });
+          this.spawnFallingSparks(bx, by, 5, color, false, ctx.damageMult * powerMult);
           ctx.playFireworkBurst();
           ctx.addShake(11);
-          const skyDmg = Math.round(25 * ctx.damageMult);
+          const skyDmg = Math.round(24 * ctx.damageMult * powerMult);
           for (const e of ctx.enemies) {
             if (e.state === 'death') continue;
-            if (Math.abs(e.x - bx) <= 155) { // +15% blast reach!
-              // 2.0s STUN + Damage + Extended 6.5s Burn DoT!
+            if (Math.abs(e.x - bx) <= blastRadius) {
               ctx.dealFirecrackerDamage(e.id, skyDmg, 0, -95, e.isBoss ? 0 : 2.0, true, false, 'PHÁO HOA STUN 2s!');
-              ctx.applyBurnDot(e.id, 6.5, Math.round(13 * ctx.damageMult));
+              ctx.applyBurnDot(e.id, 6.5, Math.round(13 * ctx.damageMult * powerMult));
             }
           }
         } else {
-          // DIRECT CONCENTRATED MODE: Every single burst & falling spark stacks straight onto the target (không tách lẻ)!
           this.rainSeq.burstAcc = 0.14;
-          const target =
-            this.rainSeq.targetEnemyId !== null
-              ? ctx.enemies.find((e) => e.id === this.rainSeq.targetEnemyId && e.state !== 'death')
-              : null;
-          const bx = target ? target.x + (Math.random() - 0.5) * 34 : this.rainSeq.centerX;
-          const by = target ? target.y - 54 + (Math.random() - 0.5) * 38 : this.rainSeq.centerY;
-          this.bursts.push({ x: bx, y: by, life: 0.42, maxLife: 0.42, radius: 138, color, spokes: 14 });
-          this.spawnFallingSparks(bx, by - 45, 4, color, target ? target.id : null, ctx.damageMult);
+          const bx = this.rainSeq.centerX + (Math.random() - 0.5) * 44;
+          const by = this.rainSeq.centerY + (Math.random() - 0.5) * 44;
+          const blastRadius = Math.round(132 + this.rainSeq.power * 28);
+          this.bursts.push({ x: bx, y: by, life: 0.42, maxLife: 0.42, radius: blastRadius, color, spokes: 14 });
+          this.spawnFallingSparks(bx, by - 45, 4, color, true, ctx.damageMult * powerMult);
           ctx.playFireworkBurst();
           ctx.addShake(13);
 
-          const focusDmg = Math.round(24 * ctx.damageMult);
-          if (target) {
-            // 2.0s STUN + Concentrated Damage + Extended 8.0s Burn DoT!
-            ctx.dealFirecrackerDamage(target.id, focusDmg, 0, -75, target.isBoss ? 0 : 2.0, true, true, 'TẬP TRUNG STUN 2s!');
-            ctx.applyBurnDot(target.id, 8.0, Math.round(20 * ctx.damageMult));
-            this.addPowderStack(target, ctx);
-          } else {
-            for (const e of ctx.enemies) {
-              if (e.state === 'death') continue;
-              if (Math.hypot(e.x - bx, e.y - 46 - by) <= 138) {
-                ctx.dealFirecrackerDamage(e.id, focusDmg, 0, -75, e.isBoss ? 0 : 2.0, true, true, 'LONG PHÁO STUN 2s!');
-                ctx.applyBurnDot(e.id, 7.0, Math.round(15 * ctx.damageMult));
-              }
+          const focusDmg = Math.round(23 * ctx.damageMult * powerMult);
+          for (const e of ctx.enemies) {
+            if (e.state === 'death') continue;
+            if (Math.hypot(e.x - bx, e.y - 46 - by) <= blastRadius) {
+              ctx.dealFirecrackerDamage(e.id, focusDmg, 0, -75, e.isBoss ? 0 : 2.0, true, true, 'LONG PHÁO STUN 2s!');
+              ctx.applyBurnDot(e.id, 8.0, Math.round(19 * ctx.damageMult * powerMult));
+              this.addPowderStack(e, ctx);
             }
           }
         }
@@ -613,24 +693,17 @@ export class HuyiyangController {
       }
     }
 
-    // 6. Update Falling Firework Sparks (Cấu rỉa + Đốt cháy!)
+    // 6. Update Falling Firework Sparks (Pure ballistic physics — zero homing!)
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const sp = this.sparks[i];
       sp.life -= dt;
       sp.vy += 640 * dt;
-      if (sp.lockedEnemyId !== null) {
-        const locked = ctx.enemies.find((e) => e.id === sp.lockedEnemyId && e.state !== 'death');
-        if (locked) {
-          sp.vx += (locked.x - sp.x) * 6.5 * dt;
-        }
-      }
       sp.x += sp.vx * dt;
       sp.y += sp.vy * dt;
 
       let landed = sp.life <= 0 || sp.y >= ctx.groundY - 4;
       for (const e of ctx.enemies) {
         if (e.state === 'death') continue;
-        if (sp.lockedEnemyId !== null && e.id !== sp.lockedEnemyId) continue;
         if (Math.abs(e.x - sp.x) <= 40 && Math.abs(e.y - 46 - sp.y) <= 58) {
           ctx.dealFirecrackerDamage(e.id, sp.damage, 0, -25, 0, false, false, 'ĐỐT');
           ctx.applyBurnDot(e.id, sp.burnDuration, sp.burnDps);
@@ -694,14 +767,14 @@ export class HuyiyangController {
           const f = t / r.trail.length;
           g.moveTo(r.trail[t - 1].x, r.trail[t - 1].y)
             .lineTo(r.trail[t].x, r.trail[t].y)
-            .stroke({ width: 12 * f, color: t % 2 === 0 ? 0xfacc15 : 0xef4444, alpha: 0.8 * f, cap: 'round' });
+            .stroke({ width: 13 * f, color: t % 2 === 0 ? 0xfacc15 : 0xef4444, alpha: 0.85 * f, cap: 'round' });
         }
       }
-      g.circle(r.x, r.y, 13).fill({ color: 0xfef08a, alpha: 0.95 });
-      g.circle(r.x, r.y, 20).stroke({ width: 3.5, color: 0xef4444, alpha: 0.85 });
+      g.circle(r.x, r.y, 13 + r.power * 3).fill({ color: 0xfef08a, alpha: 0.96 });
+      g.circle(r.x, r.y, 20 + r.power * 5).stroke({ width: 3.5, color: 0xef4444, alpha: 0.88 });
     }
 
-    // 4. Chinese Firework Starbursts!
+    // 4. Chinese Firework Starbursts
     for (const b of this.bursts) {
       const p = 1 - b.life / b.maxLife;
       const a = 1 - p;
@@ -718,7 +791,7 @@ export class HuyiyangController {
       }
     }
 
-    // 5. Falling Burning Firework Sparks!
+    // 5. Falling Burning Firework Sparks
     for (const sp of this.sparks) {
       g.moveTo(sp.x, sp.y)
         .lineTo(sp.x - sp.vx * 0.035, sp.y - sp.vy * 0.035)
@@ -726,62 +799,102 @@ export class HuyiyangController {
       g.circle(sp.x, sp.y, 4.2).fill({ color: 0xfef9c3, alpha: 0.98 });
     }
 
-    // 6. UX Dual-Mode Q Aim Indicator (Sky Rain vs 100% Concentrated Lock-On) when Q is ready!
-    if (ctx.qReady && !this.isUltActive()) {
-      const aimSky = ctx.mouseWorld.y < ctx.playerY - 165;
-      const pulse = 0.72 + Math.sin(ctx.clock * 10) * 0.24;
-      const mx = Math.max(ctx.arenaLeft + 48, Math.min(ctx.arenaRight - 48, ctx.mouseWorld.x));
-      const my = Math.max(58, Math.min(ctx.groundY - 12, ctx.mouseWorld.y));
+    // 6. Q Free-Aim Power Charge Arc & Ballistic Trajectory Preview (ONLY while in Q Charge Stance — ZERO lock-on!)
+    if (this.chargeStanceActive) {
+      const mode = this.getChargeMode();
+      const pwr = Math.max(0.22, this.chargePower);
+      const pct = Math.round(this.chargePower * 100);
+      const pulse = 0.78 + Math.sin(ctx.clock * (12 + this.chargePower * 14)) * 0.22;
+      const cx = ctx.playerX;
+      const cy = ctx.playerY - 54;
+      const arcR = 62;
+      const accent = mode === 'sky' ? 0xfacc15 : 0xff5252;
+      const fullGlow = this.chargePower >= 0.88;
 
-      if (aimSky) {
-        // Sky Fireworks Rain indicator
-        const targetX = Math.max(ctx.arenaLeft + 160, Math.min(ctx.arenaRight - 160, mx));
-        const skyY = Math.max(95, ctx.groundY - 355);
-        g.moveTo(ctx.handPos.x, ctx.handPos.y)
-          .lineTo(targetX, skyY)
-          .stroke({ width: 2.2, color: 0xfacc15, alpha: 0.36 * pulse });
-        g.circle(targetX, skyY, 26).stroke({ width: 2.4, color: 0xfacc15, alpha: 0.85 * pulse });
-        g.circle(targetX, skyY, 10).stroke({ width: 1.8, color: 0xfef9c3, alpha: 0.9 * pulse });
-        // Ground rain zone preview
-        g.ellipse(targetX, ctx.groundY - 6, 175, 18).stroke({ width: 2, color: 0xfacc15, alpha: 0.48 * pulse });
-        g.ellipse(targetX, ctx.groundY - 6, 175, 18).fill({ color: 0xfacc15, alpha: 0.08 * pulse });
-
-        this.aimLabel.text = '[Q] MƯA PHÁO HOA (TRỜI)';
-        this.aimLabel.style.fill = '#fde047';
-        this.aimLabel.position.set(targetX, Math.max(46, skyY - 32));
-        this.aimLabel.visible = true;
-      } else {
-        // Direct 100% Concentrated Lock-On indicator
-        const dir = mx >= ctx.playerX ? 1 : -1;
-        let locked: HuyiyangEnemyTarget | null = null;
-        let bestScore = Infinity;
-        for (const e of ctx.enemies) {
-          if (e.state === 'death') continue;
-          const distCursor = Math.hypot(e.x - mx, e.y - 48 - my);
-          const sameSide = (e.x - ctx.playerX) * dir >= -60;
-          const score = distCursor + (sameSide ? 0 : 420);
-          if (score < bestScore) {
-            bestScore = score;
-            locked = e;
-          }
+      // Subtle charge aura ring around Huyiyang
+      g.circle(cx, cy, arcR).stroke({ width: 2.2, color: accent, alpha: 0.26 });
+      if (this.isHoldingCharge && this.chargePower > 0.01) {
+        const startA = -Math.PI * 0.5;
+        const endA = startA + Math.PI * 2 * this.chargePower;
+        g.moveTo(cx + Math.cos(startA) * arcR, cy + Math.sin(startA) * arcR)
+          .arc(cx, cy, arcR, startA, endA)
+          .stroke({
+            width: fullGlow ? 6.5 : 4.6,
+            color: fullGlow ? 0xfef08a : accent,
+            alpha: 0.95 * pulse,
+            cap: 'round',
+          });
+        if (fullGlow) {
+          g.circle(cx, cy, arcR + 10 + Math.sin(ctx.clock * 24) * 4).stroke({
+            width: 2.6,
+            color: 0xff5252,
+            alpha: 0.65,
+          });
         }
-        const tx = locked ? locked.x : mx;
-        const ty = locked ? locked.y - 50 : ctx.groundY - 48;
-        g.moveTo(ctx.handPos.x, ctx.handPos.y)
-          .lineTo(tx, ty)
-          .stroke({ width: 2.4, color: 0xef4444, alpha: 0.42 * pulse });
-        g.circle(tx, ty, 30).stroke({ width: 2.6, color: 0xff5252, alpha: 0.9 * pulse });
-        g.moveTo(tx - 38, ty).lineTo(tx - 18, ty)
-          .moveTo(tx + 18, ty).lineTo(tx + 38, ty)
-          .moveTo(tx, ty - 38).lineTo(tx, ty - 18)
-          .moveTo(tx, ty + 18).lineTo(tx, ty + 38)
-          .stroke({ width: 2.4, color: 0xfef08a, alpha: 0.92 * pulse });
-
-        this.aimLabel.text = '[Q] KHÓA TẬP TRUNG 100%';
-        this.aimLabel.style.fill = '#fca5a5';
-        this.aimLabel.position.set(tx, ty - 38);
-        this.aimLabel.visible = true;
       }
+
+      // Free-aim ballistic preview dots based strictly on aimAngle + current power
+      const ox = ctx.handPos.x;
+      const oy = ctx.handPos.y;
+      const speed = mode === 'sky' ? 980 + pwr * 540 : 1040 + pwr * 640;
+      const grav = mode === 'sky' ? 220 : 480 * (1.12 - pwr * 0.65);
+      const maxTime = mode === 'sky' ? 0.42 + pwr * 0.34 : 0.48 + pwr * 0.42;
+      const targetSkyY = Math.max(85, ctx.groundY - (280 + pwr * 140));
+      const vx = Math.cos(this.chargeAimAngle) * speed;
+      const vy = Math.sin(this.chargeAimAngle) * speed;
+
+      let endX = ox;
+      let endY = oy;
+      const steps = 14;
+      for (let s = 1; s <= steps; s++) {
+        const t = (s / steps) * maxTime;
+        const px = ox + vx * t;
+        const py = oy + vy * t + 0.5 * grav * t * t;
+        if (px < ctx.arenaLeft + 30 || px > ctx.arenaRight - 30) break;
+        if (mode === 'sky' && py <= targetSkyY) {
+          endX = px;
+          endY = targetSkyY;
+          break;
+        }
+        if (py >= ctx.groundY - 8) {
+          endX = px;
+          endY = ctx.groundY - 8;
+          break;
+        }
+        endX = px;
+        endY = py;
+        const dotAlpha = (1 - s / (steps + 2)) * (0.42 + this.chargePower * 0.45);
+        g.circle(px, py, s % 2 === 0 ? 4.2 : 2.8).fill({
+          color: fullGlow ? 0xfef08a : accent,
+          alpha: dotAlpha,
+        });
+      }
+
+      // Clean open impact / sky-burst preview ring (no enemy lock!)
+      const previewR = mode === 'sky' ? 32 + pwr * 18 : 22 + pwr * 14;
+      g.circle(endX, endY, previewR).stroke({
+        width: 2.2,
+        color: fullGlow ? 0xfef08a : accent,
+        alpha: 0.72 * pulse,
+      });
+      if (mode === 'sky') {
+        const rainW = 140 + pwr * 95;
+        g.ellipse(endX, ctx.groundY - 6, rainW, 18).stroke({
+          width: 2,
+          color: 0xfacc15,
+          alpha: 0.42 * pulse,
+        });
+      }
+
+      // Floating prompt above Huyiyang
+      this.aimLabel.text = this.isHoldingCharge
+        ? fullGlow
+          ? `MAX LỰC ${pct}% (${mode === 'sky' ? 'BẮN TRỜI' : 'NÉM NGANG'}) • THẢ ĐỂ QUĂNG!`
+          : `CĂN LỰC ${pct}% (${mode === 'sky' ? 'BẮN TRỜI' : 'NÉM NGANG'}) • RMB HỦY`
+        : `[Q] GIỮ CHUỘT TRÁI TỤ LỰC • CHUỘT PHẢI HỦY`;
+      this.aimLabel.style.fill = fullGlow ? '#fef08a' : mode === 'sky' ? '#fde047' : '#fca5a5';
+      this.aimLabel.position.set(cx, Math.max(46, cy - 76));
+      this.aimLabel.visible = true;
     } else {
       this.aimLabel.visible = false;
     }

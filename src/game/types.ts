@@ -5,6 +5,7 @@ import type {
   OpponentGearSnapshot,
   ShopRotationState,
 } from './features/gearTypes';
+import type { BestiaryProgressData } from './features/bestiaryCatalog';
 
 export interface Vec2 {
   x: number;
@@ -32,21 +33,140 @@ export type CharacterId =
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
 
+export type HeroTier = 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B' | 'C';
+
 export type CoinZone = 'perfect' | 'deflect' | 'danger';
 
-export type GameMode = 'survival' | 'boss_rush' | 'duel' | 'pvp_local' | 'training';
+export type GameMode =
+  | 'campaign'
+  | 'expedition'
+  | 'survival'
+  | 'boss_rush'
+  | 'duel'
+  | 'pvp_local'
+  | 'training';
 
-export type ArenaThemeId = 'crimson_moon' | 'sakura_ruins' | 'thunder_citadel';
+export type ArenaThemeId =
+  | 'crimson_moon'
+  | 'sakura_ruins'
+  | 'thunder_citadel'
+  | 'obsidian_foundry'
+  | 'astral_void_spire';
+
+export type StyleRankGrade = 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
+
+export type ArenaModifierId =
+  | 'storm_surge'
+  | 'void_gravity'
+  | 'blood_moon'
+  | 'assassin_mist'
+  | 'foundry_overheat'
+  | 'sudden_impact';
+
+export type ExpeditionNodeType =
+  | 'combat'
+  | 'elite'
+  | 'anomaly'
+  | 'sanctuary'
+  | 'cursed'
+  | 'boss';
+
+export type CursedBoonId =
+  | 'glass_monarch'
+  | 'blood_pact'
+  | 'gravity_breaker'
+  | 'echo_blades'
+  | 'execution_vow'
+  | 'void_heart';
+
+export interface StyleHudState {
+  grade: StyleRankGrade;
+  score: number;
+  gradeProgress: number; // 0..1 within current tier
+  peakGrade: StyleRankGrade;
+  lastTag: string | null;
+  staleMoveWarning: boolean;
+  soulsBonusPct: number;
+  energyBonusPct: number;
+  wallCrashes: number;
+  finishersLanded: number;
+}
+
+export interface ExpeditionNodeView {
+  id: string;
+  stage: number; // 1..5
+  lane: number; // 0..2
+  type: ExpeditionNodeType;
+  title: string;
+  subtitle: string;
+  arenaTheme: ArenaThemeId;
+  modifierId: ArenaModifierId | null;
+  nextIds: string[];
+  cleared: boolean;
+  available: boolean;
+  current: boolean;
+}
+
+export interface ExpeditionChoiceOption {
+  id: string;
+  title: string;
+  effectText: string;
+  riskText?: string;
+  accentHex: string;
+}
+
+export interface ExpeditionEventView {
+  nodeType: 'anomaly' | 'sanctuary' | 'cursed';
+  title: string;
+  description: string;
+  options: ExpeditionChoiceOption[];
+}
+
+export interface ExpeditionHudState {
+  active: boolean;
+  act: 1 | 2 | 3;
+  actName: string;
+  stage: number; // 0 before first pick, 1..5
+  totalStages: number;
+  screen: 'map' | 'combat' | 'event' | 'victory';
+  nodes: ExpeditionNodeView[];
+  cursedBoons: CursedBoonId[];
+  pendingEvent: ExpeditionEventView | null;
+  currentRoomTitle: string | null;
+  currentNodeType: ExpeditionNodeType | null;
+}
+
+export interface CampaignProgressData {
+  unlockedMaps: ArenaThemeId[];
+  clearedStages: Record<ArenaThemeId, number>;
+  bestStyleByStage: Record<string, StyleRankGrade>;
+}
+
+export interface CampaignVictorySummary {
+  mapId: ArenaThemeId;
+  stage: number;
+  soulsEarned: number;
+  peakStyle: StyleRankGrade;
+  unlockedNextStage: number | null;
+  unlockedNextMapId: ArenaThemeId | null;
+  isFirstClear: boolean;
+}
 
 export type EnemyArchetype =
   | 'striker'
   | 'shield'
   | 'ranger'
   | 'assassin'
+  | 'berserker'
+  | 'cryomancer'
+  | 'chrono_warden'
+  | 'necro_summoner'
   | 'duelist'
   | 'boss_kurogane'
   | 'boss_vexa'
-  | 'boss_raiden';
+  | 'boss_raiden'
+  | 'boss_ignis'
+  | 'boss_eclipse';
 
 export type RelicId =
   | 'blood_sigil'
@@ -223,6 +343,7 @@ export type FighterState =
   | 'huyiyangThrow'
   | 'huyiyangAirThrow'
   | 'huyiyangSkillE'
+  | 'huyiyangChargeQ'
   | 'huyiyangSkillQ'
   // Kensei (Nodachi Parry Fighter 6★)
   | 'kenseiAttack1'
@@ -269,6 +390,16 @@ export type FighterState =
   | 'tfuneonFortifyE'
   | 'tfuneonCloseCrushQ'
   | 'tfuneonSmgSprayQ'
+  // Enemy & Boss dedicated skill animations
+  | 'enemyStrikerDash'
+  | 'enemyShieldBash'
+  | 'enemyAssassinBlink'
+  | 'enemyBerserkerSlam'
+  | 'enemyCastSpell'
+  | 'bossMeteorSlam'
+  | 'bossMagmaSlam'
+  | 'bossCastChannel'
+  | 'bossSpinCleave'
   // Common reactions
   | 'hit'
   | 'knockback'
@@ -347,6 +478,9 @@ export interface CharacterDefinition {
   id: CharacterId;
   name: string;
   titleVi: string;
+  tier: HeroTier;
+  summonQuote: string;
+  hasRevealCinematic?: boolean;
   role: HeroRole;
   roleLabelVi: string;
   archetype: string;
@@ -402,6 +536,7 @@ export interface HudSnapshot {
   playerMagicArmor: number;
   activeLoadout: HeroLoadout;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  heroCopies: Partial<Record<CharacterId, number>>;
   inventory: InventoryState;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
@@ -533,6 +668,9 @@ export interface HudSnapshot {
   huyiyangPowderTargets: number; // Enemies with active Powder Spark stacks
   huyiyangUltActive: boolean;
   huyiyangUltMode: 'none' | 'sky' | 'direct';
+  huyiyangChargingQ: boolean; // True while Huyiyang is in Q free-aim / power charge stance
+  huyiyangChargePower: number; // 0..100% power gauge
+  huyiyangChargeMode: 'sky' | 'direct';
   // Kensei Nodachi Parry Fighter mechanics
   kenseiQiStacks: number; // 0..3 Kiếm Khí stacks
   kenseiParryActive: boolean; // Inside parry window
@@ -584,6 +722,24 @@ export interface HudSnapshot {
   pendingRelicChoices: RelicDefinition[] | null;
   bestWave: number;
   bestBossKills: number;
+  bestExpeditionAct: number;
+  bestExpeditionStage: number;
+  highestStyleRank: StyleRankGrade;
+  style: StyleHudState;
+  finisherReady: boolean;
+  finisherTargetName: string | null;
+  finisherActive: boolean;
+  activeModifier: ArenaModifierId | null;
+  activeModifierLabel: string | null;
+  activeModifierDesc: string | null;
+  terrainPillarsIntact: number;
+  terrainPillarsTotal: number;
+  expedition: ExpeditionHudState | null;
+  campaignMapId: ArenaThemeId;
+  campaignStage: number;
+  campaignProgress: CampaignProgressData;
+  campaignVictory: CampaignVictorySummary | null;
+  bestiaryProgress: BestiaryProgressData;
   fps: number;
   showRig: boolean;
   muted: boolean;
@@ -617,7 +773,12 @@ export interface HudSnapshot {
       | 'chronos'
       | 'nagozae'
       | 'zhiming'
-      | 'tfuneon';
+      | 'tfuneon'
+      | 'style'
+      | 'wallCrash'
+      | 'finisher'
+      | 'expedition'
+      | 'bestiary';
     label: string;
   } | null;
 }

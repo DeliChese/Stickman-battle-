@@ -1,4 +1,19 @@
-import { ArenaThemeId, CharacterId, RelicDefinition, RelicId } from '../types';
+import {
+  ArenaThemeId,
+  CampaignProgressData,
+  CharacterId,
+  RelicDefinition,
+  RelicId,
+  StyleRankGrade,
+} from '../types';
+import {
+  createDefaultCampaignProgress,
+  sanitizeCampaignProgress,
+} from './campaignMode';
+import {
+  BestiaryProgressData,
+  sanitizeBestiaryProgress,
+} from './bestiaryCatalog';
 import {
   STARTER_SOULS,
   cloneLoadout,
@@ -22,70 +37,70 @@ export const RELIC_CATALOG: Record<RelicId, RelicDefinition> = {
     name: 'Huyết Ấn Cổ',
     rarity: 'rare',
     accentHex: '#f43f5e',
-    shortDesc: 'Hút 6% HP từ mọi sát thương gây ra lên kẻ địch.',
+    shortDesc: 'Hút 6% HP từ mọi sát thương gây ra.',
   },
   phantom_step: {
     id: 'phantom_step',
     name: 'Bóng Ma Đêm',
     rarity: 'common',
     accentHex: '#38bdf8',
-    shortDesc: 'Giảm 25% hồi chiêu Né và tăng thêm +0.10s i-frame bất tử.',
+    shortDesc: '-25% hồi chiêu Né · +0.10s i-frame.',
   },
   storm_conduit: {
     id: 'storm_conduit',
     name: 'Lôi Mạch Sấm',
     rarity: 'epic',
     accentHex: '#60a5fa',
-    shortDesc: 'Đòn đánh phóng tia sét phụ (16 ST) lan sang kẻ địch gần nhất (CD 1.1s).',
+    shortDesc: 'Đòn đánh phóng sét lan 16 ST (CD 1.1s).',
   },
   executioner_edge: {
     id: 'executioner_edge',
     name: 'Lưỡi Đoạt Mệnh',
     rarity: 'rare',
     accentHex: '#facc15',
-    shortDesc: 'Tăng +15% Tỉ Lệ Chí Mạng và +35% Sát Thương Chí Mạng.',
+    shortDesc: '+15% CRIT · +35% ST CRIT.',
   },
   frost_core: {
     id: 'frost_core',
     name: 'Hàn Băng Hạch',
     rarity: 'common',
     accentHex: '#67e8f9',
-    shortDesc: 'Mọi đòn đánh làm chậm kẻ địch 25% trong 1.6 giây.',
+    shortDesc: 'Đòn đánh làm chậm 25% trong 1.6s.',
   },
   overdrive_core: {
     id: 'overdrive_core',
     name: 'Lò Phản Ứng',
     rarity: 'epic',
     accentHex: '#c084fc',
-    shortDesc: '+30% tốc độ tích Năng Lượng Q và giảm 15% hồi chiêu E/Q.',
+    shortDesc: '+30% tích NL Q · -15% CD E/Q.',
   },
   aegis_relic: {
     id: 'aegis_relic',
     name: 'Thiết Bích Cổ',
     rarity: 'common',
     accentHex: '#4ade80',
-    shortDesc: '+35 Max HP (hồi ngay 35 HP), +10 Giáp và +10 Giáp Phép.',
+    shortDesc: '+35 Max HP (hồi ngay) · +10 Giáp & GP.',
   },
   berserker_fang: {
     id: 'berserker_fang',
     name: 'Nanh Chiến Thần',
     rarity: 'rare',
     accentHex: '#fb923c',
-    shortDesc: 'Khi HP dưới 50%, tăng +30% sát thương toàn diện.',
+    shortDesc: 'HP <50%: +30% toàn bộ sát thương.',
   },
   plague_vial: {
     id: 'plague_vial',
     name: 'Độc Dược Cổ',
     rarity: 'common',
     accentHex: '#a3e635',
-    shortDesc: 'Đòn nặng / E / Q gây thêm độc đốt 12 ST/giây trong 3 giây.',
+    shortDesc: 'Đòn nặng/E/Q gây độc 12 ST/s (3s).',
   },
   sunder_rune: {
     id: 'sunder_rune',
     name: 'Phá Giáp Ấn',
     rarity: 'rare',
     accentHex: '#f59e0b',
-    shortDesc: 'Đánh phá thanh Đỡ (Guard) mạnh hơn +50% và xuyên 20% giáp địch.',
+    shortDesc: '+50% phá Guard · +20% Xuyên Giáp.',
   },
 };
 
@@ -148,12 +163,18 @@ export interface PersistentSaveData {
   souls: number;
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  heroCopies: Partial<Record<CharacterId, number>>;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
   selectedCharacter: CharacterId;
   selectedArena: ArenaThemeId;
   bestWave: number;
   bestBossKills: number;
+  bestExpeditionAct: number;
+  bestExpeditionStage: number;
+  highestStyleRank: StyleRankGrade;
+  campaignProgress: CampaignProgressData;
+  bestiaryProgress: BestiaryProgressData;
 }
 
 export function createDefaultSave(): PersistentSaveData {
@@ -164,12 +185,18 @@ export function createDefaultSave(): PersistentSaveData {
     heroLoadouts: {
       kazetsu: cloneLoadout(null),
     },
+    heroCopies: {},
     gachaPity: { ...DEFAULT_GACHA_PITY },
     shopRotation: generateShopRotation(0),
     selectedCharacter: 'kazetsu',
     selectedArena: 'crimson_moon',
     bestWave: 1,
     bestBossKills: 0,
+    bestExpeditionAct: 1,
+    bestExpeditionStage: 0,
+    highestStyleRank: 'D',
+    campaignProgress: createDefaultCampaignProgress(),
+    bestiaryProgress: {},
   };
 }
 
@@ -258,17 +285,31 @@ export function loadSaveData(): PersistentSaveData {
           }
         : generateShopRotation(0);
 
+    const rawCopies = parsed.heroCopies ?? {};
+    const heroCopies: Partial<Record<CharacterId, number>> = {};
+    for (const [heroId, count] of Object.entries(rawCopies)) {
+      if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
+        heroCopies[heroId as CharacterId] = Math.min(7, Math.floor(count));
+      }
+    }
+
     return {
       version: 2,
       souls,
       inventory,
       heroLoadouts,
+      heroCopies,
       gachaPity,
       shopRotation,
       selectedCharacter,
       selectedArena: (parsed.selectedArena as ArenaThemeId) ?? fallback.selectedArena,
       bestWave: Math.max(1, Math.floor(parsed.bestWave ?? 1)),
       bestBossKills: Math.max(0, Math.floor(parsed.bestBossKills ?? 0)),
+      bestExpeditionAct: Math.max(1, Math.min(3, Math.floor(parsed.bestExpeditionAct ?? 1))),
+      bestExpeditionStage: Math.max(0, Math.min(5, Math.floor(parsed.bestExpeditionStage ?? 0))),
+      highestStyleRank: (parsed.highestStyleRank as StyleRankGrade) ?? 'D',
+      campaignProgress: sanitizeCampaignProgress(parsed.campaignProgress),
+      bestiaryProgress: sanitizeBestiaryProgress(parsed.bestiaryProgress),
     };
   } catch {
     return fallback;

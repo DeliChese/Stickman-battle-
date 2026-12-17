@@ -5,6 +5,12 @@ import {
   ENEMY_STRIKER_PALETTE,
 } from '../engineTypes';
 import {
+  BERSERKER_ENEMY_PALETTE,
+  CHRONO_WARDEN_PALETTE,
+  CRYOMANCER_ENEMY_PALETTE,
+  NECRO_SUMMONER_PALETTE,
+} from './bestiaryCatalog';
+import {
   EnemyHazardsManager,
   RANGER_ENEMY_PALETTE,
   SHIELD_ENEMY_PALETTE,
@@ -39,6 +45,40 @@ export interface WaveSpawnContext {
   pushWaveEvent: (label: string) => void;
 }
 
+function spawnEscalatedEnemy(
+  spawnEnemy: SpawnEnemyFn,
+  archetype: EnemyArchetype,
+  x: number,
+  waveNum: number
+): void {
+  switch (archetype) {
+    case 'assassin':
+      spawnEnemy('ABYSS ASSASSIN', x, ENEMY_ASSASSIN_PALETTE, 120 + waveNum * 22, 1.0, false, 0.46, 0.18, 70, false, 'assassin');
+      break;
+    case 'shield':
+      spawnEnemy('IRON SHIELDBEARER', x, SHIELD_ENEMY_PALETTE, 155 + waveNum * 28, 1.1, false, 0.08, 0.68, 145, false, 'shield');
+      break;
+    case 'ranger':
+      spawnEnemy('ARCANE RANGER', x, RANGER_ENEMY_PALETTE, 110 + waveNum * 18, 0.98, false, 0.32, 0.15, 65, false, 'ranger');
+      break;
+    case 'berserker':
+      spawnEnemy('CRIMSON BERSERKER', x, BERSERKER_ENEMY_PALETTE, 185 + waveNum * 30, 1.14, false, 0.1, 0.22, 115, false, 'berserker', 16, 8);
+      break;
+    case 'cryomancer':
+      spawnEnemy('FROST CRYOMANCER', x, CRYOMANCER_ENEMY_PALETTE, 138 + waveNum * 22, 1.02, false, 0.26, 0.2, 85, false, 'cryomancer', 10, 26);
+      break;
+    case 'chrono_warden':
+      spawnEnemy('GRAVITY WARDEN', x, CHRONO_WARDEN_PALETTE, 165 + waveNum * 26, 1.08, false, 0.3, 0.38, 120, false, 'chrono_warden', 18, 24);
+      break;
+    case 'necro_summoner':
+      spawnEnemy('SOUL NECROMANCER', x, NECRO_SUMMONER_PALETTE, 145 + waveNum * 22, 1.02, false, 0.24, 0.16, 80, false, 'necro_summoner', 10, 28);
+      break;
+    default:
+      spawnEnemy('SHADOW STRIKER', x, ENEMY_STRIKER_PALETTE, 130 + waveNum * 24, 1.06, false, 0.2, 0.42, 95, false, 'striker');
+      break;
+  }
+}
+
 export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
   const { mode, waveNum, playerX: px, hazards, spawnEnemy, setArenaTheme, pushWaveEvent } = ctx;
 
@@ -51,7 +91,7 @@ export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
     const profile = hazards.getBossProfileForWave(waveNum, waveNum - 1, true);
     const hp = Math.round((460 + waveNum * 115) * profile.hpMult);
     spawnEnemy(
-      waveNum > 3 ? `${profile.name} MK.${waveNum}` : profile.name,
+      waveNum > 5 ? `${profile.name} MK.${waveNum}` : profile.name,
       px + 420,
       profile.palette ?? BOSS_PALETTE,
       hp,
@@ -59,26 +99,21 @@ export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
       true,
       profile.dodgeChance,
       profile.blockChance,
-      180,
+      185,
       false,
       profile.archetype,
       profile.armor,
       profile.magicArmor
     );
     if (waveNum >= 2) {
-      spawnEnemy(
-        waveNum % 2 === 0 ? 'ARCANE RANGER' : 'ABYSS ASSASSIN',
-        px - 360,
-        waveNum % 2 === 0 ? RANGER_ENEMY_PALETTE : ENEMY_ASSASSIN_PALETTE,
-        155 + waveNum * 22,
-        1.02,
-        false,
-        0.42,
-        0.22,
-        80,
-        false,
-        waveNum % 2 === 0 ? 'ranger' : 'assassin'
-      );
+      const addPool: EnemyArchetype[] =
+        waveNum >= 5
+          ? ['necro_summoner', 'chrono_warden']
+          : waveNum >= 4
+          ? ['cryomancer', 'berserker']
+          : ['ranger', 'assassin'];
+      const chosen = addPool[waveNum % addPool.length];
+      spawnEscalatedEnemy(spawnEnemy, chosen, px - 360, waveNum);
     }
     pushWaveEvent(`BOSS RUSH ${waveNum}: ${profile.name}`);
     return;
@@ -87,6 +122,8 @@ export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
   // Standard Survival Waves — rotates Arena Theme on boss milestones!
   if (waveNum === 4) setArenaTheme('sakura_ruins');
   else if (waveNum === 7) setArenaTheme('thunder_citadel');
+  else if (waveNum === 10) setArenaTheme('obsidian_foundry');
+  else if (waveNum === 13) setArenaTheme('astral_void_spire');
 
   if (waveNum % 3 === 0) {
     const profile = hazards.getBossProfileForWave(waveNum, 0, false);
@@ -100,43 +137,33 @@ export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
       true,
       profile.dodgeChance,
       profile.blockChance,
-      165,
+      170,
       false,
       profile.archetype,
       profile.armor,
       profile.magicArmor
     );
-    spawnEnemy(
-      'ARCANE RANGER',
-      px - 380,
-      RANGER_ENEMY_PALETTE,
-      130 + waveNum * 16,
-      1.0,
-      false,
-      0.3,
-      0.18,
-      65,
-      false,
-      'ranger'
-    );
+    const escort: EnemyArchetype =
+      waveNum >= 12 ? 'necro_summoner' : waveNum >= 9 ? 'chrono_warden' : waveNum >= 6 ? 'cryomancer' : 'ranger';
+    spawnEscalatedEnemy(spawnEnemy, escort, px - 380, waveNum);
     pushWaveEvent(`BOSS WAVE ${waveNum}: ${profile.name}`);
     return;
   }
+
+  // Escalating pool: unlock new specialist enemies as waves climb!
+  const pool: EnemyArchetype[] = ['striker', 'assassin', 'shield', 'ranger'];
+  if (waveNum >= 4) pool.push('berserker');
+  if (waveNum >= 5) pool.push('cryomancer');
+  if (waveNum >= 7) pool.push('chrono_warden');
+  if (waveNum >= 8) pool.push('necro_summoner');
 
   const count = Math.min(5, 1 + Math.floor(waveNum * 0.85));
   for (let i = 0; i < count; i++) {
     const side = i % 2 === 0 ? 1 : -1;
     const offset = (340 + i * 125) * side;
-    const roll = (waveNum + i) % 4;
-    if (roll === 1) {
-      spawnEnemy('ABYSS ASSASSIN', px + offset, ENEMY_ASSASSIN_PALETTE, 120 + waveNum * 22, 1.0, false, 0.46, 0.18, 70, false, 'assassin');
-    } else if (roll === 2) {
-      spawnEnemy('IRON SHIELDBEARER', px + offset, SHIELD_ENEMY_PALETTE, 155 + waveNum * 28, 1.1, false, 0.08, 0.68, 140, false, 'shield');
-    } else if (roll === 3) {
-      spawnEnemy('ARCANE RANGER', px + offset, RANGER_ENEMY_PALETTE, 110 + waveNum * 18, 0.98, false, 0.32, 0.15, 60, false, 'ranger');
-    } else {
-      spawnEnemy('SHADOW STRIKER', px + offset, ENEMY_STRIKER_PALETTE, 130 + waveNum * 24, 1.06, false, 0.2, 0.42, 95, false, 'striker');
-    }
+    // Bias slightly toward newly unlocked late-stage enemies on higher waves!
+    const idx = waveNum >= 4 && i === 0 ? pool.length - 1 : (waveNum + i) % pool.length;
+    spawnEscalatedEnemy(spawnEnemy, pool[idx], px + offset, waveNum);
   }
   if (waveNum > 1) pushWaveEvent(`WAVE ${waveNum}`);
 }

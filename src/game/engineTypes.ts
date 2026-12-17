@@ -272,4 +272,6 @@ export interface Fighter {
   perfectDodgedThisAttack: boolean;
   killed: boolean;
   aiAnimTimer: number;
+  dropThroughTimer: number;
+  aiJumpCooldown: number;
 }

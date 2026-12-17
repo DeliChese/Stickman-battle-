@@ -2220,6 +2220,84 @@ export class SoundEngine {
       osc.stop(t + 0.06);
     }
   }
+
+  public playWallCrash(shattered: boolean): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Heavy low basalt crunch + bright shard ring
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(shattered ? 150 : 120, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + (shattered ? 0.32 : 0.2));
+    gain.gain.setValueAtTime(shattered ? 0.36 : 0.26, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (shattered ? 0.34 : 0.22));
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.35);
+
+    if (shattered) {
+      const shimmer = ctx.createOscillator();
+      const sGain = ctx.createGain();
+      shimmer.type = 'triangle';
+      shimmer.frequency.setValueAtTime(920, now + 0.02);
+      shimmer.frequency.exponentialRampToValueAtTime(260, now + 0.28);
+      sGain.gain.setValueAtTime(0.16, now + 0.02);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      shimmer.connect(sGain).connect(ctx.destination);
+      shimmer.start(now + 0.02);
+      shimmer.stop(now + 0.31);
+    }
+  }
+
+  public playStyleUp(gradeIdx: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const baseFreq = 440 + Math.min(6, gradeIdx) * 115;
+    for (let i = 0; i < 2; i++) {
+      const t = now + i * 0.06;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = gradeIdx >= 4 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(i === 0 ? baseFreq : baseFreq * 1.25, t);
+      gain.gain.setValueAtTime(gradeIdx >= 5 ? 0.16 : 0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.19);
+    }
+  }
+
+  public playFinisherCut(climax: boolean): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Sub-bass air compression drop
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(climax ? 140 : 95, now);
+    sub.frequency.exponentialRampToValueAtTime(24, now + (climax ? 0.45 : 0.22));
+    subGain.gain.setValueAtTime(climax ? 0.42 : 0.26, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + (climax ? 0.48 : 0.24));
+    sub.connect(subGain).connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + (climax ? 0.5 : 0.25));
+
+    // Razor anime ink-blade cleave
+    const blade = ctx.createOscillator();
+    const bGain = ctx.createGain();
+    blade.type = 'sawtooth';
+    blade.frequency.setValueAtTime(climax ? 2100 : 1450, now);
+    blade.frequency.exponentialRampToValueAtTime(180, now + (climax ? 0.26 : 0.14));
+    bGain.gain.setValueAtTime(climax ? 0.22 : 0.15, now);
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + (climax ? 0.28 : 0.15));
+    blade.connect(bGain).connect(ctx.destination);
+    blade.start(now);
+    blade.stop(now + (climax ? 0.29 : 0.16));
+  }
 }
 
 export const sound = new SoundEngine();

@@ -1,5 +1,6 @@
-import { BonePose, CharacterId, FighterState, SkeletonJoints } from './types';
+import { BonePose, CharacterId, EnemyArchetype, FighterState, SkeletonJoints } from './types';
 import { evaluateNewHeroActionPose, evaluateNewHeroIdlePose } from './rig/newHeroPoses';
+import { evaluateEnemyActionPose, evaluateEnemyIdleOrMovePose } from './rig/enemyPoses';
 
 export const RIG_DIMS = {
   headRadius: 11.5,
@@ -1166,12 +1167,21 @@ export function evaluateTargetPose(
   vy: number,
   stance: CharacterId = 'ronin',
   chindSwordDrawn = false,
-  juraenCannonForm = false
+  juraenCannonForm = false,
+  enemyArchetype?: EnemyArchetype
 ): BonePose {
   const norm = stateDuration > 0 ? clamp(stateTime / stateDuration, 0, 1) : 0;
 
   const newHeroAction = evaluateNewHeroActionPose(state, norm, animClock);
   if (newHeroAction) return newHeroAction;
+
+  const enemyAction = evaluateEnemyActionPose(state, norm, animClock);
+  if (enemyAction) return enemyAction;
+
+  if (enemyArchetype && enemyArchetype !== 'duelist') {
+    const enemyIdleOrMove = evaluateEnemyIdleOrMovePose(enemyArchetype, state, animClock);
+    if (enemyIdleOrMove) return enemyIdleOrMove;
+  }
 
   switch (state) {
     case 'idle': {

@@ -1,0 +1,17 @@
+{
+  "bestiaryOrder": [
+    "striker",
+    "shield",
+    "ranger",
+    "assassin",
+    "berserker",
+    "cryomancer",
+    "chrono_warden",
+    "necro_summoner",
+    "boss_kurogane",
+    "boss_vexa",
+    "boss_raiden",
+    "boss_ignis",
+    "boss_eclipse"
+  ]
+}

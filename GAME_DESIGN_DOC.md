@@ -74,6 +74,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 ### 3. DENRAI — *Xạ Thủ Cao Bồi* (Xạ Thủ • Độ khó 5/7 ★ • Sức mạnh 5/5 • Cơ động 3/5)
 * **Nhận diện:** Viền vàng hổ phách, **mũ cao bồi rộng vành** (lóe sao vàng mép mũ mỗi khi nạp xong đạn), áo **poncho bay**, súng lục ổ quay xoay quanh ngón tay khi đứng nghỉ.
 * **Nội tại & Buff (*Ổ Đạn 6 Viên*):** Viên thứ 6 chí mạng nổ sét phá giáp; lộn né (`Shift/RMB`) lập tức nạp đầy 6 viên. Bắn trúng **Vùng Xanh Đồng Xu** còn **hồi ngay +2 viên đạn** và **giảm 20% hồi chiêu Q High Noon**!
+* **Đánh thường (`Click/J` — Bắn Tự Do 360° Theo Chuột):** Bắn đạn theo đúng vector hướng vị trí chuột click tới hết tầm tối đa (~27.5m xuyên địa hình đa tầng), cánh tay & súng xoay mượt theo góc ngắm bằng **2-Bone IK**; khi có **Đồng Xu (E)** đang bay vẫn ưu tiên tự bắn trúng xu để giữ nhịp Ricochet.
 * **E (*Đồng Xu Độc Tiễn + Tàng Hình*):** Hất đồng xu xoay lên không trung & ẩn thân kèm **Thanh Đo Góc 0°–180°**. Vùng Xanh (`72°–108°`) bắn Đạn Độc (`+25% ATK` + Độc 5s `10→12→14→17→20%/s` & giảm hồi máu); Vùng Vàng nảy lệch; Vùng Đỏ (`<28°` / `>152°`) **TỰ PHẢN NGƯỢC VÀO CHÍNH MÌNH**!
 * **Q (*DUAL HIGH NOON* — CD 9.6s):** Hoàng hôn buông xuống + **xoay chéo màn hình** → Denrai **nhảy bật lùi xa hơn** rút **2 tay 2 súng** xả liên thanh **12 phát sấm sét chí mạng**, sau đó **lộn ngược về sau (backflip) cất gọn 1 khẩu súng**!
 
@@ -233,15 +234,26 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 2. **Boss Rush:** Solo chuỗi 3 Boss có tên riêng & Phase 2, chọn Cổ Vật sau mỗi Boss hạ gục.
 3. **1v1 Hero Duel (VS AI Duelist — BO3) (`src/game/features/duelAi.ts`, `duelAiNewHeroes.ts`, `duelAiWave2Heroes.ts`):** Đấu 1v1 (Thắng 2/3 hiệp) với **AI của toàn bộ 17 tướng** (chọn tướng đối thủ, Mirror Match hoặc Ngẫu nhiên ngay tại Lobby). AI giữ khoảng cách theo chất tướng, biết **né `i-frame` (`EVADE!`)**, phản đòn bằng chiêu E/Q đặc trưng của từng tướng, hỗ trợ **Va Chiêu (`CLASH!`)**, **Giảm Dần Choáng PvP (Anti-Stunlock)** và **Domain Slow 42% cho Mujinkafu/ZhiMing Q** để hai bên outplay nhịp độ cao.
 4. **Training Room:** Phòng tập chỉnh AI hình nộm (**Đứng yên / Đỡ đòn / Đánh thật**), năng lượng hồi nhanh.
-5. **4 Chủng Quái Thường (`src/game/features/enemiesAndBosses.ts`):**
-   * **Striker (Cận Chiến):** Đánh áp sát chuẩn.
-   * **Shieldbearer (Khiên Nặng):** Giáp cao, đỡ đòn liên tục, đòi hỏi phá giáp (`Guard Break`) hoặc xuyên giáp.
-   * **Arcane Ranger (Xạ Thủ Ma Pháp):** Giữ khoảng cách, bắn cầu năng lượng tím truy sát.
-   * **Shadow Assassin (Sát Thủ Bóng Đêm):** Tốc độ cao, né đòn thường xuyên & lao áp sát nhanh.
-6. **3 Boss Độc Quyền + Phase 2 (`<50% HP`):**
-   * **KUROGANE (Thiết Quỷ Hỏa Diệm):** Phóng sóng xung kích mặt đất & triệu hồi cột lửa Phase 2 (có vòng cảnh báo telegraph).
-   * **VEXA (Huyết Ma Pháp Sư):** Bắn loạt cầu máu hình quạt & quét tia laser sàn đấu ở Phase 2.
-   * **RAIDEN-X (Lôi Đế Cơ Giới):** Gọi bão sét liên hoàn nhiều tia có cột cảnh báo trước + dịch chuyển chớp nhoáng (Blink) ở Phase 2.
+5. **8 Chủng Kẻ Địch PvE có Rig, Silhouette & Bộ Kỹ Năng Riêng (`bestiaryCatalog.ts`, `enemyAiController.ts`, `enemyPoses.ts`, `enemyVisuals.ts`):**
+   * **4 Quái Thường (Đã nâng cấp Rig & Chiêu):**
+     * **Shadow Striker (`E-01`):** Kiếm sĩ bóng đêm — thêm chiêu **Nguyệt Lướt Xung Kích** lướt chém tầm trung.
+     * **Iron Shieldbearer (`E-02`):** Đại Khiên Thép — thêm chiêu **Khiên Xung Kích** húc phá nhịp & đẩy lùi.
+     * **Arcane Ranger (`E-03`):** Pháp Sư Tinh Thể lơ lửng — giữ khoảng cách, màn giữa trở đi bắn **Quạt 3 Tia Tinh Thể**.
+     * **Abyss Assassin (`E-04`):** Sát Thủ Vực Thẳm đội mũ trùm — thêm chiêu **Ảnh Bộ Ám Sát** dịch chuyển sau lưng chém chữ X.
+   * **4 Quái Tinh Nhuệ Màn Sau (Map 2–5 & Wave 4+):**
+     * **Crimson Berserker (`E-05`):** Đại Cưa Hỏa Đao — nhảy bổ **Nộ Trảm Vỡ Đất** tạo sóng lửa; dưới 50% HP hóa **Huyết Cuồng** (`+28%` tốc độ).
+     * **Frost Cryomancer (`E-06`):** Băng Sư Cực Hàn — gọi **Liên Hoàn 3 Băng Trụ** làm chậm 40% + **Vòng Băng Đẩy Lùi** khi bị áp sát.
+     * **Gravity Warden (`E-07`):** Thủ Vệ Trọng Lực — mở **Giếng Trọng Lực** hút vào tâm rồi phát nổ + phóng **Sóng Đảo Chiều**.
+     * **Soul Necromancer (`E-08`):** Tử Linh Dẫn Hồn — thả **Bầy Oan Hồn Truy Đuổi** + khắc **Ấn Tế Hút Hồn** vừa đốt người chơi vừa hồi `12% HP` cho đồng minh quanh nó!
+6. **5 Boss Độc Quyền + Phase 2 (`<50% HP`) & Chiến Dịch 5 Map × 10 Stage:**
+   * **SHOGUN KUROGANE (`B-01` — Map 1):** Sóng Lửa Chấn Địa (Phase 2 2 chiều), **Nhảy Bổ Thiên Thạch**, Hỏa Trụ Liên Hoàn.
+   * **VEXA (`B-02` — Map 2):** Mưa Huyết Cầu, **Tia Huyết Laser Quét Sàn**, Huyết Ấn Hấp Huyết + dịch chuyển lùi.
+   * **RAIDEN-X (`B-03` — Map 3):** Thiên Lôi Trận, Tốc Biến Lôi Ảnh + Chém Xoay, **Sét Trời Xuyên Không** khắc chế tướng bay ở Phase 2.
+   * **IGNIS TITAN (`B-04` — Map 4 Mới):** Cự Chùy Dung Nham — **Đập Búa tạo Bể Dung Nham 4.5s**, Mưa Xỉ Lửa, Phase 2 Quá Nhiệt Lò Hạch kết hợp Giếng Trọng Lực nhiệt.
+   * **ECLIPSE SOVEREIGN (`B-05` — Map 5 & Đột Kích Chương III):** Boss tối thượng kết hợp Nhật Thực Lôi Chấn, **Hố Đen Nhật Thực + Laser**, Phase 2 Tinh Tú Trừng Phạt 5 cột sét + tốc biến liên hoàn.
+7. **Sổ Tay Kẻ Địch (`BestiaryOverlay.tsx` — Phím `[B]` tại Lobby):**
+   * Chỉ giải mã tên, chỉ số gốc, bộ kỹ năng, mẹo khắc chế và cốt truyện sau khi chạm trán thực tế (Training Dummy không mở khóa). Toàn bộ kẻ địch chưa gặp được niêm phong khóa (`???`) và chỉ hiện khu vực gợi ý.
+   * Xem chi tiết hệ thống tài liệu chuyên sâu tại thư mục `docs/` (`LORE_AND_WORLD.md`, `HERO_ROSTER_REFERENCE.md`, `ENEMY_AND_BOSS_CODEX.md`, `GAME_ARCHITECTURE_SPEC.md`).
 7. **1v1 PvP Local Realtime Instance + Bàn Phím Mobile Kiểu AOV (Đã Triển Khai):**
    * **Server Relay WebSocket LAN tích hợp (`server/pvpRelayPlugin.mjs`, `vite.config.ts`):** Chạy ngay cùng `npm run dev` & `npm run preview` tại `/ws/pvp` (bật `TCP_NODELAY`, độ trễ ~1–3ms trên mạng LAN Wi-Fi) kèm `/api/pvp-network` tự dò IP LAN và danh sách phòng đang mở; tự động dự phòng `BroadcastChannel` cho chế độ 2 Tab cùng máy.
    * **Phòng ID, Tên Player Tùy Ý & Màn Hình Chọn Tướng Ẩn Kiểu LOL Mini (`src/components/PvpLocalModal.tsx`):** Tạo phòng nhận mã 4 ký tự + link LAN mobile (`?room=XXXX`), tùy chỉnh tên người chơi & thể thức `BO1 / BO3 / BO5`. Trong màn hình chọn nhanh 25s kiểu LOL Mini, server **ẩn tuyệt đối `heroId` đối thủ** (chỉ hiện trạng thái `ĐÃ CHỌN` khi khóa) và chỉ lộ diện đồng thời khi cả 2 cùng khóa tướng!
@@ -261,20 +273,39 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
     * **Cửa Hàng Cố Định** (Đồ Bảo Đảm Thường → Sử Thi) + **Kệ Hiếm Xoay Vòng** (4 món, làm mới tốn `90 Souls`).
     * **Gacha Đúc Cổ Vật:** Rút `x1` (`120 Souls`) / `x10` (`1080 Souls`, giảm 10%) kèm thanh **Pity bảo đảm**: đạt `10` lần chắc chắn ≥ Sử Thi, đạt `30` lần chắc chắn Huyền Thoại hoặc Thần Thoại.
     * **Phân Giải (Salvage):** Hoàn `45%` Souls cho đồ/ngọc thừa (tự động bảo vệ đồ đang mặc trên tướng).
-  * **UI Armory 3 Cột với Cơ Chế Preview Trước Khi Áp Dụng (`src/components/ArmoryOverlay.tsx`):** Cột Trái chọn tướng theo Hệ/Tìm kiếm; Cột Giữa trong suốt nhìn trực tiếp nhân vật trên sân khấu PixiJS + Test chiêu + bảng chỉ số **Xem Trước (Draft)** hiện rõ `trước → sau (+/-)` trước khi bấm **[ÁP DỤNG BỘ ĐỒ]**; Cột Phải quản lý 4 Slot + Vòng Ngọc 3 Ô + Hòm Đồ có bộ lọc đầy đủ.
+  * **UI Solo Hero Showcase 52% + Sơ Đồ Lắp Đồ Quanh Nhân Vật & Kho Đồ Grid (`src/components/ArmoryOverlay.tsx`):**
+    * **Cột Trái 52% (`engine.setShowcaseMode(true)`):** Mở rộng sân khấu nhân vật sống (ẩn hoàn toàn Hình Nhân Lobby) với **đèn chiếu Spotlight đổi màu theo tướng (`accentHex`)**, **Sơ Đồ Đường Line `[+]` (4 ô Trang Bị + 3 ô Ngọc) bố trí trực tiếp bao quanh nhân vật**, mũi tên `<` `>` chuyển tướng, nút vuông **`⊞`** góc trên trái mở bộ lọc Vai Trò & chọn nhanh 17 tướng, cùng dãy Test chiêu (`Đánh · E · Q`).
+    * **Kho Đồ Grid Gọn Thay Thế Bên Trái & Chi Tiết Mở Ngay Tại Ô:** Bấm bất kỳ ô `[+]` / ô đồ nào quanh nhân vật hoặc bấm **[Mở Kho Đồ]** sẽ chuyển cột Trái 52% sang **Kho Đồ Grid nhỏ gọn** (bấm **`ⓘ`** mở rộng thông số & nội tại ngay tại ô trang bị đó thay vì tab riêng chiếm diện tích), giữ **Cột Phải 48% (Thông Tin Chiến Đấu + Chỉ Số Thực Chiến `trước → sau (+/-)` + Bộ Kỹ Năng)** luôn hiển thị cố định để thấy ngay tăng/giảm khi thử đồ.
   * **Soi Đồ Trong Trận (`src/components/MatchGearInspector.tsx`):** Hiển thị dãy icon đồ của **bản thân** và **đối thủ 1v1 Duel AI / Boss** ngay dưới thanh HP; bấm từng món hiện thẻ Tooltip ngắn không đóng băng trận đấu; bấm **`Tab`** mở bảng so sánh đồ 2 bên dạng MOBA.
 * **Hệ Thống Cổ Vật Roguelike (10 Relics) & Lưu Tiến Trình Tự Động (`src/game/features/relicsAndSave.ts`):**
   * Sau Wave 1, 3, 5… (Survival) hoặc sau mỗi Boss (Boss Rush), game tạm dừng mở bảng **Chọn 1 trong 3 Cổ Vật** (*Huyết Ấn Cổ, Bóng Ma Đêm, Lôi Mạch Sấm, Lưỡi Đoạt Mệnh, Hàn Băng Hạch, Lò Phản Ứng, Thiết Bích Cổ, Nanh Chiến Thần, Bình Độc Dược, Cổ Văn Phá Giáp*).
-  * Tự động lưu (`localStorage`) Souls, Hòm Đồ (`inventory`), Bộ Đồ theo từng tướng (`heroLoadouts`), Pity Gacha, Kệ Shop, tướng đang chọn, đấu trường yêu thích, Best Wave và Best Boss Rush (kèm nút Reset Save ở Lobby).
+  * Tự động lưu (`localStorage`) Souls, Hòm Đồ (`inventory`), Bộ Đồ theo từng tướng (`heroLoadouts`), Tiến Trình Chiến Dịch (`campaignProgress`), Pity Gacha, Kệ Shop, tướng đang chọn, đấu trường yêu thích, Best Wave và Best Boss Rush (kèm nút Reset Save ở Lobby).
 * **Hệ Thống Chí Mạng Thực (Real CRIT) & Đòn Air Plunge Mở Rộng:**
   * Mỗi đòn đánh đều roll trực tiếp theo `critRate` và `critDamage` gốc của từng tướng + cộng dồn từ Cổ Vật, nổ flare ánh sáng vàng từ asset (`public/vfx/impact_flare.jpg`) và chữ `CRIT!`.
   * Bổ sung chiêu **Air Plunge** (đánh trên không nối đòn 2 bổ thẳng xuống đất gây sóng chấn động) cho **Alkone**, **Juraen** và **Mujinkafu** (cùng với Ronin & Kazetsu).
   * Điều chỉnh **Denrai Q**: xoay chéo khung hình (Dutch-angle) + nhảy giật lùi tầm thấp rồi xả liên thanh thay vì bay quá cao.
 * **Cải Thiện Animation Người Que Tự Nhiên (`src/game/rig.ts`):**
   * Loại bỏ cảm giác chuyển động cứng ("robot") nhờ độ trễ quán tính tay/chân (*follow-through lag*), độ nghiêng thân theo vận tốc chạy/giảm tốc, kéo giãn nhẹ khi nhảy/rơi và nén đàn hồi (*landing squash & stretch*) khi tiếp đất.
-* **3 Đấu Trường Nền Ảnh Parallax & Asset VFX (`src/game/arena.ts`, `public/backgrounds/`, `public/vfx/`):**
-  * **Đêm Trăng Đỏ** (`crimson_moon.jpg` + tàn lửa bay), **Rừng Anh Đào Đêm** (biến thể trăng lam tím + cánh hoa phát sáng), và **Đỉnh Lôi Đài Cổ** (`thunder_citadel.jpg` + tia sét nền), chọn trực tiếp ngay tại Lobby.
+* **5 Đấu Trường Đa Tầng Tương Tác Nâng Cấp & AI Biết Nhảy (`src/game/arena.ts`, `src/game/features/stageTerrain.ts`):**
+  * Bao gồm **Đêm Trăng Đỏ** (`crimson_moon`), **Rừng Anh Đào Đêm** (`sakura_ruins`), **Đỉnh Lôi Đài Cổ** (`thunder_citadel`), **Hầm Lò Huyết Thiết** (`obsidian_foundry`) và **Tháp Hư Không** (`astral_void_spire`).
+  * **3 Yếu Tố Địa Hình Nổi Bật Theo Map:**
+    1. **Bệ Bật Nhảy (Jump Pads):** Hất tung người chơi lẫn địch lên tầng cao kèm hiệu ứng sóng đẩy.
+    2. **Bệ Di Chuyển (Moving Platforms):** Bệ trượt ngang / nâng hạ dọc tự động cuốn nhân vật theo quỹ đạo mà không bị trượt rơi.
+    3. **Vật Thể Nổ Theo Map (Explosive Props):** *Thùng Hỏa Dầu*, *Đèn Lồng Anh Đào*, *Trụ Tụ Sét Tesla*, *Lõi Dung Nham*, *Cầu Nổ Hư Không* — kích nổ bằng đòn đánh hoặc hất văng địch đụng vào để gây nổ lan + phá giáp/choáng (Boss miễn choáng cứng, nhận chậm 25% + phá giáp).
+  * **Sửa Lỗi Đứng Hình Chiêu Trên Sàn & Nâng Cấp AI Leo Tầng:** Hợp nhất kiểm tra tiếp đất `isFighterGrounded(f)` cho cả mặt đất lẫn bệ tầng (sửa triệt để lỗi dùng chiêu trên bệ bị kẹt/đứng hình + watchdog chống kẹt trạng thái); AI kẻ địch biết chủ động nhảy lên bệ, chạy sang Bệ Bật Nhảy khi người chơi ở cao, và rơi xuyên sàn để đuổi xuống.
+* **Chiến Dịch 5 Bản Đồ × 10 Stage Toàn Màn Hình & Mở Khóa Tuần Tự (`src/game/features/campaignMode.ts`, `src/components/CampaignMapPage.tsx`):**
+  * Mặc định chỉ mở **Map 1 — Đêm Trăng Đỏ**; **4 bản đồ phía sau bị khóa** và chỉ mở khóa khi vượt **Stage 10 Boss** của bản đồ liền trước.
+  * Màn chọn Bản Đồ là trang **toàn màn hình (`100vw × 100vh`)** (không phải overlay trong suốt), cho phép chọn riêng lẻ từng **Stage 1 → 10** (Stage 5 Tinh Anh, Stage 10 Boss Mở Map), lưu Hạng Style cao nhất từng Stage và hỗ trợ chuyển nhanh sang **Survival Waves** / **Boss Rush** của các Map đã mở.
+* **Hardcore Style Rank (`D → SSS`), Sakuga Impact Frames & Kết Liễu Điện Ảnh (`[X]`) (`src/game/features/styleAndFinisher.ts`, `src/components/StyleRankHud.tsx`):**
+  * Chấm điểm kỹ năng Hardcore với **Stale Move Queue 4 đòn** (spam cùng chiêu giảm điểm), tụt mạnh **2 bậc Style** khi trúng đòn trực tiếp, thưởng `+25% / +50% / +100% Souls` và `+12% / +18% / +25%` hồi Năng Lượng ở hạng `S / SS / SSS`.
+  * Kích hoạt **Sakuga Ink Impact Frames** (đen trắng / đảo màu + speed-lines) khi Guard Break, Wall Crash, hạ Boss và **Kết Liễu Điện Ảnh `[X]`** (1.38s letterbox, zoom camera, 3 khung Impact Frame, hồi 30% HP + 35 NL + Souls thưởng).
+* **Chế Độ Roguelike 3 Chương — Hành Trình Đột Kích (`expedition`) (`src/game/features/expeditionMode.ts`, `src/components/ExpeditionOverlay.tsx`):**
+  * Bản đồ chọn nhánh **3 Chương × 5 Tầng**: Tầng 1–4 luôn có trận chiến thực thụ (`Chiến Đấu`, `Tinh Anh`, `Biến Cố + Đánh` kích hoạt phục kích ngay sau khi chọn biến cố, `Ấn Nguyền + Đánh` triệu hồi Vệ Binh Nguyền Rủa, và tối đa 1 nút `Đền Nghỉ` tùy chọn ở Tầng 3), **6 Biến Cố Đấu Trường**, **6 Ẩn Chú Hardcore** (sức mạnh đi kèm đánh đổi), và Boss tiến hóa Chương III **ECLIPSE SOVEREIGN** (`boss_eclipse`).
+* **Giao Diện Sảnh Gọn Gàng & Battle Hub (`src/components/BattleHubOverlay.tsx`):**
+  * Thống nhất bố cục Sảnh mở sân khấu kiểu Mobile cho cả PC và Mobile (loại bỏ nút trùng lặp trên thanh trên cùng), gom toàn bộ chế độ đấu vào 1 nút **`[BATTLE!]`** (`#/battle`) và dẫn sang trang Bản Đồ Chiến Dịch toàn màn hình (`#/battle/maps`).
 * **Âm Thanh (SFX & BGM — Hybrid Engine):**
   * Đặt toàn bộ file `.mp3` / `.wav` / `.ogg` vào **`public/audio/`** (chi tiết đường dẫn từng tướng xem tại `public/audio/README.md`).
-  * Engine `src/game/audio.ts` tự động ưu tiên phát file thật (có `pitchJitter`) và tự dự phòng sang bộ tổng hợp Web Audio.
-  * Giai đoạn sau: thêm nhạc nền động (`public/audio/bgm/lobby.mp3`, `battle.mp3`, `boss.mp3`) chuyển mượt khi vào Boss Wave.
+  * Engine `src/game/audio.ts` tự động ưu tiên phát file thật (có `pitchJitter`) và tự dự phòng sang bộ tổng hợp Web Audio (bao gồm hiệu ứng Wall Crash, Style Up và Finisher Cut).
+  * Nhạc nền động (`public/audio/bgm/lobby.mp3`, `battle.mp3`, `boss.mp3`) chuyển mượt khi vào Boss Wave.
+
+

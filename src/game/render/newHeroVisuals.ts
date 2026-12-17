@@ -13,6 +13,9 @@ export interface NewHeroVisualOptions extends Wave2HeroVisualOptions {
   // Huyiyang (Chinese Firecracker Marksman)
   hasFirecrackerKit?: boolean;
   huyiyangTripleReady?: boolean;
+  huyiyangChargingQ?: boolean;
+  huyiyangChargePower?: number;
+  huyiyangChargeAimAngle?: number;
   // Denrai Q Dual-Wield Left Revolver!
   hasDualRevolver?: boolean;
   // New Debuff indicators on enemies
@@ -174,19 +177,60 @@ export function renderNewHeroVisuals(
     bd.rect(px - 6 * scale, py - 8 * scale, 12 * scale, 16 * scale).fill({ color: 0x991b1b, alpha: 0.98 * alphaMult });
     gl.rect(px - 6 * scale, py - 8 * scale, 12 * scale, 16 * scale).stroke({ width: 1.8 * scale, color: 0xfacc15, alpha: 0.95 });
 
-    // Lit Red Firecracker held in Right Hand (glows extra bright when 3rd-shot Tam Liên Pháo is ready!)
+    // Lit Red Firecracker OR Imperial Dragon Firework Tube held in Right Hand!
     const hr = joints.handR;
     const sparkPulse = 3.5 + Math.sin(clock * 28) * 1.5;
-    bd.rect(hr.x - 4 * scale, hr.y - 8 * scale, 8 * scale, 16 * scale).fill({ color: 0xef4444, alpha: 0.98 * alphaMult });
-    gl.rect(hr.x - 4 * scale, hr.y - 8 * scale, 8 * scale, 16 * scale).stroke({
-      width: 1.8 * scale,
-      color: opts.huyiyangTripleReady ? 0xfef08a : 0xfacc15,
-      alpha: 0.95,
-    });
-    gl.circle(hr.x, hr.y - 11 * scale, (opts.huyiyangTripleReady ? sparkPulse * 1.55 : sparkPulse) * scale).fill({
-      color: 0xfef9c3,
-      alpha: 0.98,
-    });
+    if (opts.huyiyangChargingQ) {
+      const pwr = Math.max(0, Math.min(1, opts.huyiyangChargePower ?? 0));
+      const ang = opts.huyiyangChargeAimAngle ?? (facing > 0 ? -0.35 : Math.PI + 0.35);
+      const ux = Math.cos(ang);
+      const uy = Math.sin(ang);
+      const tailX = hr.x - ux * 16 * scale;
+      const tailY = hr.y - uy * 16 * scale;
+      const tipX = hr.x + ux * (26 + pwr * 8) * scale;
+      const tipY = hr.y + uy * (26 + pwr * 8) * scale;
+
+      // Glowing Imperial Dragon Firework cylinder
+      gl.moveTo(tailX, tailY).lineTo(tipX, tipY).stroke({
+        width: (13 + pwr * 6) * scale,
+        color: pwr >= 0.85 ? 0xfef08a : 0xef4444,
+        alpha: (0.38 + pwr * 0.38) * alphaMult,
+        cap: 'round',
+      });
+      bd.moveTo(tailX, tailY).lineTo(tipX, tipY).stroke({
+        width: 8.5 * scale,
+        color: 0xb91c1c,
+        alpha: 0.98 * alphaMult,
+        cap: 'round',
+      });
+      gl.moveTo(tailX + ux * 6 * scale, tailY + uy * 6 * scale)
+        .lineTo(tipX - ux * 5 * scale, tipY - uy * 5 * scale)
+        .stroke({
+          width: 4.0 * scale,
+          color: 0xfacc15,
+          alpha: 0.96 * alphaMult,
+          cap: 'round',
+        });
+      // Fierce sizzling dragon fuse sparks at the rocket tip
+      const fuseR = (5.5 + pwr * 6.5 + Math.sin(clock * 42) * 2.2) * scale;
+      gl.circle(tipX, tipY, fuseR).fill({ color: 0xfef9c3, alpha: 0.98 * alphaMult });
+      gl.circle(tipX, tipY, fuseR * 1.65).stroke({
+        width: 2.2 * scale,
+        color: pwr >= 0.85 ? 0xff5252 : 0xfacc15,
+        alpha: (0.7 + pwr * 0.3) * alphaMult,
+      });
+    } else {
+      bd.rect(hr.x - 4 * scale, hr.y - 8 * scale, 8 * scale, 16 * scale).fill({ color: 0xef4444, alpha: 0.98 * alphaMult });
+      gl.rect(hr.x - 4 * scale, hr.y - 8 * scale, 8 * scale, 16 * scale).stroke({
+        width: 1.8 * scale,
+        color: opts.huyiyangTripleReady ? 0xfef08a : 0xfacc15,
+        alpha: 0.95,
+      });
+      gl.circle(hr.x, hr.y - 11 * scale, (opts.huyiyangTripleReady ? sparkPulse * 1.55 : sparkPulse) * scale).fill({
+        color: 0xfef9c3,
+        alpha: 0.98,
+      });
+    }
   }
 
   // 4. DENRAI Q UPGRADE — Dual-Wield Second Revolver in Left Hand!

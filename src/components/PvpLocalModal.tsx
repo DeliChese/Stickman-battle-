@@ -223,7 +223,7 @@ export function PvpLocalModal({
       <div className="pvp-overlay">
         <div className="pvp-reveal-stage">
           <div className="pvp-reveal-top font-display">
-            PHÒNG {room.roomId} • LỘ DIỆN ĐỐI THỦ — CHUẨN BỊ VÀO ĐẤU TRƯỜNG!
+            PHÒNG {room.roomId} · LỘ DIỆN ĐỐI THỦ
           </div>
           <div className="pvp-reveal-cards">
             <div
@@ -460,12 +460,12 @@ export function PvpLocalModal({
                   {oppLocked ? <Lock size={42} color="#fbbf24" /> : <HelpCircle size={44} color="#fb7185" />}
                 </div>
                 <div className="pvp-blind-title font-display">
-                  {oppLocked ? 'ĐỐI THỦ ĐÃ CHỌN TƯỚNG!' : 'TƯỚNG BÍ MẬT'}
+                  {oppLocked ? 'ĐỐI THỦ ĐÃ KHÓA' : 'TƯỚNG BÍ MẬT'}
                 </div>
                 <div className="pvp-blind-desc">
                   {oppLocked
-                    ? 'Đối thủ đã khóa lựa chọn! Hãy khóa tướng của bạn để lộ diện và vào trận ngay.'
-                    : 'Chế độ chọn ẩn kiểu LOL: không thể thấy tướng đối phương đang xem hay đã chọn cho tới khi cả 2 khóa.'}
+                    ? 'Khóa tướng của bạn để lộ diện và vào trận.'
+                    : 'Chọn ẩn: chỉ lộ diện khi cả 2 cùng khóa.'}
                 </div>
               </div>
 
@@ -495,10 +495,10 @@ export function PvpLocalModal({
             <Swords size={22} color="#38bdf8" />
             <div>
               <div className="font-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '0.06em' }}>
-                PVP LOCAL REALTIME — PHÒNG ĐẤU 1v1
+                PVP LOCAL 1v1
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                Đặt tên tùy ý • Vào bằng Mã Phòng ID • Chọn tướng ẩn kiểu LOL Mini cực nhanh!
+                Ghép bằng Mã Phòng ID · Chọn ẩn 2 người chơi
               </div>
             </div>
           </div>
@@ -522,7 +522,7 @@ export function PvpLocalModal({
           <div className="pvp-waiting-box">
             <div className="pvp-waiting-code-block">
               <div className="font-display" style={{ fontSize: 11, color: '#94a3b8', letterSpacing: '0.16em' }}>
-                MÃ PHÒNG ID CỦA BẠN (GỬI CHO BẠN BÈ CÙNG WI-FI / TAB KHÁC)
+                MÃ PHÒNG ID (CHIA SẺ CÙNG WI-FI / TAB KHÁC)
               </div>
               <div className="pvp-big-room-id font-display">
                 <span>{room.roomId}</span>
@@ -724,7 +724,7 @@ export function PvpLocalModal({
                     </div>
                   ) : (
                     <div style={{ fontSize: 11.5, color: '#64748b', padding: '8px 2px' }}>
-                      Chưa có phòng nào đang chờ. Tạo phòng bên trái hoặc mở thêm 1 tab / điện thoại cùng Wi-Fi!
+                      Chưa có phòng mở. Tạo phòng bên trái hoặc mở thêm tab / thiết bị cùng Wi-Fi.
                     </div>
                   )}
                 </div>

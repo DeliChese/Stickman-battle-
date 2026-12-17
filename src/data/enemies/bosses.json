@@ -1,0 +1,267 @@
+{
+  "boss_kurogane": {
+    "id": "boss_kurogane",
+    "code": "B-01",
+    "name": "SHOGUN KUROGANE",
+    "titleVi": "Thiết Giáp Ma Tướng",
+    "category": "boss",
+    "categoryLabelVi": "Boss",
+    "threatStars": 4,
+    "firstSeenHint": "Map 1 Stage 10 · Survival Wave 3 · Boss Rush 1",
+    "weaponLabel": "Đại Odachi Thiết Hỏa",
+    "accentHex": "#ff3b2f",
+    "palette": {
+      "core": "#18070c",
+      "outline": "#ff3b2f",
+      "glow": "#dc2626",
+      "slashOuter": "#991b1b",
+      "slashMid": "#f97316",
+      "slashCore": "#fef08a",
+      "eye": "#fef08a",
+      "aura": "#ff3b2f",
+      "bladeEdge": "#fef08a",
+      "bladeHilt": "#450a0a"
+    },
+    "baseStats": {
+      "hp": 560,
+      "atk": 26,
+      "armor": 22,
+      "magicArmor": 10,
+      "speed": 275,
+      "dodgePct": 14,
+      "blockPct": 48,
+      "guardHp": 180
+    },
+    "skills": [
+      {
+        "name": "Sóng Lửa Chấn Địa",
+        "tag": "Địa Hình",
+        "description": "Bổ kiếm phóng sóng lửa dọc sàn (Phase 2 phóng 2 phía)."
+      },
+      {
+        "name": "Nhảy Bổ Thiên Thạch",
+        "tag": "Cận Chiến",
+        "description": "Bật cao giáng đại kiếm xuống mục tiêu tạo nổ chấn động."
+      },
+      {
+        "name": "Hỏa Trụ Liên Hoàn",
+        "tag": "Phase 2",
+        "description": "Dưới 50% HP: gọi cột lửa phun liên tục theo bước chạy."
+      }
+    ],
+    "counterTip": "Lên bệ cao né Sóng Lửa. Giáp Vật Lý dày (22), yếu trước Phép & Xuyên Giáp.",
+    "lore": "Đại Tướng Đêm Trăng Đỏ bị bộ giáp sắt nóng chảy nuốt trọn."
+  },
+  "boss_vexa": {
+    "id": "boss_vexa",
+    "code": "B-02",
+    "name": "VEXA",
+    "titleVi": "Huyết Nguyệt Ma Sư",
+    "category": "boss",
+    "categoryLabelVi": "Boss",
+    "threatStars": 4,
+    "firstSeenHint": "Map 2 Stage 10 · Survival Wave 6 · Boss Rush 2",
+    "weaponLabel": "Huyết Trượng Lưỡi Hái",
+    "accentHex": "#e11d48",
+    "palette": {
+      "core": "#15061c",
+      "outline": "#e11d48",
+      "glow": "#be123c",
+      "slashOuter": "#881337",
+      "slashMid": "#f43f5e",
+      "slashCore": "#ffe4e6",
+      "eye": "#fef08a",
+      "aura": "#e11d48",
+      "bladeEdge": "#fda4af",
+      "bladeHilt": "#4c0519"
+    },
+    "baseStats": {
+      "hp": 520,
+      "atk": 25,
+      "armor": 8,
+      "magicArmor": 24,
+      "speed": 280,
+      "dodgePct": 28,
+      "blockPct": 25,
+      "guardHp": 155
+    },
+    "skills": [
+      {
+        "name": "Mưa Huyết Cầu",
+        "tag": "Tầm Xa",
+        "description": "Phóng 3–5 cầu máu hình quạt phủ cả sàn lẫn trên không."
+      },
+      {
+        "name": "Tia Huyết Laser Quét Sàn",
+        "tag": "Địa Hình",
+        "description": "Vạch tia ngắm đỏ rồi quét laser xuyên sàn."
+      },
+      {
+        "name": "Huyết Ấn Hấp Huyết",
+        "tag": "Phase 2",
+        "description": "Dưới 50% HP: dịch chuyển lùi, đặt ấn hút máu và bắn cầu truy sát."
+      }
+    ],
+    "counterTip": "Giáp Phép dày (24), Giáp Vật Lý mỏng (8). Lên bệ cao ngay khi thấy tia ngắm Laser.",
+    "lore": "Nữ tư tế Rừng Anh Đào Đêm đã huyết tế mở cổng gọi trăng đỏ."
+  },
+  "boss_raiden": {
+    "id": "boss_raiden",
+    "code": "B-03",
+    "name": "RAIDEN-X",
+    "titleVi": "Lôi Thần Diệt Thế",
+    "category": "boss",
+    "categoryLabelVi": "Boss",
+    "threatStars": 5,
+    "firstSeenHint": "Map 3 Stage 10 · Survival Wave 9 · Boss Rush 3",
+    "weaponLabel": "Song Lôi Kiếm & Trống Sấm",
+    "accentHex": "#38bdf8",
+    "palette": {
+      "core": "#061224",
+      "outline": "#38bdf8",
+      "glow": "#0284c7",
+      "slashOuter": "#1d4ed8",
+      "slashMid": "#60a5fa",
+      "slashCore": "#ffffff",
+      "eye": "#fef08a",
+      "aura": "#38bdf8",
+      "bladeEdge": "#e0f2fe",
+      "bladeHilt": "#0c4a6e"
+    },
+    "baseStats": {
+      "hp": 580,
+      "atk": 27,
+      "armor": 14,
+      "magicArmor": 18,
+      "speed": 305,
+      "dodgePct": 36,
+      "blockPct": 34,
+      "guardHp": 170
+    },
+    "skills": [
+      {
+        "name": "Thiên Lôi Trận",
+        "tag": "Địa Hình",
+        "description": "Gọi 3–5 cột sét đánh dây chuyền theo vị trí mục tiêu."
+      },
+      {
+        "name": "Tốc Biến Lôi Ảnh",
+        "tag": "Cận Chiến",
+        "description": "Dịch chuyển chớp ra sau lưng tung nhát chém lôi điện."
+      },
+      {
+        "name": "Sét Trời Xuyên Không",
+        "tag": "Phase 2",
+        "description": "Dưới 50% HP: giáng sét ngang trên không, xuyên Khiên Bão."
+      }
+    ],
+    "counterTip": "Tránh đứng yên quá 0.7s. Né ngược hướng lúc Raiden tốc biến để lấy Perfect Dodge.",
+    "lore": "Chiến giáp cơ giới cổ nạp năng lượng từ cơn bão vĩnh cửu trên Lôi Đài."
+  },
+  "boss_ignis": {
+    "id": "boss_ignis",
+    "code": "B-04",
+    "name": "IGNIS TITAN",
+    "titleVi": "Bạo Chúa Lò Rèn Huyết Thiết",
+    "category": "boss",
+    "categoryLabelVi": "Boss",
+    "threatStars": 5,
+    "firstSeenHint": "Map 4 Stage 10 · Survival Wave 12 · Boss Rush 4",
+    "weaponLabel": "Cự Chùy Dung Nham",
+    "accentHex": "#f97316",
+    "palette": {
+      "core": "#1c0905",
+      "outline": "#f97316",
+      "glow": "#dc2626",
+      "slashOuter": "#7c2d12",
+      "slashMid": "#fb923c",
+      "slashCore": "#fef9c3",
+      "eye": "#fef08a",
+      "aura": "#f97316",
+      "bladeEdge": "#fde047",
+      "bladeHilt": "#451a03"
+    },
+    "baseStats": {
+      "hp": 680,
+      "atk": 31,
+      "armor": 26,
+      "magicArmor": 14,
+      "speed": 242,
+      "dodgePct": 12,
+      "blockPct": 50,
+      "guardHp": 210
+    },
+    "skills": [
+      {
+        "name": "Đập Búa Dung Nham",
+        "tag": "Địa Hình",
+        "description": "Giáng cự chùy tạo bể dung nham đốt sàn trong 4.5s."
+      },
+      {
+        "name": "Mưa Xỉ Lửa Lò Rèn",
+        "tag": "Tầm Xa",
+        "description": "Phóng cột dung nham kèm sóng nhiệt ép lên tầng cao."
+      },
+      {
+        "name": "Quá Nhiệt Lò Hạch",
+        "tag": "Phase 2",
+        "description": "Dưới 50% HP: sóng lửa 2 chiều kèm lực hút về phía chùy."
+      }
+    ],
+    "counterTip": "Bám bệ di chuyển né Bể Dung Nham. Ưu tiên Xuyên Giáp hoặc Phép.",
+    "lore": "Trái tim sống của Hầm Lò Huyết Thiết — cỗ máy rèn vũ khí bước ra chiến trường."
+  },
+  "boss_eclipse": {
+    "id": "boss_eclipse",
+    "code": "B-05",
+    "name": "ECLIPSE SOVEREIGN",
+    "titleVi": "Hắc Đế Nhật Thực Chi Chủ",
+    "category": "boss",
+    "categoryLabelVi": "Boss Tối Thượng",
+    "threatStars": 5,
+    "firstSeenHint": "Map 5 Stage 10 · Đột Kích Chương III · Boss Rush 5",
+    "weaponLabel": "Song Kiếm Nhật Thực & Vòng Tinh Tú",
+    "accentHex": "#facc15",
+    "palette": {
+      "core": "#090514",
+      "outline": "#facc15",
+      "glow": "#a855f7",
+      "slashOuter": "#7e22ce",
+      "slashMid": "#f43f5e",
+      "slashCore": "#fef08a",
+      "eye": "#fde047",
+      "aura": "#c084fc",
+      "bladeEdge": "#fef08a",
+      "bladeHilt": "#3b0764"
+    },
+    "baseStats": {
+      "hp": 760,
+      "atk": 32,
+      "armor": 22,
+      "magicArmor": 24,
+      "speed": 300,
+      "dodgePct": 34,
+      "blockPct": 44,
+      "guardHp": 220
+    },
+    "skills": [
+      {
+        "name": "Nhật Thực Lôi Chấn",
+        "tag": "Địa Hình",
+        "description": "Sóng địa chấn 2 chiều kèm thiên lôi giáng trực tiếp."
+      },
+      {
+        "name": "Hố Đen Nhật Thực",
+        "tag": "Khống Chế",
+        "description": "Hút trọng lực toàn sàn kết hợp Laser quét ngang."
+      },
+      {
+        "name": "Tinh Tú Trừng Phạt",
+        "tag": "Phase 2",
+        "description": "Dưới 50% HP: gọi 5 cột sét sao băng và tốc biến chém liên hoàn."
+      }
+    ],
+    "counterTip": "Dùng Bệ Bật né Laser + Hố Đen, giữ Style S+ để hồi Q liên tục.",
+    "lore": "Chủ nhân đỉnh Tháp Hư Không, hấp thụ chiêu thức của cả 4 Boss hộ vệ."
+  }
+}

@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { EnemyArchetype, FighterPalette } from '../types';
+import { IGNIS_BOSS_PALETTE } from './bestiaryCatalog';
 
 export interface EnemyProjectile {
   x: number;
@@ -10,13 +11,23 @@ export interface EnemyProjectile {
   damage: number;
   colorOuter: number;
   colorCore: number;
-  kind: 'orb' | 'groundWave';
+  kind: 'orb' | 'groundWave' | 'homingWraith' | 'voidWave';
   life: number;
   hitPlayer: boolean;
+  homingStrength?: number;
 }
 
 export interface HazardTelegraph {
-  kind: 'pillar' | 'laser' | 'lightning' | 'aerialLightning';
+  kind:
+    | 'pillar'
+    | 'laser'
+    | 'lightning'
+    | 'aerialLightning'
+    | 'iceSpike'
+    | 'gravityWell'
+    | 'lavaPool'
+    | 'cursedSigil'
+    | 'frostNova';
   x: number;
   y: number;
   width: number; // pillar radius OR laser span
@@ -27,11 +38,13 @@ export interface HazardTelegraph {
   damage: number;
   color: number;
   hitPlayer: boolean;
+  tickAcc?: number;
+  healTriggered?: boolean;
   pierceStormDome?: boolean; // Boss Phase 2 aerial thunder can challenge Aether's W/S flight!
 }
 
 export interface BossProfile {
-  archetype: 'boss_kurogane' | 'boss_vexa' | 'boss_raiden';
+  archetype: 'boss_kurogane' | 'boss_vexa' | 'boss_raiden' | 'boss_ignis' | 'boss_eclipse';
   name: string;
   subtitle: string;
   palette: FighterPalette;
@@ -46,7 +59,7 @@ export const BOSS_PROFILES: BossProfile[] = [
   {
     archetype: 'boss_kurogane',
     name: 'KUROGANE — THIẾT GIÁP MA TƯỚNG',
-    subtitle: 'Chấn Địa Sóng Lửa • Cột Lửa Phase 2',
+    subtitle: 'Chấn Địa Sóng Lửa • Nhảy Bổ Thiên Thạch • Hỏa Trụ Phase 2',
     palette: {
       core: 0x18070c,
       outline: 0xff3b2f,
@@ -68,7 +81,7 @@ export const BOSS_PROFILES: BossProfile[] = [
   {
     archetype: 'boss_vexa',
     name: 'VEXA — HUYẾT NGUYỆT MA SƯ',
-    subtitle: 'Mưa Huyết Cầu • Tia Laser Quét Sàn',
+    subtitle: 'Mưa Huyết Cầu • Tia Laser Quét Sàn • Huyết Ấn Hấp Huyết',
     palette: {
       core: 0x15061c,
       outline: 0xe11d48,
@@ -81,7 +94,7 @@ export const BOSS_PROFILES: BossProfile[] = [
       bladeEdge: 0xfda4af,
       bladeHilt: 0x4c0519,
     },
-    hpMult: 1.0,
+    hpMult: 1.04,
     armor: 8,
     magicArmor: 24,
     dodgeChance: 0.28,
@@ -90,7 +103,7 @@ export const BOSS_PROFILES: BossProfile[] = [
   {
     archetype: 'boss_raiden',
     name: 'RAIDEN-X — LÔI THẦN DIỆT THẾ',
-    subtitle: 'Tốc Biến Sấm Sét • Thiên Lôi Trận',
+    subtitle: 'Tốc Biến Sấm Sét • Thiên Lôi Trận • Sét Trời Phase 2',
     palette: {
       core: 0x061224,
       outline: 0x38bdf8,
@@ -103,13 +116,47 @@ export const BOSS_PROFILES: BossProfile[] = [
       bladeEdge: 0xe0f2fe,
       bladeHilt: 0x0c4a6e,
     },
-    hpMult: 1.08,
+    hpMult: 1.12,
     armor: 14,
     magicArmor: 18,
     dodgeChance: 0.36,
     blockChance: 0.34,
   },
+  {
+    archetype: 'boss_ignis',
+    name: 'IGNIS TITAN — LÒ RÈN HUYẾT THIẾT',
+    subtitle: 'Búa Dung Nham • Bể Nhiệt Mặt Sàn • Quá Nhiệt Lò Hạch',
+    palette: IGNIS_BOSS_PALETTE,
+    hpMult: 1.28,
+    armor: 26,
+    magicArmor: 14,
+    dodgeChance: 0.12,
+    blockChance: 0.5,
+  },
 ];
+
+export const ECLIPSE_BOSS_PROFILE: BossProfile = {
+  archetype: 'boss_eclipse',
+  name: 'ECLIPSE SOVEREIGN — NHẬT THỰC CHI CHỦ',
+  subtitle: 'Hố Đen Trọng Lực · Huyết Tia Laser · Thiên Lôi Tinh Tú',
+  palette: {
+    core: 0x090514,
+    outline: 0xfacc15,
+    glow: 0xa855f7,
+    slashOuter: 0x7e22ce,
+    slashMid: 0xf43f5e,
+    slashCore: 0xfef08a,
+    eye: 0xfde047,
+    aura: 0xc084fc,
+    bladeEdge: 0xfef08a,
+    bladeHilt: 0x3b0764,
+  },
+  hpMult: 1.38,
+  armor: 22,
+  magicArmor: 24,
+  dodgeChance: 0.34,
+  blockChance: 0.44,
+};
 
 export const SHIELD_ENEMY_PALETTE: FighterPalette = {
   core: 0x101820,
@@ -148,6 +195,9 @@ export interface BossHazardContext {
   arenaRight: number;
   clock: number;
   damagePlayer: (rawDmg: number, knockbackDir: 1 | -1, label: string) => void;
+  pullPlayer?: (dx: number) => void;
+  slowPlayer?: (duration: number) => void;
+  healEnemiesNear?: (x: number, radius: number, healPct: number) => void;
   triggerPerfectDodge: (sourceX: number, sourceY: number) => void;
   addShake: (amount: number) => void;
   spawnAuraRing: (x: number, y: number, color: number, radius: number) => void;
@@ -172,16 +222,23 @@ export class EnemyHazardsManager {
     this.gfx.clear();
   }
 
-  public spawnRangerOrb(x: number, y: number, targetX: number, targetY: number, damage: number, colorOuter = 0x10b981): void {
+  public spawnRangerOrb(
+    x: number,
+    y: number,
+    targetX: number,
+    targetY: number,
+    damage: number,
+    colorOuter = 0x10b981,
+    speed = 520
+  ): void {
     const dx = targetX - x;
     const dy = targetY - y;
     const len = Math.hypot(dx, dy) || 1;
-    const speed = 520;
     this.projectiles.push({
       x,
       y,
       vx: (dx / len) * speed,
-      vy: Math.max(-180, Math.min(180, (dy / len) * speed)),
+      vy: Math.max(-210, Math.min(210, (dy / len) * speed)),
       radius: 13,
       damage,
       colorOuter,
@@ -192,18 +249,69 @@ export class EnemyHazardsManager {
     });
   }
 
-  public spawnGroundShockwave(x: number, groundY: number, dir: 1 | -1, damage: number, colorOuter = 0xf97316): void {
+  public spawnHomingWraith(
+    x: number,
+    y: number,
+    targetX: number,
+    targetY: number,
+    damage: number,
+    colorOuter = 0x4ade80
+  ): void {
+    const dx = targetX - x;
+    const dy = targetY - y;
+    const len = Math.hypot(dx, dy) || 1;
+    const speed = 340;
+    this.projectiles.push({
+      x,
+      y,
+      vx: (dx / len) * speed,
+      vy: (dy / len) * speed - 45,
+      radius: 15,
+      damage,
+      colorOuter,
+      colorCore: 0xf0fdf4,
+      kind: 'homingWraith',
+      life: 3.1,
+      hitPlayer: false,
+      homingStrength: 4.4,
+    });
+  }
+
+  public spawnGroundShockwave(
+    x: number,
+    groundY: number,
+    dir: 1 | -1,
+    damage: number,
+    colorOuter = 0xf97316,
+    speed = 460
+  ): void {
     this.projectiles.push({
       x: x + dir * 32,
       y: groundY - 14,
-      vx: dir * 460,
+      vx: dir * speed,
       vy: 0,
       radius: 26,
       damage,
       colorOuter,
       colorCore: 0xfef08a,
       kind: 'groundWave',
-      life: 1.9,
+      life: 2.0,
+      hitPlayer: false,
+    });
+  }
+
+  public spawnVoidWave(x: number, y: number, dir: 1 | -1, damage: number): void {
+    this.projectiles.push({
+      x: x + dir * 28,
+      y: y - 48,
+      vx: dir * 560,
+      vy: 0,
+      radius: 24,
+      damage,
+      colorOuter: 0xc084fc,
+      colorCore: 0xfef08a,
+      kind: 'voidWave',
+      life: 1.85,
       hitPlayer: false,
     });
   }
@@ -212,7 +320,7 @@ export class EnemyHazardsManager {
     x: number,
     groundY: number,
     damage: number,
-    kind: 'pillar' | 'lightning',
+    kind: 'pillar' | 'lightning' | 'iceSpike',
     warnSec = 0.88,
     pierceStormDome = false
   ): void {
@@ -220,15 +328,81 @@ export class EnemyHazardsManager {
       kind,
       x,
       y: groundY,
-      width: kind === 'lightning' ? 46 : 54,
+      width: kind === 'lightning' ? 46 : kind === 'iceSpike' ? 44 : 54,
       dir: 1,
       timer: 0,
       warnDuration: warnSec,
-      activeDuration: 0.32,
+      activeDuration: kind === 'iceSpike' ? 0.42 : 0.32,
       damage,
-      color: kind === 'lightning' ? 0x38bdf8 : 0xf97316,
+      color: kind === 'lightning' ? 0x38bdf8 : kind === 'iceSpike' ? 0x22d3ee : 0xf97316,
       hitPlayer: false,
       pierceStormDome,
+    });
+  }
+
+  public spawnGravityWell(x: number, groundY: number, damage: number, warnSec = 1.05): void {
+    this.hazards.push({
+      kind: 'gravityWell',
+      x,
+      y: groundY - 46,
+      width: 118,
+      dir: 1,
+      timer: 0,
+      warnDuration: warnSec,
+      activeDuration: 0.34,
+      damage,
+      color: 0xc084fc,
+      hitPlayer: false,
+    });
+  }
+
+  public spawnLavaPool(x: number, groundY: number, damagePerTick: number, duration = 4.4): void {
+    this.hazards.push({
+      kind: 'lavaPool',
+      x,
+      y: groundY,
+      width: 125,
+      dir: 1,
+      timer: 0,
+      warnDuration: 0.45,
+      activeDuration: duration,
+      damage: damagePerTick,
+      color: 0xf97316,
+      hitPlayer: false,
+      tickAcc: 0,
+    });
+  }
+
+  public spawnCursedSigil(x: number, groundY: number, damage: number, warnSec = 0.92): void {
+    this.hazards.push({
+      kind: 'cursedSigil',
+      x,
+      y: groundY,
+      width: 94,
+      dir: 1,
+      timer: 0,
+      warnDuration: warnSec,
+      activeDuration: 0.42,
+      damage,
+      color: 0x4ade80,
+      hitPlayer: false,
+      healTriggered: false,
+    });
+  }
+
+  public spawnFrostNova(x: number, y: number, damage: number): void {
+    this.hazards.push({
+      kind: 'frostNova',
+      x,
+      y: y - 44,
+      width: 122,
+      dir: 1,
+      timer: 0,
+      warnDuration: 0.56,
+      activeDuration: 0.28,
+      damage,
+      color: 0x22d3ee,
+      hitPlayer: false,
     });
   }
 
@@ -255,7 +429,7 @@ export class EnemyHazardsManager {
     });
   }
 
-  public spawnSweepLaser(x: number, y: number, dir: 1 | -1, damage: number): void {
+  public spawnSweepLaser(x: number, y: number, dir: 1 | -1, damage: number, color = 0xf43f5e): void {
     this.hazards.push({
       kind: 'laser',
       x,
@@ -266,17 +440,18 @@ export class EnemyHazardsManager {
       warnDuration: 0.85,
       activeDuration: 0.42,
       damage,
-      color: 0xf43f5e,
+      color,
       hitPlayer: false,
     });
   }
 
   public getBossProfileForWave(wave: number, bossRushIndex: number, isBossRush: boolean): BossProfile {
+    const allBosses: BossProfile[] = [...BOSS_PROFILES, ECLIPSE_BOSS_PROFILE];
     const idx = isBossRush ? bossRushIndex : Math.max(0, Math.floor(wave / 3) - 1);
-    return BOSS_PROFILES[idx % BOSS_PROFILES.length];
+    return allBosses[idx % allBosses.length];
   }
 
-  /** Trigger archetype-specific ranged / Boss Phase 1 & Phase 2 signature attacks! */
+  /** Trigger archetype-specific ranged / advanced / Boss Phase 1 & Phase 2 signature attacks! */
   public tryExecuteSpecialAI(
     archetype: EnemyArchetype,
     ex: number,
@@ -290,20 +465,93 @@ export class EnemyHazardsManager {
     announce: (text: string, color: number) => void
   ): boolean {
     const phase2 = hpRatio <= 0.5;
-    const baseDmg = 14 + wave * 1.4;
+    const baseDmg = 14 + wave * 1.45;
+    const lateStage = wave >= 5;
 
     if (archetype === 'ranger') {
-      this.spawnRangerOrb(ex + eFacing * 24, ey - 52, playerX, playerY - 48, Math.round(baseDmg), 0x10b981);
+      if (lateStage && Math.random() < 0.55) {
+        // Upgraded Late-Stage Tri-Volley fan!
+        for (let i = -1; i <= 1; i++) {
+          this.spawnRangerOrb(
+            ex + eFacing * 24,
+            ey - 52,
+            playerX,
+            playerY - 48 + i * 52,
+            Math.round(baseDmg * 0.92),
+            0x10b981,
+            550
+          );
+        }
+        announce('QUẠT 3 TIA TINH THỂ!', 0x34d399);
+      } else {
+        this.spawnRangerOrb(ex + eFacing * 24, ey - 52, playerX, playerY - 48, Math.round(baseDmg), 0x10b981);
+      }
+      return true;
+    }
+
+    if (archetype === 'cryomancer') {
+      const distX = Math.abs(playerX - ex);
+      if (distX < 140) {
+        this.spawnFrostNova(ex, ey, Math.round(baseDmg * 1.15));
+        announce('BĂNG SƯ: VÒNG BĂNG ĐẨY LÙI!', 0x22d3ee);
+      } else {
+        // 3 sequential ice spikes chasing player's position!
+        const spikes = lateStage ? 4 : 3;
+        const stepDir = playerX >= ex ? 1 : -1;
+        for (let i = 0; i < spikes; i++) {
+          this.spawnPillarHazard(
+            playerX + (i - 1) * 92 * stepDir,
+            groundY,
+            Math.round(baseDmg * 1.1),
+            'iceSpike',
+            0.66 + i * 0.16
+          );
+        }
+        announce('BĂNG SƯ: LIÊN HOÀN BĂNG TRỤ!', 0x67e8f9);
+      }
+      return true;
+    }
+
+    if (archetype === 'chrono_warden') {
+      if (Math.random() < 0.62) {
+        this.spawnGravityWell(playerX, groundY, Math.round(baseDmg * 1.3), lateStage ? 0.92 : 1.08);
+        announce('THỦ VỆ: GIẾNG TRỌNG LỰC!', 0xc084fc);
+      } else {
+        this.spawnVoidWave(ex, ey, eFacing, Math.round(baseDmg * 1.15));
+        if (lateStage) {
+          this.spawnVoidWave(ex, ey - 42, eFacing, Math.round(baseDmg * 1.0));
+        }
+        announce('THỦ VỆ: SÓNG ĐẢO CHIỀU!', 0xd8b4fe);
+      }
+      return true;
+    }
+
+    if (archetype === 'necro_summoner') {
+      if (Math.random() < 0.52) {
+        const wraiths = lateStage ? 3 : 2;
+        for (let i = 0; i < wraiths; i++) {
+          this.spawnHomingWraith(
+            ex + eFacing * 20,
+            ey - 64 - i * 18,
+            playerX,
+            playerY - 48,
+            Math.round(baseDmg * 0.95)
+          );
+        }
+        announce('TỬ LINH: OAN HỒN TRUY ĐUỔI!', 0x4ade80);
+      } else {
+        this.spawnCursedSigil(playerX, groundY, Math.round(baseDmg * 1.15), 0.92);
+        announce('TỬ LINH: ẤN TẾ HÚT HỒN!', 0x86efac);
+      }
       return true;
     }
 
     if (archetype === 'boss_kurogane') {
-      // Kurogane: Ground Fire Shockwave (both sides in Phase 2 + Fire Pillars!)
-      this.spawnGroundShockwave(ex, groundY, eFacing, Math.round(baseDmg * 1.35), 0xf97316);
+      this.spawnGroundShockwave(ex, groundY, eFacing, Math.round(baseDmg * 1.35), 0xf97316, phase2 ? 520 : 460);
       if (phase2) {
-        this.spawnGroundShockwave(ex, groundY, (eFacing * -1) as 1 | -1, Math.round(baseDmg * 1.35), 0xf97316);
-        this.spawnPillarHazard(playerX, groundY, Math.round(baseDmg * 1.4), 'pillar', 0.82);
-        this.spawnPillarHazard(playerX + eFacing * 150, groundY, Math.round(baseDmg * 1.4), 'pillar', 0.96);
+        this.spawnGroundShockwave(ex, groundY, (eFacing * -1) as 1 | -1, Math.round(baseDmg * 1.35), 0xf97316, 520);
+        this.spawnPillarHazard(playerX, groundY, Math.round(baseDmg * 1.4), 'pillar', 0.78);
+        this.spawnPillarHazard(playerX + eFacing * 145, groundY, Math.round(baseDmg * 1.4), 'pillar', 0.92);
         announce('KUROGANE: CHẤN ĐỊA HỎA TRỤ!', 0xf97316);
       } else {
         announce('KUROGANE: SÓNG LỬA CHẤN ĐỊA!', 0xfb923c);
@@ -312,15 +560,31 @@ export class EnemyHazardsManager {
     }
 
     if (archetype === 'boss_vexa') {
-      // Vexa: Blood Orb Volley OR Floor Sweeping Laser!
-      if (Math.random() < (phase2 ? 0.55 : 0.4)) {
-        this.spawnSweepLaser(ex + eFacing * 22, groundY - 44, eFacing, Math.round(baseDmg * 1.55));
-        announce('VEXA: TIA HUYẾT LASER — NHẢY / NÉ!', 0xf43f5e);
+      const roll = Math.random();
+      if (roll < (phase2 ? 0.45 : 0.42)) {
+        this.spawnSweepLaser(ex + eFacing * 22, groundY - 44, eFacing, Math.round(baseDmg * 1.55), 0xf43f5e);
+        if (phase2) {
+          this.spawnPillarHazard(playerX, groundY, Math.round(baseDmg * 1.2), 'pillar', 0.95);
+        }
+        announce('VEXA: TIA HUYẾT LASER — LÊN TẦNG NÉ!', 0xf43f5e);
+      } else if (phase2 && roll < 0.72) {
+        this.spawnCursedSigil(playerX, groundY, Math.round(baseDmg * 1.35), 0.84);
+        this.spawnHomingWraith(ex + eFacing * 22, ey - 58, playerX, playerY - 48, Math.round(baseDmg * 1.1), 0xe11d48);
+        this.spawnHomingWraith(ex + eFacing * 22, ey - 84, playerX, playerY - 48, Math.round(baseDmg * 1.1), 0xe11d48);
+        announce('VEXA PHASE 2: HUYẾT ẤN HẤP HUYẾT!', 0xfb7185);
       } else {
-        const count = phase2 ? 4 : 3;
+        const count = phase2 ? 5 : 3;
         for (let i = 0; i < count; i++) {
           const offset = (i - (count - 1) * 0.5) * 34;
-          this.spawnRangerOrb(ex + eFacing * 26, ey - 54 + offset * 0.3, playerX, playerY - 48 + offset, Math.round(baseDmg * 1.05), 0xe11d48);
+          this.spawnRangerOrb(
+            ex + eFacing * 26,
+            ey - 54 + offset * 0.3,
+            playerX,
+            playerY - 48 + offset,
+            Math.round(baseDmg * 1.05),
+            0xe11d48,
+            560
+          );
         }
         announce('VEXA: MƯA HUYẾT CẦU!', 0xfb7185);
       }
@@ -328,27 +592,87 @@ export class EnemyHazardsManager {
     }
 
     if (archetype === 'boss_raiden') {
-      // Raiden-X: Multi-pillar Thunder Storm array targeting player zone!
-      const bolts = phase2 ? 4 : 3;
+      const bolts = phase2 ? 5 : 3;
       const playerAirborneHigh = groundY - playerY > 75;
       for (let i = 0; i < bolts; i++) {
-        const offsetX = (i - (bolts - 1) * 0.5) * 125;
+        const offsetX = (i - (bolts - 1) * 0.5) * 118;
         this.spawnPillarHazard(
           playerX + offsetX,
           groundY,
           Math.round(baseDmg * 1.35),
           'lightning',
-          0.78 + i * 0.12,
+          0.74 + i * 0.1,
           phase2
         );
       }
       if (phase2 && playerAirborneHigh) {
-        // Horizontal Sky-Bolt at player's flying altitude -> dodgeable with W/S!
         const altY = Math.max(85, Math.min(groundY - 75, playerY - 42));
-        this.spawnAerialLightningArc(playerX, altY, Math.round(baseDmg * 1.25), 0.92);
+        this.spawnAerialLightningArc(playerX, altY, Math.round(baseDmg * 1.25), 0.88);
         announce('RAIDEN-X PHASE 2: SÉT TRỜI XUYÊN KHÔNG — NÉ [W/S]!', 0xfef08a);
       } else {
         announce(phase2 ? 'RAIDEN-X PHASE 2: THIÊN LÔI DIỆT THẾ!' : 'RAIDEN-X: THIÊN LÔI TRẬN!', 0x38bdf8);
+      }
+      return true;
+    }
+
+    if (archetype === 'boss_ignis') {
+      const roll = Math.random();
+      if (roll < 0.48) {
+        // Molten Lava Pool under player + twin shockwaves!
+        this.spawnLavaPool(playerX, groundY, Math.round(baseDmg * 0.65), phase2 ? 5.2 : 4.2);
+        this.spawnGroundShockwave(ex, groundY, eFacing, Math.round(baseDmg * 1.4), 0xf97316, 480);
+        if (phase2) {
+          this.spawnGroundShockwave(ex, groundY, (eFacing * -1) as 1 | -1, Math.round(baseDmg * 1.4), 0xf97316, 520);
+        }
+        announce('IGNIS TITAN: BỂ DUNG NHAM — NHẢY LÊN BỆ!', 0xf97316);
+      } else if (phase2 && roll < 0.78) {
+        // Thermal Gravity Pull + Lava Pillars
+        this.spawnGravityWell(ex + eFacing * 90, groundY, Math.round(baseDmg * 1.5), 0.95);
+        this.spawnPillarHazard(playerX - 110, groundY, Math.round(baseDmg * 1.35), 'pillar', 0.82);
+        this.spawnPillarHazard(playerX + 110, groundY, Math.round(baseDmg * 1.35), 'pillar', 0.92);
+        announce('IGNIS PHASE 2: QUÁ NHIỆT LÒ HẠCH!', 0xfef08a);
+      } else {
+        const count = phase2 ? 4 : 3;
+        for (let i = 0; i < count; i++) {
+          const offsetX = (i - (count - 1) * 0.5) * 145;
+          this.spawnPillarHazard(playerX + offsetX, groundY, Math.round(baseDmg * 1.4), 'pillar', 0.78 + i * 0.12);
+        }
+        announce('IGNIS TITAN: MƯA XỈ LỬA LÒ RÈN!', 0xfb923c);
+      }
+      return true;
+    }
+
+    if (archetype === 'boss_eclipse') {
+      const roll = Math.random();
+      if (roll < 0.34) {
+        this.spawnGroundShockwave(ex, groundY, eFacing, Math.round(baseDmg * 1.45), 0xc084fc, 530);
+        if (phase2) {
+          this.spawnGroundShockwave(ex, groundY, (eFacing * -1) as 1 | -1, Math.round(baseDmg * 1.45), 0xfacc15, 530);
+        }
+        this.spawnPillarHazard(playerX, groundY, Math.round(baseDmg * 1.45), 'lightning', 0.76, phase2);
+        this.spawnPillarHazard(playerX + eFacing * 130, groundY, Math.round(baseDmg * 1.4), 'iceSpike', 0.88);
+        announce('ECLIPSE SOVEREIGN: NHẬT THỰC LÔI CHẤN!', 0xfacc15);
+      } else if (roll < 0.68) {
+        this.spawnGravityWell(playerX, groundY, Math.round(baseDmg * 1.45), 0.96);
+        this.spawnSweepLaser(ex + eFacing * 24, groundY - 46, eFacing, Math.round(baseDmg * 1.65), 0xf43f5e);
+        announce('ECLIPSE SOVEREIGN: HỐ ĐEN & HUYẾT QUANG!', 0xf43f5e);
+      } else {
+        const bolts = phase2 ? 5 : 3;
+        for (let i = 0; i < bolts; i++) {
+          const offsetX = (i - (bolts - 1) * 0.5) * 116;
+          this.spawnPillarHazard(
+            playerX + offsetX,
+            groundY,
+            Math.round(baseDmg * 1.4),
+            'lightning',
+            0.74 + i * 0.08,
+            phase2
+          );
+        }
+        if (phase2) {
+          this.spawnHomingWraith(ex, ey - 72, playerX, playerY - 48, Math.round(baseDmg * 1.15), 0xfacc15);
+        }
+        announce('ECLIPSE SOVEREIGN: TINH TÚ TRỪNG PHẠT!', 0xc084fc);
       }
       return true;
     }
@@ -357,9 +681,19 @@ export class EnemyHazardsManager {
   }
 
   public update(dt: number, ctx: BossHazardContext): void {
-    // 1. Update Enemy Projectiles
+    // 1. Update Enemy Projectiles (Orbs, Ground Waves, Void Waves & Homing Wraiths)
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      if (p.kind === 'homingWraith' && p.homingStrength) {
+        const dx = ctx.playerX - p.x;
+        const dy = ctx.playerY - 48 - p.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const desiredVx = (dx / len) * 355;
+        const desiredVy = (dy / len) * 355;
+        p.vx += (desiredVx - p.vx) * Math.min(1, dt * p.homingStrength);
+        p.vy += (desiredVy - p.vy) * Math.min(1, dt * p.homingStrength);
+      }
+
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt;
@@ -367,7 +701,10 @@ export class EnemyHazardsManager {
       if (!p.hitPlayer) {
         const py = p.kind === 'groundWave' ? ctx.playerY - 18 : ctx.playerY - 48;
         const hitX = Math.abs(p.x - ctx.playerX) <= p.radius + 18;
-        const hitY = p.kind === 'groundWave' ? ctx.groundY - ctx.playerY < 46 : Math.abs(p.y - py) <= p.radius + 36;
+        const hitY =
+          p.kind === 'groundWave'
+            ? ctx.groundY - ctx.playerY < 46
+            : Math.abs(p.y - py) <= p.radius + 36;
         if (hitX && hitY) {
           p.hitPlayer = true;
           if (ctx.playerDodging || ctx.playerInvincible) {
@@ -375,9 +712,17 @@ export class EnemyHazardsManager {
               ctx.triggerPerfectDodge(p.x, p.y);
             }
           } else {
-            ctx.damagePlayer(p.damage, Math.sign(p.vx) >= 0 ? 1 : -1, p.kind === 'groundWave' ? 'SÓNG LỬA!' : 'ĐẠN PHÉP!');
+            const lbl =
+              p.kind === 'groundWave'
+                ? 'SÓNG LỬA!'
+                : p.kind === 'homingWraith'
+                ? 'OAN HỒN!'
+                : p.kind === 'voidWave'
+                ? 'SÓNG HƯ KHÔNG!'
+                : 'ĐẠN PHÉP!';
+            ctx.damagePlayer(p.damage, Math.sign(p.vx) >= 0 ? 1 : -1, lbl);
           }
-          if (p.kind === 'orb') p.life = 0;
+          if (p.kind === 'orb' || p.kind === 'homingWraith') p.life = 0;
         }
       }
 
@@ -386,28 +731,61 @@ export class EnemyHazardsManager {
       }
     }
 
-    // 2. Update Telegraphed Pillars, Lasers & Thunderbolts
+    // 2. Update Telegraphed Pillars, Ice Spikes, Gravity Wells, Lava Pools, Cursed Sigils, Lasers & Thunderbolts
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];
       const prevTimer = h.timer;
       h.timer += dt;
 
-      if (prevTimer < h.warnDuration && h.timer >= h.warnDuration) {
-        ctx.playBurst();
-        ctx.addShake(h.kind === 'laser' ? 14 : 11);
-        ctx.spawnAuraRing(h.x, h.y - 16, h.color, h.kind === 'laser' ? 88 : h.width * 1.4);
+      // Gravity Well pulls player smoothly during its warning phase!
+      if (h.kind === 'gravityWell' && h.timer < h.warnDuration && ctx.pullPlayer && !ctx.playerDodging) {
+        const dx = h.x - ctx.playerX;
+        const dist = Math.abs(dx);
+        if (dist > 14 && dist < h.width * 2.1) {
+          const pullStrength = 235 * (1 - dist / (h.width * 2.3));
+          ctx.pullPlayer(Math.sign(dx) * pullStrength * dt);
+        }
       }
 
-      if (h.timer >= h.warnDuration && h.timer <= h.warnDuration + h.activeDuration && !h.hitPlayer) {
+      if (prevTimer < h.warnDuration && h.timer >= h.warnDuration) {
+        ctx.playBurst();
+        ctx.addShake(h.kind === 'laser' || h.kind === 'gravityWell' ? 14 : 11);
+        ctx.spawnAuraRing(h.x, h.y - 16, h.color, h.kind === 'laser' ? 88 : h.width * 1.2);
+        if (h.kind === 'cursedSigil' && !h.healTriggered && ctx.healEnemiesNear) {
+          h.healTriggered = true;
+          ctx.healEnemiesNear(h.x, h.width * 1.9, 0.12);
+        }
+      }
+
+      // Continuous ground tick for Lava Pool!
+      if (h.kind === 'lavaPool' && h.timer >= h.warnDuration && h.timer <= h.warnDuration + h.activeDuration) {
+        h.tickAcc = (h.tickAcc ?? 0) + dt;
+        if (h.tickAcc >= 0.55) {
+          h.tickAcc -= 0.55;
+          const onFloor = ctx.groundY - ctx.playerY < 32;
+          if (onFloor && Math.abs(ctx.playerX - h.x) <= h.width) {
+            if (!ctx.playerDodging && !ctx.playerInvincible) {
+              ctx.damagePlayer(h.damage, ctx.playerX >= h.x ? 1 : -1, 'DUNG NHAM!');
+            }
+          }
+        }
+      } else if (
+        h.kind !== 'lavaPool' &&
+        h.timer >= h.warnDuration &&
+        h.timer <= h.warnDuration + h.activeDuration &&
+        !h.hitPlayer
+      ) {
         let hit = false;
         if (h.kind === 'laser') {
           const dx = (ctx.playerX - h.x) * h.dir;
           hit = dx >= 0 && dx <= h.width && Math.abs(ctx.playerY - 44 - h.y) <= 44;
         } else if (h.kind === 'aerialLightning') {
-          // Horizontal sky-arc at flying altitude: dodge by flying UP (W) or DOWN (S) out of ±44px band!
           hit = Math.abs(ctx.playerX - h.x) <= h.width && Math.abs(ctx.playerY - 44 - h.y) <= 44;
+        } else if (h.kind === 'gravityWell' || h.kind === 'frostNova') {
+          hit = Math.hypot(ctx.playerX - h.x, ctx.playerY - 44 - h.y) <= h.width;
+        } else if (h.kind === 'cursedSigil') {
+          hit = Math.abs(ctx.playerX - h.x) <= h.width && ctx.groundY - ctx.playerY < 95;
         } else if (h.kind === 'lightning' && h.pierceStormDome) {
-          // Raiden-X Phase 2 vertical lightning strikes full sky height!
           hit = Math.abs(ctx.playerX - h.x) <= h.width && ctx.groundY - ctx.playerY < 420;
         } else {
           hit = Math.abs(ctx.playerX - h.x) <= h.width && ctx.groundY - ctx.playerY < 165;
@@ -419,17 +797,26 @@ export class EnemyHazardsManager {
           if (ctx.playerDodging || ctx.playerInvincible || domeBlocked) {
             if (ctx.playerDodging) ctx.triggerPerfectDodge(ctx.playerX, ctx.playerY - 48);
           } else {
-            ctx.damagePlayer(
-              h.damage,
-              h.kind === 'laser' ? h.dir : ctx.playerX >= h.x ? 1 : -1,
+            if ((h.kind === 'iceSpike' || h.kind === 'frostNova') && ctx.slowPlayer) {
+              ctx.slowPlayer(2.1);
+            }
+            const label =
               h.kind === 'laser'
                 ? 'HUYẾT LASER!'
                 : h.kind === 'aerialLightning'
                 ? 'SÉT TRỜI [NÉ W/S]!'
                 : h.kind === 'lightning'
                 ? 'THIÊN LÔI!'
-                : 'HỎA TRỤ!'
-            );
+                : h.kind === 'iceSpike'
+                ? 'BĂNG TRỤ — CHẬM!'
+                : h.kind === 'frostNova'
+                ? 'VÒNG BĂNG — CHẬM!'
+                : h.kind === 'gravityWell'
+                ? 'HỐ ĐEN NỔ!'
+                : h.kind === 'cursedSigil'
+                ? 'ẤN HÚT HỒN!'
+                : 'HỎA TRỤ!';
+            ctx.damagePlayer(h.damage, h.kind === 'laser' ? h.dir : ctx.playerX >= h.x ? 1 : -1, label);
           }
         }
       }
@@ -461,6 +848,21 @@ export class EnemyHazardsManager {
           p.x + dir * 12, p.y - 24 * pulse,
           p.x + dir * 20, p.y + 14,
         ]).fill({ color: p.colorCore, alpha: 0.95 });
+      } else if (p.kind === 'voidWave') {
+        const dir = Math.sign(p.vx) || 1;
+        g.moveTo(p.x - dir * 10, p.y - 36)
+          .quadraticCurveTo(p.x + dir * 22, p.y, p.x - dir * 10, p.y + 36)
+          .stroke({ width: 10, color: p.colorOuter, alpha: 0.55, cap: 'round' });
+        g.moveTo(p.x - dir * 6, p.y - 30)
+          .quadraticCurveTo(p.x + dir * 18, p.y, p.x - dir * 6, p.y + 30)
+          .stroke({ width: 4, color: p.colorCore, alpha: 0.96, cap: 'round' });
+      } else if (p.kind === 'homingWraith') {
+        const tailX = p.x - p.vx * 0.08;
+        const tailY = p.y - p.vy * 0.08;
+        g.moveTo(tailX, tailY).lineTo(p.x, p.y).stroke({ width: 12, color: p.colorOuter, alpha: 0.35, cap: 'round' });
+        g.circle(p.x, p.y, p.radius * 1.45).fill({ color: p.colorOuter, alpha: 0.28 });
+        g.circle(p.x, p.y, p.radius * 0.85).fill({ color: p.colorOuter, alpha: 0.86 });
+        g.circle(p.x, p.y, p.radius * 0.4).fill({ color: p.colorCore, alpha: 0.98 });
       } else {
         g.circle(p.x, p.y, p.radius * 1.7).fill({ color: p.colorOuter, alpha: 0.32 });
         g.circle(p.x, p.y, p.radius).fill({ color: p.colorOuter, alpha: 0.85 });
@@ -468,7 +870,7 @@ export class EnemyHazardsManager {
       }
     }
 
-    // Render Telegraphs & Active Pillars/Lasers
+    // Render Telegraphs & Active Hazards
     for (const h of this.hazards) {
       const isActive = h.timer >= h.warnDuration;
       if (!isActive) {
@@ -483,9 +885,20 @@ export class EnemyHazardsManager {
           const x2 = h.x + h.width;
           g.moveTo(x1, h.y).lineTo(x2, h.y).stroke({ width: 4, color: 0xfef08a, alpha: blink });
           g.rect(x1, h.y - 36 * frac, h.width * 2, 72 * frac).fill({ color: 0x38bdf8, alpha: 0.14 });
+        } else if (h.kind === 'gravityWell') {
+          // Swirling violet black-hole suction telegraph
+          g.circle(h.x, h.y, h.width).stroke({ width: 2.5, color: h.color, alpha: 0.65 });
+          g.circle(h.x, h.y, h.width * (1 - frac * 0.65)).stroke({ width: 3.5, color: 0xfef08a, alpha: 0.78 });
+          g.circle(h.x, h.y, 18 + frac * 14).fill({ color: 0x581c87, alpha: 0.55 });
+        } else if (h.kind === 'frostNova') {
+          g.circle(h.x, h.y, h.width).stroke({ width: 2.5, color: h.color, alpha: blink });
+          g.circle(h.x, h.y, h.width * frac).fill({ color: h.color, alpha: 0.22 });
+        } else if (h.kind === 'lavaPool') {
+          g.ellipse(h.x, h.y - 2, h.width, 16).stroke({ width: 3, color: 0xf97316, alpha: blink });
+          g.ellipse(h.x, h.y - 2, h.width * frac, 16 * frac).fill({ color: 0xdc2626, alpha: 0.25 });
         } else {
-          g.ellipse(h.x, h.y - 3, h.width, 14).stroke({ width: 2.5, color: h.color, alpha: 0.8 });
-          g.ellipse(h.x, h.y - 3, h.width * frac, 14 * frac).fill({ color: h.color, alpha: 0.25 });
+          g.ellipse(h.x, h.y - 3, h.width, 14).stroke({ width: 2.5, color: h.color, alpha: 0.85 });
+          g.ellipse(h.x, h.y - 3, h.width * frac, 14 * frac).fill({ color: h.color, alpha: 0.28 });
         }
       } else {
         const a = Math.max(0, 1 - (h.timer - h.warnDuration) / Math.max(0.01, h.activeDuration));
@@ -505,6 +918,31 @@ export class EnemyHazardsManager {
             g.lineTo(x1 + (x2 - x1) * t, h.y + jy);
           }
           g.lineTo(x2, h.y).stroke({ width: 10 * a, color: 0xfef08a, alpha: 0.96 * a, cap: 'round', join: 'round' });
+        } else if (h.kind === 'iceSpike') {
+          // Sharp crystalline triple-fang ice spike erupting from floor!
+          const hgt = 168 * Math.min(1, a * 2.2);
+          g.poly([
+            h.x - h.width * 0.75, h.y,
+            h.x, h.y - hgt,
+            h.x + h.width * 0.75, h.y,
+          ]).fill({ color: 0x06b6d4, alpha: 0.6 * a });
+          g.poly([
+            h.x - h.width * 0.38, h.y,
+            h.x, h.y - hgt * 0.92,
+            h.x + h.width * 0.38, h.y,
+          ]).fill({ color: 0xecfeff, alpha: 0.94 * a });
+        } else if (h.kind === 'gravityWell' || h.kind === 'frostNova') {
+          g.circle(h.x, h.y, h.width * (1.15 - a * 0.15)).fill({ color: h.color, alpha: 0.34 * a });
+          g.circle(h.x, h.y, h.width).stroke({ width: 6 * a, color: 0xffffff, alpha: 0.92 * a });
+        } else if (h.kind === 'lavaPool') {
+          const boil = 0.86 + Math.sin(clock * 14) * 0.14;
+          const fade = Math.min(1, a * 4);
+          g.ellipse(h.x, h.y - 2, h.width, 16).fill({ color: 0xdc2626, alpha: 0.55 * fade });
+          g.ellipse(h.x, h.y - 3, h.width * 0.82 * boil, 10).fill({ color: 0xf97316, alpha: 0.8 * fade });
+          g.ellipse(h.x, h.y - 4, h.width * 0.45, 5).fill({ color: 0xfef08a, alpha: 0.85 * fade });
+        } else if (h.kind === 'cursedSigil') {
+          g.ellipse(h.x, h.y - 3, h.width, 18).fill({ color: 0x22c55e, alpha: 0.38 * a });
+          g.rect(h.x - h.width * 0.55, h.y - 220, h.width * 1.1, 220).fill({ color: 0x4ade80, alpha: 0.25 * a });
         } else {
           g.rect(h.x - h.width * 0.85, h.y - 420, h.width * 1.7, 420).fill({ color: h.color, alpha: 0.34 * a });
           g.rect(h.x - h.width * 0.35, h.y - 420, h.width * 0.7, 420).fill({ color: 0xffffff, alpha: 0.9 * a });

@@ -1,0 +1,98 @@
+{
+  "maxDifficultyStars": 7,
+  "maxStatRating": 9,
+  "rosterOrder": [
+    "tfuneon",
+    "zhiming",
+    "kensei",
+    "chronos",
+    "nagozae",
+    "takayo",
+    "oceanor",
+    "huyiyang",
+    "kazetsu",
+    "ronin",
+    "gnyx",
+    "juraen",
+    "alkone",
+    "denrai",
+    "chind",
+    "aether",
+    "mujinkafu"
+  ],
+  "roleFilters": [
+    {
+      "id": "all",
+      "label": "Tất Cả",
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "fighter",
+      "label": "Đấu Sĩ",
+      "color": "#f97316"
+    },
+    {
+      "id": "assassin",
+      "label": "Sát Thủ",
+      "color": "#f43f5e"
+    },
+    {
+      "id": "marksman",
+      "label": "Xạ Thủ",
+      "color": "#f59e0b"
+    },
+    {
+      "id": "mage",
+      "label": "Pháp Sư",
+      "color": "#38bdf8"
+    },
+    {
+      "id": "summoner",
+      "label": "Triệu Hồi",
+      "color": "#d946ef"
+    },
+    {
+      "id": "hybrid",
+      "label": "Đa Năng",
+      "color": "#14b8a6"
+    }
+  ],
+  "gameModes": [
+    {
+      "id": "expedition",
+      "name": "HÀNH TRÌNH ĐỘT KÍCH",
+      "subtitle": "Roguelike 3 Chương chọn nhánh phòng, biến cố chiến trường, Ấn Nguyền & Boss Tiến Hóa.",
+      "badge": "ROGUELIKE · MỚI"
+    },
+    {
+      "id": "survival",
+      "name": "SURVIVAL WAVES",
+      "subtitle": "Vượt đợt kẻ địch liên tiếp trên bản đồ đa tầng, săn Boss mỗi 3 Wave & cày Souls.",
+      "badge": "THEO MAP"
+    },
+    {
+      "id": "boss_rush",
+      "name": "BOSS RUSH",
+      "subtitle": "Đối đầu trực diện chuỗi Boss hạng nặng biết đỡ đòn, né đòn & phản công.",
+      "badge": "HARDCORE"
+    },
+    {
+      "id": "duel",
+      "name": "1v1 HERO DUEL",
+      "subtitle": "Đấu 1v1 tốc độ cao (BO3) với AI đa tướng — biết né chiêu, va chiêu & dùng bộ skill thật!",
+      "badge": "AI PVP • BO3"
+    },
+    {
+      "id": "pvp_local",
+      "name": "PVP LOCAL REALTIME",
+      "subtitle": "Đấu 1v1 thời gian thực cực mượt qua Phòng ID (LAN Wi-Fi / 2 Tab), chọn tướng ẩn kiểu LOL Mini!",
+      "badge": "REALTIME • LAN"
+    },
+    {
+      "id": "training",
+      "name": "TRAINING ROOM",
+      "subtitle": "Phòng tập kỹ năng: chỉnh AI hình nộm (Đứng / Đỡ / Chiến), test Dị Thể & chiêu.",
+      "badge": "SANDBOX"
+    }
+  ]
+}
