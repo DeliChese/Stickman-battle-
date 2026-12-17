@@ -96,10 +96,12 @@ function buildPillar(
 export function buildSimpleStatSummary(
   characterId: CharacterId,
   currentLoadout: HeroLoadout,
-  previewLoadout: HeroLoadout
+  previewLoadout: HeroLoadout,
+  currentLevel = 1,
+  previewLevel = currentLevel
 ): SimpleStatSummary {
-  const before = computeHeroStatsWithLoadout(characterId, currentLoadout);
-  const after = computeHeroStatsWithLoadout(characterId, previewLoadout);
+  const before = computeHeroStatsWithLoadout(characterId, currentLoadout, currentLevel);
+  const after = computeHeroStatsWithLoadout(characterId, previewLoadout, previewLevel);
   const isMagic = CHARACTER_DEFINITIONS[characterId].stats.damageType === 'magic';
 
   const pillars: SimplePillarStat[] = [

@@ -1,9 +1,15 @@
 import {
   CharacterDefinition,
   CharacterId,
+  EmeraldGachaPityState,
   HeroGachaPityState,
   HeroTier,
 } from '../types';
+import {
+  MAX_HERO_LEVEL,
+  SHARDS_PER_HERO,
+  clampHeroLevel,
+} from './heroProgression';
 
 export interface HeroTierMeta {
   tier: HeroTier;
@@ -13,12 +19,25 @@ export interface HeroTierMeta {
   glow: string;
   bgGradient: string;
   borderColor: string;
-  dropRatePct: number; // Formal percentage drop rate (sums strictly to 100.0%)
+  /** Full hero direct drop rate in General Hero Gacha (sums to 16.0%) */
+  fullHeroDropRatePct: number;
+  /** Shard bundle drop rate in General Hero Gacha (sums to 64.0%) */
+  shardDropRatePct: number;
+  /** Weights for rolling [1, 2, 3, 4, 5] shards when a shard drop occurs */
+  shardQtyWeights: [number, number, number, number, number];
+  /** Overflow Souls refunded if pulling a full hero when already max Lv.5 + max spare copies */
+  overflowSouls: number;
   hasCinematicSlot: boolean;
 }
 
 export const HERO_TIER_ORDER: HeroTier[] = ['SS', 'S+', 'S', 'A+', 'A', 'B', 'C'];
 
+/**
+ * General Hero Gacha total = 100.0%:
+ * - Full Heroes: 16.0% (0.15 + 0.45 + 1.20 + 2.20 + 3.50 + 4.00 + 4.50)
+ * - Hero Shards (1-5): 64.0% (1.40 + 2.80 + 5.80 + 9.50 + 12.50 + 15.00 + 17.00)
+ * - Emeralds: 20.0% (11.0 + 5.5 + 2.5 + 0.8 + 0.2)
+ */
 export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
   SS: {
     tier: 'SS',
@@ -28,7 +47,10 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(255, 77, 141, 0.62)',
     bgGradient: 'linear-gradient(135deg, #be123c 0%, #9333ea 52%, #f59e0b 100%)',
     borderColor: '#fda4af',
-    dropRatePct: 1.0,
+    fullHeroDropRatePct: 0.15,
+    shardDropRatePct: 1.4,
+    shardQtyWeights: [60, 25, 10, 4, 1],
+    overflowSouls: 600,
     hasCinematicSlot: true,
   },
   'S+': {
@@ -39,7 +61,10 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(251, 113, 133, 0.52)',
     bgGradient: 'linear-gradient(135deg, #e11d48 0%, #f97316 100%)',
     borderColor: '#fda4af',
-    dropRatePct: 3.0,
+    fullHeroDropRatePct: 0.45,
+    shardDropRatePct: 2.8,
+    shardQtyWeights: [54, 26, 12, 6, 2],
+    overflowSouls: 420,
     hasCinematicSlot: true,
   },
   S: {
@@ -50,7 +75,10 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(250, 204, 21, 0.48)',
     bgGradient: 'linear-gradient(135deg, #ca8a04 0%, #f59e0b 100%)',
     borderColor: '#fde047',
-    dropRatePct: 8.0,
+    fullHeroDropRatePct: 1.2,
+    shardDropRatePct: 5.8,
+    shardQtyWeights: [46, 27, 15, 8, 4],
+    overflowSouls: 300,
     hasCinematicSlot: false,
   },
   'A+': {
@@ -61,7 +89,10 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(192, 132, 252, 0.44)',
     bgGradient: 'linear-gradient(135deg, #7e22ce 0%, #a855f7 100%)',
     borderColor: '#d8b4fe',
-    dropRatePct: 14.0,
+    fullHeroDropRatePct: 2.2,
+    shardDropRatePct: 9.5,
+    shardQtyWeights: [40, 27, 17, 10, 6],
+    overflowSouls: 220,
     hasCinematicSlot: false,
   },
   A: {
@@ -72,7 +103,10 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(56, 189, 248, 0.38)',
     bgGradient: 'linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%)',
     borderColor: '#7dd3fc',
-    dropRatePct: 22.0,
+    fullHeroDropRatePct: 3.5,
+    shardDropRatePct: 12.5,
+    shardQtyWeights: [34, 28, 19, 12, 7],
+    overflowSouls: 160,
     hasCinematicSlot: false,
   },
   B: {
@@ -83,7 +117,10 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(74, 222, 128, 0.32)',
     bgGradient: 'linear-gradient(135deg, #15803d 0%, #22c55e 100%)',
     borderColor: '#86efac',
-    dropRatePct: 26.0,
+    fullHeroDropRatePct: 4.0,
+    shardDropRatePct: 15.0,
+    shardQtyWeights: [30, 28, 21, 13, 8],
+    overflowSouls: 110,
     hasCinematicSlot: false,
   },
   C: {
@@ -94,17 +131,53 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(148, 163, 184, 0.25)',
     bgGradient: 'linear-gradient(135deg, #334155 0%, #64748b 100%)',
     borderColor: '#cbd5e1',
-    dropRatePct: 26.0,
+    fullHeroDropRatePct: 4.5,
+    shardDropRatePct: 17.0,
+    shardQtyWeights: [26, 27, 22, 15, 10],
+    overflowSouls: 80,
     hasCinematicSlot: false,
   },
 };
 
+export interface EmeraldDropTier {
+  amount: number;
+  ratePct: number;
+  rarity: 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+  label: string;
+}
+
+/** Emerald drops inside General Hero Gacha (sums strictly to 20.0%) */
+export const GENERAL_GACHA_EMERALD_DROPS: EmeraldDropTier[] = [
+  { amount: 3, ratePct: 11.0, rarity: 'common', label: '3 Ngọc' },
+  { amount: 6, ratePct: 5.5, rarity: 'rare', label: '6 Ngọc' },
+  { amount: 12, ratePct: 2.5, rarity: 'epic', label: '12 Ngọc' },
+  { amount: 25, ratePct: 0.8, rarity: 'legendary', label: '25 Ngọc' },
+  { amount: 50, ratePct: 0.2, rarity: 'mythic', label: '50 Ngọc' },
+];
+
+export const GENERAL_GACHA_EMERALD_TOTAL_PCT = 20.0;
+
+/** Dedicated Emerald Gacha (mid-range price, scarcer big rolls; sums strictly to 100.0%) */
+export const DEDICATED_EMERALD_DROPS: EmeraldDropTier[] = [
+  { amount: 1, ratePct: 46.0, rarity: 'common', label: '1 Ngọc' },
+  { amount: 2, ratePct: 28.0, rarity: 'common', label: '2 Ngọc' },
+  { amount: 4, ratePct: 15.0, rarity: 'rare', label: '4 Ngọc' },
+  { amount: 8, ratePct: 7.5, rarity: 'epic', label: '8 Ngọc' },
+  { amount: 15, ratePct: 2.8, rarity: 'legendary', label: '15 Ngọc' },
+  { amount: 35, ratePct: 0.7, rarity: 'mythic', label: '35 Ngọc' },
+];
+
 export const STARTER_HERO_ID: CharacterId = 'kazetsu';
-export const HERO_RECRUIT_SINGLE_COST = 120;
-export const HERO_RECRUIT_TEN_COST = 1080;
-export const HERO_S_PITY_THRESHOLD = 20;
-export const HERO_TOP_PITY_THRESHOLD = 50;
-export const MAX_HERO_RESONANCE = 6;
+export const STARTER_EMERALDS = 0;
+
+export const HERO_RECRUIT_SINGLE_COST = 220;
+export const HERO_RECRUIT_TEN_COST = 1980;
+export const HERO_S_PITY_THRESHOLD = 25;
+export const HERO_TOP_PITY_THRESHOLD = 70;
+
+export const EMERALD_GACHA_SINGLE_COST = 160;
+export const EMERALD_GACHA_TEN_COST = 1440;
+export const EMERALD_RARE_PITY_THRESHOLD = 20; // Guarantees >= 8 Emeralds
 
 export const DEFAULT_HERO_GACHA_PITY: HeroGachaPityState = {
   pullsSinceS: 0,
@@ -112,15 +185,20 @@ export const DEFAULT_HERO_GACHA_PITY: HeroGachaPityState = {
   totalPulls: 0,
 };
 
+export const DEFAULT_EMERALD_GACHA_PITY: EmeraldGachaPityState = {
+  pullsSinceRare: 0,
+  totalPulls: 0,
+};
+
 /**
- * Direct purchase prices in Souls for tiers B -> S.
- * S+ and SS are Gacha-only (null). C is unlocked by default (Kazetsu).
+ * Direct purchase prices in Souls for tiers B -> S (x1.5 hardened economy).
+ * S+ and SS are Gacha / 40-Shard Fusion ONLY (null). C (Kazetsu) is unlocked by default.
  */
 export const HERO_DIRECT_BUY_PRICES: Partial<Record<HeroTier, number>> = {
-  B: 350,
-  A: 650,
-  'A+': 1100,
-  S: 1800,
+  B: 1800,
+  A: 3900,
+  'A+': 7200,
+  S: 12750,
 };
 
 export function getHeroDirectBuyPrice(tier: HeroTier): number | null {
@@ -129,76 +207,146 @@ export function getHeroDirectBuyPrice(tier: HeroTier): number | null {
 
 export function isHeroOwned(
   heroId: CharacterId,
-  heroCopies: Partial<Record<CharacterId, number>>,
+  heroLevels?: Partial<Record<CharacterId, number>>,
+  heroCopies?: Partial<Record<CharacterId, number>>,
   tier?: HeroTier
 ): boolean {
   if (heroId === STARTER_HERO_ID || tier === 'C') return true;
-  return (heroCopies[heroId] ?? 0) > 0;
+  if ((heroLevels?.[heroId] ?? 0) >= 1) return true;
+  if ((heroCopies?.[heroId] ?? 0) > 0) return true;
+  return false;
 }
 
+export type HeroRecruitOutcomeKind = 'hero' | 'shards' | 'emeralds';
+
 export interface HeroRecruitPullResult {
-  heroId: CharacterId;
-  tier: HeroTier;
-  isNew: boolean;
-  resonanceLevel: number; // 0 = first copy (C0), 1..6 = dupe resonance
-  soulsOverflow: number; // Extra souls refunded if already C6
+  kind: HeroRecruitOutcomeKind;
+  heroId?: CharacterId;
+  tier?: HeroTier;
+  /** For 'hero': true if newly unlocked */
+  isNew?: boolean;
+  /** For 'hero': true if converted into +1 spare duplicate copy */
+  addedSpareCopy?: boolean;
+  /** For 'shards': 1..5 shards awarded */
+  shardAmount?: number;
+  /** For 'shards': player's total shards for this hero after the pull */
+  totalShardsAfter?: number;
+  /** For 'emeralds': number of Emeralds awarded */
+  emeraldAmount?: number;
+  emeraldRarity?: EmeraldDropTier['rarity'];
+  soulsOverflow: number;
   has3DCinematic: boolean;
 }
 
-/**
- * Computes light, fair stat bonus from duplicate hero copies (C0..C6).
- * Low & high tiers both get ceiling scaling (+2% HP & +2% ATK per copy, max +12% at C6).
- */
-export function getHeroResonanceBonus(copies: number): {
-  level: number;
-  bonusPct: number;
+export interface EmeraldGachaPullResult {
+  amount: number;
+  rarity: EmeraldDropTier['rarity'];
   label: string;
-} {
-  const level = Math.max(0, Math.min(MAX_HERO_RESONANCE, Math.max(0, Math.floor(copies) - 1)));
-  return {
-    level,
-    bonusPct: level * 2,
-    label: `C${level}`,
-  };
+  pityTriggered: boolean;
 }
 
-function pickWeightedTier(
+function pickWeightedTierBy(
   playable: CharacterDefinition[],
-  allowedTiers: HeroTier[]
+  allowedTiers: HeroTier[],
+  selector: (meta: HeroTierMeta) => number
 ): HeroTier {
   const validTiers = allowedTiers.filter((t) => playable.some((h) => h.tier === t));
   if (validTiers.length === 0) return 'C';
 
-  const totalWeight = validTiers.reduce(
-    (acc, t) => acc + HERO_TIER_META[t].dropRatePct,
-    0
-  );
+  const totalWeight = validTiers.reduce((acc, t) => acc + selector(HERO_TIER_META[t]), 0);
   let r = Math.random() * totalWeight;
   for (const tier of validTiers) {
-    r -= HERO_TIER_META[tier].dropRatePct;
+    r -= selector(HERO_TIER_META[tier]);
     if (r <= 0) return tier;
   }
   return validTiers[validTiers.length - 1];
 }
 
+function rollShardQuantityForTier(tier: HeroTier): number {
+  const weights = HERO_TIER_META[tier].shardQtyWeights;
+  const total = weights[0] + weights[1] + weights[2] + weights[3] + weights[4];
+  let r = Math.random() * total;
+  for (let idx = 0; idx < weights.length; idx++) {
+    r -= weights[idx];
+    if (r <= 0) return idx + 1; // 1..5
+  }
+  return 1;
+}
+
+function pickWeightedEmerald(drops: EmeraldDropTier[]): EmeraldDropTier {
+  const total = drops.reduce((acc, d) => acc + d.ratePct, 0);
+  let r = Math.random() * total;
+  for (const d of drops) {
+    r -= d.ratePct;
+    if (r <= 0) return d;
+  }
+  return drops[0];
+}
+
 /**
- * Formal percentage Gacha roll (1x or 10x) with real Hero Pity:
- * - Every 20 pulls: guaranteed >= S
- * - Every 50 pulls: guaranteed >= S+ (S+ or SS)
+ * Grants 1 full copy of a hero (from Gacha pull, 40-shard fusion, or direct purchase):
+ * - If unowned -> unlocks hero at Lv.1
+ * - If owned and level + spareCopies < MAX_HERO_LEVEL -> adds +1 spare copy
+ * - If already maxed (Lv.5 or enough spare copies to reach Lv.5) -> refunds Souls overflow
+ */
+export function grantFullHeroCopy(
+  hero: CharacterDefinition,
+  heroLevels: Partial<Record<CharacterId, number>>,
+  heroCopies: Partial<Record<CharacterId, number>>
+): {
+  isNew: boolean;
+  addedSpareCopy: boolean;
+  soulsOverflow: number;
+} {
+  const wasOwned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
+  if (!wasOwned) {
+    heroLevels[hero.id] = 1;
+    heroCopies[hero.id] = heroCopies[hero.id] ?? 0;
+    return { isNew: true, addedSpareCopy: false, soulsOverflow: 0 };
+  }
+
+  const currentLevel = clampHeroLevel(heroLevels[hero.id]);
+  heroLevels[hero.id] = currentLevel;
+  const currentSpare = Math.max(0, Math.floor(heroCopies[hero.id] ?? 0));
+  const copiesNeededForMax = Math.max(0, MAX_HERO_LEVEL - currentLevel);
+
+  if (currentSpare < copiesNeededForMax) {
+    heroCopies[hero.id] = currentSpare + 1;
+    return { isNew: false, addedSpareCopy: true, soulsOverflow: 0 };
+  }
+
+  return {
+    isNew: false,
+    addedSpareCopy: false,
+    soulsOverflow: HERO_TIER_META[hero.tier].overflowSouls,
+  };
+}
+
+/**
+ * Dual-Layer General Hero Gacha (1x or 10x):
+ * - 16.0% Full Hero | 64.0% Hero Shards (1-5 weighted by tier) | 20.0% Emeralds
+ * - Pity: every 25 pulls -> Full Hero >= S; every 70 pulls -> Full Hero >= S+
  */
 export function rollHeroRecruitBatch(
   roster: CharacterDefinition[],
+  heroLevels: Partial<Record<CharacterId, number>>,
   heroCopies: Partial<Record<CharacterId, number>>,
+  heroShards: Partial<Record<CharacterId, number>>,
   pity: HeroGachaPityState,
   count: 1 | 10
 ): {
   results: HeroRecruitPullResult[];
+  nextLevels: Partial<Record<CharacterId, number>>;
   nextCopies: Partial<Record<CharacterId, number>>;
+  nextShards: Partial<Record<CharacterId, number>>;
   nextPity: HeroGachaPityState;
+  totalEmeraldsGained: number;
   totalSoulsOverflow: number;
 } {
   const playable = roster.filter((h) => h.playable);
+  const nextLevels: Partial<Record<CharacterId, number>> = { ...heroLevels };
   const nextCopies: Partial<Record<CharacterId, number>> = { ...heroCopies };
+  const nextShards: Partial<Record<CharacterId, number>> = { ...heroShards };
   const nextPity: HeroGachaPityState = {
     pullsSinceS: Math.max(0, Math.floor(pity.pullsSinceS ?? 0)),
     pullsSinceTop: Math.max(0, Math.floor(pity.pullsSinceTop ?? 0)),
@@ -206,54 +354,162 @@ export function rollHeroRecruitBatch(
   };
 
   const results: HeroRecruitPullResult[] = [];
+  let totalEmeraldsGained = 0;
   let totalSoulsOverflow = 0;
-  const maxStoredCopies = MAX_HERO_RESONANCE + 1;
+
+  const fullHeroTotalPct = HERO_TIER_ORDER.reduce(
+    (sum, t) => sum + HERO_TIER_META[t].fullHeroDropRatePct,
+    0
+  );
+  const shardTotalPct = HERO_TIER_ORDER.reduce(
+    (sum, t) => sum + HERO_TIER_META[t].shardDropRatePct,
+    0
+  );
 
   for (let i = 0; i < count; i++) {
     nextPity.totalPulls += 1;
     nextPity.pullsSinceS += 1;
     nextPity.pullsSinceTop += 1;
 
-    let pickedTier: HeroTier;
+    let forcedFullTier: HeroTier | null = null;
     if (nextPity.pullsSinceTop >= HERO_TOP_PITY_THRESHOLD) {
-      pickedTier = pickWeightedTier(playable, ['SS', 'S+']);
+      forcedFullTier = pickWeightedTierBy(
+        playable,
+        ['SS', 'S+'],
+        (m) => m.fullHeroDropRatePct
+      );
     } else if (nextPity.pullsSinceS >= HERO_S_PITY_THRESHOLD) {
-      pickedTier = pickWeightedTier(playable, ['SS', 'S+', 'S']);
+      forcedFullTier = pickWeightedTierBy(
+        playable,
+        ['SS', 'S+', 'S'],
+        (m) => m.fullHeroDropRatePct
+      );
+    }
+
+    const roll = Math.random() * 100;
+
+    if (forcedFullTier !== null || roll < fullHeroTotalPct) {
+      // Full Hero Drop
+      const pickedTier =
+        forcedFullTier ??
+        pickWeightedTierBy(playable, HERO_TIER_ORDER, (m) => m.fullHeroDropRatePct);
+
+      if (pickedTier === 'SS' || pickedTier === 'S+') {
+        nextPity.pullsSinceTop = 0;
+        nextPity.pullsSinceS = 0;
+      } else if (pickedTier === 'S') {
+        nextPity.pullsSinceS = 0;
+      }
+
+      const bucket = playable.filter((h) => h.tier === pickedTier);
+      const chosen = bucket[Math.floor(Math.random() * bucket.length)] ?? playable[0];
+      const grant = grantFullHeroCopy(chosen, nextLevels, nextCopies);
+      totalSoulsOverflow += grant.soulsOverflow;
+
+      results.push({
+        kind: 'hero',
+        heroId: chosen.id,
+        tier: chosen.tier,
+        isNew: grant.isNew,
+        addedSpareCopy: grant.addedSpareCopy,
+        soulsOverflow: grant.soulsOverflow,
+        has3DCinematic: Boolean(chosen.hasRevealCinematic),
+      });
+    } else if (roll < fullHeroTotalPct + shardTotalPct) {
+      // Hero Shard Drop (1-5 weighted by tier)
+      const pickedTier = pickWeightedTierBy(
+        playable,
+        HERO_TIER_ORDER,
+        (m) => m.shardDropRatePct
+      );
+      const bucket = playable.filter((h) => h.tier === pickedTier);
+      const chosen = bucket[Math.floor(Math.random() * bucket.length)] ?? playable[0];
+      const qty = rollShardQuantityForTier(chosen.tier);
+      const nextCount = Math.max(0, Math.floor(nextShards[chosen.id] ?? 0)) + qty;
+      nextShards[chosen.id] = nextCount;
+
+      results.push({
+        kind: 'shards',
+        heroId: chosen.id,
+        tier: chosen.tier,
+        shardAmount: qty,
+        totalShardsAfter: nextCount,
+        soulsOverflow: 0,
+        has3DCinematic: false,
+      });
     } else {
-      pickedTier = pickWeightedTier(playable, HERO_TIER_ORDER);
+      // Emerald Drop inside General Gacha
+      const drop = pickWeightedEmerald(GENERAL_GACHA_EMERALD_DROPS);
+      totalEmeraldsGained += drop.amount;
+      results.push({
+        kind: 'emeralds',
+        emeraldAmount: drop.amount,
+        emeraldRarity: drop.rarity,
+        soulsOverflow: 0,
+        has3DCinematic: false,
+      });
+    }
+  }
+
+  return {
+    results,
+    nextLevels,
+    nextCopies,
+    nextShards,
+    nextPity,
+    totalEmeraldsGained,
+    totalSoulsOverflow,
+  };
+}
+
+/**
+ * Dedicated Emerald Gacha (1x = 160 Souls, 10x = 1,440 Souls):
+ * Scarcer high-roll rates; every 20 pulls guarantees >= 8 Emeralds.
+ */
+export function rollEmeraldGachaBatch(
+  pity: EmeraldGachaPityState,
+  count: 1 | 10
+): {
+  results: EmeraldGachaPullResult[];
+  nextPity: EmeraldGachaPityState;
+  totalEmeralds: number;
+} {
+  const nextPity: EmeraldGachaPityState = {
+    pullsSinceRare: Math.max(0, Math.floor(pity.pullsSinceRare ?? 0)),
+    totalPulls: Math.max(0, Math.floor(pity.totalPulls ?? 0)),
+  };
+  const results: EmeraldGachaPullResult[] = [];
+  let totalEmeralds = 0;
+
+  const highDrops = DEDICATED_EMERALD_DROPS.filter((d) => d.amount >= 8);
+
+  for (let i = 0; i < count; i++) {
+    nextPity.totalPulls += 1;
+    nextPity.pullsSinceRare += 1;
+
+    const pityTriggered = nextPity.pullsSinceRare >= EMERALD_RARE_PITY_THRESHOLD;
+    const drop = pityTriggered
+      ? pickWeightedEmerald(highDrops)
+      : pickWeightedEmerald(DEDICATED_EMERALD_DROPS);
+
+    if (drop.amount >= 8) {
+      nextPity.pullsSinceRare = 0;
     }
 
-    if (pickedTier === 'SS' || pickedTier === 'S+') {
-      nextPity.pullsSinceTop = 0;
-      nextPity.pullsSinceS = 0;
-    } else if (pickedTier === 'S') {
-      nextPity.pullsSinceS = 0;
-    }
-
-    const bucket = playable.filter((h) => h.tier === pickedTier);
-    const chosen = bucket[Math.floor(Math.random() * bucket.length)] ?? playable[0];
-
-    const wasOwnedBefore = isHeroOwned(chosen.id, nextCopies, chosen.tier);
-    const prevCopies = nextCopies[chosen.id] ?? (chosen.id === STARTER_HERO_ID ? 1 : 0);
-    const nextCount = Math.min(maxStoredCopies, prevCopies + 1);
-    const soulsOverflow = prevCopies >= maxStoredCopies ? 60 : 0;
-    totalSoulsOverflow += soulsOverflow;
-    nextCopies[chosen.id] = nextCount;
-
+    totalEmeralds += drop.amount;
     results.push({
-      heroId: chosen.id,
-      tier: chosen.tier,
-      isNew: !wasOwnedBefore,
-      resonanceLevel: Math.max(0, nextCount - 1),
-      soulsOverflow,
-      has3DCinematic: Boolean(chosen.hasRevealCinematic),
+      amount: drop.amount,
+      rarity: drop.rarity,
+      label: drop.label,
+      pityTriggered,
     });
   }
 
   return {
     results,
-    nextCopies,
     nextPity,
-    totalSoulsOverflow,
+    totalEmeralds,
   };
 }
+
+export { SHARDS_PER_HERO };

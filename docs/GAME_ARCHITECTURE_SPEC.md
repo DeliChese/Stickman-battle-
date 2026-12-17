@@ -19,10 +19,10 @@ StickmanGameEngine (src/game/engine.ts)
    ├── Polymorphic HUD Builders: src/game/features/heroStatusPills.ts + src/game/features/heroSkillHints.ts
    ├── Combat Feel & Posture: src/game/features/combatFeel.ts (Active Deflect, Input Buffer, Directional Impact)
    ├── Combat Specs: src/game/attacks.ts + src/game/attacks/enemyAttacks.ts (loaded from JSON)
-   ├── Heroes (17): src/game/classes.ts + src/game/heroes/<hero>.ts
+   ├── Heroes (18): src/game/classes.ts + src/game/heroes/<hero>.ts + heroProgression.ts
    ├── Enemies & Bosses (13): bestiaryCatalog.ts + enemiesAndBosses.ts + enemyAiController.ts (Attack Token)
    ├── Modes: campaignMode.ts + expeditionMode.ts + waveSpawner.ts + duelAi*.ts + localPvp*.ts
-   ├── Progression: gearCatalog.ts + gearEngine.ts + simpleStats.ts + relicsAndSave.ts
+   ├── Progression: heroProgression.ts + heroTierSystem.ts + gearCatalog.ts + gearEngine.ts + simpleStats.ts + relicsAndSave.ts
    └── Audio: src/game/audio.ts (Hybrid file + Web Audio API synth)
 ```
 
@@ -82,25 +82,30 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
 4. **LAN / Local Realtime PvP (`localPvpClient.ts`, `server/pvpRelayPlugin.mjs`) & Phòng Tập (`Training`):**
    - Đấu LAN/2-Tab qua WebSocket/BroadcastChannel độ trễ ~1–3ms (chế độ 1v1 Hero Duel AI đã được gỡ khỏi Battle Hub để tập trung chất lượng PvE).
 
-### D. Tướng Sở Hữu, Chiêu Mộ Gacha Chuẩn % & Trang Bị (`heroTierSystem.ts`, `gearEngine.ts`, `simpleStats.ts`)
-- **Quyền sở hữu Tướng:** Người chơi mới chỉ mở khóa mặc định **Kazetsu (hạng `C`)** và trang bị khởi đầu; 16 tướng còn lại khóa trong Chiêu Mộ & Cửa Hàng.
-- **Phân tầng rõ ràng (chỉ mã hạng `C`, `B`, `A`, `A+`, `S`, `S+`, `SS`):**
-  - Mua trực tiếp bằng Souls cho hạng **`B → S`** (`B: 350`, `A: 650`, `A+: 1100`, `S: 1800`).
-  - Hạng **`S+`** và **`SS`** chỉ mở khóa qua **Gacha Chiêu Mộ** (`×1: 120 Souls`, `×10: 1080 Souls`).
-  - Tỷ lệ Gacha tổng chuẩn `100%`: `SS 1%`, `S+ 3%`, `S 8%`, `A+ 14%`, `A 22%`, `B 26%`, `C 26%`, kèm Pity `≥ S` mỗi `20` lượt và `≥ S+` mỗi `50` lượt.
-- **Trang Bị & Armory 2 cột tinh giản:** 4 ô trang bị (`Vũ Khí`, `Giáp`, `Giày`, `Lõi`) + 3 ô Ngọc (`Đỏ`, `Lam`, `Vàng`, tối đa 1 Thần Thoại). Armory chỉ liệt kê tướng đã sở hữu, hiển thị 3 Bộ Gợi Ý 1 chạm (`Cân Bằng`, `Phá Thế`, `Phản Đòn`) và 4 Chỉ Số Cốt Lõi.
+### D. Tiến Cấp 5 Bậc, Ngọc Lục Bảo, Gacha Mảnh (1–5) & Kinh Tế (`heroProgression.ts`, `heroTierSystem.ts`, `gearEngine.ts`)
+- **Quyền sở hữu Tướng:** Người chơi mới chỉ mở khóa mặc định **Kazetsu (hạng `C`, Cấp 1/5)** và trang bị khởi đầu (`180 Souls`, `0 Ngọc Lục Bảo`); 17 tướng còn lại khóa trong Chiêu Mộ, Ghép Mảnh & Cửa Hàng.
+- **Tiến Cấp 5 Bậc & Sức Mạnh Tổng Thể (`heroProgression.ts`):**
+  - Mọi tướng định nghĩa bắt buộc trong `HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfile>` (kèm fallback runtime theo Role/Tier) gồm đường cong tăng trưởng riêng và 4 mốc nội tại riêng ở Cấp `2 → 5`.
+  - **Sức Mạnh Tổng Thể (`Hiện tại / Trần`)** chỉ tính từ **Tướng + Cấp 1–5** (không cộng Đồ & Ngọc), dao động riêng từng tướng quanh trần hạng: `C ~780`, `B ~840`, `A ~900`, `A+ ~935`, `S ~980`, `S+ ~1005`, `SS ~1100`.
+  - Nâng mỗi cấp tiêu hao **`1` Bản sao trùng + Ngọc Lục Bảo** tăng dần theo hạng (`C: 12..55 ◆` → `SS: 90..390 ◆`), xem trước trực tiếp tăng/giảm chỉ số & Sức Mạnh ngay trong Armory.
+- **Chiêu Mộ Chung (`220 Souls ×1` / `1,980 Souls ×10`, Tổng `100%`):**
+  - **16% Tướng Nguyên Con** (`SS 0.15%`, `S+ 0.45%`, `S 1.2%`, `A+ 2.2%`, `A 3.5%`, `B 4.0%`, `C 4.5%`; Pity `25` lượt `≥ S`, `70` lượt `S+/SS`).
+  - **64% Mảnh Tướng (`1–5` mảnh/lượt theo hạng, số mảnh càng nhiều tỷ lệ càng thấp):** cộng dồn theo từng tướng & màu hạng; đủ **`40` mảnh ghép `1` tướng** (mở khóa hoặc `+1` bản sao nâng cấp).
+  - **20% Ngọc Lục Bảo** (`3 / 6 / 12 / 25 / 50 ◆`).
+- **Gacha Ngọc Lục Bảo Riêng (`160 Souls ×1` / `1,440 Souls ×10`):** Mức rơi hiếm hơn (`1 / 2 / 4 / 8 / 15 / 35 ◆`), Pity `≥ 8 ◆` mỗi `20` lượt.
+- **Kinh Tế Siết Chặt (`×1.5`):** Mua trực tiếp hạng `B → S` (`B: 1,800`, `A: 3,900`, `A+: 7,200`, `S: 12,750`; `S+/SS` chỉ qua Gacha / 40 Mảnh); giá Đồ/Ngọc `×1.5`, Đúc Cổ Vật `180/1,620`, Đổi Kệ `135`, Phân giải hoàn `30%`, thu nhập Souls trong trận giảm ~45% và đã bỏ nút test `+300 Souls`.
 
 ---
 
 ## 4. Cấu Trúc Lưu Trữ (`localStorage` — `stickman_battle_save_v2`)
 
 Quản lý tại `src/game/features/relicsAndSave.ts`:
-- `souls`, `bestWave`, `bestExpeditionAct`, `highestStyleRank`
+- `souls`, `emeralds`, `bestWave`, `bestExpeditionAct`, `highestStyleRank`
 - `campaignProgress`: tiến độ mở khóa Map 1–5 và số Stage cao nhất mỗi Map (`0..10`)
 - `inventory`: số lượng trang bị & ngọc sở hữu
 - `heroLoadouts`: bộ trang bị & ngọc riêng từng tướng
-- `heroCopies` & `heroGachaPity`: số bản sao tướng sở hữu (`kazetsu` mặc định) và bộ đếm Pity Chiêu Mộ Tướng (`sinceS`, `sinceTop`).
-- `gachaPity`: bộ đếm bảo hiểm Gacha Trang bị (Epic / Legendary / Mythic)
+- `heroLevels`, `heroCopies`, `heroShards`: cấp độ `1..5`, số bản sao dư, số mảnh từng tướng (`40` mảnh = `1` tướng)
+- `heroGachaPity`, `emeraldGachaPity`, `gachaPity`: bộ đếm Pity Chiêu Mộ Tướng, Gacha Ngọc Lục Bảo và Đúc Cổ Vật
 - `shopRotation`: danh sách xoay vòng cửa hàng
 - `bestiaryProgress`: bản ghi `encounters`, `kills`, `discoveredAt` cho từng trong 13 kẻ địch/Boss đã chạm trán.
 

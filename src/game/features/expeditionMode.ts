@@ -423,7 +423,7 @@ export class ExpeditionRunManager {
           {
             id: 'sanc_souls',
             title: 'Thu Tàn Hồn',
-            effectText: '+130 Souls · Đầy 100% NL phòng sau',
+            effectText: '+70 Souls · Đầy 100% NL phòng sau',
             accentHex: '#38bdf8',
           },
         ],
@@ -450,7 +450,7 @@ export class ExpeditionRunManager {
       options.push({
         id: 'curse_skip',
         title: 'Từ Chối',
-        effectText: 'Rời an toàn · +70 Souls',
+        effectText: 'Rời an toàn · +38 Souls',
         accentHex: '#94a3b8',
       });
 
@@ -471,14 +471,14 @@ export class ExpeditionRunManager {
         {
           id: 'anom_blood',
           title: 'Tế Huyết',
-          effectText: 'Chọn 1 Cổ Vật + 90 Souls',
+          effectText: 'Chọn 1 Cổ Vật + 50 Souls',
           riskText: '-25% HP hiện tại',
           accentHex: '#f43f5e',
         },
         {
           id: 'anom_greed',
           title: 'Hấp Thụ Dư Chấn',
-          effectText: '+180 Souls · Style A phòng sau',
+          effectText: '+95 Souls · Style A phòng sau',
           riskText: '-15% HP hiện tại',
           accentHex: '#facc15',
         },
@@ -503,7 +503,7 @@ export class ExpeditionRunManager {
       res = { grantShield: 55, startingStyle: 'B', toastLabel: 'RÈN KHÍ · KHỞI ĐẦU STYLE B + 55 KHIÊN!' };
     } else if (optionId === 'sanc_souls') {
       this.nextRoomFullEnergy = true;
-      res = { soulsDelta: 130, fullEnergy: true, toastLabel: 'THU TÀN HỒN · +130 SOULS & FULL NL!' };
+      res = { soulsDelta: 70, fullEnergy: true, toastLabel: 'THU TÀN HỒN · +70 SOULS & FULL NL!' };
     } else if (optionId.startsWith('curse_') && optionId !== 'curse_skip') {
       const boonId = optionId.replace('curse_', '') as CursedBoonId;
       if (this.pendingCursedChoices.includes(boonId) && !this.cursedBoons.includes(boonId)) {
@@ -514,21 +514,21 @@ export class ExpeditionRunManager {
         };
       }
     } else if (optionId === 'curse_skip') {
-      res = { soulsDelta: 70, toastLabel: 'TỪ CHỐI NGUYỀN · +70 SOULS' };
+      res = { soulsDelta: 38, toastLabel: 'TỪ CHỐI NGUYỀN · +38 SOULS' };
     } else if (optionId === 'anom_blood') {
       res = {
         damagePct: 0.25,
-        soulsDelta: 90,
+        soulsDelta: 50,
         grantRelicDraft: true,
-        toastLabel: 'TẾ HUYẾT · NHẬN CỔ VẬT & +90 SOULS!',
+        toastLabel: 'TẾ HUYẾT · NHẬN CỔ VẬT & +50 SOULS!',
       };
     } else if (optionId === 'anom_greed') {
       this.nextRoomStartStyle = 'A';
       res = {
         damagePct: 0.15,
-        soulsDelta: 180,
+        soulsDelta: 95,
         startingStyle: 'A',
-        toastLabel: 'DƯ CHẤN · +180 SOULS & KHỞI ĐẦU STYLE A!',
+        toastLabel: 'DƯ CHẤN · +95 SOULS & KHỞI ĐẦU STYLE A!',
       };
     } else if (optionId === 'anom_safe') {
       this.nextRoomBonusShield += 40;

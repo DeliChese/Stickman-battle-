@@ -31,6 +31,7 @@ const HERO_AOV_Q_LABELS: Record<CharacterId, string> = {
   nagozae: 'BÁCH ẢNH',
   zhiming: 'CỰ LONG',
   tfuneon: 'ÁP CHẾ/SMG',
+  veldris: 'VỆ TINH Q',
 };
 
 export interface MobileAovControlsProps {

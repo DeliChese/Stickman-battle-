@@ -117,6 +117,28 @@ export function evaluateWave2HeroIdlePose(stance: CharacterId, animClock: number
       scaleY: 1,
     };
   }
+  if (stance === 'veldris') {
+    // Agile Eclipse Rail-Marksman Stance: low braced hunter posture, rail-crossbow leveled forward!
+    const breath = Math.sin(animClock * 3.1);
+    return {
+      hipY: 7 + breath * 0.9,
+      hipX: 2,
+      torso: 0.18 + breath * 0.018,
+      head: -0.08,
+      upperArmL: 1.08,
+      lowerArmL: 0.42,
+      upperArmR: 1.28 + breath * 0.02,
+      lowerArmR: 0.24,
+      upperLegL: -0.52,
+      lowerLegL: -0.32,
+      upperLegR: 0.56,
+      lowerLegR: -0.36,
+      bladeLenR: 0,
+      bladeLenL: 0,
+      scaleX: 1,
+      scaleY: 1,
+    };
+  }
   return null;
 }
 
@@ -824,6 +846,93 @@ export function evaluateWave2HeroActionPose(
         lowerLegL: -0.3,
         upperLegR: 0.58,
         lowerLegR: -0.34,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+
+    // =========================================================================
+    // 18. VELDRIS — Eclipse Rail-Crossbow Shots, Tether Backflip E & Orbital Q
+    // =========================================================================
+    case 'veldrisShoot':
+    case 'veldrisAirShoot': {
+      const recoil = Math.exp(-norm * 7.5) * 0.24;
+      const isAir = state === 'veldrisAirShoot';
+      return {
+        hipY: isAir ? -2 : 7,
+        hipX: -recoil * 14,
+        torso: 0.14 - recoil * 0.35,
+        head: -0.06,
+        upperArmL: 1.24 - recoil * 0.6,
+        lowerArmL: 0.24,
+        upperArmR: 1.44 - recoil,
+        lowerArmR: 0.14,
+        upperLegL: isAir ? -0.45 : -0.54,
+        lowerLegL: isAir ? -0.68 : -0.34,
+        upperLegR: isAir ? 0.52 : 0.58,
+        lowerLegR: isAir ? -0.62 : -0.38,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'veldrisPierceShot': {
+      // Heavy Rail-Crossbow Overcharged Piercing Bolt with strong kickback!
+      const kick = Math.exp(-norm * 5.2) * 0.38;
+      return {
+        hipY: 9,
+        hipX: -kick * 22,
+        torso: 0.08 - kick * 0.55,
+        head: -0.04,
+        upperArmL: 1.32 - kick * 0.7,
+        lowerArmL: 0.18,
+        upperArmR: 1.5 - kick * 1.15,
+        lowerArmR: 0.1,
+        upperLegL: -0.64,
+        lowerLegL: -0.38,
+        upperLegR: 0.68,
+        lowerLegR: -0.42,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1 + kick * 0.1,
+        scaleY: 1 - kick * 0.06,
+      };
+    }
+    case 'veldrisSkillE': {
+      // Acrobatic Vaulting Backflip while firing Tether Bolt!
+      const tuck = Math.sin(norm * Math.PI);
+      return {
+        hipY: -8 * tuck,
+        hipX: -12 * tuck,
+        torso: -0.55 * tuck,
+        head: -0.25 * tuck,
+        upperArmL: 1.1,
+        lowerArmL: 0.55,
+        upperArmR: 1.38 + tuck * 0.3,
+        lowerArmR: 0.2,
+        upperLegL: -0.35 - tuck * 0.55,
+        lowerLegL: -0.95 * tuck - 0.25,
+        upperLegR: 0.55 - tuck * 0.25,
+        lowerLegR: -0.9 * tuck - 0.25,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'veldrisSkillQ': {
+      // Tactical Orbital Designator Lock: kneeling braced, pointing rail-laser skyward then locking target!
+      const lock = smoothstep(Math.min(1, norm * 2.4));
+      return {
+        hipY: 10,
+        hipX: -4,
+        torso: -0.08 + lock * 0.18,
+        head: -0.14 + lock * 0.1,
+        upperArmL: 1.35 + lock * 0.35,
+        lowerArmL: 0.35,
+        upperArmR: 1.65 - lock * 0.25,
+        lowerArmR: 0.22,
+        upperLegL: -0.62,
+        lowerLegL: -0.45,
+        upperLegR: 0.66,
+        lowerLegR: -0.42,
         bladeLenR: 0,
         bladeLenL: 0,
       };

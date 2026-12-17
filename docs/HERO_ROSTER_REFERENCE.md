@@ -1,10 +1,10 @@
-# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 17 Nhân Vật (Hero Roster Reference)
+# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 18 Nhân Vật (Hero Roster Reference)
 
-> Nguồn dữ liệu thực tế trích xuất từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng thứ 18+.
+> Nguồn dữ liệu thực tế trích xuất từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng thứ 19+.
 
 ---
 
-## 1. Bảng Tổng Hợp Chỉ Số Gốc (17 Tướng)
+## 1. Bảng Tổng Hợp Chỉ Số Gốc (18 Tướng)
 
 | # | ID | Tên | Danh Hiệu | Role | Sao ★ | HP | Base ATK | Loại ST | Giáp / GP | Tốc Chạy | Tốc Đánh | CD E / Q (s) | Vũ Khí (`weaponStyle`) |
 | :-: | :--- | :--- | :--- | :--- | :-: | :-: | :-: | :--- | :-: | :-: | :-: | :-: | :--- |
@@ -25,6 +25,7 @@
 | 15 | `nagozae` | **NAGOZAE** | Ảnh Độn Phân Thân | Sát Thủ | 5★ | 196 | 26 | Vật lý | 4 / 8 | 422 | 1.18x | 6.6 / 15.6 | `shadow_kunai` |
 | 16 | `zhiming` | **ZHIMING** | Thần Long Kiếm Pháp Sư | Pháp Sư | 7★ | 210 | 29 | Lai | 6 / 16 | 382 | 1.06x | 7.2 / 15.6 | `dragon_alcohol_sword` |
 | 17 | `tfuneon` | **TFUNEON** | Đặc Nhiệm Lá Chắn SWAT | Đa Năng | 5★ | 255 | 31 | Vật lý | 24 / 16 | 360 | 1.00x | 6.6 / 14.4 | `swat_shield` |
+| 18 | `veldris` | **VELDRIS** | Thợ Săn Tiễn Ray Nhật Thực | Xạ Thủ | 5★ | 198 | 27 | Vật lý | 4 / 10 | 396 | 1.08x | 6.0 / 13.8 | `railbow` |
 
 ---
 
@@ -32,12 +33,12 @@
 
 - **Đấu Sĩ (`fighter` — 3 tướng):** `ronin`, `takayo`, `kensei`
 - **Sát Thủ (`assassin` — 5 tướng):** `kazetsu`, `alkone`, `nagozae`, `chind`, `mujinkafu`
-- **Xạ Thủ (`marksman` — 2 tướng):** `denrai`, `huyiyang`
+- **Xạ Thủ (`marksman` — 3 tướng):** `denrai`, `huyiyang`, `veldris`
 - **Pháp Sư (`mage` — 3 tướng):** `aether`, `chronos`, `zhiming`
 - **Triệu Hồi (`summoner` — 2 tướng):** `gnyx`, `oceanor`
 - **Đa Năng (`hybrid` — 2 tướng):** `juraen`, `tfuneon`
 
-> **Lưu ý mở rộng:** Khi thiết kế tướng #18+, ưu tiên bổ sung thêm **Xạ Thủ**, **Triệu Hồi** hoặc **Đấu Sĩ** để cân bằng mật độ Role. Không thêm thuần `tank` hay `support`.
+> **Lưu ý mở rộng:** Mọi tướng mới bắt buộc khai báo hồ sơ tiến cấp 5 bậc tại `HERO_PROGRESSION_REGISTRY` (`src/game/features/heroProgression.ts`) — TypeScript kiểm tra exhaustive theo `CharacterId`. Không thêm thuần `tank` hay `support`.
 
 ---
 
@@ -49,7 +50,7 @@
 
 ---
 
-## 4. Tóm Tắt Cơ Chế Độc Quyền Của 17 Tướng
+## 4. Tóm Tắt Cơ Chế Độc Quyền Của 18 Tướng
 
 1. **RONIN:** Kiếm Ý 5 đòn phóng Song Sóng Hỏa Kiếm (+12 HP, +15% tốc chạy). Q treo giữa trời 7s tự chỉ chuột bắn 15 kiếm; không bắn đáp đất choáng 5m & hoàn 90% CD.
 2. **ALKONE:** Phi đao Tam Giác Ngược (▽) + `[R]` tốc biến tới dao; nhặt đủ 3 dao nổ X-Cross & Huyết Nhãn (+20% ST). Q Huyết Nộ 5s miễn ST vật lý, đánh vô hạn, 6 đòn kích 100% CRIT.
@@ -68,3 +69,4 @@
 15. **NAGOZAE:** Né / E để lại Bóng Đen (tối đa 3 bóng, 6s) tự lặp lại đòn đánh sau `0.25s` (45% ST/bóng). E có thể hoán đổi vị trí với Bóng. Q 3 bóng hợp kích 6 nhát chữ X.
 16. **ZHIMING (7★):** Kiếm Cổ gắn Rượu Độc + Tiểu Long lửa. `Nhảy + E` uống rượu hóa Túy Kiếm → `E` mặt đất phun rượu vào lửa Tiểu Long thổi bùng Tửu Hỏa cực đại (hết giờ không thổi bị Ngấm Rượu chậm 30%). Q 2.0s vẽ đường rồng gọi Cự Long Lửa lao dọc đường vẽ.
 17. **TFUNEON:** Tự đổi cự ly (`<=1.5m` Dùi Cui + Khiên SWAT giảm 22% ST ↔ `>1.5m` Súng Trường 6 viên). Giữ E / `[R]` Thủ Sâu phản 15% ST tích Thanh Ức Chế 100 cường hóa E/Q (không dùng tự hồi 15% HP + 25% Giáp). Air E Đập Đầu Choáng 2s. Q gần đập Khiên + Dùi Cui 190% BaseAtk / Q xa rút Tiểu Liên quá nhiệt.
+18. **VELDRIS (Hạng A · 5★ · Xạ Thủ):** Nỏ Ray Nhật Thực bắn 360° theo vị trí chuột kèm 2-Bone IK. Mỗi phát gắn **Dấu Khóa Tiễn** (tối đa 3 tầng); bắn xa `>5m` nhận bonus sát thương cự ly; phát thứ 3 phóng **Tiễn Xuyên Giáp** xuyên toàn hàng; đủ 3 tầng tự **Kích Nổ Khóa Tiễn** (phá mạnh Giáp Thế + hoàn CD chiêu E; mở khóa hiệu ứng nảy mục tiêu ở Cấp 5). E Lộn Ngược Móc Dây ghim chốt từ trường + bắn giật lùi tạo khoảng cách. Q Vệ Tinh Nhật Thực oanh kích chùm tia ray đa nhịp theo vị trí mục tiêu.

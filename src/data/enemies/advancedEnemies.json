@@ -190,5 +190,53 @@
     ],
     "counterTip": "Ưu tiên hạ trước để cắt nguồn hồi máu và oan hồn truy đuổi.",
     "lore": "Kẻ gác đèn lồng thu thập tàn hồn hầm lò, giữ quân đoàn bất tử đứng dậy."
+  },
+  "sky_stalker": {
+    "id": "sky_stalker",
+    "code": "E-09",
+    "name": "Void Nightwing",
+    "titleVi": "Dạ Ưng Hư Không",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 2+ · Tháp Hư Không · Wave 3+",
+    "weaponLabel": "Đôi Cánh Lưỡi Liềm & Móng Vuốt",
+    "accentHex": "#38bdf8",
+    "palette": {
+      "core": "#0a0e22",
+      "outline": "#38bdf8",
+      "glow": "#7c3aed",
+      "slashOuter": "#5b21b6",
+      "slashMid": "#38bdf8",
+      "slashCore": "#f0f9ff",
+      "eye": "#fb7185",
+      "aura": "#8b5cf6",
+      "bladeEdge": "#bae6fd",
+      "bladeHilt": "#1e1b4b"
+    },
+    "baseStats": {
+      "hp": 150,
+      "atk": 22,
+      "armor": 9,
+      "magicArmor": 18,
+      "speed": 310,
+      "dodgePct": 22,
+      "blockPct": 10,
+      "guardHp": 75
+    },
+    "skills": [
+      {
+        "name": "Săn Mồi Trên Không",
+        "tag": "Hỗ Trợ",
+        "description": "Bay lơ lửng tự do truy đuổi người chơi, miễn rơi vực và đánh tạt sườn."
+      },
+      {
+        "name": "Ưng Kích Lao Xiên",
+        "tag": "Cận Chiến",
+        "description": "Khóa mục tiêu bằng tia ngắm đỏ trong 0.68 giây rồi lao sầm tốc độ cao."
+      }
+    ],
+    "counterTip": "Quan sát tia ngắm khóa mục tiêu rồi né [Shift] hoặc nhảy ngược hướng lao.",
+    "lore": "Sát thủ có cánh sinh ra từ mảnh vỡ không gian, chuyên săn mồi giữa những tảng đá bay."
   }
 }

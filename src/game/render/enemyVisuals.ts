@@ -29,6 +29,7 @@ export function renderEnemyVisuals(
   const handR = joints.handR;
   const elbowR = joints.elbowR;
   const handL = joints.handL;
+  const elbowL = joints.elbowL;
   const headR = 11.5 * scale;
 
   // Enraged / Phase 2 pulsing aura for Berserker (<50% HP) & Phase 2 Bosses!
@@ -377,6 +378,105 @@ export function renderEnemyVisuals(
           sx, sy + 6 * scale,
           sx - 4.5 * scale, sy,
         ]).fill({ color: i % 2 === 0 ? 0xfef08a : 0xe879f9, alpha: 0.95 * alphaMult });
+      }
+      break;
+    }
+
+    case 'sky_stalker': {
+      // Void Nightwing: animated swept razor-feathered neon wings + horned avian visor + twin talons!
+      const torsoLean = Math.abs(chest.x - joints.hip.x) / Math.max(0.5, scale);
+      const isDiving = torsoLean > 20;
+      const flap = isDiving ? -0.55 : Math.sin(clock * 11.5);
+      const wingLift = flap * 24 * scale;
+      const wingSpan = (isDiving ? 42 : 56) * scale;
+      const backDir = -facing;
+
+      // Upper & lower articulated razor wings extending from chest/shoulders
+      const wx = chest.x + backDir * 4 * scale;
+      const wy = chest.y - 4 * scale;
+
+      // Primary swept wing (front/outer silhouette)
+      const primaryWing = [
+        wx, wy,
+        wx + backDir * (wingSpan * 0.45), wy - (28 * scale + wingLift * 0.7),
+        wx + backDir * wingSpan, wy - (18 * scale + wingLift),
+        wx + backDir * (wingSpan * 0.72), wy + (6 * scale - wingLift * 0.25),
+        wx + backDir * (wingSpan * 0.34), wy + (12 * scale - wingLift * 0.15),
+      ];
+      gl.poly(primaryWing).stroke({
+        width: 8 * scale,
+        color: isDiving ? 0xf43f5e : 0x7c3aed,
+        alpha: 0.34 * alphaMult,
+        join: 'round',
+      });
+      bd.poly(primaryWing).fill({ color: 0x111533, alpha: 0.94 * alphaMult });
+      bd.poly(primaryWing).stroke({
+        width: 2.2 * scale,
+        color: isDiving ? 0xfb7185 : 0x38bdf8,
+        alpha: 0.95 * alphaMult,
+        join: 'round',
+      });
+
+      // Secondary offset back-wing for crisp 3D flapping depth
+      const secondaryWing = [
+        wx, wy + 2 * scale,
+        wx + backDir * (wingSpan * 0.32) + facing * 8 * scale, wy - (34 * scale - wingLift * 0.55),
+        wx + backDir * (wingSpan * 0.82) + facing * 10 * scale, wy - (26 * scale - wingLift * 0.75),
+        wx + backDir * (wingSpan * 0.52) + facing * 4 * scale, wy - (4 * scale - wingLift * 0.2),
+      ];
+      bd.poly(secondaryWing).fill({ color: 0x0b0e24, alpha: 0.82 * alphaMult });
+      bd.poly(secondaryWing).stroke({
+        width: 1.6 * scale,
+        color: 0xa855f7,
+        alpha: 0.78 * alphaMult,
+        join: 'round',
+      });
+
+      // Sleek horned avian-wraith crest on head
+      const crestPts = [
+        head.x + facing * headR * 0.9, head.y - headR * 0.1,
+        head.x - facing * headR * 1.45, head.y - headR * 1.35,
+        head.x - facing * headR * 0.65, head.y - headR * 0.35,
+      ];
+      bd.poly(crestPts).fill({ color: 0x1e1b4b, alpha: 0.96 * alphaMult });
+      bd.poly(crestPts).stroke({ width: 1.6 * scale, color: 0x38bdf8, alpha: 0.9 * alphaMult });
+
+      // Glowing crimson hunter eye visor + chest diamond core
+      gl.circle(head.x + facing * headR * 0.42, head.y - headR * 0.08, 3.2 * scale).fill({
+        color: 0xfb7185,
+        alpha: 0.96 * alphaMult,
+      });
+      gl.poly([
+        chest.x, chest.y - 6 * scale,
+        chest.x + 4 * scale, chest.y,
+        chest.x, chest.y + 6 * scale,
+        chest.x - 4 * scale, chest.y,
+      ]).fill({ color: isDiving ? 0xfb7185 : 0x38bdf8, alpha: 0.92 * alphaMult });
+
+      // Razor energy talons extending from both hands
+      for (const [hand, elbow] of [
+        [handR, elbowR],
+        [handL, elbowL],
+      ] as const) {
+        const dx = hand.x - elbow.x;
+        const dy = hand.y - elbow.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        const tipX = hand.x + ux * 20 * scale;
+        const tipY = hand.y + uy * 20 * scale;
+        gl.moveTo(hand.x, hand.y).lineTo(tipX, tipY).stroke({
+          width: 6 * scale,
+          color: isDiving ? 0xf43f5e : 0x38bdf8,
+          alpha: 0.45 * alphaMult,
+          cap: 'round',
+        });
+        bd.moveTo(hand.x, hand.y).lineTo(tipX, tipY).stroke({
+          width: 2.4 * scale,
+          color: 0xf0f9ff,
+          alpha: 0.96 * alphaMult,
+          cap: 'round',
+        });
       }
       break;
     }

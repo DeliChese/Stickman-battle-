@@ -19,6 +19,8 @@ export interface EnemySpecialAiContext {
   spawnBlinkBeam: (x1: number, y1: number, x2: number, y2: number, outer: number, core: number) => void;
   spawnFloatingText: (x: number, y: number, text: string, color: number, size?: number) => void;
   spawnAuraRing: (x: number, y: number, color: number, radius: number) => void;
+  canWalkInDir?: (e: Fighter, dir: 1 | -1) => boolean;
+  resolveSafeBlinkPos?: (x: number, y: number) => { x: number; y: number };
 }
 
 const CASTER_ARCHETYPES = new Set([
@@ -82,11 +84,17 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
         return true;
       }
     }
-    // Smart kiting when player closes in!
+    // Smart kiting when player closes in (never steps backward off a floating rock cliff!)
     const kiteDist = e.archetype === 'cryomancer' ? 165 : 225;
     if (distX < kiteDist) {
       const away: 1 | -1 = e.x >= player.x ? 1 : -1;
       e.facing = (away * -1) as 1 | -1;
+      if (ctx.canWalkInDir && !ctx.canWalkInDir(e, away)) {
+        e.vx *= Math.pow(0.75, dt * 60);
+        if (Math.abs(e.vx) < 12) e.vx = 0;
+        e.state = 'idle';
+        return true;
+      }
       e.vx += (away * baseSpeed * 0.96 - e.vx) * Math.min(1, dt * 10);
       e.state = 'run';
       return true;
@@ -97,14 +105,18 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   // 2. MELEE SPECIALIST ENEMIES (Striker, Shieldbearer, Assassin, Berserker)
   if (!isBoss && e.specialCooldown <= 0) {
     if (e.archetype === 'assassin' && distX >= 145 && distX <= 460) {
-      // Shadow Blink behind player + readable Gold Parryable Ambush!
-      const behindX = Math.max(
+      // Shadow Blink behind player + readable Gold Parryable Ambush (snapped to safe void rock!)
+      const rawBehindX = Math.max(
         arenaLeft + 75,
         Math.min(arenaRight - 75, player.x - player.facing * 92)
       );
-      ctx.spawnBlinkBeam(e.x, e.y - 46, behindX, player.y - 46, 0xa855f7, 0xf3e8ff);
-      e.x = behindX;
-      e.y = Math.min(groundY, player.y);
+      const rawBehindY = Math.min(groundY, player.y);
+      const safePos = ctx.resolveSafeBlinkPos
+        ? ctx.resolveSafeBlinkPos(rawBehindX, rawBehindY)
+        : { x: rawBehindX, y: rawBehindY };
+      ctx.spawnBlinkBeam(e.x, e.y - 46, safePos.x, safePos.y - 46, 0xa855f7, 0xf3e8ff);
+      e.x = safePos.x;
+      e.y = safePos.y;
       e.facing = player.x >= e.x ? 1 : -1;
       ctx.spawnFloatingText(e.x, e.y - 108, 'ẢNH BỘ ÁM SÁT!', 0xc084fc, 16);
       const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.enemyAssassinBlink, e.archetype, false);
@@ -211,31 +223,37 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       ctx.beginAttack(e, ENEMY_ATTACKS.bossCastChannel);
       e.specialCooldown = phase2 ? 2.15 : 3.15;
 
-      // Phase 2 tactical reposition blinks!
+      // Phase 2 tactical reposition blinks (snapped safely onto floating rocks on Void Spire!)
       if (e.archetype === 'boss_raiden' && phase2) {
-        const blinkX = Math.max(
+        const rawX = Math.max(
           arenaLeft + 80,
           Math.min(arenaRight - 80, player.x - player.facing * 125)
         );
-        ctx.spawnBlinkBeam(e.x, e.y - 48, blinkX, e.y - 48, 0x38bdf8, 0xffffff);
-        e.x = blinkX;
+        const safe = ctx.resolveSafeBlinkPos ? ctx.resolveSafeBlinkPos(rawX, e.y) : { x: rawX, y: e.y };
+        ctx.spawnBlinkBeam(e.x, e.y - 48, safe.x, safe.y - 48, 0x38bdf8, 0xffffff);
+        e.x = safe.x;
+        e.y = safe.y;
         e.facing = player.x >= e.x ? 1 : -1;
       } else if (e.archetype === 'boss_vexa' && phase2 && distX < 210) {
         const retreatDir: 1 | -1 = e.x >= player.x ? 1 : -1;
-        const blinkX = Math.max(
+        const rawX = Math.max(
           arenaLeft + 80,
           Math.min(arenaRight - 80, e.x + retreatDir * 240)
         );
-        ctx.spawnBlinkBeam(e.x, e.y - 48, blinkX, e.y - 48, 0xe11d48, 0xffe4e6);
-        e.x = blinkX;
+        const safe = ctx.resolveSafeBlinkPos ? ctx.resolveSafeBlinkPos(rawX, e.y) : { x: rawX, y: e.y };
+        ctx.spawnBlinkBeam(e.x, e.y - 48, safe.x, safe.y - 48, 0xe11d48, 0xffe4e6);
+        e.x = safe.x;
+        e.y = safe.y;
         e.facing = player.x >= e.x ? 1 : -1;
       } else if (e.archetype === 'boss_eclipse' && phase2 && Math.random() < 0.55) {
-        const blinkX = Math.max(
+        const rawX = Math.max(
           arenaLeft + 80,
           Math.min(arenaRight - 80, player.x - player.facing * 155)
         );
-        ctx.spawnBlinkBeam(e.x, e.y - 52, blinkX, e.y - 52, 0xc084fc, 0xfef08a);
-        e.x = blinkX;
+        const safe = ctx.resolveSafeBlinkPos ? ctx.resolveSafeBlinkPos(rawX, e.y) : { x: rawX, y: e.y };
+        ctx.spawnBlinkBeam(e.x, e.y - 52, safe.x, safe.y - 52, 0xc084fc, 0xfef08a);
+        e.x = safe.x;
+        e.y = safe.y;
         e.facing = player.x >= e.x ? 1 : -1;
       }
       return true;

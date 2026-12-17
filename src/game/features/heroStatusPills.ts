@@ -117,6 +117,12 @@ export interface HeroStatusPillSource {
   tfuneonReloading: boolean;
   tfuneonAmmo: number;
   tfuneonMaxAmmo: number;
+  // Veldris
+  veldrisShotCount: number;
+  veldrisEmpowered: boolean;
+  veldrisMaxMarks: number;
+  veldrisMarkedCount: number;
+  veldrisSatelliteActive: boolean;
 }
 
 /**
@@ -955,6 +961,47 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           cssClass: melee ? 'resist' : 'empowered',
           icon: 'shield',
           priority: 174,
+        });
+      }
+      break;
+    }
+
+    case 'veldris': {
+      if (s.veldrisSatelliteActive) {
+        pills.push({
+          id: 'veldris.satellite',
+          characterId: 'veldris',
+          kind: 'toggle',
+          label: 'VỆ TINH NHẬT THỰC ĐANG KHÓA',
+          tone: 'aberration',
+          cssClass: 'aberration',
+          icon: 'crosshair',
+          priority: 180,
+        });
+      }
+      pills.push({
+        id: 'veldris.shot',
+        characterId: 'veldris',
+        kind: s.veldrisEmpowered ? 'toggle' : 'stack',
+        label: s.veldrisEmpowered
+          ? 'MŨI TÊN XUYÊN GIÁP SẴN SÀNG'
+          : `ĐẾM TIÊU ĐIỂM ${s.veldrisShotCount}/2 · >5M (+ST)`,
+        tone: s.veldrisEmpowered ? 'empowered' : 'default',
+        cssClass: s.veldrisEmpowered ? 'empowered' : 'resist',
+        icon: 'crosshair',
+        priority: 181,
+      });
+      if (s.veldrisMaxMarks > 0) {
+        pills.push({
+          id: 'veldris.marks',
+          characterId: 'veldris',
+          kind: 'stack',
+          label: `TIÊU ĐIỂM ${s.veldrisMaxMarks}/3`,
+          detail: `· ${s.veldrisMarkedCount} MỤC TIÊU`,
+          tone: s.veldrisMaxMarks >= 2 ? 'empowered' : 'default',
+          cssClass: s.veldrisMaxMarks >= 2 ? 'empowered' : 'resist',
+          icon: 'sparkle',
+          priority: 182,
         });
       }
       break;

@@ -12,6 +12,11 @@ import {
 } from 'lucide-react';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
 import { BESTIARY_LIST } from '../game/features/bestiaryCatalog';
+import {
+  MAX_HERO_LEVEL,
+  computeHeroPowerRating,
+  getHeroLevel,
+} from '../game/features/heroProgression';
 import { HudSnapshot } from '../game/types';
 import { HudGearStrip } from './MatchGearInspector';
 import { TierBadge } from './TierBadge';
@@ -38,15 +43,17 @@ export function MobileLobbyOverlay({
   onToggleFullscreen,
 }: MobileLobbyOverlayProps) {
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
+  const heroLevel = getHeroLevel(hud.characterId, hud.heroLevels);
+  const heroPower = computeHeroPowerRating(hud.characterId, heroLevel);
   const discoveredCount = BESTIARY_LIST.filter((e) => Boolean(hud.bestiaryProgress[e.id])).length;
 
   return (
     <div className="m-lobby-shell">
-      {/* Slim Native Game Top Bar (Zero Duplicate Armory / PvP buttons!) */}
       <div className="m-lobby-top">
         <div className="m-lobby-brand">
           <span className="m-lobby-logo font-display">STICKMAN BATTLE</span>
           <span className="m-pill gold font-display">✦ {hud.souls}</span>
+          <span className="m-pill emerald font-display">◆ {hud.emeralds}</span>
           <span className="m-pill font-display">
             <Trophy size={11} /> W{hud.bestWave} · C{hud.bestExpeditionAct} · {hud.highestStyleRank}
           </span>
@@ -68,7 +75,6 @@ export function MobileLobbyOverlay({
         </div>
       </div>
 
-      {/* Bottom Dock: Left Hero & Gear Card + Right Single Dominant [BATTLE!] CTA */}
       <div className="m-lobby-bottom">
         <div className="m-hero-card" style={{ borderColor: `${activeChar.accentHex}77` }}>
           <div className="m-hero-top">
@@ -81,6 +87,7 @@ export function MobileLobbyOverlay({
                 <TierBadge tier={activeChar.tier} size="xs" />
               </div>
               <div className="m-hero-sub font-display">
+                Cấp {heroLevel}/{MAX_HERO_LEVEL} · SM {heroPower.current}/{heroPower.maxCap} ·{' '}
                 {activeChar.roleLabelVi} · {activeChar.difficultyStars}★
               </div>
             </div>

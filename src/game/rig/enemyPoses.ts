@@ -303,6 +303,27 @@ export function evaluateEnemyIdleOrMovePose(
           scaleX: 1.06,
           scaleY: 1.06,
         };
+
+      case 'sky_stalker':
+        // Hovering winged predator: crouched aloft, legs swept back, talons poised!
+        return {
+          hipY: -12 + Math.sin(animClock * 5.8) * 5.2,
+          hipX: 4,
+          torso: 0.34 + b * 0.05,
+          head: -0.22,
+          upperArmL: -0.85 + Math.sin(animClock * 5.8) * 0.16,
+          lowerArmL: 0.92,
+          upperArmR: 0.72 - Math.sin(animClock * 5.8) * 0.16,
+          lowerArmR: 0.88,
+          upperLegL: -0.58,
+          lowerLegL: -0.78,
+          upperLegR: -0.28,
+          lowerLegR: -0.92,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.0,
+          scaleY: 0.98,
+        };
     }
   }
 
@@ -335,6 +356,28 @@ export function evaluateEnemyIdleOrMovePose(
         bladeAngleL: -0.35,
         scaleX: 1.03,
         scaleY: 0.99,
+      };
+    }
+
+    if (archetype === 'sky_stalker') {
+      const flap = Math.sin(animClock * 9.5);
+      return {
+        hipY: -14 + flap * 4.2,
+        hipX: 12,
+        torso: 0.62 + flap * 0.06,
+        head: -0.36,
+        upperArmL: -1.18 + flap * 0.14,
+        lowerArmL: 0.65,
+        upperArmR: 0.88 - flap * 0.14,
+        lowerArmR: 0.72,
+        upperLegL: -0.74,
+        lowerLegL: -0.82,
+        upperLegR: -0.44,
+        lowerLegR: -0.94,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.04,
+        scaleY: 0.96,
       };
     }
 
@@ -703,6 +746,29 @@ export function evaluateEnemyActionPose(
         bladeAngleL: 0.4,
         scaleX: 1.05,
         scaleY: 1.08,
+      };
+    }
+
+    case 'enemySkyDive': {
+      // Piercing falcon-dive lunge: stretched aerodynamic spear with twin talons raking forward!
+      const s = smoothstep(Math.min(1, norm / 0.28));
+      return {
+        hipY: -6,
+        hipX: 18 * s,
+        torso: 0.92,
+        head: -0.48,
+        upperArmL: 1.35 * s - 0.35,
+        lowerArmL: 0.22,
+        upperArmR: 1.55 * s - 0.25,
+        lowerArmR: 0.16,
+        upperLegL: -1.05,
+        lowerLegL: -0.22,
+        upperLegR: -0.82,
+        lowerLegR: -0.42,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.18,
+        scaleY: 0.88,
       };
     }
 

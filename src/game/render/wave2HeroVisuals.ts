@@ -26,6 +26,11 @@ export interface Wave2HeroVisualOptions {
   tfuneonEmpowered?: boolean;
   tfuneonSmgHeat?: number; // 0..100
   tfuneonAimAngle?: number;
+  // Veldris (Eclipse Rail-Crossbow Marksman)
+  hasRailbow?: boolean;
+  veldrisAimAngle?: number;
+  veldrisEmpowered?: boolean;
+  veldrisShotCount?: number;
 }
 
 export function renderWave2HeroVisuals(
@@ -514,6 +519,121 @@ export function renderWave2HeroVisuals(
       // Holographic Tactical Sight on top of receiver
       gl.circle(hr.x + dx * 10 * scale + nx * 5 * scale * facing, hr.y + dy * 10 * scale + ny * 5 * scale * facing, 2.8 * scale)
         .fill({ color: 0xfacc15, alpha: 0.96 });
+    }
+  }
+
+  // 7. VELDRIS — Eclipse Rail-Marksman: Sharp Hooded Ranger Cowl, Asymmetric Half-Cape, Emerald Visor & Twin-Limb Rail-Crossbow!
+  if (opts.hasRailbow) {
+    const hx = joints.head.x;
+    const hy = joints.head.y;
+    const cx = joints.chest.x;
+    const cy = joints.chest.y;
+    const hipX = joints.hip.x;
+    const hipY = joints.hip.y;
+    const emp = Boolean(opts.veldrisEmpowered);
+    const coreCol = emp ? 0xa7f3d0 : 0x34d399;
+    const glowCol = emp ? 0x2dd4bf : 0x10b981;
+
+    // 7a. Asymmetric Ranger Half-Cape fluttering behind shoulders
+    const sway = Math.sin(clock * 8.2) * 5 * scale;
+    const capePts = [
+      cx - facing * 4 * scale, cy - 5 * scale,
+      cx + facing * 6 * scale, cy - 2 * scale,
+      hipX + facing * 4 * scale, hipY + 12 * scale,
+      hipX - facing * (26 + sway * 0.45) * scale, hipY + 24 * scale,
+      hipX - facing * 17 * scale, hipY + 2 * scale,
+    ];
+    bd.poly(capePts).fill({ color: 0x06201a, alpha: 0.96 * alphaMult });
+    gl.poly(capePts).stroke({ width: 2.0 * scale, color: glowCol, alpha: 0.9 * alphaMult, join: 'round' });
+
+    // Slim Tactical Chest Harness & Quiver Capacitor on back
+    bd.moveTo(cx - facing * 7 * scale, cy - 3 * scale)
+      .lineTo(hipX + facing * 7 * scale, hipY)
+      .stroke({ width: 3.4 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
+    gl.moveTo(cx - facing * 7 * scale, cy - 3 * scale)
+      .lineTo(hipX + facing * 7 * scale, hipY)
+      .stroke({ width: 1.5 * scale, color: coreCol, alpha: 0.9 * alphaMult, cap: 'round' });
+
+    // 7b. Sharp Pointed Ranger Hood + Glowing Emerald Sniper Monocle Visor!
+    const hoodPts = [
+      hx - facing * headR * 1.38, hy + headR * 0.35,
+      hx - facing * headR * 1.12, hy - headR * 0.85,
+      hx - facing * headR * 0.25, hy - headR * 1.48,
+      hx + facing * headR * 0.95, hy - headR * 1.24,
+      hx + facing * headR * 1.34, hy - headR * 0.38,
+      hx + facing * headR * 0.35, hy - headR * 0.42,
+      hx - facing * headR * 0.42, hy + headR * 0.48,
+    ];
+    bd.poly(hoodPts).fill({ color: 0x042f2e, alpha: 0.99 * alphaMult });
+    gl.poly(hoodPts).stroke({ width: 2.1 * scale, color: glowCol, alpha: 0.96 * alphaMult, join: 'round' });
+    // Glowing Sniper Optic Visor Slit
+    gl.moveTo(hx + facing * headR * 0.18, hy - headR * 0.14)
+      .lineTo(hx + facing * headR * 1.18, hy - headR * 0.18)
+      .stroke({ width: (emp ? 3.4 : 2.6) * scale, color: emp ? 0xf0fdfa : 0x34d399, alpha: 0.98 * alphaMult, cap: 'round' });
+
+    // 7c. Signature Eclipse Twin-Limb Magnetic Rail-Crossbow!
+    const hr = joints.handR;
+    const er = joints.elbowR;
+    const aimA =
+      opts.veldrisAimAngle !== undefined
+        ? opts.veldrisAimAngle
+        : Math.atan2(hr.y - er.y, hr.x - er.x);
+    const dx = Math.cos(aimA);
+    const dy = Math.sin(aimA);
+    const nx = -dy;
+    const ny = dx;
+
+    const stockX = hr.x - dx * 15 * scale;
+    const stockY = hr.y - dy * 15 * scale;
+    const muzzleX = hr.x + dx * 48 * scale;
+    const muzzleY = hr.y + dy * 48 * scale;
+    const limbBaseX = hr.x + dx * 28 * scale;
+    const limbBaseY = hr.y + dy * 28 * scale;
+
+    // Main Obsidian Rail Chassis
+    bd.moveTo(stockX, stockY)
+      .lineTo(muzzleX, muzzleY)
+      .stroke({ width: 5.4 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
+    // Twin Split Magnetic Acceleration Rails
+    gl.moveTo(hr.x + dx * 6 * scale + nx * 2.8 * scale, hr.y + dy * 6 * scale + ny * 2.8 * scale)
+      .lineTo(muzzleX + nx * 2.4 * scale, muzzleY + ny * 2.4 * scale)
+      .moveTo(hr.x + dx * 6 * scale - nx * 2.8 * scale, hr.y + dy * 6 * scale - ny * 2.8 * scale)
+      .lineTo(muzzleX - nx * 2.4 * scale, muzzleY - ny * 2.4 * scale)
+      .stroke({ width: 1.9 * scale, color: glowCol, alpha: 0.95 * alphaMult, cap: 'round' });
+
+    // Swept Twin Crossbow Prod Limbs (upper + lower bow wings!)
+    const upperTipX = limbBaseX - dx * 10 * scale + nx * 20 * scale;
+    const upperTipY = limbBaseY - dy * 10 * scale + ny * 20 * scale;
+    const lowerTipX = limbBaseX - dx * 10 * scale - nx * 20 * scale;
+    const lowerTipY = limbBaseY - dy * 10 * scale - ny * 20 * scale;
+
+    bd.moveTo(limbBaseX, limbBaseY).lineTo(upperTipX, upperTipY)
+      .moveTo(limbBaseX, limbBaseY).lineTo(lowerTipX, lowerTipY)
+      .stroke({ width: 3.6 * scale, color: 0x064e3b, alpha: 0.98 * alphaMult, cap: 'round' });
+    gl.moveTo(limbBaseX, limbBaseY).lineTo(upperTipX, upperTipY)
+      .moveTo(limbBaseX, limbBaseY).lineTo(lowerTipX, lowerTipY)
+      .stroke({ width: 1.8 * scale, color: coreCol, alpha: 0.95 * alphaMult, cap: 'round' });
+
+    // Energy Bowstring drawn taut to the rail core!
+    const stringPullX = hr.x + dx * (emp ? 2 : 10) * scale;
+    const stringPullY = hr.y + dy * (emp ? 2 : 10) * scale;
+    gl.moveTo(upperTipX, upperTipY)
+      .lineTo(stringPullX, stringPullY)
+      .lineTo(lowerTipX, lowerTipY)
+      .stroke({ width: (emp ? 2.2 : 1.4) * scale, color: emp ? 0xf0fdfa : 0x6ee7b7, alpha: 0.92 * alphaMult });
+
+    // Charged Emerald Rail-Bolt loaded on the track (blazing bright on 3rd Empowered Piercing Shot!)
+    const boltTailX = stringPullX;
+    const boltTailY = stringPullY;
+    const boltTipX = muzzleX + dx * (emp ? 12 : 6) * scale;
+    const boltTipY = muzzleY + dy * (emp ? 12 : 6) * scale;
+    gl.moveTo(boltTailX, boltTailY)
+      .lineTo(boltTipX, boltTipY)
+      .stroke({ width: (emp ? 4.4 : 2.2) * scale, color: emp ? 0x2dd4bf : 0x34d399, alpha: (emp ? 0.95 : 0.78) * alphaMult, cap: 'round' });
+    if (emp) {
+      const pulse = 5.2 + Math.sin(clock * 28) * 1.8;
+      gl.circle(boltTipX, boltTipY, pulse * scale).fill({ color: 0x2dd4bf, alpha: 0.45 * alphaMult });
+      gl.circle(boltTipX, boltTipY, 2.8 * scale).fill({ color: 0xffffff, alpha: 0.98 * alphaMult });
     }
   }
 }

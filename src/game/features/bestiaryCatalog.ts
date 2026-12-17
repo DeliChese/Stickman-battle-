@@ -59,6 +59,7 @@ export const BERSERKER_ENEMY_PALETTE: FighterPalette = BESTIARY_CATALOG.berserke
 export const CRYOMANCER_ENEMY_PALETTE: FighterPalette = BESTIARY_CATALOG.cryomancer.palette;
 export const CHRONO_WARDEN_PALETTE: FighterPalette = BESTIARY_CATALOG.chrono_warden.palette;
 export const NECRO_SUMMONER_PALETTE: FighterPalette = BESTIARY_CATALOG.necro_summoner.palette;
+export const SKY_STALKER_PALETTE: FighterPalette = BESTIARY_CATALOG.sky_stalker.palette;
 export const IGNIS_BOSS_PALETTE: FighterPalette = BESTIARY_CATALOG.boss_ignis.palette;
 
 export function isTrackableBestiaryArchetype(

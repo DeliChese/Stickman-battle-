@@ -280,4 +280,13 @@ export interface Fighter {
   aiAnimTimer: number;
   dropThroughTimer: number;
   aiJumpCooldown: number;
+  // Flying Enemy AI (sky_stalker)
+  flyPhase?: 'chase' | 'telegraph' | 'dive' | 'recover';
+  flyTimer?: number;
+  flyCooldown?: number;
+  flyLockX?: number;
+  flyLockY?: number;
+  flyDiveVx?: number;
+  flyDiveVy?: number;
+  flyFlankSide?: 1 | -1;
 }

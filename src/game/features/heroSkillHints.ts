@@ -46,6 +46,7 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   nagozae: { atk: 'KUNAI', e: 'HOÁN BÓNG', q: 'BÁCH ẢNH' },
   zhiming: { atk: 'TỬU KIẾM', e: 'PHUN LỬA', q: 'CỰ LONG' },
   tfuneon: { atk: 'TÁC CHIẾN', e: 'KHIÊN ĐIỆN', q: 'ÁP CHẾ/SMG' },
+  veldris: { atk: 'NỎ ĐIỆN TỪ', e: 'NEO LỘN', q: 'VỆ TINH Q' },
 };
 
 function buildBasicLabel(s: HeroSkillHintSource): string {
@@ -98,6 +99,8 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
         : s.tfuneonReloading
         ? 'NẠP ĐẠN...'
         : `${s.tfuneonAmmo}/${s.tfuneonMaxAmmo} RIFLE`;
+    case 'veldris':
+      return s.veldrisEmpowered ? 'XUYÊN GIÁP!' : `TIÊU ĐIỂM ${s.veldrisShotCount}/2`;
     case 'mujinkafu':
       return s.mujinkafuDrawingQ
         ? 'DRAWING!'
@@ -136,6 +139,8 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
   switch (s.characterId) {
     case 'tfuneon':
       return s.tfuneonFortifying ? 'THỦ SÂU!' : s.isAirborne ? 'ĐẬP ĐẦU 2s' : 'CHÍCH 5M';
+    case 'veldris':
+      return 'NEO LỘN';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? 'TÊN LỬA!' : 'VẬT NGÃ';
     case 'oceanor':
@@ -194,6 +199,8 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
         : s.tfuneonStance === 'melee'
         ? 'ÁP CHẾ Q'
         : 'TIỂU LIÊN Q';
+    case 'veldris':
+      return s.veldrisSatelliteActive ? 'PHÁO TỌA ĐỘ!' : 'VỆ TINH Q';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? `${s.takayoRobotTimer}s ROBOT` : 'TITAN Q';
     case 'oceanor':
@@ -510,7 +517,8 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     s.alkoneEmpoweredStabReady ||
     (s.denraiCoinActive && s.denraiCoinZone === 'perfect') ||
     s.chindAimingE ||
-    s.chindSwordMode
+    s.chindSwordMode ||
+    s.veldrisEmpowered
       ? 'ready-ult'
       : s.isAirborne
       ? 'air-ready'
@@ -564,6 +572,7 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     s.zhimingDrawingQ ||
     s.zhimingDragonActive ||
     s.tfuneonSmgActive ||
+    s.veldrisSatelliteActive ||
     s.roninAimingQTimer > 0;
 
   const skillQIconActive =
@@ -581,6 +590,7 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     s.zhimingDrawingQ ||
     s.zhimingDragonActive ||
     s.tfuneonSmgActive ||
+    s.veldrisSatelliteActive ||
     s.roninAimingQTimer > 0;
 
   const skillQHideOverlay =

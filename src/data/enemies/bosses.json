@@ -7,7 +7,7 @@
     "category": "boss",
     "categoryLabelVi": "Boss",
     "threatStars": 4,
-    "firstSeenHint": "Map 1 Stage 10 · Survival Wave 3 · Boss Rush 1",
+    "firstSeenHint": "Map 1 Stage 15 · Survival Wave 3 · Boss Rush 1",
     "weaponLabel": "Đại Odachi Thiết Hỏa",
     "accentHex": "#ff3b2f",
     "palette": {
@@ -60,7 +60,7 @@
     "category": "boss",
     "categoryLabelVi": "Boss",
     "threatStars": 4,
-    "firstSeenHint": "Map 2 Stage 10 · Survival Wave 6 · Boss Rush 2",
+    "firstSeenHint": "Map 2 Stage 15 · Survival Wave 6 · Boss Rush 2",
     "weaponLabel": "Huyết Trượng Lưỡi Hái",
     "accentHex": "#e11d48",
     "palette": {
@@ -113,7 +113,7 @@
     "category": "boss",
     "categoryLabelVi": "Boss",
     "threatStars": 5,
-    "firstSeenHint": "Map 3 Stage 10 · Survival Wave 9 · Boss Rush 3",
+    "firstSeenHint": "Map 3 Stage 15 · Survival Wave 9 · Boss Rush 3",
     "weaponLabel": "Song Lôi Kiếm & Trống Sấm",
     "accentHex": "#38bdf8",
     "palette": {
@@ -166,7 +166,7 @@
     "category": "boss",
     "categoryLabelVi": "Boss",
     "threatStars": 5,
-    "firstSeenHint": "Map 4 Stage 10 · Survival Wave 12 · Boss Rush 4",
+    "firstSeenHint": "Map 4 Stage 15 · Survival Wave 12 · Boss Rush 4",
     "weaponLabel": "Cự Chùy Dung Nham",
     "accentHex": "#f97316",
     "palette": {
@@ -219,7 +219,7 @@
     "category": "boss",
     "categoryLabelVi": "Boss Tối Thượng",
     "threatStars": 5,
-    "firstSeenHint": "Map 5 Stage 10 · Đột Kích Chương III · Boss Rush 5",
+    "firstSeenHint": "Map 5 Stage 15 · Đột Kích Chương III · Boss Rush 5",
     "weaponLabel": "Song Kiếm Nhật Thực & Vòng Tinh Tú",
     "accentHex": "#facc15",
     "palette": {

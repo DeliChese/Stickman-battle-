@@ -75,7 +75,7 @@ export function BattleHubOverlay({
                 <Map size={22} />
               </div>
               <div className="bh-mode-kicker font-display">
-                5 MAP × 10 STAGE ({unlockedMapsCount}/5)
+                {CAMPAIGN_MAP_ORDER.length} MAP × {STAGES_PER_MAP} STAGE ({unlockedMapsCount}/5)
               </div>
             </div>
             <h3 className="bh-mode-title font-display">CHIẾN DỊCH &amp; BẢN ĐỒ</h3>

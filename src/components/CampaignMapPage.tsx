@@ -5,6 +5,7 @@ import {
   Check,
   Crown,
   Flame,
+  Hash,
   Layers,
   Lock,
   MoveHorizontal,
@@ -25,13 +26,14 @@ import {
   isCampaignMapUnlocked,
   isCampaignStageUnlocked,
 } from '../game/features/campaignMode';
+import { parseTerrainSeedInput } from '../game/features/terrainGenerator';
 import { ArenaThemeId, GameMode, HudSnapshot } from '../game/types';
 
 interface CampaignMapPageProps {
   hud: HudSnapshot;
   onBack: () => void;
   onSelectArena: (theme: ArenaThemeId) => void;
-  onStartCampaignStage: (mapId: ArenaThemeId, stage: number) => void;
+  onStartCampaignStage: (mapId: ArenaThemeId, stage: number, customSeed?: number) => void;
   onStartArenaMode: (mode: Extract<GameMode, 'survival' | 'boss_rush'>, mapId: ArenaThemeId) => void;
 }
 
@@ -77,11 +79,13 @@ export function CampaignMapPage({
   const [selectedStage, setSelectedStage] = useState<number>(() =>
     Math.min(STAGES_PER_MAP, Math.max(1, highestCleared + 1))
   );
+  const [customSeedInput, setCustomSeedInput] = useState<string>('');
 
   // Sync stage selection whenever switching maps
   useEffect(() => {
     const cleared = hud.campaignProgress.clearedStages[selectedMapId] ?? 0;
     setSelectedStage(Math.min(STAGES_PER_MAP, Math.max(1, cleared + 1)));
+    setCustomSeedInput('');
     if (isCampaignMapUnlocked(hud.campaignProgress, selectedMapId)) {
       onSelectArena(selectedMapId);
     }
@@ -112,8 +116,8 @@ export function CampaignMapPage({
     isCampaignMapUnlocked(hud.campaignProgress, id)
   ).length;
 
-  const topRowStages = stages.slice(0, 5);
-  const bottomRowStages = stages.slice(5, 10);
+  const stageRows = [stages.slice(0, 5), stages.slice(5, 10), stages.slice(10, 15)];
+  const parsedCustomSeed = useMemo(() => parseTerrainSeedInput(customSeedInput), [customSeedInput]);
 
   return (
     <div className="cmp-fullscreen" role="main" aria-label="Bản Đồ Chiến Dịch Toàn Màn Hình">
@@ -171,7 +175,7 @@ export function CampaignMapPage({
               className={`cmp-tab-btn ${playTab === 'campaign' ? 'active' : ''}`}
               onClick={() => setPlayTab('campaign')}
             >
-              <Trophy size={14} /> 10 Stage
+              <Trophy size={14} /> {STAGES_PER_MAP} Stage
             </button>
             <button
               type="button"
@@ -252,7 +256,7 @@ export function CampaignMapPage({
                     <div className="cmp-map-sub">
                       {unlocked
                         ? arena.subtitle
-                        : `Khóa · Vượt Stage 10 ${reqPrevArena?.name ?? 'Map trước'}`}
+                        : `Khóa · Vượt Stage ${STAGES_PER_MAP} ${reqPrevArena?.name ?? 'Map trước'}`}
                     </div>
                     {unlocked && (
                       <div className="cmp-map-bar">
@@ -286,7 +290,7 @@ export function CampaignMapPage({
                 <div className="cmp-lock-banner font-display">
                   <Lock size={16} />
                   <span>
-                    VƯỢT S10 {prevArena ? prevArena.name.toUpperCase() : 'MAP TRƯỚC'} ĐỂ MỞ
+                    VƯỢT S{STAGES_PER_MAP} {prevArena ? prevArena.name.toUpperCase() : 'MAP TRƯỚC'} ĐỂ MỞ
                   </span>
                 </div>
               )}
@@ -318,21 +322,21 @@ export function CampaignMapPage({
             {playTab === 'campaign' ? (
               <div className="cmp-stage-section">
                 <div className="cmp-stage-section-head font-display">
-                  <span>STAGE 1 → 10</span>
+                  <span>STAGE 1 → {STAGES_PER_MAP}</span>
                   <span className="cmp-stage-legend">
                     <span className="cmp-leg-item">
-                      <Check size={12} color="#4ade80" /> {highestCleared}/10
+                      <Check size={12} color="#4ade80" /> {highestCleared}/{STAGES_PER_MAP}
                     </span>
                     <span>·</span>
                     <span className="cmp-leg-item">
-                      <Skull size={12} color="#facc15" /> S5 Tinh Anh · S10 Boss
+                      <Skull size={12} color="#facc15" /> S5 &amp; S10 Tinh Anh · S{STAGES_PER_MAP} Boss
                     </span>
                   </span>
                 </div>
 
-                {/* 2-Row Connected 10-Stage Path */}
+                {/* 3-Row Connected 15-Stage Path */}
                 <div className="cmp-stage-rows">
-                  {[topRowStages, bottomRowStages].map((row, rowIdx) => (
+                  {stageRows.map((row, rowIdx) => (
                     <div key={rowIdx} className="cmp-stage-row">
                       {row.map((st, idxInRow) => {
                         const unlocked = isCampaignStageUnlocked(
@@ -411,7 +415,7 @@ export function CampaignMapPage({
                   <div className="cmp-stage-brief">
                     <div className="cmp-stage-brief-top font-display">
                       <span style={{ color: selectedArena.accentHex }}>
-                        STAGE {activeStageDef.stage}/10 · {activeStageDef.title}
+                        STAGE {activeStageDef.stage}/{STAGES_PER_MAP} · {activeStageDef.title}
                       </span>
                       {activeStageDef.kind === 'boss' && (
                         <span className="cmp-boss-tag">BOSS MỞ MAP</span>
@@ -428,6 +432,10 @@ export function CampaignMapPage({
                       <span>
                         Đánh lại: <strong>+{activeStageDef.repeatSouls}✦</strong>
                       </span>
+                      <span>·</span>
+                      <span title="Seed địa hình mặc định của màn này">
+                        Seed mặc định: <strong style={{ color: '#cbd5e1' }}>#{activeStageDef.defaultSeed}</strong>
+                      </span>
                       {selectedStageCleared && (
                         <>
                           <span>·</span>
@@ -437,33 +445,48 @@ export function CampaignMapPage({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    className="cmp-launch-btn font-display"
-                    disabled={!selectedStageUnlocked}
-                    style={
-                      selectedStageUnlocked
-                        ? {
-                            background: `linear-gradient(135deg, ${selectedArena.accentHex}, #ea580c)`,
-                            boxShadow: `0 8px 28px ${selectedArena.accentHex}44`,
-                          }
-                        : undefined
-                    }
-                    onClick={() => {
-                      if (!selectedStageUnlocked) return;
-                      onStartCampaignStage(selectedMapId, selectedStage);
-                    }}
-                  >
-                    {selectedStageUnlocked ? (
-                      <>
-                        <Play size={18} fill="currentColor" /> VÀO STAGE {activeStageDef.stage}
-                      </>
-                    ) : (
-                      <>
-                        <Lock size={16} /> ĐANG KHÓA
-                      </>
-                    )}
-                  </button>
+                  <div className="cmp-launch-cluster">
+                    <label className="cmp-seed-box font-display" title="Nhập seed tùy chọn để tái hiện lại đúng địa hình màn bị lỗi">
+                      <Hash size={13} color="#94a3b8" />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        className="cmp-seed-input font-display"
+                        placeholder={`Seed #${activeStageDef.defaultSeed}`}
+                        value={customSeedInput}
+                        onChange={(e) => setCustomSeedInput(e.target.value.slice(0, 16))}
+                        aria-label="Seed địa hình tùy chọn"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      className="cmp-launch-btn font-display"
+                      disabled={!selectedStageUnlocked}
+                      style={
+                        selectedStageUnlocked
+                          ? {
+                              background: `linear-gradient(135deg, ${selectedArena.accentHex}, #ea580c)`,
+                              boxShadow: `0 8px 28px ${selectedArena.accentHex}44`,
+                            }
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (!selectedStageUnlocked) return;
+                        onStartCampaignStage(selectedMapId, selectedStage, parsedCustomSeed ?? undefined);
+                      }}
+                    >
+                      {selectedStageUnlocked ? (
+                        <>
+                          <Play size={18} fill="currentColor" /> VÀO STAGE {activeStageDef.stage}
+                        </>
+                      ) : (
+                        <>
+                          <Lock size={16} /> ĐANG KHÓA
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (

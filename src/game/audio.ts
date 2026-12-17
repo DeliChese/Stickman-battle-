@@ -2131,6 +2131,9 @@ export class SoundEngine {
       case 'tfuneon':
         this.playSwatShieldSlam(heavy);
         break;
+      case 'veldris':
+        this.playSwatRifle(heavy);
+        break;
       case 'ronin':
       default:
         this.playSlash(heavy ? 5 : comboStep, opts);
@@ -2187,6 +2190,9 @@ export class SoundEngine {
         break;
       case 'tfuneon':
         this.playSwatShieldSlam(true);
+        break;
+      case 'veldris':
+        this.playStaffSlam();
         break;
       case 'ronin':
       default:

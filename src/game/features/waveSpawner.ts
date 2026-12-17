@@ -9,6 +9,7 @@ import {
   CHRONO_WARDEN_PALETTE,
   CRYOMANCER_ENEMY_PALETTE,
   NECRO_SUMMONER_PALETTE,
+  SKY_STALKER_PALETTE,
 } from './bestiaryCatalog';
 import {
   EnemyHazardsManager,
@@ -72,6 +73,9 @@ function spawnEscalatedEnemy(
       break;
     case 'necro_summoner':
       spawnEnemy('SOUL NECROMANCER', x, NECRO_SUMMONER_PALETTE, 185 + waveNum * 26, 1.04, false, 0.22, 0.18, 105, false, 'necro_summoner', 12, 28);
+      break;
+    case 'sky_stalker':
+      spawnEnemy('VOID NIGHTWING', x, SKY_STALKER_PALETTE, 150 + waveNum * 24, 1.02, false, 0.22, 0.1, 80, false, 'sky_stalker', 9, 18);
       break;
     default:
       spawnEnemy('SHADOW DUELIST', x, ENEMY_STRIKER_PALETTE, 175 + waveNum * 30, 1.08, false, 0.24, 0.44, 130, false, 'striker');
@@ -152,6 +156,7 @@ export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
   // Fewer, deadlier elites (1 -> 2 -> max 3) so every strike & telegraph stays readable!
   const pool: EnemyArchetype[] = ['striker', 'assassin', 'shield', 'ranger'];
   if (waveNum >= 2) pool.push('berserker');
+  if (waveNum >= 3) pool.push('sky_stalker');
   if (waveNum >= 4) pool.push('cryomancer');
   if (waveNum >= 5) pool.push('chrono_warden');
   if (waveNum >= 7) pool.push('necro_summoner');

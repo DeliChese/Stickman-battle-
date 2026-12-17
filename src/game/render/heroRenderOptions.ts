@@ -141,6 +141,8 @@ export function buildHeroRenderOptions(heroId: CharacterId, params: BuildHeroRen
     tfuneonStance: 'melee' as const,
     tfuneonWeaponMode: heroId === 'tfuneon' ? ('steel_baton' as const) : undefined,
     tfuneonFortifying: false,
+    hasRailbow: heroId === 'veldris',
+    veldrisEmpowered: heroId === 'veldris' && isAttacking,
     juggleDaggerPhase: heroId === 'alkone' && st === 'idle' ? (params.clock * 0.78) % 1 : undefined,
     empoweredBlades: isAttacking,
     vfxIntensity: params.vfxIntensity ?? 1,

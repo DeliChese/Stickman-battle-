@@ -5,7 +5,12 @@ import {
   createStarterInventory,
 } from './gearCatalog';
 import { DEFAULT_GACHA_PITY, generateShopRotation } from './gearEngine';
-import { DEFAULT_HERO_GACHA_PITY, STARTER_HERO_ID } from './heroTierSystem';
+import {
+  DEFAULT_EMERALD_GACHA_PITY,
+  DEFAULT_HERO_GACHA_PITY,
+  STARTER_EMERALDS,
+  STARTER_HERO_ID,
+} from './heroTierSystem';
 import { createDefaultCampaignProgress } from './campaignMode';
 
 export const INITIAL_HUD: HudSnapshot = {
@@ -15,6 +20,7 @@ export const INITIAL_HUD: HudSnapshot = {
   trainingDummyMode: 'guard',
   characterId: STARTER_HERO_ID,
   souls: STARTER_SOULS,
+  emeralds: STARTER_EMERALDS,
   playerHp: 250,
   playerMaxHp: 250,
   playerShield: 0,
@@ -26,8 +32,11 @@ export const INITIAL_HUD: HudSnapshot = {
     runes: { ...STARTER_LOADOUT.runes },
   },
   heroLoadouts: {},
+  heroLevels: { kazetsu: 1 },
   heroCopies: {},
+  heroShards: {},
   heroGachaPity: { ...DEFAULT_HERO_GACHA_PITY },
+  emeraldGachaPity: { ...DEFAULT_EMERALD_GACHA_PITY },
   inventory: createStarterInventory(),
   gachaPity: { ...DEFAULT_GACHA_PITY },
   shopRotation: generateShopRotation(0),
@@ -137,6 +146,9 @@ export const INITIAL_HUD: HudSnapshot = {
   activeModifierDesc: null,
   terrainPillarsIntact: 0,
   terrainPillarsTotal: 0,
+  terrainSeed: 0,
+  voidLives: 0,
+  voidMaxLives: 0,
   expedition: null,
   campaignMapId: 'crimson_moon',
   campaignStage: 1,

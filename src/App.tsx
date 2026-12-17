@@ -7,6 +7,7 @@ import {
   Flame,
   Gem,
   Hand,
+  Heart,
   Home,
   Maximize2,
   Music,
@@ -38,6 +39,11 @@ import { StickmanGameEngine } from './game/engine';
 import { RELIC_CATALOG } from './game/features/relicsAndSave';
 import { INITIAL_HUD } from './game/features/hudDefaults';
 import { computeHeroStatsWithLoadout } from './game/features/gearEngine';
+import {
+  MAX_HERO_LEVEL,
+  computeHeroPowerRating,
+  getHeroLevel,
+} from './game/features/heroProgression';
 import { ArmoryOverlay } from './components/ArmoryOverlay';
 import { ShopGachaOverlay } from './components/ShopGachaOverlay';
 import { HudGearStrip, MatchGearCompareModal } from './components/MatchGearInspector';
@@ -53,6 +59,7 @@ import { BestiaryOverlay } from './components/BestiaryOverlay';
 import { BESTIARY_LIST } from './game/features/bestiaryCatalog';
 import { localPvpClient } from './game/features/localPvpClient';
 import { PvpRoomView, PvpTransportKind } from './game/features/localPvpTypes';
+import { STAGES_PER_MAP } from './game/features/campaignMode';
 import { HudSnapshot, SkillExtraIcon } from './game/types';
 import { TierBadge } from './components/TierBadge';
 
@@ -323,13 +330,18 @@ export default function App() {
     }
   }, [hud.lastEvent]);
 
+  const activeHeroLevel = getHeroLevel(hud.characterId, hud.heroLevels);
+  const activeHeroPower = useMemo(
+    () => computeHeroPowerRating(hud.characterId, activeHeroLevel),
+    [hud.characterId, activeHeroLevel]
+  );
   const computedLobbyStats = useMemo(
-    () => computeHeroStatsWithLoadout(hud.characterId, hud.activeLoadout),
-    [hud.characterId, hud.activeLoadout]
+    () => computeHeroStatsWithLoadout(hud.characterId, hud.activeLoadout, activeHeroLevel),
+    [hud.characterId, hud.activeLoadout, activeHeroLevel]
   );
 
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
-  const isDenrai = hud.characterId === 'denrai';
+  const isDenrai = hud.characterId === 'denrai' || hud.characterId === 'veldris';
   const isAether = hud.characterId === 'aether';
   const { skillHint } = hud;
   const chindAberrant = hud.statusPills.some((p) => p.id === 'chind.aberrant');
@@ -389,6 +401,9 @@ export default function App() {
               </span>
               <span className="souls-pill font-display" style={{ padding: '4px 10px', fontSize: 12 }}>
                 ✦ {hud.souls} SOULS
+              </span>
+              <span className="emerald-pill font-display" style={{ padding: '4px 10px', fontSize: 12 }}>
+                ◆ {hud.emeralds} NGỌC
               </span>
             </div>
 
@@ -474,7 +489,8 @@ export default function App() {
                     <TierBadge tier={activeChar.tier} size="xs" />
                   </div>
                   <div className="clean-hero-sub font-display">
-                    {activeChar.roleLabelVi} · {activeChar.weaponName} ·{' '}
+                    Cấp {activeHeroLevel}/{MAX_HERO_LEVEL} · SM {activeHeroPower.current}/{activeHeroPower.maxCap} ·{' '}
+                    {activeChar.roleLabelVi} ·{' '}
                     <DifficultyStars stars={activeChar.difficultyStars} size={10} showScore={false} />
                   </div>
                 </div>
@@ -597,9 +613,9 @@ export default function App() {
           hud={hud}
           onBack={() => navigateLobby('battle_modes')}
           onSelectArena={(theme) => engineRef.current?.selectArenaTheme(theme)}
-          onStartCampaignStage={(mapId, stage) => {
+          onStartCampaignStage={(mapId, stage, customSeed) => {
             navigateLobby('home');
-            engineRef.current?.startCampaignStage(mapId, stage);
+            engineRef.current?.startCampaignStage(mapId, stage, customSeed);
           }}
           onStartArenaMode={(mode, mapId) => {
             navigateLobby('home');
@@ -613,12 +629,17 @@ export default function App() {
         <ArmoryOverlay
           characterId={hud.characterId}
           souls={hud.souls}
+          emeralds={hud.emeralds}
           activeLoadout={hud.activeLoadout}
           inventory={hud.inventory}
+          heroLevels={hud.heroLevels}
           heroCopies={hud.heroCopies}
+          heroShards={hud.heroShards}
           isMobile={isMobileDevice}
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onApplyLoadout={(id, loadout) => engineRef.current?.applyHeroLoadout(id, loadout)}
+          onUpgradeHeroLevel={(id) => engineRef.current?.upgradeHeroLevel(id) ?? false}
+          onFuseHeroShards={(id) => engineRef.current?.fuseHeroShards(id).ok ?? false}
           onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
           onOpenShop={() => {
             setArmoryOpen(false);
@@ -632,18 +653,24 @@ export default function App() {
       {hud.phase === 'lobby' && shopOpen && (
         <ShopGachaOverlay
           souls={hud.souls}
+          emeralds={hud.emeralds}
           muted={hud.muted}
           inventory={hud.inventory}
           heroLoadouts={hud.heroLoadouts}
+          heroLevels={hud.heroLevels}
           heroCopies={hud.heroCopies}
+          heroShards={hud.heroShards}
           gachaPity={hud.gachaPity}
           heroGachaPity={hud.heroGachaPity}
+          emeraldGachaPity={hud.emeraldGachaPity}
           shopRotation={hud.shopRotation}
           onBuyGear={(id) => engineRef.current?.buyShopGear(id) ?? false}
           onBuyRune={(id) => engineRef.current?.buyShopRune(id) ?? false}
           onRefreshShop={() => engineRef.current?.refreshShopRotation() ?? false}
           onRollGacha={(count) => engineRef.current?.rollGacha(count) ?? null}
           onRecruitHero={(count) => engineRef.current?.recruitHero(count) ?? null}
+          onRollEmeraldGacha={(count) => engineRef.current?.rollEmeraldGacha(count) ?? null}
+          onFuseHeroShards={(id) => engineRef.current?.fuseHeroShards(id).ok ?? false}
           onBuyHeroDirect={(id) => engineRef.current?.buyHeroDirect(id) ?? false}
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onSalvageGear={(id, qty) => engineRef.current?.salvageGear(id, qty) ?? 0}
@@ -651,7 +678,6 @@ export default function App() {
           onBulkSalvage={() =>
             engineRef.current?.bulkSalvageExtras() ?? { soulsGained: 0, itemsSalvaged: 0 }
           }
-          onAddTestSouls={() => engineRef.current?.addTestSouls()}
           onOpenArmory={() => {
             setShopOpen(false);
             setArmoryOpen(true);
@@ -700,7 +726,7 @@ export default function App() {
                       : hud.mode === 'training'
                       ? 'TRAINING'
                       : hud.mode === 'campaign'
-                      ? `STAGE ${hud.campaignStage}/10`
+                      ? `STAGE ${hud.campaignStage}/${STAGES_PER_MAP}`
                       : hud.mode === 'boss_rush'
                       ? `BOSS ${hud.wave}`
                       : `W${hud.wave} • KO ${hud.defeated}`}
@@ -725,6 +751,24 @@ export default function App() {
                     {ultReady ? 'Q READY!' : `${hud.energy}%`}
                   </span>
                 </div>
+                {hud.voidMaxLives > 0 && (
+                  <div className="void-lives-row font-display" aria-label={`Còn ${hud.voidLives}/${hud.voidMaxLives} mạng rơi vực`}>
+                    <span className="void-lives-label">MẠNG VỰC</span>
+                    <div className="void-lives-pips">
+                      {Array.from({ length: hud.voidMaxLives }).map((_, i) => (
+                        <Heart
+                          key={i}
+                          size={13}
+                          className={`void-life-heart ${i < hud.voidLives ? 'alive' : 'lost'}`}
+                          fill={i < hud.voidLives ? 'currentColor' : 'none'}
+                        />
+                      ))}
+                    </div>
+                    <span className="void-lives-count">
+                      {hud.voidLives}/{hud.voidMaxLives}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Polymorphic Ammo Chamber Indicator (e.g. Denrai 6-Chamber Revolver) */}
@@ -1475,7 +1519,8 @@ export default function App() {
           <div className="center-overlay">
             <div className="cmp-victory-card" style={{ borderColor: `${clearedArena.accentHex}88` }}>
               <div className="cmp-victory-kicker font-display" style={{ color: clearedArena.accentHex }}>
-                {clearedArena.name} · STAGE {cv.stage}/10 HOÀN THÀNH
+                {clearedArena.name} · STAGE {cv.stage}/{STAGES_PER_MAP} HOÀN THÀNH
+                {hud.terrainSeed > 0 ? ` · SEED #${hud.terrainSeed}` : ''}
               </div>
               <h2 className="cmp-victory-title font-display">VƯỢT ẢI THÀNH CÔNG!</h2>
 
@@ -1555,6 +1600,7 @@ export default function App() {
                 <div className="armory-title font-display">TẠM DỪNG · {activeChar.name}</div>
                 <div style={{ fontSize: 12, color: '#94a3b8' }}>
                   Về Sảnh để đổi tướng, phối đồ hoặc mở Shop
+                  {hud.terrainSeed > 0 ? ` · Seed #${hud.terrainSeed}` : ''}
                 </div>
               </div>
               <span className="souls-pill font-display">✦ {hud.souls}</span>
@@ -1607,6 +1653,8 @@ export default function App() {
               ? `PVP LOCAL REALTIME • PHÒNG #${hud.pvpLocalRoomId ?? '---'}`
               : hud.mode === 'duel'
               ? '1v1 HERO DUEL RESULT'
+              : hud.terrainSeed > 0
+              ? `BATTLE ENDED • SEED #${hud.terrainSeed}`
               : 'BATTLE ENDED'}
           </div>
           <h1
@@ -1656,7 +1704,7 @@ export default function App() {
                     {hud.mode === 'expedition'
                       ? `C${hud.expedition?.act ?? 1}-${Math.max(1, hud.expedition?.stage ?? 1)}`
                       : hud.mode === 'campaign'
-                      ? `S${hud.campaignStage}/10`
+                      ? `S${hud.campaignStage}/${STAGES_PER_MAP}`
                       : hud.wave}
                   </div>
                   <div className="stat-label">{hud.mode === 'expedition' ? 'CHƯƠNG - TẦNG' : 'STAGE'}</div>

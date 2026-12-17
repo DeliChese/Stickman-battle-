@@ -29,7 +29,8 @@ export type CharacterId =
   | 'chronos'
   | 'nagozae'
   | 'zhiming'
-  | 'tfuneon';
+  | 'tfuneon'
+  | 'veldris';
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
 
@@ -38,6 +39,11 @@ export type HeroTier = 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B' | 'C';
 export interface HeroGachaPityState {
   pullsSinceS: number;
   pullsSinceTop: number;
+  totalPulls: number;
+}
+
+export interface EmeraldGachaPityState {
+  pullsSinceRare: number;
   totalPulls: number;
 }
 
@@ -168,6 +174,7 @@ export type EnemyArchetype =
   | 'cryomancer'
   | 'chrono_warden'
   | 'necro_summoner'
+  | 'sky_stalker'
   | 'duelist'
   | 'boss_kurogane'
   | 'boss_vexa'
@@ -216,6 +223,7 @@ export type WeaponStyle =
   | 'shadow_kunai'
   | 'dragon_alcohol_sword'
   | 'swat_shield'
+  | 'railbow'
   | 'tbd';
 
 export type FighterState =
@@ -397,12 +405,19 @@ export type FighterState =
   | 'tfuneonFortifyE'
   | 'tfuneonCloseCrushQ'
   | 'tfuneonSmgSprayQ'
+  // Veldris (Eclipse Rail-Crossbow Marksman 5★)
+  | 'veldrisShoot'
+  | 'veldrisAirShoot'
+  | 'veldrisPierceShot'
+  | 'veldrisSkillE'
+  | 'veldrisSkillQ'
   // Enemy & Boss dedicated skill animations
   | 'enemyStrikerDash'
   | 'enemyShieldBash'
   | 'enemyAssassinBlink'
   | 'enemyBerserkerSlam'
   | 'enemyCastSpell'
+  | 'enemySkyDive'
   | 'bossMeteorSlam'
   | 'bossMagmaSlam'
   | 'bossCastChannel'
@@ -641,6 +656,7 @@ export interface HudSnapshot {
   trainingDummyMode: TrainingDummyMode;
   characterId: CharacterId;
   souls: number;
+  emeralds: number;
   playerHp: number;
   playerMaxHp: number;
   playerShield: number;
@@ -649,8 +665,11 @@ export interface HudSnapshot {
   playerMagicArmor: number;
   activeLoadout: HeroLoadout;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
+  heroShards: Partial<Record<CharacterId, number>>;
   heroGachaPity: HeroGachaPityState;
+  emeraldGachaPity: EmeraldGachaPityState;
   inventory: InventoryState;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
@@ -724,6 +743,9 @@ export interface HudSnapshot {
   activeModifierDesc: string | null;
   terrainPillarsIntact: number;
   terrainPillarsTotal: number;
+  terrainSeed: number;
+  voidLives: number;
+  voidMaxLives: number;
   expedition: ExpeditionHudState | null;
   campaignMapId: ArenaThemeId;
   campaignStage: number;
@@ -765,6 +787,7 @@ export interface HudSnapshot {
       | 'nagozae'
       | 'zhiming'
       | 'tfuneon'
+      | 'veldris'
       | 'style'
       | 'wallCrash'
       | 'finisher'

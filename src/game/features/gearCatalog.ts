@@ -713,6 +713,15 @@ export const RUNE_CATALOG_LIST: RuneDefinition[] = [
   },
 ];
 
+export const SHOP_BUY_PRICE_MULT = 1.5;
+
+for (const item of GEAR_CATALOG_LIST) {
+  item.buyCost = Math.round((item.buyCost * SHOP_BUY_PRICE_MULT) / 5) * 5;
+}
+for (const rune of RUNE_CATALOG_LIST) {
+  rune.buyCost = Math.round((rune.buyCost * SHOP_BUY_PRICE_MULT) / 5) * 5;
+}
+
 export const GEAR_BY_ID: Record<string, GearItemDefinition> = Object.fromEntries(
   GEAR_CATALOG_LIST.map((item) => [item.id, item])
 );
@@ -724,7 +733,7 @@ export const RUNE_BY_ID: Record<string, RuneDefinition> = Object.fromEntries(
 export const FIXED_SHOP_GEAR: GearItemDefinition[] = GEAR_CATALOG_LIST.filter((g) => g.inFixedShop);
 export const FIXED_SHOP_RUNES: RuneDefinition[] = RUNE_CATALOG_LIST.filter((r) => r.inFixedShop);
 
-export const STARTER_SOULS = 400;
+export const STARTER_SOULS = 180;
 
 export const STARTER_LOADOUT: HeroLoadout = {
   slots: {

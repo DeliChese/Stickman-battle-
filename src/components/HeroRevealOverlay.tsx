@@ -5,16 +5,26 @@ import { CHARACTER_DEFINITIONS } from '../game/classes';
 import {
   HERO_TIER_META,
   HeroRecruitPullResult,
-  getHeroResonanceBonus,
 } from '../game/features/heroTierSystem';
-import { CharacterId } from '../game/types';
+import {
+  MAX_HERO_LEVEL,
+  computeHeroPowerRating,
+} from '../game/features/heroProgression';
+import { CharacterId, HeroTier } from '../game/types';
 import { ChindRevealCinematic2D } from './ChindRevealCinematic2D';
 import { HeroInGamePreviewCanvas } from './HeroInGamePreviewCanvas';
 import { TierBadge } from './TierBadge';
 
+export type HeroRevealPull = HeroRecruitPullResult & {
+  kind: 'hero';
+  heroId: CharacterId;
+  tier: HeroTier;
+};
+
 interface HeroRevealOverlayProps {
-  pull: HeroRecruitPullResult;
-  totalCopies: number;
+  pull: HeroRevealPull;
+  heroLevel: number;
+  spareCopies: number;
   muted?: boolean;
   onSelectHero: (heroId: CharacterId) => void;
   onRollAgain: () => void;
@@ -23,7 +33,8 @@ interface HeroRevealOverlayProps {
 
 export function HeroRevealOverlay({
   pull,
-  totalCopies,
+  heroLevel,
+  spareCopies,
   muted = false,
   onSelectHero,
   onRollAgain,
@@ -31,7 +42,7 @@ export function HeroRevealOverlay({
 }: HeroRevealOverlayProps) {
   const hero = CHARACTER_DEFINITIONS[pull.heroId];
   const tierMeta = HERO_TIER_META[pull.tier];
-  const resonance = getHeroResonanceBonus(totalCopies);
+  const power = computeHeroPowerRating(pull.heroId, heroLevel);
 
   const shouldPlay3D = pull.has3DCinematic && pull.heroId === 'chind';
   const [stage, setStage] = useState<'cinematic' | 'banner'>(shouldPlay3D ? 'cinematic' : 'banner');
@@ -43,12 +54,10 @@ export function HeroRevealOverlay({
   const quoteRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<HTMLDivElement | null>(null);
 
-  // Reset stage whenever a new pull object arrives
   useEffect(() => {
     setStage(pull.has3DCinematic && pull.heroId === 'chind' ? 'cinematic' : 'banner');
   }, [pull]);
 
-  // GSAP choreographed Banner + In-Game Frame reveal -> Tier Stamp Slam -> Quote fade-in!
   useEffect(() => {
     if (stage !== 'banner') return;
     const ctx = gsap.context(() => {
@@ -120,6 +129,12 @@ export function HeroRevealOverlay({
     );
   }
 
+  const statusText = pull.isNew
+    ? `TƯỚNG MỚI (CẤP 1/${MAX_HERO_LEVEL})`
+    : pull.addedSpareCopy
+    ? `+1 BẢN SAO NÂNG CẤP (CẤP ${heroLevel}/${MAX_HERO_LEVEL} · DƯ ${spareCopies})`
+    : `ĐÃ ĐỦ CẤP TỐI ĐA · +${pull.soulsOverflow} SOULS`;
+
   return (
     <div
       className="hero-reveal-overlay"
@@ -135,12 +150,11 @@ export function HeroRevealOverlay({
           ['--hero-accent' as string]: hero.accentHex,
         }}
       >
-        {/* Top bar: Status + Close */}
         <div className="hero-reveal-topbar">
           <div className="hero-reveal-kicker font-display">
             <span style={{ color: tierMeta.color }}>CHIÊU MỘ THÀNH CÔNG</span>
             <span aria-hidden="true">·</span>
-            <span>{pull.isNew ? 'TƯỚNG MỚI' : `CỘNG HƯỞNG ${resonance.label} (+${resonance.bonusPct}% ATK & HP)`}</span>
+            <span>{statusText}</span>
           </div>
           <button
             type="button"
@@ -152,9 +166,7 @@ export function HeroRevealOverlay({
           </button>
         </div>
 
-        {/* Main Split: Left In-Game Hero Frame + Right Identity, Tier Slam & Quote */}
         <div className="hero-reveal-stage">
-          {/* Central In-Game Character Frame (live rig canvas — NOT 3D video) */}
           <div
             ref={frameRef}
             className="hero-reveal-frame"
@@ -165,7 +177,6 @@ export function HeroRevealOverlay({
             onClick={() => setFlourishCount((c) => c + 1)}
             title="Bấm vào khung để xem tướng xuất chiêu dạng in-game"
           >
-            {/* Corner ornaments */}
             <span className="frame-corner tl" style={{ borderColor: tierMeta.color }} />
             <span className="frame-corner tr" style={{ borderColor: tierMeta.color }} />
             <span className="frame-corner bl" style={{ borderColor: tierMeta.color }} />
@@ -185,7 +196,6 @@ export function HeroRevealOverlay({
             </div>
           </div>
 
-          {/* Right Identity Column: Dramatic Tier Slam + Hero Info + Signature Quote */}
           <div className="hero-reveal-info">
             <div ref={tierStampRef} className="hero-reveal-tier-stamp">
               <div
@@ -219,6 +229,13 @@ export function HeroRevealOverlay({
             <div ref={quoteRef} className="hero-reveal-quote-box">
               <p className="hero-reveal-quote">“{hero.summonQuote}”</p>
               <div className="hero-reveal-stats-line font-display">
+                <span>
+                  Sức Mạnh{' '}
+                  <strong style={{ color: '#34d399' }}>
+                    {power.current}/{power.maxCap}
+                  </strong>
+                </span>
+                <span aria-hidden="true">·</span>
                 <span>HP <strong>{hero.stats.maxHp}</strong></span>
                 <span aria-hidden="true">·</span>
                 <span>ATK <strong>{hero.stats.baseAtk}</strong></span>
@@ -227,7 +244,7 @@ export function HeroRevealOverlay({
                 {pull.soulsOverflow > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span style={{ color: '#fde047' }}>+{pull.soulsOverflow} Souls (C6 dư)</span>
+                    <span style={{ color: '#fde047' }}>+{pull.soulsOverflow} Souls (Cấp 5 dư)</span>
                   </>
                 )}
               </div>

@@ -2,6 +2,7 @@ import {
   ArenaThemeId,
   CampaignProgressData,
   CharacterId,
+  EmeraldGachaPityState,
   HeroGachaPityState,
   RelicDefinition,
   RelicId,
@@ -32,10 +33,13 @@ import {
   ShopRotationState,
 } from './gearTypes';
 import {
+  DEFAULT_EMERALD_GACHA_PITY,
   DEFAULT_HERO_GACHA_PITY,
+  STARTER_EMERALDS,
   STARTER_HERO_ID,
   isHeroOwned,
 } from './heroTierSystem';
+import { clampHeroLevel } from './heroProgression';
 
 export const RELIC_CATALOG: Record<RelicId, RelicDefinition> = {
   blood_sigil: {
@@ -167,10 +171,14 @@ const SAVE_KEY = 'stickman_battle_save_v1';
 export interface PersistentSaveData {
   version: 2;
   souls: number;
+  emeralds: number;
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
+  heroShards: Partial<Record<CharacterId, number>>;
   heroGachaPity: HeroGachaPityState;
+  emeraldGachaPity: EmeraldGachaPityState;
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
   selectedCharacter: CharacterId;
@@ -188,12 +196,18 @@ export function createDefaultSave(): PersistentSaveData {
   return {
     version: 2,
     souls: STARTER_SOULS,
+    emeralds: STARTER_EMERALDS,
     inventory: createStarterInventory(),
     heroLoadouts: {
       kazetsu: cloneLoadout(null),
     },
+    heroLevels: {
+      kazetsu: 1,
+    },
     heroCopies: {},
+    heroShards: {},
     heroGachaPity: { ...DEFAULT_HERO_GACHA_PITY },
+    emeraldGachaPity: { ...DEFAULT_EMERALD_GACHA_PITY },
     gachaPity: { ...DEFAULT_GACHA_PITY },
     shopRotation: generateShopRotation(0),
     selectedCharacter: STARTER_HERO_ID,
@@ -258,11 +272,45 @@ export function loadSaveData(): PersistentSaveData {
       souls = Math.max(STARTER_SOULS, souls + legacyLvSum * 110);
     }
 
+    const emeralds =
+      typeof parsed.emeralds === 'number' && Number.isFinite(parsed.emeralds)
+        ? Math.max(0, Math.round(parsed.emeralds))
+        : STARTER_EMERALDS;
+
+    const hasExplicitLevels = Boolean(
+      parsed.heroLevels && typeof parsed.heroLevels === 'object' && Object.keys(parsed.heroLevels).length > 0
+    );
+
+    const heroLevels: Partial<Record<CharacterId, number>> = { kazetsu: 1 };
+    if (parsed.heroLevels && typeof parsed.heroLevels === 'object') {
+      for (const [heroId, lv] of Object.entries(parsed.heroLevels)) {
+        if (typeof lv === 'number' && Number.isFinite(lv) && lv >= 1) {
+          heroLevels[heroId as CharacterId] = clampHeroLevel(lv);
+        }
+      }
+    }
+
     const rawCopies = parsed.heroCopies ?? {};
     const heroCopies: Partial<Record<CharacterId, number>> = {};
     for (const [heroId, count] of Object.entries(rawCopies)) {
       if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
-        heroCopies[heroId as CharacterId] = Math.min(7, Math.floor(count));
+        const cid = heroId as CharacterId;
+        if (!hasExplicitLevels) {
+          // Safe one-time migration from legacy heroCopies (total copies including unlock) -> heroLevels + spare copies
+          heroLevels[cid] = heroLevels[cid] ?? 1;
+          const spare = Math.max(0, Math.min(4, Math.floor(count) - 1));
+          if (spare > 0) heroCopies[cid] = spare;
+        } else {
+          heroCopies[cid] = Math.min(10, Math.floor(count));
+        }
+      }
+    }
+
+    const rawShards = parsed.heroShards ?? {};
+    const heroShards: Partial<Record<CharacterId, number>> = {};
+    for (const [heroId, count] of Object.entries(rawShards)) {
+      if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
+        heroShards[heroId as CharacterId] = Math.floor(count);
       }
     }
 
@@ -270,7 +318,7 @@ export function loadSaveData(): PersistentSaveData {
       ((parsed.selectedCharacter as string) === 'nakage'
         ? 'nagozae'
         : (parsed.selectedCharacter as CharacterId)) ?? fallback.selectedCharacter;
-    const selectedCharacter: CharacterId = isHeroOwned(rawSelected, heroCopies)
+    const selectedCharacter: CharacterId = isHeroOwned(rawSelected, heroLevels, heroCopies)
       ? rawSelected
       : STARTER_HERO_ID;
 
@@ -299,6 +347,11 @@ export function loadSaveData(): PersistentSaveData {
       totalPulls: Math.max(0, Math.floor(parsed.heroGachaPity?.totalPulls ?? 0)),
     };
 
+    const emeraldGachaPity: EmeraldGachaPityState = {
+      pullsSinceRare: Math.max(0, Math.floor(parsed.emeraldGachaPity?.pullsSinceRare ?? 0)),
+      totalPulls: Math.max(0, Math.floor(parsed.emeraldGachaPity?.totalPulls ?? 0)),
+    };
+
     const shopRotation: ShopRotationState =
       parsed.shopRotation &&
       Array.isArray(parsed.shopRotation.gearIds) &&
@@ -313,10 +366,14 @@ export function loadSaveData(): PersistentSaveData {
     return {
       version: 2,
       souls,
+      emeralds,
       inventory,
       heroLoadouts,
+      heroLevels,
       heroCopies,
+      heroShards,
       heroGachaPity,
+      emeraldGachaPity,
       gachaPity,
       shopRotation,
       selectedCharacter,

@@ -70,6 +70,8 @@ function getPreviewFlourishState(heroId: CharacterId): FighterState {
       return 'zhimingAttack1';
     case 'tfuneon':
       return 'tfuneonBaton1';
+    case 'veldris':
+      return 'veldrisShoot';
     default:
       return 'attack2';
   }

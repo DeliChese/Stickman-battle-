@@ -17,9 +17,11 @@ import {
   CRYOMANCER_ENEMY_PALETTE,
   IGNIS_BOSS_PALETTE,
   NECRO_SUMMONER_PALETTE,
+  SKY_STALKER_PALETTE,
 } from './bestiaryCatalog';
 import { RANGER_ENEMY_PALETTE, SHIELD_ENEMY_PALETTE } from './enemiesAndBosses';
 import { compareStyleGrades } from './styleAndFinisher';
+import { computeStageTerrainSeed } from './terrainGenerator';
 
 export const CAMPAIGN_MAP_ORDER: ArenaThemeId[] = [
   'crimson_moon',
@@ -29,7 +31,7 @@ export const CAMPAIGN_MAP_ORDER: ArenaThemeId[] = [
   'astral_void_spire',
 ];
 
-export const STAGES_PER_MAP = 10;
+export const STAGES_PER_MAP = 15;
 
 export interface CampaignStageSpawnEntry {
   name: string;
@@ -46,7 +48,7 @@ export interface CampaignStageSpawnEntry {
 
 export interface CampaignStageDefinition {
   mapId: ArenaThemeId;
-  stage: number; // 1..10
+  stage: number; // 1..15
   title: string;
   subtitle: string;
   kind: 'normal' | 'miniboss' | 'boss';
@@ -55,6 +57,7 @@ export interface CampaignStageDefinition {
   firstClearSouls: number;
   repeatSouls: number;
   enemySummary: string;
+  defaultSeed: number;
 }
 
 export function createDefaultCampaignProgress(): CampaignProgressData {
@@ -75,6 +78,7 @@ export function sanitizeCampaignProgress(raw?: Partial<CampaignProgressData> | n
   const base = createDefaultCampaignProgress();
   if (!raw || typeof raw !== 'object') return base;
 
+  // Preserve ALL previously unlocked maps from player saves (including players who cleared legacy Stage 10)
   const unlockedSet = new Set<ArenaThemeId>(['crimson_moon']);
   if (Array.isArray(raw.unlockedMaps)) {
     for (const m of raw.unlockedMaps) {
@@ -92,7 +96,7 @@ export function sanitizeCampaignProgress(raw?: Partial<CampaignProgressData> | n
     }
   }
 
-  // Ensure sequential unlock consistency: if map i has cleared >= 10, map i+1 is unlocked
+  // Ensure sequential unlock consistency: clearing final stage unlocks next map
   for (let i = 0; i < CAMPAIGN_MAP_ORDER.length - 1; i++) {
     const m = CAMPAIGN_MAP_ORDER[i];
     if (clearedStages[m] >= STAGES_PER_MAP) {
@@ -263,7 +267,7 @@ export function getCampaignStageDefinition(
   const mapIdx = Math.max(0, CAMPAIGN_MAP_ORDER.indexOf(mapId));
   const bossMeta = MAP_BOSS_META[mapId];
   const kind: CampaignStageDefinition['kind'] =
-    stage === 10 ? 'boss' : stage === 5 ? 'miniboss' : 'normal';
+    stage === STAGES_PER_MAP ? 'boss' : stage === 5 || stage === 10 ? 'miniboss' : 'normal';
 
   const stageTitles: Record<number, string> = {
     1: 'Cổng Tiền Đồn',
@@ -274,35 +278,52 @@ export function getCampaignStageDefinition(
     6: 'Hành Lang Lửa Đạn',
     7: 'Đột Kích Sát Thủ',
     8: 'Biến Dị Đấu Trường',
-    9: 'Vệ Binh Cận Vệ',
-    10: `BOSS · ${bossMeta.bossName}`,
+    9: 'Pháo Đài Tầng Không',
+    10: `Tinh Anh · ${bossMeta.miniBossName}`,
+    11: 'Vệ Binh Cận Vệ',
+    12: 'Bão Biến Dị',
+    13: 'Tam Giác Sát Thủ',
+    14: 'Cận Vệ Hoàng Gia',
+    15: `BOSS · ${bossMeta.bossName}`,
   };
 
+  const hasFlyerMap = mapIdx >= 1;
   const enemySummaries: Record<number, string> = {
     1: '1 Kiếm Sĩ Tinh Nhuệ (Đấu Tay Đôi)',
-    2: '1 Chiến Binh · 1 Xạ Thủ',
-    3: '1 Sát Thủ · 1 Khiên Thép',
-    4: '2 Vệ Binh Tinh Nhuệ · 1 Pháp Sư',
-    5: `${bossMeta.miniBossName} + 1 Hộ Vệ`,
-    6: '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư',
+    2: mapId === 'astral_void_spire' ? '1 Thủ Vệ · 1 Dạ Ưng Bay' : '1 Chiến Binh · 1 Xạ Thủ/Pháp Sư',
+    3: hasFlyerMap ? '1 Dạ Ưng Bay · 1 Vệ Binh Tinh Nhuệ' : '1 Sát Thủ · 1 Vệ Binh Tinh Nhuệ',
+    4: mapId === 'astral_void_spire' ? '1 Thủ Vệ · 1 Dạ Ưng Bay · 1 Pháp Sư' : '1 Khiên Thép · 1 Tinh Nhuệ · 1 Pháp Sư',
+    5: `${bossMeta.miniBossName} + 1 Pháp Sư`,
+    6: hasFlyerMap ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Pháp Sư' : '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư',
     7: '2 Sát Thủ Tinh Nhuệ · 1 Khiên Thép',
-    8: '3 Tinh Nhuệ Hỗn Hợp (Biến Dị Map)',
-    9: '3 Cận Vệ Hoàng Gia Tinh Nhuệ',
-    10: `${bossMeta.bossName} (Đấu Boss 1v1)`,
+    8: mapId === 'astral_void_spire' ? '1 Thủ Vệ · 2 Dạ Ưng Bay (Biến Dị Map)' : '3 Tinh Nhuệ Hỗn Hợp (Biến Dị Map)',
+    9: hasFlyerMap ? '1 Pháp Sư · 1 Dạ Ưng Bay · 1 Khiên Thép' : '2 Pháp Sư Tầm Xa · 1 Khiên Thép',
+    10: `${bossMeta.miniBossName} Cường Hóa + ${mapId === 'astral_void_spire' ? '1 Dạ Ưng Bay' : '1 Sát Thủ'}`,
+    11: '2 Vệ Binh Tinh Nhuệ · 1 Cuồng Chiến',
+    12: hasFlyerMap ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Pháp Sư (Biến Dị)' : '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư (Biến Dị)',
+    13: '2 Sát Thủ Hoàng Gia · 1 Pháp Sư',
+    14: hasFlyerMap ? '1 Tinh Nhuệ · 1 Cuồng Chiến · 1 Dạ Ưng Hoàng Gia' : '3 Cận Vệ Hoàng Gia Tinh Nhuệ',
+    15: `${bossMeta.bossName} (Đấu Boss 1v1)`,
   };
 
   const modifierId: ArenaModifierId | null =
-    stage === 8 || stage === 10
+    stage === 8 || stage === 12 || stage === 15
       ? bossMeta.signatureModifier
-      : stage === 9
+      : stage === 14
       ? 'sudden_impact'
       : null;
 
-  const tierScale = 1 + mapIdx * 0.45;
-  const firstClearSouls = Math.round(
-    (kind === 'boss' ? 360 : kind === 'miniboss' ? 210 : 95 + stage * 14) * tierScale
-  );
-  const repeatSouls = Math.round(firstClearSouls * 0.48);
+  const tierScale = 1 + mapIdx * 0.36;
+  const baseFirstClear =
+    stage === 15
+      ? 220
+      : stage === 10
+      ? 145
+      : stage === 5
+      ? 105
+      : 42 + stage * 5;
+  const firstClearSouls = Math.round(baseFirstClear * tierScale);
+  const repeatSouls = Math.round(firstClearSouls * 0.32);
 
   return {
     mapId,
@@ -315,13 +336,14 @@ export function getCampaignStageDefinition(
         ? 'Ải tinh nhuệ · Thưởng Souls lớn'
         : modifierId
         ? 'Có Biến Dị Đấu Trường'
-        : 'Tận dụng Bệ Bật & Vật Thể Nổ',
+        : 'Địa hình biến hóa theo Seed · Tận dụng bệ & vật nổ',
     kind,
     modifierId,
-    recommendedPower: Math.round((120 + mapIdx * 95 + stage * 18)),
+    recommendedPower: Math.round(115 + mapIdx * 95 + stage * 15),
     firstClearSouls,
     repeatSouls,
     enemySummary: enemySummaries[stage] ?? 'Đội hình tiêu chuẩn',
+    defaultSeed: computeStageTerrainSeed(mapId, stage),
   };
 }
 
@@ -339,10 +361,10 @@ export function buildCampaignStageSpawns(
 ): CampaignStageSpawnEntry[] {
   const mapIdx = Math.max(0, CAMPAIGN_MAP_ORDER.indexOf(mapId));
   const bossMeta = MAP_BOSS_META[mapId];
-  // Carefully balanced HP & AI scaling across Map 1..5 × Stage 1..10
-  const hpMult = (1 + mapIdx * 0.34) * (1 + (stage - 1) * 0.11);
-  const dodgeBase = Math.min(0.45, 0.12 + mapIdx * 0.05 + stage * 0.018);
-  const blockBase = Math.min(0.5, 0.14 + mapIdx * 0.04 + stage * 0.015);
+  // Smooth gradual difficulty scaling across Map 1..5 × Stage 1..15
+  const hpMult = (1 + mapIdx * 0.34) * (1 + (stage - 1) * 0.085);
+  const dodgeBase = Math.min(0.46, 0.11 + mapIdx * 0.048 + stage * 0.013);
+  const blockBase = Math.min(0.52, 0.13 + mapIdx * 0.04 + stage * 0.011);
 
   const defaultPal = (arch: EnemyArchetype, isBoss: boolean): FighterPalette => {
     if (isBoss) return bossMeta.bossPalette;
@@ -354,6 +376,7 @@ export function buildCampaignStageSpawns(
       case 'cryomancer': return CRYOMANCER_ENEMY_PALETTE;
       case 'chrono_warden': return CHRONO_WARDEN_PALETTE;
       case 'necro_summoner': return NECRO_SUMMONER_PALETTE;
+      case 'sky_stalker': return SKY_STALKER_PALETTE;
       default: return ENEMY_STRIKER_PALETTE;
     }
   };
@@ -373,13 +396,12 @@ export function buildCampaignStageSpawns(
     hp: Math.round(baseHp * hpMult),
     scale,
     isBoss,
-    dodgeChance: isBoss ? Math.min(0.48, dodgeBase + 0.1) : archetype === 'assassin' ? dodgeBase + 0.14 : dodgeBase,
-    blockChance: isBoss ? Math.min(0.52, blockBase + 0.12) : archetype === 'shield' ? Math.min(0.68, blockBase + 0.28) : blockBase,
+    dodgeChance: isBoss ? Math.min(0.48, dodgeBase + 0.1) : archetype === 'assassin' ? dodgeBase + 0.13 : dodgeBase,
+    blockChance: isBoss ? Math.min(0.54, blockBase + 0.12) : archetype === 'shield' ? Math.min(0.68, blockBase + 0.26) : blockBase,
     guardHp: isBoss ? Math.round(220 * (1 + mapIdx * 0.16)) : archetype === 'shield' ? 175 : archetype === 'berserker' ? 150 : 120,
     palette: palOverride ?? defaultPal(archetype, isBoss),
   });
 
-  // Escalating specialist roster per Map region!
   const bruiserArch: EnemyArchetype = mapIdx >= 1 ? 'berserker' : 'striker';
   const bruiserName = mapIdx >= 1 ? 'CUỒNG CHIẾN ĐAO PHỦ' : 'KIẾM SĨ BÓNG ĐÊM';
   const mageArch: EnemyArchetype =
@@ -391,61 +413,122 @@ export function buildCampaignStageSpawns(
   const eliteName =
     mapIdx >= 2 ? 'THỦ VỆ TRỌNG LỰC' : mapIdx >= 1 ? 'CUỒNG CHIẾN TINH NHUỆ' : 'KHIÊN THÉP';
 
-  // Fewer, deadlier elites (max 3 enemies) so every duel rewards telegraph reading & deflecting!
+  const hasFlyer = mapIdx >= 1;
+  const isVoidSpire = mapId === 'astral_void_spire';
+
   switch (stage) {
     case 1:
       return [
-        mk(bruiserName, bruiserArch, 280, mapIdx >= 1 ? 235 : 195, 1.1),
+        mk(bruiserName, bruiserArch, 280, mapIdx >= 1 ? 230 : 190, 1.1),
       ];
     case 2:
       return [
-        mk(bruiserName, bruiserArch, 250, mapIdx >= 1 ? 215 : 185, 1.08),
-        mk(mageName, mageArch, -360, mapIdx >= 1 ? 165 : 145, 1.0),
+        mk(bruiserName, bruiserArch, 250, mapIdx >= 1 ? 210 : 180, 1.08),
+        isVoidSpire
+          ? mk('DẠ ƯNG HƯ KHÔNG', 'sky_stalker', -340, 155, 1.02)
+          : mk(mageName, mageArch, -360, mapIdx >= 1 ? 160 : 140, 1.0),
       ];
     case 3:
       return [
-        mk('SÁT THỦ ĐÊM', 'assassin', 260, 170, 1.0),
-        mk(eliteName, eliteArch, -310, 225, 1.1),
+        hasFlyer
+          ? mk('DẠ ƯNG HƯ KHÔNG', 'sky_stalker', 260, 160, 1.02)
+          : mk('SÁT THỦ ĐÊM', 'assassin', 260, 168, 1.0),
+        mk(eliteName, eliteArch, -310, 220, 1.1),
       ];
     case 4:
       return [
-        mk('KHIÊN THÉP', 'shield', 240, 220, 1.08),
-        mk(eliteName, eliteArch, -270, 225, 1.1),
-        mk(mageName, mageArch, 430, 160, 1.0),
+        mk('KHIÊN THÉP', 'shield', 240, 215, 1.08),
+        isVoidSpire
+          ? mk('DẠ ƯNG HƯ KHÔNG', 'sky_stalker', -270, 165, 1.04)
+          : mk(eliteName, eliteArch, -270, 220, 1.1),
+        mk(mageName, mageArch, 430, 155, 1.0),
       ];
     case 5:
       return [
-        mk(bossMeta.miniBossName, bossMeta.miniBossArchetype, 310, 410, 1.2, true, bossMeta.bossPalette),
-        mk(mageName, mageArch, -360, 165, 1.0),
+        mk(bossMeta.miniBossName, bossMeta.miniBossArchetype, 310, 395, 1.2, true, bossMeta.bossPalette),
+        mk(mageName, mageArch, -360, 160, 1.0),
       ];
     case 6:
       return [
-        mk(bruiserName, bruiserArch, 240, 225, 1.12),
-        mk('SÁT THỦ TINH NHUỆ', 'assassin', -280, 175, 1.0),
-        mk(mageName, mageArch, 430, 170, 1.02),
+        mk(bruiserName, bruiserArch, 240, 220, 1.12),
+        hasFlyer
+          ? mk('DẠ ƯNG TINH NHUỆ', 'sky_stalker', -280, 168, 1.04)
+          : mk('SÁT THỦ TINH NHUỆ', 'assassin', -280, 172, 1.0),
+        mk(mageName, mageArch, 430, 165, 1.02),
       ];
     case 7:
       return [
-        mk('SÁT THỦ TINH NHUỆ', 'assassin', 240, 185, 1.0),
-        mk('SÁT THỦ TINH NHUỆ', 'assassin', -270, 185, 1.0),
-        mk(eliteName, eliteArch, 410, 235, 1.1),
+        mk('SÁT THỦ TINH NHUỆ', 'assassin', 240, 180, 1.0),
+        mk('SÁT THỦ TINH NHUỆ', 'assassin', -270, 180, 1.0),
+        mk('KHIÊN THÉP', 'shield', 410, 230, 1.1),
       ];
     case 8:
-      return [
-        mk(bruiserName, bruiserArch, 240, 235, 1.12),
-        mk(eliteName, eliteArch, -270, 245, 1.1),
-        mk(mageName, mageArch, 430, 180, 1.02),
-      ];
+      return isVoidSpire
+        ? [
+            mk(eliteName, eliteArch, 240, 235, 1.12),
+            mk('DẠ ƯNG HƯ KHÔNG', 'sky_stalker', -270, 172, 1.04),
+            mk('DẠ ƯNG HƯ KHÔNG', 'sky_stalker', 420, 172, 1.04),
+          ]
+        : [
+            mk(bruiserName, bruiserArch, 240, 228, 1.12),
+            mk(eliteName, eliteArch, -270, 238, 1.1),
+            mk(mageName, mageArch, 430, 175, 1.02),
+          ];
     case 9:
       return [
-        mk(eliteName, eliteArch, 240, 255, 1.1),
-        mk(bruiserName, bruiserArch, -260, 250, 1.14),
-        mk('CẬN VỆ SÁT THỦ', 'assassin', 410, 195, 1.02),
+        mk(mageName, mageArch, 320, 180, 1.02),
+        hasFlyer
+          ? mk('DẠ ƯNG TINH NHUỆ', 'sky_stalker', -340, 175, 1.04)
+          : mk(mageName, mageArch, -340, 180, 1.02),
+        mk('KHIÊN THÉP HOÀNG GIA', 'shield', 180, 245, 1.12),
       ];
     case 10:
+      return [
+        mk(
+          `${bossMeta.miniBossName} CUỒNG NỘ`,
+          bossMeta.miniBossArchetype,
+          310,
+          465,
+          1.24,
+          true,
+          bossMeta.bossPalette
+        ),
+        isVoidSpire
+          ? mk('DẠ ƯNG HOÀNG GIA', 'sky_stalker', -330, 182, 1.06)
+          : mk('SÁT THỦ HOÀNG GIA', 'assassin', -330, 185, 1.04),
+      ];
+    case 11:
+      return [
+        mk(eliteName, eliteArch, 240, 245, 1.1),
+        mk(eliteName, eliteArch, -260, 240, 1.1),
+        mk(bruiserName, bruiserArch, 420, 235, 1.12),
+      ];
+    case 12:
+      return [
+        mk(bruiserName, bruiserArch, 250, 248, 1.14),
+        hasFlyer
+          ? mk('DẠ ƯNG HOÀNG GIA', 'sky_stalker', -280, 188, 1.05)
+          : mk('SÁT THỦ HOÀNG GIA', 'assassin', -280, 192, 1.02),
+        mk(mageName, mageArch, 430, 188, 1.04),
+      ];
+    case 13:
+      return [
+        mk('SÁT THỦ HOÀNG GIA', 'assassin', 240, 198, 1.04),
+        mk('SÁT THỦ HOÀNG GIA', 'assassin', -260, 198, 1.04),
+        mk(mageName, mageArch, 420, 190, 1.04),
+      ];
+    case 14:
+      return [
+        mk(eliteName, eliteArch, 240, 260, 1.12),
+        mk(bruiserName, bruiserArch, -260, 255, 1.14),
+        hasFlyer
+          ? mk('DẠ ƯNG HOÀNG GIA', 'sky_stalker', 410, 195, 1.06)
+          : mk('CẬN VỆ SÁT THỦ', 'assassin', 410, 200, 1.04),
+      ];
+    case 15:
     default:
       return [
-        mk(bossMeta.bossName, bossMeta.bossArchetype, 340, 680, 1.28, true, bossMeta.bossPalette),
+        mk(bossMeta.bossName, bossMeta.bossArchetype, 340, 710, 1.28, true, bossMeta.bossPalette),
       ];
   }
 }

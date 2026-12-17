@@ -40,15 +40,28 @@ import {
   ShopRotationState,
 } from './features/gearTypes';
 import {
+  DEFAULT_EMERALD_GACHA_PITY,
   DEFAULT_HERO_GACHA_PITY,
+  EMERALD_GACHA_SINGLE_COST,
+  EMERALD_GACHA_TEN_COST,
+  EmeraldGachaPullResult,
   HERO_RECRUIT_SINGLE_COST,
   HERO_RECRUIT_TEN_COST,
   HeroRecruitPullResult,
+  STARTER_EMERALDS,
   STARTER_HERO_ID,
   getHeroDirectBuyPrice,
+  grantFullHeroCopy,
   isHeroOwned,
+  rollEmeraldGachaBatch,
   rollHeroRecruitBatch,
 } from './features/heroTierSystem';
+import {
+  MAX_HERO_LEVEL,
+  SHARDS_PER_HERO,
+  getHeroLevel,
+  getHeroUpgradeCost,
+} from './features/heroProgression';
 import { FighterRenderer } from './fighterRenderer';
 import { applyOrganicMotion, computeSkeleton, createNeutralPose, evaluateTargetPose, lerpPose } from './rig';
 import { applyAimIKToPose } from './rig/ikSolver';
@@ -61,6 +74,7 @@ import {
   CharacterId,
   CoinZone,
   EnemyArchetype,
+  EmeraldGachaPityState,
   FighterPalette,
   FighterState,
   GameMode,
@@ -95,6 +109,11 @@ import {
   selectEnemyMeleeAttack,
   tryRunEnemySpecialBehavior,
 } from './features/enemyAiController';
+import {
+  isFlyingArchetype,
+  renderFlyingEnemyTelegraphs,
+  updateFlyingEnemyAI,
+} from './features/flyingEnemyAi';
 import {
   CombatFeelController,
   STAGGER_DAMAGE_MULT,
@@ -177,6 +196,7 @@ import { ChronosController } from './heroes/chronos';
 import { NagozaeController } from './heroes/nagozae';
 import { ZhiMingController, ZHIMING_Q_DRAW_DURATION } from './heroes/zhiming';
 import { TFuneonController } from './heroes/tfuneon';
+import { VeldrisController, VeldrisUpdateContext } from './heroes/veldris';
 import { ChinDMarksController } from './heroes/chindMarks';
 import {
   ExplosiveProp,
@@ -184,6 +204,12 @@ import {
   StageTerrainCallbacks,
   StageTerrainManager,
 } from './features/stageTerrain';
+import { computeStageTerrainSeed } from './features/terrainGenerator';
+import {
+  VOID_MAX_LIVES,
+  VOID_RESPAWN_HP_RATIO,
+  VOID_RESPAWN_INVINCIBLE_SEC,
+} from './features/voidFloatingRocks';
 import {
   FinisherCandidate,
   StyleAndFinisherManager,
@@ -254,14 +280,18 @@ export class StickmanGameEngine {
   private characterId: CharacterId = STARTER_HERO_ID;
   private inventory: InventoryState = createStarterInventory();
   private heroLoadouts: Partial<Record<CharacterId, HeroLoadout>> = {};
+  private heroLevels: Partial<Record<CharacterId, number>> = { [STARTER_HERO_ID]: 1 };
   private heroCopies: Partial<Record<CharacterId, number>> = {};
+  private heroShards: Partial<Record<CharacterId, number>> = {};
   private heroGachaPity: HeroGachaPityState = { ...DEFAULT_HERO_GACHA_PITY };
+  private emeraldGachaPity: EmeraldGachaPityState = { ...DEFAULT_EMERALD_GACHA_PITY };
   private gachaPity: GachaPityState = { ...DEFAULT_GACHA_PITY };
   private shopRotation: ShopRotationState = generateShopRotation(0);
   private opponentGear: OpponentGearSnapshot | null = null;
   private opponentGearDamageScale = 1.0;
-  private stats: ComputedPlayerStats = computeHeroStatsWithLoadout(STARTER_HERO_ID, null);
+  private stats: ComputedPlayerStats = computeHeroStatsWithLoadout(STARTER_HERO_ID, null, 1);
   private souls = STARTER_SOULS;
+  private emeralds = STARTER_EMERALDS;
   private playerShield = 0;
   private playerMaxShield = 0;
 
@@ -292,6 +322,9 @@ export class StickmanGameEngine {
   private readonly nagozae = new NagozaeController();
   private readonly zhiming = new ZhiMingController();
   private readonly tfuneon = new TFuneonController();
+  private readonly veldris = new VeldrisController();
+  private veldrisAimAngle = 0;
+  private veldrisAimHoldTimer = 0;
   private readonly chindMarks = new ChinDMarksController();
   private readonly hazards = new EnemyHazardsManager();
   private readonly duelAi = new DuelAiController();
@@ -332,15 +365,23 @@ export class StickmanGameEngine {
   private readonly styleFinisher = new StyleAndFinisherManager();
   private readonly expedition = new ExpeditionRunManager();
   private readonly finisherSigilGfx = new Graphics();
+  private readonly flyingTelegraphGfx = new Graphics();
   private readonly showcaseSpotlightGfx = new Graphics();
   private activeModifier: ArenaModifierId | null = null;
   private cursedMods: ComputedCursedMods = computeCursedBoonMods([]);
   private playerDropThroughTimer = 0;
+  private playerCoyoteTimer = 0;
+  private playerJumpBufferTimer = 0;
+  private voidLives = 0;
+  private voidMaxLives = 0;
+  private static readonly COYOTE_TIME_SEC = 0.12;
+  private static readonly JUMP_BUFFER_SEC = 0.13;
 
-  // 5-Map x 10-Stage Campaign, Bestiary Discovery & Solo Hero Showcase
+  // 5-Map x 15-Stage Campaign, Bestiary Discovery & Solo Hero Showcase
   private campaignProgress: CampaignProgressData = createDefaultCampaignProgress();
   private campaignMapId: ArenaThemeId = 'crimson_moon';
   private campaignStage = 1;
+  private campaignCustomSeed: number | null = null;
   private campaignVictory: CampaignVictorySummary | null = null;
   private bestiaryProgress: BestiaryProgressData = {};
   private showcaseMode = false;
@@ -466,13 +507,17 @@ export class StickmanGameEngine {
     // Load persistent progress from localStorage
     const saved = loadSaveData();
     this.souls = saved.souls;
+    this.emeralds = saved.emeralds;
     this.inventory = {
       gear: { ...saved.inventory.gear },
       runes: { ...saved.inventory.runes },
     };
     this.heroLoadouts = { ...saved.heroLoadouts };
+    this.heroLevels = { ...saved.heroLevels };
     this.heroCopies = { ...saved.heroCopies };
+    this.heroShards = { ...saved.heroShards };
     this.heroGachaPity = { ...saved.heroGachaPity };
+    this.emeraldGachaPity = { ...saved.emeraldGachaPity };
     this.gachaPity = { ...saved.gachaPity };
     this.shopRotation = {
       gearIds: [...saved.shopRotation.gearIds],
@@ -480,7 +525,10 @@ export class StickmanGameEngine {
       refreshCount: saved.shopRotation.refreshCount,
     };
     const savedCharDef = CHARACTER_DEFINITIONS[saved.selectedCharacter];
-    if (savedCharDef?.playable && isHeroOwned(saved.selectedCharacter, this.heroCopies, savedCharDef.tier)) {
+    if (
+      savedCharDef?.playable &&
+      isHeroOwned(saved.selectedCharacter, this.heroLevels, this.heroCopies, savedCharDef.tier)
+    ) {
       this.characterId = saved.selectedCharacter;
     } else {
       this.characterId = STARTER_HERO_ID;
@@ -493,7 +541,11 @@ export class StickmanGameEngine {
     this.highestStyleRank = saved.highestStyleRank;
     this.campaignProgress = saved.campaignProgress;
     this.bestiaryProgress = saved.bestiaryProgress ?? {};
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     this.arena.setTheme(this.arenaTheme);
 
     this.boundKeyDown = this.handleKeyDown.bind(this);
@@ -547,6 +599,7 @@ export class StickmanGameEngine {
     this.world.addChild(this.nagozae.container);
     this.world.addChild(this.zhiming.container);
     this.world.addChild(this.tfuneon.container);
+    this.world.addChild(this.veldris.container);
     this.world.addChild(this.chindMarks.container);
     this.world.addChild(this.hazards.container);
     this.world.addChild(this.duelAi.container);
@@ -555,6 +608,8 @@ export class StickmanGameEngine {
     this.world.addChildAt(this.terrain.root, 1);
     this.showcaseSpotlightGfx.blendMode = 'add';
     this.world.addChildAt(this.showcaseSpotlightGfx, 2);
+    this.flyingTelegraphGfx.blendMode = 'add';
+    this.world.addChild(this.flyingTelegraphGfx);
     this.world.addChild(this.finisherSigilGfx);
     app.stage.addChild(this.world);
     app.stage.addChild(this.screenFlash);
@@ -627,12 +682,16 @@ export class StickmanGameEngine {
   public selectCharacter(id: CharacterId): void {
     const def = CHARACTER_DEFINITIONS[id];
     if (!def || !def.playable) return;
-    if (!isHeroOwned(id, this.heroCopies, def.tier)) return;
+    if (!isHeroOwned(id, this.heroLevels, this.heroCopies, def.tier)) return;
     this.characterId = id;
     if (!this.heroLoadouts[id]) {
       this.heroLoadouts[id] = this.getHeroLoadout(id);
     }
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     if (this.phase === 'lobby') {
       this.setupLobbyStage();
     } else {
@@ -672,7 +731,7 @@ export class StickmanGameEngine {
     }
   }
 
-  public startCampaignStage(mapId: ArenaThemeId, stage: number): boolean {
+  public startCampaignStage(mapId: ArenaThemeId, stage: number, customSeed?: number): boolean {
     if (!isCampaignStageUnlocked(this.campaignProgress, mapId, stage)) {
       return false;
     }
@@ -681,6 +740,10 @@ export class StickmanGameEngine {
     this.mode = 'campaign';
     this.campaignMapId = mapId;
     this.campaignStage = stage;
+    this.campaignCustomSeed =
+      typeof customSeed === 'number' && Number.isFinite(customSeed) && customSeed > 0
+        ? Math.floor(customSeed)
+        : null;
     this.campaignVictory = null;
     this.arenaTheme = mapId;
     this.arena.setTheme(mapId);
@@ -732,13 +795,17 @@ export class StickmanGameEngine {
   public resetSavedProgress(): void {
     const fresh = clearSaveData();
     this.souls = fresh.souls;
+    this.emeralds = fresh.emeralds;
     this.inventory = {
       gear: { ...fresh.inventory.gear },
       runes: { ...fresh.inventory.runes },
     };
     this.heroLoadouts = { ...fresh.heroLoadouts };
+    this.heroLevels = { ...fresh.heroLevels };
     this.heroCopies = { ...fresh.heroCopies };
+    this.heroShards = { ...fresh.heroShards };
     this.heroGachaPity = { ...fresh.heroGachaPity };
+    this.emeraldGachaPity = { ...fresh.emeraldGachaPity };
     this.gachaPity = { ...fresh.gachaPity };
     this.characterId = STARTER_HERO_ID;
     this.shopRotation = {
@@ -754,7 +821,11 @@ export class StickmanGameEngine {
     this.campaignProgress = fresh.campaignProgress;
     this.campaignVictory = null;
     this.bestiaryProgress = fresh.bestiaryProgress ?? {};
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     if (this.phase === 'lobby') this.setupLobbyStage();
     this.emitHud(true);
   }
@@ -763,13 +834,17 @@ export class StickmanGameEngine {
     saveProgress({
       version: 2,
       souls: this.souls,
+      emeralds: this.emeralds,
       inventory: {
         gear: { ...this.inventory.gear },
         runes: { ...this.inventory.runes },
       },
       heroLoadouts: { ...this.heroLoadouts },
+      heroLevels: { ...this.heroLevels },
       heroCopies: { ...this.heroCopies },
+      heroShards: { ...this.heroShards },
       heroGachaPity: { ...this.heroGachaPity },
+      emeraldGachaPity: { ...this.emeraldGachaPity },
       gachaPity: { ...this.gachaPity },
       shopRotation: {
         gearIds: [...this.shopRotation.gearIds],
@@ -948,15 +1023,23 @@ export class StickmanGameEngine {
     this.arena.setTheme(node.arenaTheme);
     this.activeModifier = node.modifierId;
     this.cursedMods = computeCursedBoonMods(this.expedition.cursedBoons);
-    this.terrain.setupForTheme(node.arenaTheme, this.activeModifier, true, ARENA_CENTER_X);
+    const expSeed = computeStageTerrainSeed(
+      node.arenaTheme,
+      this.expedition.act * 10 + Math.max(1, this.expedition.stage)
+    );
+    this.terrain.setupForTheme(node.arenaTheme, this.activeModifier, true, ARENA_CENTER_X, expSeed);
+    this.syncArenaFloorAndVoidState(true);
 
     const startStyle = this.expedition.nextRoomStartStyle;
     this.expedition.nextRoomStartStyle = 'D';
     this.styleFinisher.reset(startStyle);
 
     if (this.player) {
-      this.player.x = ARENA_CENTER_X - 180;
-      this.player.y = this.arena.groundY;
+      const rockSpawn = this.terrain.isVoidFloatingMode()
+        ? this.terrain.voidRocks.getSpawnSurfaceNear(ARENA_CENTER_X - 180)
+        : null;
+      this.player.x = rockSpawn ? rockSpawn.x : ARENA_CENTER_X - 180;
+      this.player.y = rockSpawn ? rockSpawn.y : this.arena.groundY;
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.facing = 1;
@@ -1491,6 +1574,100 @@ export class StickmanGameEngine {
           }
         }
       },
+      onVoidTowerTelegraphStart: (towerX, crownY) => {
+        sound.playUltimateCharge();
+        this.vfx.spawnAuraRing(towerX, crownY, 0xc084fc, 165);
+        this.screenFlashColor = 0xa855f7;
+        this.screenFlashAlpha = Math.max(this.screenFlashAlpha, 0.14);
+        this.pushEvent('wave', '⚡ THÁP HƯ KHÔNG TỤ SÉT TÍM — DI CHUYỂN TRONG 2 GIÂY!');
+      },
+      onVoidTowerLightningStrike: (targetX, targetY, radius) => {
+        sound.playUltimateBlast();
+        this.shakeIntensity = Math.max(this.shakeIntensity, 24);
+        this.screenFlashColor = 0xc084fc;
+        this.screenFlashAlpha = Math.max(this.screenFlashAlpha, 0.32);
+        this.vfx.spawnAuraRing(targetX, targetY - 24, 0xe879f9, radius * 1.15);
+        this.vfx.spawnAuraRing(targetX, targetY - 24, 0x9333ea, radius * 0.72);
+        this.vfx.spawnFloatingText(targetX, targetY - 125, '⚡ SÉT TÍM HƯ KHÔNG!', 0xf0abfc, 22);
+
+        // Strikes BOTH living enemies/Boss AND the player if caught in the pinned blast zone!
+        for (const en of this.enemies) {
+          if (en.state === 'death' || en.killed) continue;
+          const distX = Math.abs(en.x - targetX);
+          const distY = Math.abs(en.y - targetY);
+          if (distX > radius + 24 || distY > 175) continue;
+
+          const dmg = en.isBoss
+            ? Math.round(Math.max(115, Math.min(240, en.maxHp * 0.14)))
+            : Math.round(Math.max(95, Math.min(210, en.maxHp * 0.28)));
+          const dir: 1 | -1 = en.x >= targetX ? 1 : -1;
+          en.hp = Math.max(en.isDummy ? 1 : 0, en.hp - dmg);
+          en.flashTimer = 0.2;
+          en.currentAttack = null;
+          en.pendingEnemyAttack = null;
+          if (en.isBoss) {
+            // Bosses resist hard stun -> apply heavy slow + stagger + knockback
+            en.slowTimer = Math.max(en.slowTimer, 2.4);
+            en.staggerTimer = Math.max(en.staggerTimer, 0.85);
+            en.vx = dir * 220;
+            en.vy = -125;
+            this.vfx.spawnFloatingText(en.x, en.y - 118, `CHOÁNG PHÁ THẾ -${dmg}`, 0xe879f9, 18);
+          } else {
+            en.state = 'stunned';
+            en.stateTime = 0;
+            en.stunTimer = Math.max(en.stunTimer, 1.6);
+            en.vx = dir * 420;
+            en.vy = -220;
+            this.vfx.spawnFloatingText(en.x, en.y - 112, `CHOÁNG -${dmg}`, 0xf0abfc, 18);
+          }
+          if (en.hp <= 0 && !en.isDummy && this.player) {
+            this.handleEnemyKilled(this.player, en, dir);
+          }
+        }
+
+        if (
+          this.player &&
+          this.player.hp > 0 &&
+          this.player.state !== 'death' &&
+          this.player.invincibleTimer <= 0
+        ) {
+          const pDistX = Math.abs(this.player.x - targetX);
+          const pDistY = Math.abs(this.player.y - targetY);
+          if (pDistX <= radius + 16 && pDistY <= 165) {
+            const rawDmg = Math.round(Math.max(48, Math.min(115, this.player.maxHp * 0.24)));
+            const finalDmg = this.absorbPlayerDamageWithShield(rawDmg);
+            const kbDir: 1 | -1 = this.player.x >= targetX ? 1 : -1;
+            const kb = this.computePlayerEdgeAwareKnockback(this.player, kbDir * 460, -235);
+            this.player.hp = Math.max(0, this.player.hp - finalDmg);
+            this.player.flashTimer = 0.22;
+            this.player.vx = kb.vx;
+            this.player.vy = kb.vy;
+            this.spawnDamageNumber(this.player.x, this.player.y - 102, rawDmg, {
+              kind: 'playerHit',
+              heavy: true,
+            });
+            if (finalDmg > 0) {
+              this.styleFinisher.onPlayerHit();
+            }
+            if (this.player.hp <= 0) {
+              this.player.state = 'knockback';
+              this.player.stateTime = 0;
+              this.player.stateDuration = 0.7;
+              this.phase = 'gameover';
+              this.slowMoTimer = 0.45;
+              sound.stopAllSkillAudio(0.12);
+              this.syncBgmScene();
+              this.emitHud(true);
+            } else {
+              this.player.currentAttack = null;
+              this.player.state = 'stunned';
+              this.player.stateTime = 0;
+              this.player.stunTimer = Math.max(this.player.stunTimer, 1.35);
+              this.vfx.spawnFloatingText(this.player.x, this.player.y - 128, '⚡ CHOÁNG SÉT TÍM!', 0xf0abfc, 20);
+            }
+          }
+        }
+      },
     };
   }
 
@@ -1562,7 +1739,7 @@ export class StickmanGameEngine {
       const healAmt = Math.round(this.player.maxHp * 0.3 * this.cursedMods.healMult);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + healAmt);
       this.energy = Math.min(this.maxEnergy, this.energy + 35);
-      const bonusSouls = Math.round(40 * this.styleFinisher.getSoulsBonusMult() * this.cursedMods.soulsMult);
+      const bonusSouls = Math.round(18 * this.styleFinisher.getSoulsBonusMult() * this.cursedMods.soulsMult);
       this.souls += bonusSouls;
       const stRes = this.styleFinisher.registerMove('cinematic_finisher', 140, 'KẾT LIỄU ĐIỆN ẢNH!', true);
       if (stRes.promoted) {
@@ -1878,7 +2055,11 @@ export class StickmanGameEngine {
     const opp = payload.mySlot === 'p1' ? payload.p2 : payload.p1;
     this.characterId = me.heroId;
     this.duelOpponentId = opp.heroId;
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     this.pvpSync.startMatch(payload);
     this.phase = 'playing';
     this.paused = false;
@@ -2270,19 +2451,57 @@ export class StickmanGameEngine {
     if (this.souls < cost) return null;
     this.souls -= cost;
 
-    const { results, nextCopies, nextPity, totalSoulsOverflow } = rollHeroRecruitBatch(
+    const {
+      results,
+      nextLevels,
+      nextCopies,
+      nextShards,
+      nextPity,
+      totalSoulsOverflow,
+      totalEmeraldsGained,
+    } = rollHeroRecruitBatch(
       CHARACTER_LIST,
+      this.heroLevels,
       this.heroCopies,
+      this.heroShards,
       this.heroGachaPity,
       count
     );
+    this.heroLevels = nextLevels;
     this.heroCopies = nextCopies;
+    this.heroShards = nextShards;
     this.heroGachaPity = nextPity;
+    if (totalEmeraldsGained > 0) {
+      this.emeralds += totalEmeraldsGained;
+    }
     if (totalSoulsOverflow > 0) {
       this.souls += totalSoulsOverflow;
     }
-    const hasTop = results.some((r) => r.tier === 'SS' || r.tier === 'S+');
+    const hasTop = results.some(
+      (r) =>
+        (r.kind === 'hero' && (r.tier === 'SS' || r.tier === 'S+')) ||
+        (r.kind === 'emeralds' && (r.emeraldAmount ?? 0) >= 25)
+    );
     if (hasTop) sound.playSwordSummon();
+    else sound.playUiClick();
+    this.persistSave();
+    this.emitHud(true);
+    return results;
+  }
+
+  public rollEmeraldGacha(count: 1 | 10 = 1): EmeraldGachaPullResult[] | null {
+    const cost = count === 10 ? EMERALD_GACHA_TEN_COST : EMERALD_GACHA_SINGLE_COST;
+    if (this.souls < cost) return null;
+    this.souls -= cost;
+
+    const { results, nextPity, totalEmeralds } = rollEmeraldGachaBatch(
+      this.emeraldGachaPity,
+      count
+    );
+    this.emeraldGachaPity = nextPity;
+    this.emeralds += totalEmeralds;
+    const hasBig = results.some((r) => r.amount >= 15);
+    if (hasBig) sound.playSwordSummon();
     else sound.playUiClick();
     this.persistSave();
     this.emitHud(true);
@@ -2293,17 +2512,97 @@ export class StickmanGameEngine {
     const def = CHARACTER_DEFINITIONS[heroId];
     if (!def || !def.playable) return false;
     const price = getHeroDirectBuyPrice(def.tier);
-    if (price === null) return false; // S+ and SS are Gacha-only, C is starter
-    if (isHeroOwned(heroId, this.heroCopies, def.tier)) return false;
+    if (price === null) return false; // S+ and SS are Gacha/Shard-only, C is starter
+    const owned = isHeroOwned(heroId, this.heroLevels, this.heroCopies, def.tier);
+    const curLv = owned ? getHeroLevel(heroId, this.heroLevels) : 0;
+    const spareCopies = this.heroCopies[heroId] ?? 0;
+    const copiesNeededToMax = Math.max(0, MAX_HERO_LEVEL - Math.max(1, curLv));
+    if (owned && (curLv >= MAX_HERO_LEVEL || spareCopies >= copiesNeededToMax)) {
+      return false;
+    }
     if (this.souls < price) return false;
 
     this.souls -= price;
-    this.heroCopies = {
-      ...this.heroCopies,
-      [heroId]: 1,
-    };
+    const nextLevels = { ...this.heroLevels };
+    const nextCopies = { ...this.heroCopies };
+    grantFullHeroCopy(def, nextLevels, nextCopies);
+    this.heroLevels = nextLevels;
+    this.heroCopies = nextCopies;
     sound.playSwordSummon();
     this.persistSave();
+    this.emitHud(true);
+    return true;
+  }
+
+  public fuseHeroShards(heroId: CharacterId): {
+    ok: boolean;
+    isNew?: boolean;
+    addedSpareCopy?: boolean;
+    soulsOverflow?: number;
+  } {
+    const def = CHARACTER_DEFINITIONS[heroId];
+    if (!def || !def.playable) return { ok: false };
+    const curShards = this.heroShards[heroId] ?? 0;
+    if (curShards < SHARDS_PER_HERO) return { ok: false };
+
+    const nextShards = { ...this.heroShards };
+    const rem = curShards - SHARDS_PER_HERO;
+    if (rem > 0) nextShards[heroId] = rem;
+    else delete nextShards[heroId];
+
+    const nextLevels = { ...this.heroLevels };
+    const nextCopies = { ...this.heroCopies };
+    const grant = grantFullHeroCopy(def, nextLevels, nextCopies);
+    this.heroShards = nextShards;
+    this.heroLevels = nextLevels;
+    this.heroCopies = nextCopies;
+    if (grant.soulsOverflow > 0) {
+      this.souls += grant.soulsOverflow;
+    }
+    sound.playSwordSummon();
+    this.persistSave();
+    this.emitHud(true);
+    return {
+      ok: true,
+      isNew: grant.isNew,
+      addedSpareCopy: grant.addedSpareCopy,
+      soulsOverflow: grant.soulsOverflow,
+    };
+  }
+
+  public upgradeHeroLevel(heroId: CharacterId): boolean {
+    const def = CHARACTER_DEFINITIONS[heroId];
+    if (!def || !def.playable) return false;
+    if (!isHeroOwned(heroId, this.heroLevels, this.heroCopies, def.tier)) return false;
+    const curLv = Math.max(1, getHeroLevel(heroId, this.heroLevels));
+    if (curLv >= MAX_HERO_LEVEL) return false;
+
+    const cost = getHeroUpgradeCost(heroId, curLv);
+    if (!cost) return false;
+    const spareCopies = this.heroCopies[heroId] ?? 0;
+    if (spareCopies < cost.copiesRequired || this.emeralds < cost.emeraldsRequired) return false;
+
+    const nextCopies = { ...this.heroCopies };
+    const remCopies = spareCopies - cost.copiesRequired;
+    if (remCopies > 0) nextCopies[heroId] = remCopies;
+    else delete nextCopies[heroId];
+
+    this.emeralds -= cost.emeraldsRequired;
+    this.heroCopies = nextCopies;
+    this.heroLevels = {
+      ...this.heroLevels,
+      [heroId]: curLv + 1,
+    };
+
+    if (heroId === this.characterId) {
+      this.recomputePlayerStats(true);
+      if (this.player) {
+        this.vfx.spawnAuraRing(this.player.x, this.player.y - 46, 0x34d399, 175);
+      }
+    }
+    sound.playSwordSummon();
+    this.persistSave();
+    this.pushEvent('gear', `${def.name} ĐỘT PHÁ CẤP ${curLv + 1}/5!`);
     this.emitHud(true);
     return true;
   }
@@ -2358,13 +2657,6 @@ export class StickmanGameEngine {
       this.emitHud(true);
     }
     return { soulsGained: res.soulsGained, itemsSalvaged: res.itemsSalvaged };
-  }
-
-  public addTestSouls(): void {
-    this.souls += 300;
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
   }
 
   public toggleRig(): void {
@@ -2469,7 +2761,11 @@ export class StickmanGameEngine {
 
   private recomputePlayerStats(healBonus: boolean): void {
     const prevMax = this.stats.maxHp;
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     if (this.player) {
       const targetMax = (this.mode === 'duel' || this.mode === 'pvp_local') && this.phase === 'playing'
         ? Math.round(this.stats.maxHp * 3.2)
@@ -2586,6 +2882,8 @@ export class StickmanGameEngine {
     this.nagozae.reset();
     this.zhiming.reset(this.player?.x ?? ARENA_CENTER_X, this.arena.groundY);
     this.tfuneon.reset();
+    this.veldris.reset();
+    this.veldrisAimHoldTimer = 0;
     this.chindMarks.reset();
   }
 
@@ -2659,6 +2957,11 @@ export class StickmanGameEngine {
     this.clearProjectiles();
     this.vfx.clear();
     this.terrain.clear();
+    this.arena.setFlatFloorVisible(true);
+    this.voidLives = 0;
+    this.voidMaxLives = 0;
+    this.playerCoyoteTimer = 0;
+    this.playerJumpBufferTimer = 0;
     this.styleFinisher.reset('D');
     this.expedition.stop();
     this.finisherSigilGfx.clear();
@@ -2680,6 +2983,7 @@ export class StickmanGameEngine {
     this.chronos.reset(LOBBY_PLAYER_X, this.arena.groundY, this.stats.maxHp);
     this.nagozae.reset();
     this.zhiming.reset(LOBBY_PLAYER_X, this.arena.groundY);
+    this.veldris.reset();
     this.chindMarks.reset();
     this.hazards.clear();
     this.duelAi.clearAll();
@@ -2701,7 +3005,11 @@ export class StickmanGameEngine {
     this.lobbyIdleTimer = 0;
     this.opponentGear = null;
     this.opponentGearDamageScale = 1.0;
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     const char = CHARACTER_DEFINITIONS[this.characterId];
     this.player = this.createFighter({
       isPlayer: true,
@@ -2753,11 +3061,16 @@ export class StickmanGameEngine {
     this.chronos.reset(ARENA_CENTER_X, this.arena.groundY, this.stats.maxHp);
     this.nagozae.reset();
     this.zhiming.reset(ARENA_CENTER_X, this.arena.groundY);
+    this.veldris.reset();
     this.chindMarks.reset();
     this.hazards.clear();
     this.duelAi.clearAll();
 
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     const char = CHARACTER_DEFINITIONS[this.characterId];
 
     this.energy = this.mode === 'duel' || this.mode === 'pvp_local' ? 50 : 100;
@@ -2813,7 +3126,10 @@ export class StickmanGameEngine {
 
     if (this.mode === 'expedition') {
       this.expedition.startNewRun();
-      this.terrain.setupForTheme(this.arenaTheme, null, true, ARENA_CENTER_X);
+      const expInitSeed = computeStageTerrainSeed(this.arenaTheme, 1);
+      this.terrain.setupForTheme(this.arenaTheme, null, true, ARENA_CENTER_X, expInitSeed);
+      this.syncArenaFloorAndVoidState(true);
+      this.snapFighterToVoidRockIfNeeded(this.player);
       this.camX = ARENA_CENTER_X;
       return;
     } else {
@@ -2822,6 +3138,7 @@ export class StickmanGameEngine {
 
     if (this.mode === 'duel') {
       this.terrain.clear();
+      this.syncArenaFloorAndVoidState(true);
       this.duelAi.startNewMatch(this.duelOpponentId);
       this.spawnDuelOpponent();
       this.camX = ARENA_CENTER_X;
@@ -2835,7 +3152,10 @@ export class StickmanGameEngine {
       this.arenaTheme = this.campaignMapId;
       this.arena.setTheme(this.campaignMapId);
       this.activeModifier = stageDef.modifierId;
-      this.terrain.setupForTheme(this.campaignMapId, this.activeModifier, true, ARENA_CENTER_X);
+      const stageSeed = this.campaignCustomSeed ?? stageDef.defaultSeed;
+      this.terrain.setupForTheme(this.campaignMapId, this.activeModifier, true, ARENA_CENTER_X, stageSeed);
+      this.syncArenaFloorAndVoidState(true);
+      this.snapFighterToVoidRockIfNeeded(this.player);
       const spawns = buildCampaignStageSpawns(this.campaignMapId, this.campaignStage);
       for (const sp of spawns) {
         this.spawnEnemy(
@@ -2866,7 +3186,16 @@ export class StickmanGameEngine {
       return;
     }
 
-    this.terrain.setupForTheme(this.arenaTheme, this.activeModifier, this.isTerrainEnabled(), ARENA_CENTER_X);
+    const waveSeed = computeStageTerrainSeed(this.arenaTheme, 50 + Math.max(1, this.wave));
+    this.terrain.setupForTheme(
+      this.arenaTheme,
+      this.activeModifier,
+      this.isTerrainEnabled(),
+      ARENA_CENTER_X,
+      waveSeed
+    );
+    this.syncArenaFloorAndVoidState(true);
+    this.snapFighterToVoidRockIfNeeded(this.player);
     this.spawnModeWave(1);
     this.camX = ARENA_CENTER_X + 100;
   }
@@ -3123,6 +3452,8 @@ export class StickmanGameEngine {
     this.kensei.reset();
     this.nagozae.reset();
     this.tfuneon.reset();
+    this.veldris.reset();
+    this.veldrisAimHoldTimer = 0;
     this.chindMarks.reset();
 
     this.hitstopTimer = 0;
@@ -3149,7 +3480,11 @@ export class StickmanGameEngine {
     this.activeRelics = [];
     this.relicMods = computeRelicModifiers([]);
 
-    this.stats = computeHeroStatsWithLoadout(this.characterId, this.getHeroLoadout(this.characterId));
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels)
+    );
     const myStartX = isP1 ? ARENA_CENTER_X - 280 : ARENA_CENTER_X + 280;
     const oppStartX = isP1 ? ARENA_CENTER_X + 280 : ARENA_CENTER_X - 280;
     const myHp = Math.round(this.stats.maxHp * 3.2);
@@ -3158,6 +3493,7 @@ export class StickmanGameEngine {
 
     this.chronos.reset(myStartX, this.arena.groundY, myHp);
     this.zhiming.reset(myStartX, this.arena.groundY);
+    this.veldris.reset();
 
     this.player = this.createFighter({
       isPlayer: true,
@@ -4074,6 +4410,7 @@ export class StickmanGameEngine {
       archetype === 'cryomancer' ||
       archetype === 'chrono_warden' ||
       archetype === 'necro_summoner' ||
+      archetype === 'sky_stalker' ||
       archetype === 'boss_ignis' ||
       archetype === 'boss_vexa';
     const enemy = this.createFighter({
@@ -4109,6 +4446,8 @@ export class StickmanGameEngine {
           ? 18
           : archetype === 'berserker'
           ? 16
+          : archetype === 'sky_stalker'
+          ? 9
           : archetype === 'assassin'
           ? 5
           : 8),
@@ -4126,14 +4465,28 @@ export class StickmanGameEngine {
           ? 24
           : archetype === 'ranger'
           ? 22
+          : archetype === 'sky_stalker'
+          ? 18
           : 10),
       maxGuardHp,
       palette,
       dodgeChance,
       blockChance,
     });
+    if (isFlyingArchetype(archetype)) {
+      enemy.y = Math.max(MIN_AIR_Y + 68, (this.player?.y ?? this.arena.groundY) - 148);
+      enemy.flyPhase = 'chase';
+      enemy.flyCooldown = 1.1 + Math.random() * 0.6;
+      enemy.flyFlankSide = enemy.x >= (this.player?.x ?? ARENA_CENTER_X) ? 1 : -1;
+    } else if (this.terrain.isVoidFloatingMode()) {
+      const rockSpawn = this.terrain.voidRocks.getSpawnSurfaceNear(clampedX);
+      if (rockSpawn) {
+        enemy.x = rockSpawn.x;
+        enemy.y = rockSpawn.y;
+      }
+    }
     this.enemies.push(enemy);
-    this.vfx.spawnAuraRing(clampedX, this.arena.groundY - 4, palette.outline, isBoss ? 140 : 88);
+    this.vfx.spawnAuraRing(enemy.x, enemy.y - 4, palette.outline, isBoss ? 140 : 88);
     if (!isDummy && this.phase === 'playing') {
       this.recordBestiaryEncounter(archetype);
     }
@@ -4502,27 +4855,231 @@ export class StickmanGameEngine {
     );
   }
 
+  private syncArenaFloorAndVoidState(resetLives: boolean): void {
+    const voidMode = this.terrain.isVoidFloatingMode();
+    this.arena.setFlatFloorVisible(!voidMode);
+    if (voidMode) {
+      this.voidMaxLives = VOID_MAX_LIVES;
+      if (resetLives || this.voidLives <= 0) {
+        this.voidLives = VOID_MAX_LIVES;
+      }
+    } else {
+      this.voidLives = 0;
+      this.voidMaxLives = 0;
+    }
+    this.playerCoyoteTimer = 0;
+    this.playerJumpBufferTimer = 0;
+  }
+
+  private snapFighterToVoidRockIfNeeded(f: Fighter | undefined): void {
+    if (!f || !this.terrain.isVoidFloatingMode()) return;
+    const rockSpawn = this.terrain.voidRocks.getSpawnSurfaceNear(f.x);
+    if (rockSpawn) {
+      f.x = rockSpawn.x;
+      f.y = rockSpawn.y;
+      f.vx = 0;
+      f.vy = 0;
+    }
+  }
+
+  private handleVoidAbyssFall(f: Fighter): void {
+    this.terrain.clearFighterStanding(String(f.id));
+    if (f.isPlayer) {
+      if (this.mode === 'training') {
+        const safe = this.terrain.voidRocks.findNearestSafeRock(f.x);
+        if (safe) {
+          f.x = safe.x;
+          f.y = safe.y;
+        }
+        f.vx = 0;
+        f.vy = 0;
+        f.invincibleTimer = Math.max(f.invincibleTimer, VOID_RESPAWN_INVINCIBLE_SEC);
+        this.vfx.spawnAuraRing(f.x, f.y - 36, 0xc084fc, 95);
+        return;
+      }
+
+      this.voidLives = Math.max(0, this.voidLives - 1);
+      if (this.voidLives > 0) {
+        const safe = this.terrain.voidRocks.findNearestSafeRock(f.x);
+        if (safe) {
+          f.x = safe.x;
+          f.y = safe.y;
+        } else {
+          f.x = ARENA_CENTER_X;
+          f.y = this.arena.groundY - 24;
+        }
+        f.vx = 0;
+        f.vy = 0;
+        f.currentAttack = null;
+        f.bufferedAttack = false;
+        f.stunTimer = 0;
+        f.impaleTimer = 0;
+        f.state = 'idle';
+        f.stateTime = 0;
+        f.airComboUsed = false;
+        f.airSkillUsed = false;
+        f.hp = Math.max(1, Math.round(f.maxHp * VOID_RESPAWN_HP_RATIO));
+        f.invincibleTimer = Math.max(f.invincibleTimer, VOID_RESPAWN_INVINCIBLE_SEC);
+        this.playerDropThroughTimer = 0;
+        this.playerCoyoteTimer = StickmanGameEngine.COYOTE_TIME_SEC;
+        this.playerJumpBufferTimer = 0;
+
+        this.screenFlashColor = 0xc084fc;
+        this.screenFlashAlpha = 0.28;
+        this.shakeIntensity = Math.max(this.shakeIntensity, 8);
+        this.vfx.spawnAuraRing(f.x, f.y - 34, 0xc084fc, 115);
+        this.vfx.spawnAuraRing(f.x, f.y - 34, 0x38bdf8, 72);
+        this.vfx.spawnFloatingText(
+          f.x,
+          f.y - 118,
+          `HỒI SINH (40% HP) · CÒN ${this.voidLives} MẠNG`,
+          0xe9d5ff,
+          20
+        );
+        sound.playDash();
+        this.pushEvent('wave', `RƠI VỰC! HỒI SINH 40% HP · CÒN ${this.voidLives}/${this.voidMaxLives} MẠNG`);
+        this.emitHud(true);
+      } else {
+        f.hp = 0;
+        f.vx = 0;
+        f.vy = 0;
+        f.state = 'death';
+        f.stateTime = 0;
+        f.stateDuration = 0.6;
+        this.phase = 'gameover';
+        this.slowMoTimer = 0.45;
+        sound.stopAllSkillAudio(0.12);
+        this.pushEvent('ko', 'RƠI VỰC — HẾT MẠNG!');
+        this.syncBgmScene();
+        this.emitHud(true);
+      }
+      return;
+    }
+
+    // Living flying enemies swoop back up instead of dying to void gravity
+    if (isFlyingArchetype(f.archetype) && !f.killed && f.hp > 0 && f.state !== 'death') {
+      f.y = this.terrain.voidRocks.fallDeathY - 65;
+      f.vy = -460;
+      f.vx *= 0.4;
+      f.flyPhase = 'recover';
+      f.flyTimer = 0.55;
+      return;
+    }
+
+    // Non-player fighter fell into void abyss
+    if (f.isBoss || f.isDummy) {
+      const safe = this.terrain.voidRocks.findNearestSafeRock(f.x);
+      if (safe) {
+        f.x = safe.x;
+        f.y = safe.y;
+      }
+      f.vx = 0;
+      f.vy = 0;
+      f.state = 'idle';
+      f.currentAttack = null;
+      this.vfx.spawnAuraRing(f.x, f.y - 36, f.palette.outline, 105);
+      return;
+    }
+
+    if (f.state !== 'death' && !f.killed) {
+      f.hp = 0;
+      this.vfx.spawnFloatingText(f.x, this.arena.groundY + 70, 'RƠI VỰC!', 0xc084fc, 19);
+      this.handleEnemyKilled(this.player, f, f.facing);
+    }
+  }
+
+  /**
+   * Reduces horizontal & upward knockback when the player is hit near a rock/platform edge
+   * (especially toward the cliff edge) so ledge fights feel fair and controllable.
+   */
+  private computePlayerEdgeAwareKnockback(
+    target: Fighter,
+    rawVx: number,
+    rawVy: number
+  ): { vx: number; vy: number } {
+    if (!target.isPlayer || !this.terrain.enabled) {
+      return { vx: rawVx, vy: rawVy };
+    }
+    const kbDir: 1 | -1 = (Math.sign(rawVx) || target.facing) as 1 | -1;
+    const ledge = this.terrain.getLedgeProximity(String(target.id), target.x, target.y, kbDir);
+    if (ledge.onElevatedSurface && ledge.distToEdge <= 76) {
+      // Smoothly reduce knockback near the rim (0.36x right at the edge -> 0.58x at 76px)
+      const edgeFactor = Math.max(0, Math.min(1, ledge.distToEdge / 76));
+      const horizScale = 0.36 + edgeFactor * 0.22;
+      const vertScale = ledge.isVoidMode ? 0.52 : 0.72;
+      return {
+        vx: rawVx * horizScale,
+        vy: rawVy < 0 ? rawVy * vertScale : rawVy,
+      };
+    }
+    return { vx: rawVx, vy: rawVy };
+  }
+
   private isFighterGrounded(f: Fighter): boolean {
     const dropTimer = f.isPlayer ? this.playerDropThroughTimer : f.dropThroughTimer;
-    return f.y >= this.arena.groundY - 2 || this.terrain.isStandingOnPlatform(f.x, f.y, dropTimer);
+    if (this.terrain.isVoidFloatingMode()) {
+      return this.terrain.isStandingOnPlatform(f.x, f.y, dropTimer, String(f.id));
+    }
+    return f.y >= this.arena.groundY - 2 || this.terrain.isStandingOnPlatform(f.x, f.y, dropTimer, String(f.id));
   }
 
   private isAirborne(f: Fighter): boolean {
+    if (this.terrain.isVoidFloatingMode()) {
+      return !this.isFighterGrounded(f);
+    }
     return !this.isFighterGrounded(f) && f.y < this.arena.groundY - 14;
+  }
+
+  private performPlayerJump(): void {
+    const p = this.player;
+    this.playerCoyoteTimer = 0;
+    this.playerJumpBufferTimer = 0;
+    this.terrain.clearFighterStanding(String(p.id));
+    // Alkone gets +34% jump when daggers active; Ronin leaps +22% higher!
+    const boost =
+      this.characterId === 'alkone' && this.triangleDaggers.length > 0
+        ? 1.34
+        : this.characterId === 'ronin'
+        ? 1.22
+        : 1.0;
+    p.vy = JUMP_VELOCITY * boost;
+    p.state = 'jump';
+    p.stateTime = 0;
+    p.stateDuration = 0.4;
+    p.airComboUsed = false;
+    p.airSkillUsed = false;
+    sound.playJump();
+    this.vfx.spawnDust(p.x, p.y, 0, boost > 1 ? 11 : 7);
+    if (boost > 1) {
+      this.vfx.spawnAuraRing(p.x, p.y - 4, 0xf43f5e, 75);
+    }
   }
 
   private tryJump(): void {
     const p = this.player;
-    if (this.isPlayerActionLocked(p)) return;
     // During Aether Q 7s Storm Flight, W controls continuous mid-air altitude instead of ground jump!
     if (this.characterId === 'aether' && this.aetherStormTimer > 0) return;
 
-    const onPlatform = this.terrain.isStandingOnPlatform(p.x, p.y, this.playerDropThroughTimer);
+    const onPlatform = this.terrain.isStandingOnPlatform(
+      p.x,
+      p.y,
+      this.playerDropThroughTimer,
+      String(p.id)
+    );
     const holdingDown =
       this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.virtualMoveY > 0;
-    if (onPlatform && holdingDown && !p.currentAttack) {
+    if (
+      onPlatform &&
+      holdingDown &&
+      !this.isPlayerActionLocked(p) &&
+      !p.currentAttack &&
+      this.terrain.hasSurfaceBelow(p.x, p.y)
+    ) {
       // Smooth one-way platform drop-through (S + Space or Down + Jump)!
       this.playerDropThroughTimer = 0.24;
+      this.playerCoyoteTimer = 0;
+      this.playerJumpBufferTimer = 0;
+      this.terrain.clearFighterStanding(String(p.id));
       p.y += 5;
       p.vy = 130;
       p.state = 'fall';
@@ -4530,25 +5087,16 @@ export class StickmanGameEngine {
       return;
     }
 
-    if ((p.y >= this.arena.groundY - 2 || onPlatform) && !p.currentAttack) {
-      // Alkone gets +34% jump when daggers active; Ronin leaps +22% higher!
-      const boost =
-        this.characterId === 'alkone' && this.triangleDaggers.length > 0
-          ? 1.34
-          : this.characterId === 'ronin'
-          ? 1.22
-          : 1.0;
-      p.vy = JUMP_VELOCITY * boost;
-      p.state = 'jump';
-      p.stateTime = 0;
-      p.stateDuration = 0.4;
-      p.airComboUsed = false;
-      p.airSkillUsed = false;
-      sound.playJump();
-      this.vfx.spawnDust(p.x, p.y, 0, boost > 1 ? 11 : 7);
-      if (boost > 1) {
-        this.vfx.spawnAuraRing(p.x, p.y - 4, 0xf43f5e, 75);
-      }
+    const canJumpNow =
+      !this.isPlayerActionLocked(p) &&
+      !p.currentAttack &&
+      (this.isFighterGrounded(p) || this.playerCoyoteTimer > 0);
+
+    if (canJumpNow) {
+      this.performPlayerJump();
+    } else {
+      // Buffer jump input so pressing Jump slightly before landing fires cleanly on touchdown!
+      this.playerJumpBufferTimer = StickmanGameEngine.JUMP_BUFFER_SEC;
     }
   }
 
@@ -5136,6 +5684,42 @@ export class StickmanGameEngine {
       return;
     }
 
+    // --- VELDRIS ECLIPSE RAIL-CROSSBOW MARKSMAN (A · 5★) KIT ---
+    if (this.characterId === 'veldris') {
+      if (this.attackCooldown > 0) return;
+      if (p.currentAttack && p.stateTime < p.stateDuration * 0.65) return;
+      const aim =
+        clickWorld ??
+        (this.hasMousePos
+          ? this.getMouseWorldPos()
+          : { x: p.x + p.facing * 420, y: p.y - 54 });
+      const muzzleX = p.x + p.facing * 26;
+      const muzzleY = p.y - 54;
+      if (Math.abs(aim.x - p.x) > 10) p.facing = aim.x >= p.x ? 1 : -1;
+      const angle = Math.atan2(aim.y - muzzleY, aim.x - muzzleX);
+      this.veldrisAimAngle = angle;
+      this.veldrisAimHoldTimer = 0.52;
+      const air = this.isAirborne(p);
+      if (air && p.airComboUsed) return;
+      const { wasPierce } = this.veldris.fireBasicShot(
+        { x: muzzleX, y: muzzleY },
+        angle,
+        this.buildVeldrisCtx(aim, angle)
+      );
+      if (air) p.airComboUsed = true;
+      this.beginAttack(
+        p,
+        wasPierce
+          ? PLAYER_ATTACKS.veldrisPierceShot
+          : air
+          ? PLAYER_ATTACKS.veldrisAirShoot
+          : PLAYER_ATTACKS.veldrisShoot
+      );
+      this.attackCooldown = (wasPierce ? 0.4 : 0.31) / this.stats.attackSpeedMult;
+      this.attackMaxCooldown = this.attackCooldown;
+      return;
+    }
+
     // --- G-NYX PUPPET SUMMONER KIT ---
     if (this.characterId === 'gnyx') {
       if (p.currentAttack && p.currentAttack.nextCombo) {
@@ -5526,6 +6110,25 @@ export class StickmanGameEngine {
         this.tfuneon.triggerShockShoveE(this.buildTFuneonCtx(mw));
         this.beginAttack(p, PLAYER_ATTACKS.tfuneonShockE);
       }
+      return;
+    }
+
+    if (this.characterId === 'veldris') {
+      const mw =
+        this.phase === 'playing' && this.hasMousePos
+          ? this.getMouseWorldPos()
+          : { x: p.x + p.facing * 380, y: p.y - 52 };
+      if (Math.abs(mw.x - p.x) > 10) p.facing = mw.x >= p.x ? 1 : -1;
+      const muzzle = { x: p.x + p.facing * 24, y: p.y - 52 };
+      const angle = Math.atan2(mw.y - muzzle.y, mw.x - muzzle.x);
+      this.veldrisAimAngle = angle;
+      this.veldrisAimHoldTimer = 0.65;
+      p.invincibleTimer = Math.max(p.invincibleTimer, 0.34);
+      // Vaulting backflip away from aim direction to keep >5m sniper distance!
+      p.vx = -p.facing * 520;
+      p.vy = -310;
+      this.veldris.fireTetherE(muzzle, angle, this.buildVeldrisCtx(mw, angle));
+      this.beginAttack(p, PLAYER_ATTACKS.veldrisSkillE);
       return;
     }
 
@@ -6010,6 +6613,23 @@ export class StickmanGameEngine {
         this.tfuneon.startSmgSprayQ(this.buildTFuneonCtx(mw));
         this.beginAttack(p, PLAYER_ATTACKS.tfuneonSmgSprayQ);
       }
+      return;
+    }
+
+    if (this.characterId === 'veldris') {
+      const mw =
+        this.phase === 'playing' && this.hasMousePos
+          ? this.getMouseWorldPos()
+          : { x: p.x + p.facing * 420, y: p.y - 54 };
+      if (Math.abs(mw.x - p.x) > 10) p.facing = mw.x >= p.x ? 1 : -1;
+      const muzzle = { x: p.x + p.facing * 26, y: p.y - 54 };
+      const angle = Math.atan2(mw.y - muzzle.y, mw.x - muzzle.x);
+      this.veldrisAimAngle = angle;
+      this.veldrisAimHoldTimer = 0.85;
+      p.invincibleTimer = Math.max(p.invincibleTimer, 0.58);
+      this.ultimateDimAlpha = 0.34;
+      this.veldris.fireOrbitalQ(muzzle, angle, this.buildVeldrisCtx(mw, angle));
+      this.beginAttack(p, PLAYER_ATTACKS.veldrisSkillQ);
       return;
     }
 
@@ -6763,7 +7383,8 @@ export class StickmanGameEngine {
           const hpDmg = this.absorbPlayerDamageWithShield(dmg);
           this.player.hp = Math.max(0, this.player.hp - hpDmg);
           this.player.flashTimer = 0.14;
-          this.player.vx = kbDir * 240;
+          const hzKb = this.computePlayerEdgeAwareKnockback(this.player, kbDir * 240, 0);
+          this.player.vx = hzKb.vx;
           this.vfx.spawnImpact(this.player.x, this.player.y - 48, kbDir, BOSS_PALETTE, true, 1.0);
           this.spawnDamageNumber(this.player.x, this.player.y - 96, dmg, { kind: 'playerHit', heavy: true });
           this.shakeIntensity = Math.max(this.shakeIntensity, 12);
@@ -6875,6 +7496,11 @@ export class StickmanGameEngine {
       } else {
         this.finisherSigilGfx.clear();
       }
+
+      // Render Flying Enemy (`sky_stalker`) aerial dive lock-on telegraphs
+      renderFlyingEnemyTelegraphs(this.flyingTelegraphGfx, this.enemies, this.clock);
+    } else {
+      this.flyingTelegraphGfx.clear();
     }
 
     if (this.phase === 'playing' && this.mode !== 'training' && this.mode !== 'duel' && this.mode !== 'pvp_local') {
@@ -6915,7 +7541,7 @@ export class StickmanGameEngine {
             this.pushEvent(
               'wave',
               rec.unlockedNextMapId
-                ? `VƯỢT BOSS STAGE 10 — MỞ KHÓA BẢN ĐỒ MỚI! +${soulsEarned} SOULS`
+                ? `VƯỢT BOSS STAGE ${this.campaignStage} — MỞ KHÓA BẢN ĐỒ MỚI! +${soulsEarned} SOULS`
                 : `VƯỢT STAGE ${this.campaignStage}! +${soulsEarned} SOULS`
             );
             this.emitHud(true);
@@ -6928,7 +7554,7 @@ export class StickmanGameEngine {
             const isEliteNode = curNode?.type === 'elite';
             const styleMult = this.styleFinisher.getSoulsBonusMult() * this.cursedMods.soulsMult;
             const roomSouls = Math.round(
-              ((isBossNode ? 220 : isEliteNode ? 135 : 85) + this.expedition.act * 35) * styleMult
+              ((isBossNode ? 120 : isEliteNode ? 72 : 45) + this.expedition.act * 18) * styleMult
             );
             this.souls += roomSouls;
             const healAmt = Math.round((isBossNode ? 65 : 28) * this.cursedMods.healMult);
@@ -6971,7 +7597,7 @@ export class StickmanGameEngine {
             this.highestStyleRank = this.styleFinisher.peakGrade;
           }
           const styleMult = this.styleFinisher.getSoulsBonusMult();
-          const waveBonus = Math.round(((this.mode === 'boss_rush' ? 120 : 60) + this.wave * 20) * styleMult);
+          const waveBonus = Math.round(((this.mode === 'boss_rush' ? 68 : 34) + this.wave * 11) * styleMult);
           this.souls += waveBonus;
           this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);
           this.vfx.spawnFloatingText(
@@ -6982,10 +7608,19 @@ export class StickmanGameEngine {
             22
           );
           this.persistSave();
-          this.spawnModeWave(this.wave);
           if (this.terrain.enabled) {
-            this.terrain.setupForTheme(this.arena.getThemeId(), this.activeModifier, true, ARENA_CENTER_X);
+            const nextWaveSeed = computeStageTerrainSeed(this.arena.getThemeId(), 50 + this.wave);
+            this.terrain.setupForTheme(
+              this.arena.getThemeId(),
+              this.activeModifier,
+              true,
+              ARENA_CENTER_X,
+              nextWaveSeed
+            );
+            this.syncArenaFloorAndVoidState(false);
+            this.snapFighterToVoidRockIfNeeded(this.player);
           }
+          this.spawnModeWave(this.wave);
 
           // Offer Roguelike 1-of-3 Relic Draft after Wave 1, 3, 5, 7... or after EVERY Boss in Boss Rush!
           const shouldOfferRelic =
@@ -7232,6 +7867,7 @@ export class StickmanGameEngine {
     this.nagozae.container.visible = this.characterId === 'nagozae';
     this.zhiming.container.visible = this.characterId === 'zhiming';
     this.tfuneon.container.visible = this.characterId === 'tfuneon';
+    this.veldris.container.visible = this.characterId === 'veldris';
     this.chindMarks.container.visible = this.characterId === 'chind';
     this.duelAi.container.visible = this.mode === 'duel' && this.phase === 'playing';
 
@@ -7362,6 +7998,7 @@ export class StickmanGameEngine {
               nagozae: { light: PLAYER_ATTACKS.nagozaeAttack1, heavy: PLAYER_ATTACKS.nagozaeAttack4 },
               zhiming: { light: PLAYER_ATTACKS.zhimingAttack1, heavy: PLAYER_ATTACKS.zhimingAttack4 },
               tfuneon: { light: PLAYER_ATTACKS.tfuneonBaton1, heavy: PLAYER_ATTACKS.tfuneonBaton3 },
+              veldris: { light: PLAYER_ATTACKS.veldrisShoot, heavy: PLAYER_ATTACKS.veldrisPierceShot },
             };
             const picked = heroSpecMap[this.duelOpponentId];
             const visualSpec = heavy ? picked.heavy : picked.light;
@@ -7443,8 +8080,9 @@ export class StickmanGameEngine {
             const hpDmg = this.absorbPlayerDamageWithShield(dmg);
             this.player.hp = Math.max(0, this.player.hp - hpDmg);
             this.player.flashTimer = 0.14;
-            this.player.vx = kbX;
-            this.player.vy = Math.min(this.player.vy, kbY);
+            const duelKb = this.computePlayerEdgeAwareKnockback(this.player, kbX, kbY);
+            this.player.vx = duelKb.vx;
+            this.player.vy = Math.min(this.player.vy, duelKb.vy);
             if (stunSec && stunSec > 0 && this.player.hp > 0) {
               this.player.currentAttack = null;
               this.player.state = 'stunned';
@@ -7898,6 +8536,20 @@ export class StickmanGameEngine {
       }
       this.tfuneon.update(dt, this.buildTFuneonCtx(mw));
     }
+    if (this.veldrisAimHoldTimer > 0) {
+      this.veldrisAimHoldTimer = Math.max(0, this.veldrisAimHoldTimer - dt);
+    }
+    if (this.characterId === 'veldris' && this.player) {
+      const mw =
+        this.phase === 'playing' && this.hasMousePos
+          ? this.getMouseWorldPos()
+          : { x: this.player.x + this.player.facing * 420, y: this.player.y - 54 };
+      const aimA =
+        this.veldrisAimHoldTimer > 0
+          ? this.veldrisAimAngle
+          : Math.atan2(mw.y - (this.player.y - 54), mw.x - (this.player.x + this.player.facing * 26));
+      this.veldris.update(dt, this.buildVeldrisCtx(mw, aimA));
+    }
     if (this.roninSpeedBoostTimer > 0) this.roninSpeedBoostTimer = Math.max(0, this.roninSpeedBoostTimer - dt);
     if (this.alkoneBloodEdgeTimer > 0) this.alkoneBloodEdgeTimer = Math.max(0, this.alkoneBloodEdgeTimer - dt);
     if (this.denraiFocusTimer > 0) this.denraiFocusTimer = Math.max(0, this.denraiFocusTimer - dt);
@@ -8083,7 +8735,7 @@ export class StickmanGameEngine {
 
     this.vfx.update(dt);
     this.updateCamera(rawDt);
-    this.arena.update(dt, this.camX - (this.app?.screen.width ?? 1280) * 0.5, this.clock);
+    this.arena.update(dt, this.camX, this.clock);
     this.renderScreenFlash(rawDt);
 
     this.hudThrottle += rawDt;
@@ -9498,17 +10150,42 @@ export class StickmanGameEngine {
     }
 
     const activeDropTimer = f.isPlayer ? this.playerDropThroughTimer : f.dropThroughTimer;
-    // Carry fighter smoothly with Moving Platforms before physics evaluation
+    const fighterIdStr = String(f.id);
+    const voidMode = this.terrain.isVoidFloatingMode();
+
+    // Carry fighter smoothly with Moving Platforms or Drifting Void Rocks before physics evaluation
     if (f.vy >= 0 && f.state !== 'death' && f.state !== 'grabbed') {
-      const carry = this.terrain.getPlatformCarryDelta(f.x, f.y, activeDropTimer);
+      const carry = this.terrain.getPlatformCarryDelta(f.x, f.y, activeDropTimer, fighterIdStr);
       if (carry) {
         f.x += carry.dx;
         f.y = carry.snapY;
       }
     }
 
-    const onPlatform = this.terrain.isStandingOnPlatform(f.x, f.y, activeDropTimer);
-    const onGround = f.y >= this.arena.groundY - 0.5 || onPlatform;
+    let onPlatform = this.terrain.isStandingOnPlatform(f.x, f.y, activeDropTimer, fighterIdStr);
+    let onGround = (!voidMode && f.y >= this.arena.groundY - 0.5) || onPlatform;
+
+    // Player Coyote Time & Jump Buffer (all maps!)
+    if (f.isPlayer && this.phase === 'playing') {
+      if (onGround && f.vy >= 0) {
+        this.playerCoyoteTimer = StickmanGameEngine.COYOTE_TIME_SEC;
+      } else {
+        this.playerCoyoteTimer = Math.max(0, this.playerCoyoteTimer - dt);
+      }
+      if (this.playerJumpBufferTimer > 0) {
+        this.playerJumpBufferTimer = Math.max(0, this.playerJumpBufferTimer - dt);
+        if (
+          (onGround || this.playerCoyoteTimer > 0) &&
+          !this.isPlayerActionLocked(f) &&
+          !f.currentAttack &&
+          !(this.characterId === 'aether' && this.aetherStormTimer > 0)
+        ) {
+          this.performPlayerJump();
+          onPlatform = false;
+          onGround = false;
+        }
+      }
+    }
 
     if (f.state === 'grabbed') {
       // Held cleanly overhead by ChinD until release frame!
@@ -9600,7 +10277,7 @@ export class StickmanGameEngine {
         if (onGround) {
           f.state = 'run';
           if (Math.random() < dt * 8) {
-            this.vfx.spawnDust(f.x - f.facing * 12, this.arena.groundY, -f.facing, 1);
+            this.vfx.spawnDust(f.x - f.facing * 12, f.y, -f.facing, 1);
           }
         }
       } else {
@@ -9696,13 +10373,22 @@ export class StickmanGameEngine {
       f.vx *= Math.pow(0.84, dt * 60);
     }
 
-    // Gravity
+    // Gravity (suspended for active flying enemies unless stunned/knocked back/dead!)
     let gravMult = 1;
+    const isActiveFlyingEnemy =
+      !f.isPlayer &&
+      isFlyingArchetype(f.archetype) &&
+      !f.killed &&
+      f.hp > 0 &&
+      f.state !== 'stunned' &&
+      f.state !== 'knockback' &&
+      f.state !== 'death';
     if (
       !f.killed &&
       f.hp > 0 &&
       (f.state === 'grabbed' ||
         f.state === 'kazetsuStormSlash' ||
+        isActiveFlyingEnemy ||
         (f.isPlayer && this.characterId === 'aether' && this.aetherStormTimer > 0) ||
         (!f.isPlayer && f.archetype === 'duelist' && this.duelAi.isAiGravitySuspended()) ||
         (!f.isPlayer && this.characterId === 'kazetsu' && this.kazetsu.isEnemyTrappedInStorm(f.id)))
@@ -9726,6 +10412,25 @@ export class StickmanGameEngine {
       }
     }
 
+    // Walking enemy lunge/dodge ledge brake on Void Floating Rocks so melee lunges don't carry them off cliffs
+    if (
+      voidMode &&
+      !f.isPlayer &&
+      !isFlyingArchetype(f.archetype) &&
+      onPlatform &&
+      f.vy >= 0 &&
+      f.state !== 'knockback' &&
+      f.state !== 'thrown' &&
+      f.state !== 'death' &&
+      Math.abs(f.vx) > 25
+    ) {
+      const moveDir: 1 | -1 = f.vx >= 0 ? 1 : -1;
+      const ledge = this.terrain.getLedgeProximity(fighterIdStr, f.x, f.y, moveDir);
+      if (ledge.onElevatedSurface && ledge.distToEdge <= 20) {
+        f.vx = 0;
+      }
+    }
+
     const prevY = f.y;
     f.vy += GRAVITY * gravMult * this.terrain.gravityMult * dt;
     f.x += f.vx * dt;
@@ -9740,69 +10445,92 @@ export class StickmanGameEngine {
       f.landSquash = Math.max(0, f.landSquash - dt * 5.8);
     }
 
-    // One-way elevated platform landing (with full plunge, Ronin Q & Takayo Quake support!)
-    const platLandY = this.terrain.resolvePlatformLanding(
-      prevY,
-      f.y,
-      f.x,
-      f.vy,
-      activeDropTimer
-    );
-    if (platLandY !== null && f.state !== 'death') {
-      f.y = platLandY;
-      if (!onGround) {
-        f.landSquash = Math.min(0.95, Math.max(0.24, Math.abs(f.vy) / 600));
-        if (f.currentAttack && !f.plungeImpacted && f.currentAttack.plungeSpeed) {
-          this.triggerAerialLandingImpact(f, f.currentAttack);
-        } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !f.roninSlamTriggered) {
-          this.triggerRoninQLandingStun(f);
-        } else if (f.isPlayer && this.characterId === 'takayo' && this.takayo.isRobotActive() && f.vy > 180) {
-          this.triggerTakayoRobotLandingQuake(f, platLandY);
-        } else if (f.vy > 180) {
-          this.vfx.spawnDust(f.x, platLandY, 0, 5);
-        }
-      }
+    // Follow sloped void rocks smoothly when running uphill/downhill (zero jitter!)
+    const slopeFollowY =
+      voidMode && onPlatform && f.vy >= 0 && activeDropTimer <= 0 && f.state !== 'death'
+        ? this.terrain.followSlopeAfterMove(fighterIdStr, f.x, f.vy, activeDropTimer)
+        : null;
+
+    if (slopeFollowY !== null) {
+      f.y = slopeFollowY;
       f.vy = 0;
       f.airComboUsed = false;
       f.airSkillUsed = false;
       if (f.state === 'jump' || f.state === 'fall') {
         f.state = Math.abs(f.vx) > 35 ? 'run' : 'idle';
       }
-    } else if (f.y >= this.arena.groundY) {
-      f.y = this.arena.groundY;
-      if (!onGround) {
-        f.landSquash = Math.min(1, Math.max(0.28, Math.abs(f.vy) / 560));
-        if (f.currentAttack && !f.plungeImpacted && f.currentAttack.plungeSpeed) {
-          this.triggerAerialLandingImpact(f, f.currentAttack);
-        } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !f.roninSlamTriggered) {
-          this.triggerRoninQLandingStun(f);
-        } else if (f.isPlayer && this.characterId === 'takayo' && this.takayo.isRobotActive() && f.vy > 180) {
-          this.triggerTakayoRobotLandingQuake(f, this.arena.groundY);
-        } else if (f.vy > 220) {
-          this.vfx.spawnDust(f.x, this.arena.groundY, 0, 6);
+    } else {
+      // One-way elevated platform / sloped floating rock landing (with full plunge, Ronin Q & Takayo Quake support!)
+      const platLandY = this.terrain.resolvePlatformLanding(
+        prevY,
+        f.y,
+        f.x,
+        f.vy,
+        activeDropTimer,
+        fighterIdStr,
+        onGround
+      );
+      if (platLandY !== null && f.state !== 'death') {
+        f.y = platLandY;
+        if (!onGround) {
+          f.landSquash = Math.min(0.95, Math.max(0.24, Math.abs(f.vy) / 600));
+          if (f.currentAttack && !f.plungeImpacted && f.currentAttack.plungeSpeed) {
+            this.triggerAerialLandingImpact(f, f.currentAttack);
+          } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !f.roninSlamTriggered) {
+            this.triggerRoninQLandingStun(f);
+          } else if (f.isPlayer && this.characterId === 'takayo' && this.takayo.isRobotActive() && f.vy > 180) {
+            this.triggerTakayoRobotLandingQuake(f, platLandY);
+          } else if (f.vy > 180) {
+            this.vfx.spawnDust(f.x, platLandY, 0, 5);
+          }
         }
+        f.vy = 0;
+        f.airComboUsed = false;
+        f.airSkillUsed = false;
+        if (f.state === 'jump' || f.state === 'fall') {
+          f.state = Math.abs(f.vx) > 35 ? 'run' : 'idle';
+        }
+      } else if (!voidMode && f.y >= this.arena.groundY) {
+        f.y = this.arena.groundY;
+        if (!onGround) {
+          f.landSquash = Math.min(1, Math.max(0.28, Math.abs(f.vy) / 560));
+          if (f.currentAttack && !f.plungeImpacted && f.currentAttack.plungeSpeed) {
+            this.triggerAerialLandingImpact(f, f.currentAttack);
+          } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !f.roninSlamTriggered) {
+            this.triggerRoninQLandingStun(f);
+          } else if (f.isPlayer && this.characterId === 'takayo' && this.takayo.isRobotActive() && f.vy > 180) {
+            this.triggerTakayoRobotLandingQuake(f, this.arena.groundY);
+          } else if (f.vy > 220) {
+            this.vfx.spawnDust(f.x, this.arena.groundY, 0, 6);
+          }
+        }
+        f.vy = 0;
+        f.airComboUsed = false;
+        f.airSkillUsed = false;
+        if (f.state === 'jump' || f.state === 'fall') {
+          f.state = Math.abs(f.vx) > 35 ? 'run' : 'idle';
+        }
+      } else if (
+        !f.currentAttack &&
+        f.aiAnimTimer <= 0 &&
+        f.state !== 'dodge' &&
+        f.state !== 'block' &&
+        f.state !== 'stunned' &&
+        f.state !== 'impaled' &&
+        f.state !== 'grabbed' &&
+        f.state !== 'thrown' &&
+        f.state !== 'hit' &&
+        f.state !== 'knockback' &&
+        f.state !== 'kazetsuStormSlash' &&
+        f.state !== 'death'
+      ) {
+        f.state = f.vy < 0 ? 'jump' : 'fall';
       }
-      f.vy = 0;
-      f.airComboUsed = false;
-      f.airSkillUsed = false;
-      if (f.state === 'jump' || f.state === 'fall') {
-        f.state = Math.abs(f.vx) > 35 ? 'run' : 'idle';
-      }
-    } else if (
-      !f.currentAttack &&
-      f.aiAnimTimer <= 0 &&
-      f.state !== 'dodge' &&
-      f.state !== 'block' &&
-      f.state !== 'stunned' &&
-      f.state !== 'impaled' &&
-      f.state !== 'grabbed' &&
-      f.state !== 'thrown' &&
-      f.state !== 'hit' &&
-      f.state !== 'knockback' &&
-      f.state !== 'kazetsuStormSlash' &&
-      f.state !== 'death'
-    ) {
-      f.state = f.vy < 0 ? 'jump' : 'fall';
+    }
+
+    // Void Abyss Fall Check (Tháp Hư Không — no flat floor!)
+    if (voidMode && this.phase === 'playing' && f.y >= this.terrain.voidRocks.fallDeathY) {
+      this.handleVoidAbyssFall(f);
     }
 
     f.x = Math.max(this.arena.arenaLeft + 44, Math.min(this.arena.arenaRight - 44, f.x));
@@ -9862,6 +10590,33 @@ export class StickmanGameEngine {
         blend: f.state === 'denraiShoot' || f.state === 'denraiAirShoot' ? 1.0 : Math.min(1, this.denraiAimHoldTimer / 0.2),
         reachFraction: 0.96,
         headTrackWeight: 0.36,
+        torsoTrackWeight: 0.14,
+      });
+    }
+
+    // 1b) Veldris Eclipse Rail-Crossbow aim tracking via 2-Bone IK!
+    const veldrisUsingIkAim =
+      f.isPlayer &&
+      f.stance === 'veldris' &&
+      f.state !== 'death' &&
+      f.state !== 'veldrisSkillE' &&
+      (f.state === 'veldrisShoot' ||
+        f.state === 'veldrisAirShoot' ||
+        f.state === 'veldrisPierceShot' ||
+        f.state === 'veldrisSkillQ' ||
+        this.veldrisAimHoldTimer > 0);
+    if (veldrisUsingIkAim) {
+      rawTargetPose = applyAimIKToPose(rawTargetPose, this.veldrisAimAngle, f.facing, {
+        arm: 'both',
+        blend:
+          f.state === 'veldrisShoot' ||
+          f.state === 'veldrisAirShoot' ||
+          f.state === 'veldrisPierceShot' ||
+          f.state === 'veldrisSkillQ'
+            ? 0.95
+            : Math.min(0.85, this.veldrisAimHoldTimer / 0.25),
+        reachFraction: 0.94,
+        headTrackWeight: 0.34,
         torsoTrackWeight: 0.14,
       });
     }
@@ -10146,6 +10901,11 @@ export class StickmanGameEngine {
         tfuneonEmpowered: f.stance === 'tfuneon' && f.isPlayer && this.tfuneon.empoweredTimer > 0,
         tfuneonSmgHeat: f.stance === 'tfuneon' && f.isPlayer ? this.tfuneon.smgHeat : 0,
         tfuneonAimAngle: f.stance === 'tfuneon' && f.isPlayer ? this.tfuneon.aimAngle : undefined,
+        hasRailbow: f.stance === 'veldris',
+        veldrisAimAngle:
+          f.stance === 'veldris' && f.isPlayer && veldrisUsingIkAim ? this.veldrisAimAngle : undefined,
+        veldrisEmpowered: f.stance === 'veldris' && f.isPlayer && this.veldris.isNextShotPierce(),
+        veldrisShotCount: f.stance === 'veldris' && f.isPlayer ? this.veldris.shotCount : 0,
         aetherFlightAltitudeFrac:
           f.isPlayer && this.characterId === 'aether' && this.aetherStormTimer > 0
             ? Math.max(0, Math.min(1, (this.arena.groundY - f.y) / 360))
@@ -10686,9 +11446,16 @@ export class StickmanGameEngine {
       spec.state === 'tfuneonCloseCrushQ' ||
       spec.state === 'tfuneonShockE' ||
       spec.state === 'tfuneonRifleShot' ||
-      spec.state === 'tfuneonAirRifle'
+      spec.state === 'tfuneonAirRifle' ||
+      spec.state === 'veldrisShoot' ||
+      spec.state === 'veldrisAirShoot' ||
+      spec.state === 'veldrisPierceShot' ||
+      spec.state === 'veldrisSkillE' ||
+      spec.state === 'veldrisSkillQ'
     ) {
-      f.vx *= Math.pow(0.84, dt * 60);
+      if (spec.state !== 'veldrisSkillE') {
+        f.vx *= Math.pow(0.84, dt * 60);
+      }
       const done =
         spec.state === 'tfuneonAirHeadbashE' || spec.state === 'tfuneonCloseCrushQ'
           ? f.stateTime >= f.stateDuration && !this.tfuneon.isBusy()
@@ -11322,7 +12089,22 @@ export class StickmanGameEngine {
 
     const flankBehind = (enemy.archetype === 'assassin' || enemy.isBoss) && Math.random() < 0.52;
     const awayDir: 1 | -1 = enemy.x >= player.x ? 1 : -1;
-    const dashDir: 1 | -1 = flankBehind ? ((awayDir * -1) as 1 | -1) : awayDir;
+    let dashDir: 1 | -1 = flankBehind ? ((awayDir * -1) as 1 | -1) : awayDir;
+    let dashSpeed = flankBehind ? 780 : 650;
+
+    // On Void Floating Rocks, never dodge-roll straight off a cliff edge!
+    if (this.terrain.isVoidFloatingMode() && !isFlyingArchetype(enemy.archetype)) {
+      const ledgeOut = this.terrain.getLedgeProximity(String(enemy.id), enemy.x, enemy.y, dashDir);
+      if (ledgeOut.onElevatedSurface && ledgeOut.distToEdge < 110) {
+        const oppDir = (dashDir * -1) as 1 | -1;
+        const ledgeIn = this.terrain.getLedgeProximity(String(enemy.id), enemy.x, enemy.y, oppDir);
+        if (ledgeIn.onElevatedSurface && ledgeIn.distToEdge >= 95) {
+          dashDir = oppDir;
+        } else {
+          dashSpeed = Math.max(0, (ledgeOut.distToEdge - 22) * 3.2);
+        }
+      }
+    }
 
     if (flankBehind) {
       // Forward somersault past the player!
@@ -11333,7 +12115,7 @@ export class StickmanGameEngine {
       enemy.facing = (awayDir * -1) as 1 | -1;
       enemy.dodgeDir = -1;
     }
-    enemy.vx = dashDir * (flankBehind ? 780 : 650);
+    enemy.vx = dashDir * dashSpeed;
     enemy.aiCooldown = 0.22;
 
     sound.playDash(true);
@@ -11465,7 +12247,14 @@ export class StickmanGameEngine {
     const rolledCrit = isChindDirectBlossom || isCounterCrit || (attacker.isPlayer && Math.random() < effCritRate);
     const crit = rolledCrit || spec.heavy || fromGuardBreak;
     const critScale = rolledCrit ? effCritMult : crit ? 1.15 : 1;
-    let dmg = Math.round(spec.damage * dmgMult * critScale * (fromGuardBreak ? 0.85 : 1));
+    const isSkillHit =
+      attacker.isPlayer &&
+      (spec.heavy ||
+        spec.state.includes('Skill') ||
+        spec.state.endsWith('E') ||
+        spec.state.endsWith('Q'));
+    const levelSkillScale = isSkillHit ? this.stats.skillDmgMult : 1;
+    let dmg = Math.round(spec.damage * dmgMult * levelSkillScale * critScale * (fromGuardBreak ? 0.85 : 1));
     if (!target.isPlayer && target.staggerTimer > 0) {
       dmg = Math.round(dmg * STAGGER_DAMAGE_MULT);
     }
@@ -11759,7 +12548,10 @@ export class StickmanGameEngine {
         : 'light';
       this.applyEnemyPostureDamage(
         target,
-        computePostureCrackDamage(postureSource, target.maxGuardHp, target.isBoss),
+        Math.round(
+          computePostureCrackDamage(postureSource, target.maxGuardHp, target.isBoss) *
+            this.stats.guardBreakMult
+        ),
         dir
       );
     }
@@ -11771,7 +12563,11 @@ export class StickmanGameEngine {
       const styleEnergyMult = this.styleFinisher.getEnergyGainMult() * this.cursedMods.energyMult;
       this.energy = Math.min(
         this.maxEnergy,
-        this.energy + spec.energyGain * this.stats.energyGainMult * this.relicMods.energyGainMult * styleEnergyMult
+        this.energy +
+          (spec.energyGain + this.stats.energyOnHitBonus) *
+            this.stats.energyGainMult *
+            this.relicMods.energyGainMult *
+            styleEnergyMult
       );
       if (this.combo === 5 || this.combo % 10 === 0) {
         this.pushEvent('combo', `${this.combo} HIT COMBO!`);
@@ -11859,7 +12655,8 @@ export class StickmanGameEngine {
       }
     } else if (target.state === 'stunned') {
       // Keep stunned enemy stunned while taking hits!
-      target.vx = dir * 95;
+      const stunKb = this.computePlayerEdgeAwareKnockback(target, dir * 95, 0);
+      target.vx = stunKb.vx;
     } else if (fromGuardBreak) {
       target.state = 'hit';
       target.stateTime = 0;
@@ -11868,14 +12665,16 @@ export class StickmanGameEngine {
       // Enemy holds poise: subtle knockback nudge without interrupting attack/telegraph!
       target.vx += dir * spec.knockbackX * 0.28;
     } else if (spec.heavy) {
-      target.vx = dir * spec.knockbackX;
-      target.vy = spec.knockbackY;
+      const kb = this.computePlayerEdgeAwareKnockback(target, dir * spec.knockbackX, spec.knockbackY);
+      target.vx = kb.vx;
+      target.vy = kb.vy;
       target.state = 'knockback';
       target.stateTime = 0;
       target.stateDuration = 0.65;
     } else {
-      target.vx = dir * spec.knockbackX;
-      target.vy = Math.min(target.vy, spec.knockbackY);
+      const kb = this.computePlayerEdgeAwareKnockback(target, dir * spec.knockbackX, spec.knockbackY);
+      target.vx = kb.vx;
+      target.vy = Math.min(target.vy, kb.vy);
       target.state = 'hit';
       target.stateTime = 0;
       target.stateDuration = 0.24;
@@ -11910,7 +12709,7 @@ export class StickmanGameEngine {
       this.vfx.spawnAuraRing(this.player.x, this.player.y - 46, 0xf43f5e, 110);
       this.vfx.spawnFloatingText(this.player.x, this.player.y - 122, 'BLOOD RESET — E READY!', 0xfef08a, 19);
     }
-    const baseReward = target.isBoss ? 140 : 45;
+    const baseReward = target.isBoss ? 80 : 24;
     const reward = Math.round(baseReward * this.styleFinisher.getSoulsBonusMult() * this.cursedMods.soulsMult);
     this.souls += reward;
     this.vfx.spawnFloatingText(target.x, target.y - 128, `+${reward} SOULS`, 0xfde047, 17);
@@ -11940,7 +12739,7 @@ export class StickmanGameEngine {
     this.targetCamTilt = 0;
     if (winner === 'player') {
       this.duelAi.playerRounds++;
-      this.souls += 80;
+      this.souls += 40;
     } else {
       this.duelAi.aiRounds++;
     }
@@ -11954,8 +12753,8 @@ export class StickmanGameEngine {
       this.duelAi.roundBanner = `CHIẾN THẮNG! (${this.duelAi.playerRounds} - ${this.duelAi.aiRounds})`;
       this.duelAi.roundBannerTimer = 2.5;
       this.duelAi.roundTransitionTimer = 1.9;
-      this.souls += 180;
-      this.pushEvent('ko', `THẮNG 1v1 DUEL VS ${oppName}! +180 SOULS`);
+      this.souls += 95;
+      this.pushEvent('ko', `THẮNG 1v1 DUEL VS ${oppName}! +95 SOULS`);
     } else if (this.duelAi.aiRounds >= 2) {
       this.duelAi.matchWinner = 'ai';
       this.duelAi.roundBanner = `THẤT BẠI! (${this.duelAi.playerRounds} - ${this.duelAi.aiRounds})`;
@@ -12006,6 +12805,27 @@ export class StickmanGameEngine {
       // trainingDummyMode === 'combat' falls through to full AI!
     }
 
+    // Route flying enemies (`sky_stalker`) to dedicated 2D flight & dive-telegraph AI!
+    if (isFlyingArchetype(e.archetype)) {
+      updateFlyingEnemyAI({
+        enemy: e,
+        player: this.player,
+        dt,
+        arenaLeft: this.arena.arenaLeft,
+        arenaRight: this.arena.arenaRight,
+        groundY: this.arena.groundY,
+        denraiStealthActive: this.denraiStealthTimer > 0,
+        aetherStormActive: this.characterId === 'aether' && this.aetherStormTimer > 0,
+        beginAttack: (fighter, spec) => this.beginAttack(fighter, spec),
+        spawnFloatingText: (x, y, text, color, size) =>
+          this.vfx.spawnFloatingText(x, y, text, color, size),
+        spawnAuraRing: (x, y, color, radius) => this.vfx.spawnAuraRing(x, y, color, radius),
+        playTelegraphSound: () => sound.playTelegraphWarning(true),
+        playDashSound: () => sound.playDash(true),
+      });
+      return;
+    }
+
     if (
       e.state === 'death' ||
       e.state === 'hit' ||
@@ -12049,6 +12869,12 @@ export class StickmanGameEngine {
       ? 248 * berserkerFrenzy
       : 255;
     const baseSpeed = archSpeed * slowMult;
+    const voidMode = this.terrain.isVoidFloatingMode();
+    const canWalkSafelyInDir = (fighter: Fighter, dir: 1 | -1): boolean => {
+      if (!voidMode) return true;
+      const ledge = this.terrain.getLedgeProximity(String(fighter.id), fighter.x, fighter.y, dir);
+      return !ledge.onElevatedSurface || ledge.distToEdge > 36;
+    };
 
     // Boss Phase 2 Enrage (<50% HP) & Archetype Signature Specials (All 8 Enemies + All 5 Bosses)!
     if (e.isBoss && !e.phase2Announced && e.hp / e.maxHp <= 0.5) {
@@ -12079,6 +12905,8 @@ export class StickmanGameEngine {
         spawnFloatingText: (x, y, text, color, size) =>
           this.vfx.spawnFloatingText(x, y, text, color, size),
         spawnAuraRing: (x, y, color, radius) => this.vfx.spawnAuraRing(x, y, color, radius),
+        canWalkInDir: (fighter, dir) => canWalkSafelyInDir(fighter, dir),
+        resolveSafeBlinkPos: (bx, by) => this.terrain.clampSafeVoidPosition(bx, by),
       })
     ) {
       return;
@@ -12091,32 +12919,45 @@ export class StickmanGameEngine {
     if (urgentStrike) {
       e.pendingEnemyAttack = null;
       e.telegraphTimer = 0;
-      // Pick the smarter escape direction (away from strike center, respecting arena edges & Aether's impenetrable dome!)
       let fleeDir: 1 | -1 = e.x >= urgentStrike.x ? 1 : -1;
       if (e.x < this.arena.arenaLeft + 190) fleeDir = 1;
       else if (e.x > this.arena.arenaRight - 190) fleeDir = -1;
       else if (this.aetherStormTimer > 0 && Math.abs(e.x + fleeDir * 140 - this.player.x) < 130) {
         fleeDir = (fleeDir * -1) as 1 | -1;
       }
+      if (!canWalkSafelyInDir(e, fleeDir)) {
+        const opp = (fleeDir * -1) as 1 | -1;
+        if (canWalkSafelyInDir(e, opp)) {
+          fleeDir = opp;
+        } else {
+          e.vx *= 0.7;
+          e.state = 'idle';
+          return;
+        }
+      }
 
       const progress = urgentStrike.timer / Math.max(0.01, urgentStrike.telegraphDuration);
       if (progress > 0.42 && Math.abs(urgentStrike.x - e.x) < 76 && e.enemyDodgeCooldown <= 0) {
-        // Smart Bot burns Dodge to escape imminent thunderbolt!
-        e.state = 'dodge';
-        e.stateTime = 0;
-        e.stateDuration = 0.26;
-        e.invincibleTimer = 0.3;
-        e.enemyDodgeCooldown = e.isBoss ? 1.8 : 2.2;
-        e.facing = fleeDir;
-        e.vx = fleeDir * 680 * slowMult;
-        sound.playDash(true);
-        this.vfx.spawnDodgeArc(e.x, e.y, fleeDir, {
-          outer: e.palette.slashOuter,
-          mid: e.palette.slashMid,
-          core: e.palette.slashCore,
-        });
-        this.vfx.spawnFloatingText(e.x, e.y - 102 * e.scale, 'NÉ SÉT!', 0x7dd3fc, 17);
-        return;
+        const ledgeOk =
+          !voidMode ||
+          this.terrain.getLedgeProximity(String(e.id), e.x, e.y, fleeDir).distToEdge >= 105;
+        if (ledgeOk) {
+          e.state = 'dodge';
+          e.stateTime = 0;
+          e.stateDuration = 0.26;
+          e.invincibleTimer = 0.3;
+          e.enemyDodgeCooldown = e.isBoss ? 1.8 : 2.2;
+          e.facing = fleeDir;
+          e.vx = fleeDir * 680 * slowMult;
+          sound.playDash(true);
+          this.vfx.spawnDodgeArc(e.x, e.y, fleeDir, {
+            outer: e.palette.slashOuter,
+            mid: e.palette.slashMid,
+            core: e.palette.slashCore,
+          });
+          this.vfx.spawnFloatingText(e.x, e.y - 102 * e.scale, 'NÉ SÉT!', 0x7dd3fc, 17);
+          return;
+        }
       }
 
       // Sprint rapidly out of the danger rune circle!
@@ -12133,6 +12974,11 @@ export class StickmanGameEngine {
         let fleeDir: 1 | -1 = e.x >= this.player.x ? 1 : -1;
         if (e.x < this.arena.arenaLeft + 180) fleeDir = 1;
         else if (e.x > this.arena.arenaRight - 180) fleeDir = -1;
+        if (!canWalkSafelyInDir(e, fleeDir)) {
+          e.vx *= 0.72;
+          e.state = 'idle';
+          return;
+        }
         e.facing = fleeDir;
         e.vx += (fleeDir * baseSpeed * 1.18 - e.vx) * Math.min(1, dt * 11);
         e.state = 'run';
@@ -12142,8 +12988,6 @@ export class StickmanGameEngine {
       e.state = 'idle';
       return;
     }
-
-    // Note: During Aether E (180° Beam), enemies are NEVER locked inside the circle — they can freely walk, flank behind Aether, or leave range!
 
     const dx = this.player.x - e.x;
     const dist = Math.abs(dx);
@@ -12197,33 +13041,55 @@ export class StickmanGameEngine {
     const speed = baseSpeed;
     const dy = this.player.y - e.y; // negative => player ABOVE enemy; positive => player BELOW enemy
     const onGround = this.isFighterGrounded(e);
-    const onPlatform = this.terrain.isStandingOnPlatform(e.x, e.y, e.dropThroughTimer);
+    const onPlatform = this.terrain.isStandingOnPlatform(e.x, e.y, e.dropThroughTimer, String(e.id));
 
-    // --- PLATFORM-AWARE VERTICAL NAVIGATION (Enemies Jump Up, Ride Jump Pads & Drop Down!) ---
+    // --- PLATFORM-AWARE VERTICAL NAVIGATION (Enemies Jump Up, Ride Jump Pads & Drop Down Safely!) ---
     if (this.terrain.enabled) {
       if (dy < -42) {
-        // Player is on a higher platform -> seek nearby Jump Pad or leap up!
+        // Player is on a higher platform -> seek nearby Jump Pad or leap up (only if target rock is reachable in voidMode!)
         if (onGround && e.aiJumpCooldown <= 0) {
           const pad = dy < -135 ? this.terrain.findNearestJumpPad(e.x, 230) : null;
           if (pad && Math.abs(pad.x - e.x) > 26 && Math.abs(pad.x - e.x) < dist + 90) {
             const padDir: 1 | -1 = pad.x >= e.x ? 1 : -1;
-            e.facing = padDir;
-            e.vx += (padDir * speed * 1.15 - e.vx) * Math.min(1, dt * 11);
-            e.state = 'run';
-            return;
+            if (canWalkSafelyInDir(e, padDir)) {
+              e.facing = padDir;
+              e.vx += (padDir * speed * 1.15 - e.vx) * Math.min(1, dt * 11);
+              e.state = 'run';
+              return;
+            }
           }
           if (dist < 390) {
-            const jumpBoost = e.isBoss ? 1.14 : e.archetype === 'assassin' ? 1.12 : 1.07;
-            e.vy = JUMP_VELOCITY * jumpBoost;
-            e.vx = e.facing * Math.max(Math.abs(e.vx), speed * 0.85);
-            e.state = 'jump';
-            e.stateTime = 0;
-            e.aiJumpCooldown = e.isBoss ? 0.82 : 1.02;
-            this.vfx.spawnDust(e.x, e.y, 0, 5);
+            if (voidMode) {
+              const jumpTarget = this.terrain.findReachableVoidJumpTarget(
+                String(e.id),
+                e.x,
+                e.y,
+                e.facing
+              );
+              if (jumpTarget && jumpTarget.dy < -12) {
+                this.launchWalkingEnemyVoidJump(e, jumpTarget.targetX, jumpTarget.targetY, speed);
+                return;
+              }
+            } else {
+              const jumpBoost = e.isBoss ? 1.14 : e.archetype === 'assassin' ? 1.12 : 1.07;
+              e.vy = JUMP_VELOCITY * jumpBoost;
+              e.vx = e.facing * Math.max(Math.abs(e.vx), speed * 0.85);
+              e.state = 'jump';
+              e.stateTime = 0;
+              e.aiJumpCooldown = e.isBoss ? 0.82 : 1.02;
+              this.vfx.spawnDust(e.x, e.y, 0, 5);
+            }
           }
         }
-      } else if (dy > 48 && onPlatform && e.aiJumpCooldown <= 0 && dist < 360) {
-        // Player is below -> drop through the one-way platform cleanly!
+      } else if (
+        dy > 48 &&
+        onPlatform &&
+        e.aiJumpCooldown <= 0 &&
+        dist < 360 &&
+        this.terrain.hasSurfaceBelow(e.x, e.y)
+      ) {
+        // Player is below AND there is a solid rock/floor underneath -> drop through cleanly!
+        this.terrain.clearFighterStanding(String(e.id));
         e.dropThroughTimer = 0.28;
         e.y += 6;
         e.vy = 145;
@@ -12235,15 +13101,54 @@ export class StickmanGameEngine {
     const hasToken = hasEnemyAttackToken(e, this.enemies, this.player.x);
     const effectiveRange = hasToken ? desiredRange : desiredRange + 95;
 
+    let desiredVx = 0;
+    let desiredMoveState: 'run' | 'walk' | 'idle' = 'idle';
+    let wantCrossGapToPlayer = false;
+
     if (dist > effectiveRange + 26) {
-      e.vx += (e.facing * speed * (hasToken ? 1 : 0.78) - e.vx) * Math.min(1, dt * (onGround ? 10 : 7));
-      if (onGround) e.state = hasToken ? 'run' : 'walk';
+      desiredVx = e.facing * speed * (hasToken ? 1 : 0.78);
+      desiredMoveState = hasToken ? 'run' : 'walk';
+      wantCrossGapToPlayer = true;
     } else if (dist < effectiveRange - 35) {
-      e.vx += (-e.facing * speed * 0.65 - e.vx) * Math.min(1, dt * (onGround ? 8 : 5));
-      if (onGround) e.state = 'walk';
+      desiredVx = -e.facing * speed * 0.65;
+      desiredMoveState = 'walk';
     } else {
-      e.vx += (e.aiStrafeDir * (hasToken ? 85 : 108) - e.vx) * Math.min(1, dt * 6);
-      if (onGround) e.state = Math.abs(e.vx) > 25 ? 'walk' : 'idle';
+      desiredVx = e.aiStrafeDir * (hasToken ? 85 : 108);
+      desiredMoveState = Math.abs(desiredVx) > 25 ? 'walk' : 'idle';
+    }
+
+    // --- WALKING ENEMY LEDGE AWARENESS (Never steps off into void; only jumps if target rock is reachable!) ---
+    if (voidMode && onPlatform && Math.abs(desiredVx) > 8) {
+      const moveDir: 1 | -1 = desiredVx >= 0 ? 1 : -1;
+      const ledge = this.terrain.getLedgeProximity(String(e.id), e.x, e.y, moveDir);
+      if (ledge.onElevatedSurface && ledge.distToEdge <= 38) {
+        if (wantCrossGapToPlayer && moveDir === e.facing) {
+          const jumpTarget =
+            e.aiJumpCooldown <= 0
+              ? this.terrain.findReachableVoidJumpTarget(String(e.id), e.x, e.y, moveDir)
+              : null;
+          if (jumpTarget) {
+            this.launchWalkingEnemyVoidJump(e, jumpTarget.targetX, jumpTarget.targetY, speed);
+            return;
+          }
+          // No reachable rock across the gap (or jump on cooldown) -> halt cleanly at the edge!
+          e.vx *= Math.pow(0.65, dt * 60);
+          if (Math.abs(e.vx) < 14) e.vx = 0;
+          e.state = 'idle';
+        } else {
+          // Strafing or backing away near cliff edge -> flip strafe inward and halt instead of stepping off!
+          e.aiStrafeDir = -moveDir;
+          e.vx *= Math.pow(0.65, dt * 60);
+          if (Math.abs(e.vx) < 14) e.vx = 0;
+          e.state = 'idle';
+        }
+      } else {
+        e.vx += (desiredVx - e.vx) * Math.min(1, dt * (onGround ? 10 : 7));
+        if (onGround) e.state = desiredMoveState;
+      }
+    } else {
+      e.vx += (desiredVx - e.vx) * Math.min(1, dt * (onGround ? 10 : 7));
+      if (onGround) e.state = Math.abs(e.vx) > 25 ? desiredMoveState : 'idle';
     }
 
     if (
@@ -12259,6 +13164,39 @@ export class StickmanGameEngine {
       e.aiCooldown = (isBossP2 ? 0.26 : e.isBoss ? 0.36 : 0.46) + Math.random() * 0.26;
       if (onGround) e.state = 'idle';
     }
+  }
+
+  /**
+   * Computes a clean ballistic arc so a walking enemy jumps cleanly from its current floating rock
+   * onto a verified reachable target rock across a void gap.
+   */
+  private launchWalkingEnemyVoidJump(
+    e: Fighter,
+    targetX: number,
+    targetY: number,
+    baseSpeed: number
+  ): void {
+    const g = GRAVITY * this.terrain.gravityMult;
+    const dy = targetY - e.y; // negative = jumping UP
+    const jumpPeakHeight = Math.max(76, Math.max(0, -dy) + 52);
+    const vy = -Math.min(Math.abs(JUMP_VELOCITY) * 1.15, Math.sqrt(2 * g * jumpPeakHeight));
+    const tUp = -vy / g;
+    const dropDist = Math.max(12, jumpPeakHeight + dy);
+    const tDown = Math.sqrt((2 * dropDist) / g);
+    const flightTime = Math.max(0.36, Math.min(1.05, tUp + tDown));
+    const dx = targetX - e.x;
+    const rawVx = dx / flightTime;
+    const maxVx = Math.max(360, baseSpeed * 1.42);
+    const clampedVx = Math.max(-maxVx, Math.min(maxVx, rawVx));
+
+    this.terrain.clearFighterStanding(String(e.id));
+    e.vx = clampedVx;
+    e.vy = vy;
+    e.facing = (dx >= 0 ? 1 : -1) as 1 | -1;
+    e.state = 'jump';
+    e.stateTime = 0;
+    e.aiJumpCooldown = e.isBoss ? 0.85 : 1.08;
+    this.vfx.spawnDust(e.x, e.y, 0, 6);
   }
 
   private renderShowcaseSpotlight(): void {
@@ -13429,6 +14367,70 @@ export class StickmanGameEngine {
     };
   }
 
+  private buildVeldrisCtx(_mouseWorld: Vec2, aimAngle: number): VeldrisUpdateContext {
+    const p = this.player;
+    return {
+      playerX: p.x,
+      playerY: p.y,
+      playerFacing: p.facing,
+      aimAngle,
+      heroLevel: this.stats.heroLevel,
+      passiveProcMult: this.stats.passiveProcMult,
+      skillDmgMult: this.stats.skillDmgMult,
+      enemies: this.enemies.map((e) => ({
+        id: e.id,
+        x: e.x,
+        y: e.y,
+        hp: e.hp,
+        maxHp: e.maxHp,
+        isBoss: e.isBoss,
+        isDummy: e.isDummy,
+        state: e.state,
+      })),
+      groundY: this.arena.groundY,
+      arenaLeft: this.arena.arenaLeft,
+      arenaRight: this.arena.arenaRight,
+      damageMult: this.getEffectiveDamageMult(),
+      vfxScale: this.stats.vfxScale,
+      clock: this.clock,
+      dealVeldrisDamage: (enemyId, rawDmg, kbX, kbY, stunSec, heavy, guardBreak, tag) => {
+        this.applyNewHeroDirectDamage(enemyId, Math.max(1, Math.round(rawDmg)), kbX, kbY, stunSec, heavy, {
+          isPhysical: true,
+          isArmorPen: guardBreak,
+          guardBreak,
+          tag,
+        });
+      },
+      slowEnemy: (enemyId, durationSec) => {
+        const target = this.enemies.find((en) => en.id === enemyId && en.state !== 'death');
+        if (target) {
+          target.slowTimer = Math.max(target.slowTimer, durationSec);
+        }
+      },
+      reduceSkillECooldown: (seconds) => {
+        this.skillECooldown = Math.max(0, this.skillECooldown - seconds);
+      },
+      addEnergy: (amt) => {
+        this.energy = Math.min(
+          this.maxEnergy,
+          this.energy + amt * this.stats.energyGainMult * this.relicMods.energyGainMult
+        );
+      },
+      addShake: (a) => {
+        this.shakeIntensity = Math.max(this.shakeIntensity, a);
+      },
+      triggerScreenFlash: (color, alpha) => {
+        this.screenFlashColor = color;
+        this.screenFlashAlpha = Math.max(this.screenFlashAlpha, alpha);
+      },
+      spawnAuraRing: (x, y, c, r) => this.vfx.spawnAuraRing(x, y, c, r),
+      spawnFloatingText: (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
+      pushEvent: (label) => this.pushEvent('veldris', label),
+      playRailShot: (pierce) => sound.playSwatRifle(pierce),
+      playDetonate: () => sound.playUltimateBlast(),
+    };
+  }
+
   private emitHud(force: boolean): void {
     if (!this.player && !force) return;
     const boss = this.enemies.find((e) => e.isBoss && e.state !== 'death') ?? null;
@@ -13565,6 +14567,11 @@ export class StickmanGameEngine {
       tfuneonArmorBuffTimer: Number(this.tfuneon.armorBuffTimer.toFixed(1)),
       tfuneonSmgHeat: Math.round(this.tfuneon.smgHeat),
       tfuneonSmgActive: this.tfuneon.smgActive,
+      veldrisShotCount: this.veldris.shotCount,
+      veldrisEmpowered: this.veldris.isNextShotPierce(),
+      veldrisMaxMarks: this.veldris.getMaxMarkStacks(),
+      veldrisMarkedCount: this.veldris.getMarkedCount(),
+      veldrisSatelliteActive: this.veldris.isOrbitalActive(),
     };
 
     this.onHudUpdate({
@@ -13574,6 +14581,7 @@ export class StickmanGameEngine {
       trainingDummyMode: this.trainingDummyMode,
       characterId: this.characterId,
       souls: this.souls,
+      emeralds: this.emeralds,
       playerHp: Math.ceil(this.player?.hp ?? this.stats.maxHp),
       playerMaxHp: this.player?.maxHp ?? this.stats.maxHp,
       playerShield: Math.ceil(this.playerShield),
@@ -13582,8 +14590,11 @@ export class StickmanGameEngine {
       playerMagicArmor: this.getEffectivePlayerMagicArmor(),
       activeLoadout: this.getHeroLoadout(this.characterId),
       heroLoadouts: { ...this.heroLoadouts },
+      heroLevels: { ...this.heroLevels },
       heroCopies: { ...this.heroCopies },
+      heroShards: { ...this.heroShards },
       heroGachaPity: { ...this.heroGachaPity },
+      emeraldGachaPity: { ...this.emeraldGachaPity },
       inventory: {
         gear: { ...this.inventory.gear },
         runes: { ...this.inventory.runes },
@@ -13692,6 +14703,9 @@ export class StickmanGameEngine {
       activeModifierDesc: this.activeModifier ? ARENA_MODIFIERS[this.activeModifier].shortDesc : null,
       terrainPillarsIntact: this.terrain.getIntactPillarCounts().intact,
       terrainPillarsTotal: this.terrain.getIntactPillarCounts().total,
+      terrainSeed: this.terrain.currentSeed,
+      voidLives: this.voidLives,
+      voidMaxLives: this.voidMaxLives,
       expedition: this.expedition.getHudSnapshot(),
       campaignMapId: this.campaignMapId,
       campaignStage: this.campaignStage,

@@ -1,5 +1,8 @@
 import { Container, Graphics } from 'pixi.js';
 import { ArenaModifierId, ArenaThemeId } from '../types';
+import { computeStageTerrainSeed, generateSeededTerrain } from './terrainGenerator';
+import { VoidFloatingRockField, VoidRockJumpTarget } from './voidFloatingRocks';
+import { AbandonedVoidTowerHazard } from './voidTowerHazard';
 
 export interface ArenaPlatform {
   id: string;
@@ -148,6 +151,8 @@ export interface StageTerrainCallbacks {
     prop: ExplosiveProp,
     triggeredByKnockback: boolean
   ) => void;
+  onVoidTowerTelegraphStart?: (towerX: number, crownY: number) => void;
+  onVoidTowerLightningStrike?: (targetX: number, targetY: number, radius: number) => void;
 }
 
 const ARENA_CENTER = 2500;
@@ -165,12 +170,18 @@ export class StageTerrainManager {
   public enabled = false;
   public themeId: ArenaThemeId = 'crimson_moon';
   public activeModifier: ArenaModifierId | null = null;
+  public currentSeed = 0;
+  public segmentIds: string[] = [];
   public platforms: ArenaPlatform[] = [];
   public jumpPads: ArenaJumpPad[] = [];
   public explosiveProps: ExplosiveProp[] = [];
   public pillars: DestructiblePillar[] = [];
   public hazards: StageHazardTelegraph[] = [];
   private debris: StageDebris[] = [];
+  public readonly voidRocks = new VoidFloatingRockField();
+  public readonly voidTower = new AbandonedVoidTowerHazard();
+  private jumpPadRockHosts = new Map<string, { rockId: string; localX: number }>();
+  private propRockHosts = new Map<string, { rockId: string; localX: number }>();
 
   private groundY = 560;
   private hazardSpawnTimer = 4.2;
@@ -186,6 +197,8 @@ export class StageTerrainManager {
     this.groundY = groundY;
     this.hazardGfx.blendMode = 'add';
     this.padGfx.blendMode = 'add';
+    this.root.addChild(this.voidTower.root);
+    this.root.addChild(this.voidRocks.root);
     this.root.addChild(this.railGfx);
     this.root.addChild(this.platformGfx);
     this.root.addChild(this.pillarGfx);
@@ -195,14 +208,24 @@ export class StageTerrainManager {
     this.root.addChild(this.debrisGfx);
   }
 
+  public isVoidFloatingMode(): boolean {
+    return this.enabled && this.themeId === 'astral_void_spire' && this.voidRocks.active;
+  }
+
   public clear(): void {
     this.enabled = false;
+    this.currentSeed = 0;
+    this.segmentIds = [];
     this.platforms = [];
     this.jumpPads = [];
     this.explosiveProps = [];
     this.pillars = [];
     this.hazards = [];
     this.debris = [];
+    this.voidRocks.clear();
+    this.voidTower.clear();
+    this.jumpPadRockHosts.clear();
+    this.propRockHosts.clear();
     this.gravityMult = 1.0;
     this.voidPulseActive = false;
     this.railGfx.clear();
@@ -214,43 +237,12 @@ export class StageTerrainManager {
     this.debrisGfx.clear();
   }
 
-  private makePlatform(
-    id: string,
-    x: number,
-    y: number,
-    width: number,
-    thickness: number,
-    tier: 1 | 2 | 3,
-    accentColor: number,
-    bodyColor: number,
-    motion?: { moveKind: 'horizontal' | 'vertical'; ampX: number; ampY: number; speed: number; phase: number }
-  ): ArenaPlatform {
-    return {
-      id,
-      x,
-      y,
-      originX: x,
-      originY: y,
-      width,
-      thickness,
-      tier,
-      accentColor,
-      bodyColor,
-      moveKind: motion?.moveKind ?? 'static',
-      ampX: motion?.ampX ?? 0,
-      ampY: motion?.ampY ?? 0,
-      speed: motion?.speed ?? 0,
-      phase: motion?.phase ?? 0,
-      deltaX: 0,
-      deltaY: 0,
-    };
-  }
-
   public setupForTheme(
     themeId: ArenaThemeId,
     activeModifier: ArenaModifierId | null,
     enabled: boolean,
-    centerX = ARENA_CENTER
+    centerX = ARENA_CENTER,
+    seed?: number
   ): void {
     this.clear();
     this.themeId = themeId;
@@ -258,192 +250,94 @@ export class StageTerrainManager {
     this.enabled = enabled;
     if (!enabled) return;
 
-    const gy = this.groundY;
-    const palette = this.getThemeColors(themeId);
-    const propMeta = this.getExplosivePropMeta(themeId);
+    const resolvedSeed =
+      typeof seed === 'number' && Number.isFinite(seed) && seed > 0
+        ? Math.floor(seed)
+        : computeStageTerrainSeed(themeId, 1);
 
-    // 1. Multi-Tier Static + Moving Platforms across 3 arena clusters
-    const clusterOffsets = [-980, 0, 980];
-    clusterOffsets.forEach((offset, cIdx) => {
-      const cx = centerX + offset;
-      if (themeId === 'astral_void_spire') {
-        // 3-tier orbiting floating monoliths (horizontal + vertical movers!)
-        this.platforms.push(
-          this.makePlatform(`p_${cIdx}_l1`, cx - 420, gy - 118, 210, 14, 1, palette.accent, palette.body),
-          this.makePlatform(`p_${cIdx}_r1`, cx + 210, gy - 118, 210, 14, 1, palette.accent, palette.body),
-          this.makePlatform(`p_${cIdx}_mid2`, cx - 125, gy - 216, 250, 14, 2, palette.secondary, palette.body, {
-            moveKind: 'horizontal',
-            ampX: 115,
-            ampY: 0,
-            speed: 1.15,
-            phase: cIdx * 1.4,
-          }),
-          this.makePlatform(`p_${cIdx}_apex3`, cx - 95, gy - 310, 190, 12, 3, 0xfde047, palette.body, {
-            moveKind: 'vertical',
-            ampX: 0,
-            ampY: 32,
-            speed: 1.35,
-            phase: cIdx * 1.1 + 0.6,
-          })
-        );
-      } else if (themeId === 'obsidian_foundry') {
-        // Forged elevator platforms (vertical lifts!) + high catwalk
-        this.platforms.push(
-          this.makePlatform(`p_${cIdx}_liftL`, cx - 410, gy - 140, 200, 15, 1, palette.accent, palette.body, {
-            moveKind: 'vertical',
-            ampX: 0,
-            ampY: 56,
-            speed: 1.25,
-            phase: cIdx * 0.9,
-          }),
-          this.makePlatform(`p_${cIdx}_liftR`, cx + 210, gy - 140, 200, 15, 1, palette.accent, palette.body, {
-            moveKind: 'vertical',
-            ampX: 0,
-            ampY: 56,
-            speed: 1.25,
-            phase: cIdx * 0.9 + Math.PI,
-          }),
-          this.makePlatform(`p_${cIdx}_top`, cx - 150, gy - 234, 300, 15, 2, palette.secondary, palette.body)
-        );
-      } else if (themeId === 'thunder_citadel') {
-        // High-speed magnetic rail moving platforms
-        this.platforms.push(
-          this.makePlatform(`p_${cIdx}_l1`, cx - 430, gy - 122, 220, 14, 1, palette.accent, palette.body),
-          this.makePlatform(`p_${cIdx}_r1`, cx + 210, gy - 122, 220, 14, 1, palette.accent, palette.body),
-          this.makePlatform(`p_${cIdx}_rail`, cx - 130, gy - 226, 260, 15, 2, palette.secondary, palette.body, {
-            moveKind: 'horizontal',
-            ampX: 155,
-            ampY: 0,
-            speed: 1.5,
-            phase: cIdx * 1.3,
-          })
-        );
-      } else {
-        // Crimson Moon & Sakura Ruins: 2 static side roofs + 1 smooth gliding center bridge!
-        const tier1H = themeId === 'sakura_ruins' ? 128 : 122;
-        const tier2H = themeId === 'sakura_ruins' ? 232 : 224;
-        this.platforms.push(
-          this.makePlatform(`p_${cIdx}_l1`, cx - 430, gy - tier1H, 230, 14, 1, palette.accent, palette.body),
-          this.makePlatform(`p_${cIdx}_r1`, cx + 200, gy - tier1H, 230, 14, 1, palette.accent, palette.body),
-          this.makePlatform(`p_${cIdx}_glide`, cx - 135, gy - tier2H, 270, 15, 2, palette.secondary, palette.body, {
-            moveKind: 'horizontal',
-            ampX: 118,
-            ampY: 0,
-            speed: themeId === 'sakura_ruins' ? 1.15 : 0.95,
-            phase: cIdx * 1.2,
-          })
-        );
-      }
-    });
-
-    // 2. Signature Jump Pads (Bệ Bật Nhảy!) placed at tactical launch spots across the arena
-    const padOffsets =
-      themeId === 'astral_void_spire'
-        ? [-880, -490, 0, 490, 880]
-        : [-920, -480, 480, 920];
-    padOffsets.forEach((dx, idx) => {
-      this.jumpPads.push({
-        id: `pad_${idx}`,
-        x: centerX + dx,
-        y: gy,
-        width: 78,
-        boostVy: themeId === 'astral_void_spire' ? -890 : -855,
-        color: palette.accent,
-        secondaryColor: palette.secondary,
-        pulseFlash: 0,
-        cooldownByFighter: new Map(),
-      });
-    });
-
-    // 3. Thematic Explosive Props (Vật Thể Nổ Theo Map!) on ground & elevated ledges
-    const propSpots: Array<{ x: number; y: number }> = [
-      { x: centerX - 315, y: gy - (themeId === 'sakura_ruins' ? 128 : 122) },
-      { x: centerX + 315, y: gy - (themeId === 'sakura_ruins' ? 128 : 122) },
-      { x: centerX - 155, y: gy },
-      { x: centerX + 155, y: gy },
-      { x: centerX - 790, y: gy },
-      { x: centerX + 790, y: gy },
-    ];
-    // For Obsidian Foundry (where left/right tier 1 are vertical lifts), keep all explosive props on ground + top catwalk!
-    const safeSpots =
-      themeId === 'obsidian_foundry'
-        ? [
-            { x: centerX - 75, y: gy - 234 },
-            { x: centerX + 75, y: gy - 234 },
-            { x: centerX - 170, y: gy },
-            { x: centerX + 170, y: gy },
-            { x: centerX - 760, y: gy },
-            { x: centerX + 760, y: gy },
-          ]
-        : propSpots;
-
-    safeSpots.forEach((spot, idx) => {
-      this.explosiveProps.push({
-        id: `exp_${idx}`,
-        kind: propMeta.kind,
-        name: propMeta.name,
-        x: spot.x,
-        y: spot.y,
-        radius: 26,
-        hp: 36,
-        maxHp: 36,
-        intact: true,
-        hitFlash: 0,
-        respawnTimer: 0,
-        primaryColor: propMeta.primaryColor,
-        glowColor: propMeta.glowColor,
-      });
-    });
-
-    // 4. Destructible Wall-Crash Pillars
-    const effectKind = this.getPillarEffectForTheme(themeId);
-    const pillarOffsets = [-640, -295, 295, 640];
-    pillarOffsets.forEach((dx, idx) => {
-      this.pillars.push({
-        id: `pil_${idx}`,
-        x: centerX + dx,
-        y: gy,
-        width: 34,
-        height: 112,
-        hp: 110,
-        maxHp: 110,
-        intact: true,
-        hitFlash: 0,
-        effectKind,
-        accentColor: palette.accent,
-        bodyColor: palette.body,
-        respawnTimer: 0,
-      });
-    });
-
-    // Sakura Ruins gentle permanent wind updrafts
-    if (themeId === 'sakura_ruins') {
-      this.hazards.push(
-        {
-          id: this.hazardSeq++,
-          kind: 'updraft',
-          x: centerX - 660,
-          y: gy,
-          width: 78,
-          timer: 999,
-          maxTimer: 999,
-          triggered: true,
-          activeDuration: 999,
-          tickTimer: 0,
-        },
-        {
-          id: this.hazardSeq++,
-          kind: 'updraft',
-          x: centerX + 660,
-          y: gy,
-          width: 78,
-          timer: 999,
-          maxTimer: 999,
-          triggered: true,
-          activeDuration: 999,
-          tickTimer: 0,
-        }
+    if (themeId === 'astral_void_spire') {
+      this.currentSeed = resolvedSeed;
+      this.segmentIds = ['void_floating_archipelago'];
+      this.voidTower.setup(centerX, this.groundY);
+      const { jumpPadAnchors, propAnchors } = this.voidRocks.setup(
+        resolvedSeed,
+        this.groundY,
+        centerX
       );
+
+      jumpPadAnchors.forEach((anchor, idx) => {
+        const rock = this.voidRocks.getRockById(anchor.rockId);
+        if (!rock) return;
+        const padId = `void_pad_${idx}`;
+        const wx = rock.x + anchor.localX;
+        const wy = this.voidRocks.getSurfaceYAt(rock, wx);
+        this.jumpPads.push({
+          id: padId,
+          x: wx,
+          y: wy,
+          width: 66,
+          boostVy: -880,
+          color: 0xc084fc,
+          secondaryColor: 0x38bdf8,
+          pulseFlash: 0,
+          cooldownByFighter: new Map(),
+        });
+        this.jumpPadRockHosts.set(padId, anchor);
+      });
+
+      propAnchors.forEach((anchor, idx) => {
+        const rock = this.voidRocks.getRockById(anchor.rockId);
+        if (!rock) return;
+        const propId = `void_prop_${idx}`;
+        const wx = rock.x + anchor.localX;
+        const wy = this.voidRocks.getSurfaceYAt(rock, wx);
+        this.explosiveProps.push({
+          id: propId,
+          kind: 'void_orb',
+          name: 'Cầu Hư Không',
+          x: wx,
+          y: wy,
+          radius: 23,
+          hp: 55,
+          maxHp: 55,
+          intact: true,
+          hitFlash: 0,
+          respawnTimer: 0,
+          primaryColor: 0xa855f7,
+          glowColor: 0xfde047,
+        });
+        this.propRockHosts.set(propId, anchor);
+      });
+
+      this.hazardSpawnTimer = 4.2;
+      this.voidPulseTimer = 4.5;
+      this.gravityMult = activeModifier === 'void_gravity' ? 0.76 : 0.88;
+      this.render();
+      return;
+    }
+
+    const layout = generateSeededTerrain(themeId, resolvedSeed, this.groundY, centerX);
+    this.currentSeed = layout.seed;
+    this.segmentIds = layout.segmentIds;
+    this.platforms = layout.platforms;
+    this.jumpPads = layout.jumpPads;
+    this.explosiveProps = layout.explosiveProps;
+    this.pillars = layout.pillars;
+
+    // Sakura Ruins gentle permanent wind updrafts from generated segment layout
+    for (const ux of layout.updraftXs) {
+      this.hazards.push({
+        id: this.hazardSeq++,
+        kind: 'updraft',
+        x: ux,
+        y: this.groundY,
+        width: 78,
+        timer: 999,
+        maxTimer: 999,
+        triggered: true,
+        activeDuration: 999,
+        tickTimer: 0,
+      });
     }
 
     this.hazardSpawnTimer = 3.8;
@@ -458,16 +352,31 @@ export class StageTerrainManager {
   }
 
   /**
-   * One-way platform landing check. Returns platform Y if fighter crosses downward onto it.
+   * One-way platform or sloped floating rock landing check.
+   * Returns surface Y if fighter crosses downward onto it.
    */
   public resolvePlatformLanding(
     prevY: number,
     nextY: number,
     x: number,
     vy: number,
-    dropThroughTimer: number
+    dropThroughTimer: number,
+    fighterId = 'generic',
+    wasGrounded = false
   ): number | null {
     if (!this.enabled || vy < 0 || dropThroughTimer > 0) return null;
+    if (this.isVoidFloatingMode()) {
+      const hit = this.voidRocks.resolveRockLanding(
+        fighterId,
+        prevY,
+        nextY,
+        x,
+        vy,
+        dropThroughTimer,
+        wasGrounded
+      );
+      return hit ? hit.y : null;
+    }
     for (const p of this.platforms) {
       if (x >= p.x - 10 && x <= p.x + p.width + 10) {
         // Generous upper tolerance (+14px) handles vertical moving platforms rising smoothly into feet
@@ -480,10 +389,18 @@ export class StageTerrainManager {
   }
 
   /**
-   * Checks if fighter is currently standing on top of any platform (for grounded checks).
+   * Checks if fighter is currently standing on top of any platform or floating rock.
    */
-  public isStandingOnPlatform(x: number, y: number, dropThroughTimer: number): boolean {
+  public isStandingOnPlatform(
+    x: number,
+    y: number,
+    dropThroughTimer: number,
+    fighterId = 'generic'
+  ): boolean {
     if (!this.enabled || dropThroughTimer > 0) return false;
+    if (this.isVoidFloatingMode()) {
+      return this.voidRocks.isStandingOnRock(fighterId, x, y, dropThroughTimer);
+    }
     for (const p of this.platforms) {
       if (x >= p.x - 10 && x <= p.x + p.width + 10 && Math.abs(y - p.y) <= 6) {
         return true;
@@ -493,14 +410,20 @@ export class StageTerrainManager {
   }
 
   /**
-   * Returns the per-frame (dx, dy) carry offset if fighter stands on a moving platform.
+   * Returns the per-frame (dx, dy) carry offset if fighter stands on a moving platform or drifting void rock.
    */
   public getPlatformCarryDelta(
     x: number,
     y: number,
-    dropThroughTimer: number
+    dropThroughTimer: number,
+    fighterId = 'generic'
   ): { dx: number; dy: number; snapY: number } | null {
     if (!this.enabled || dropThroughTimer > 0) return null;
+    if (this.isVoidFloatingMode()) {
+      const carry = this.voidRocks.getFighterCarryDelta(fighterId, x, y, dropThroughTimer);
+      if (!carry) return null;
+      return { dx: carry.dx, dy: carry.dy, snapY: carry.snapY };
+    }
     for (const p of this.platforms) {
       if (p.moveKind === 'static') continue;
       const prevPlatX = p.x - p.deltaX;
@@ -514,6 +437,95 @@ export class StageTerrainManager {
       }
     }
     return null;
+  }
+
+  /**
+   * Keeps grounded fighters smoothly following sloped floating rocks while running uphill/downhill.
+   */
+  public followSlopeAfterMove(
+    fighterId: string,
+    x: number,
+    vy: number,
+    dropThroughTimer: number
+  ): number | null {
+    if (!this.isVoidFloatingMode()) return null;
+    return this.voidRocks.followSlopeAfterHorizontalMove(fighterId, x, vy, dropThroughTimer);
+  }
+
+  public clearFighterStanding(fighterId: string): void {
+    this.voidRocks.clearFighterStanding(fighterId);
+  }
+
+  public hasSurfaceBelow(x: number, y: number): boolean {
+    if (!this.isVoidFloatingMode()) return true;
+    return this.voidRocks.hasRockBelow(x, y);
+  }
+
+  /**
+   * Returns ledge proximity in movement/knockback direction `dir` for either
+   * Void Floating Rocks (astral_void_spire) or elevated platforms (all maps).
+   */
+  public getLedgeProximity(
+    fighterId: string,
+    x: number,
+    y: number,
+    dir: 1 | -1
+  ): {
+    onElevatedSurface: boolean;
+    isVoidMode: boolean;
+    distToEdge: number;
+    surfaceWidth: number;
+  } {
+    if (!this.enabled) {
+      return { onElevatedSurface: false, isVoidMode: false, distToEdge: Infinity, surfaceWidth: 0 };
+    }
+    if (this.isVoidFloatingMode()) {
+      const info = this.voidRocks.getRockEdgeDistance(fighterId, x, y, dir);
+      return {
+        onElevatedSurface: info.onRock,
+        isVoidMode: true,
+        distToEdge: info.distToEdge,
+        surfaceWidth: info.rockWidth,
+      };
+    }
+    for (const p of this.platforms) {
+      if (x >= p.x - 12 && x <= p.x + p.width + 12 && Math.abs(y - p.y) <= 22) {
+        const edgeX = dir > 0 ? p.x + p.width : p.x;
+        const distToEdge = dir > 0 ? edgeX - x : x - edgeX;
+        return {
+          onElevatedSurface: true,
+          isVoidMode: false,
+          distToEdge,
+          surfaceWidth: p.width,
+        };
+      }
+    }
+    return { onElevatedSurface: false, isVoidMode: false, distToEdge: Infinity, surfaceWidth: 0 };
+  }
+
+  /**
+   * Finds a reachable target floating rock in direction `dir` for walking enemy gap-jumps.
+   * Returns null if there is no safe rock to land on in that direction.
+   */
+  public findReachableVoidJumpTarget(
+    fighterId: string,
+    x: number,
+    y: number,
+    dir: 1 | -1
+  ): VoidRockJumpTarget | null {
+    if (!this.isVoidFloatingMode()) return null;
+    const edgeInfo = this.voidRocks.getRockEdgeDistance(fighterId, x, y, dir);
+    return this.voidRocks.findReachableRockInDir(edgeInfo.rock, x, y, dir);
+  }
+
+  /**
+   * Snaps teleport/blink target positions onto the nearest floating rock when in Void Mode
+   * so enemies never blink straight into empty void.
+   */
+  public clampSafeVoidPosition(x: number, y: number): { x: number; y: number } {
+    if (!this.isVoidFloatingMode()) return { x, y };
+    const snap = this.voidRocks.getSpawnSurfaceNear(x);
+    return snap ? { x: snap.x, y: snap.y } : { x, y };
   }
 
   /**
@@ -711,6 +723,45 @@ export class StageTerrainManager {
     if (!this.enabled) return;
     this.clock += dt;
 
+    // 0. Update Void Floating Rocks (Astral Void Spire) & sync rock-mounted Jump Pads / Void Orbs + Abandoned Void Tower
+    if (this.isVoidFloatingMode()) {
+      this.voidRocks.update(dt);
+      const hasLiveBoss = fighters.some((f) => f.isBoss && f.alive);
+      this.voidTower.update(
+        dt,
+        hasLiveBoss,
+        fighters.map((f) => ({
+          x: f.x,
+          y: f.y,
+          isPlayer: f.isPlayer,
+          isBoss: f.isBoss,
+          alive: f.alive,
+        })),
+        {
+          onTelegraphStart: callbacks.onVoidTowerTelegraphStart,
+          onLightningStrike: (tx, ty, radius) => {
+            callbacks.onVoidTowerLightningStrike?.(tx, ty, radius);
+          },
+        }
+      );
+      for (const pad of this.jumpPads) {
+        const host = this.jumpPadRockHosts.get(pad.id);
+        if (!host) continue;
+        const rock = this.voidRocks.getRockById(host.rockId);
+        if (!rock) continue;
+        pad.x = rock.x + host.localX;
+        pad.y = this.voidRocks.getSurfaceYAt(rock, pad.x);
+      }
+      for (const prop of this.explosiveProps) {
+        const host = this.propRockHosts.get(prop.id);
+        if (!host) continue;
+        const rock = this.voidRocks.getRockById(host.rockId);
+        if (!rock) continue;
+        prop.x = rock.x + host.localX;
+        prop.y = this.voidRocks.getSurfaceYAt(rock, prop.x);
+      }
+    }
+
     // 1. Update Moving Platforms & compute exact frame delta
     for (const p of this.platforms) {
       if (p.moveKind === 'static') {
@@ -786,7 +837,7 @@ export class StageTerrainManager {
 
     // 5. Update Astral Void Spire / Void Gravity pulse
     if (this.activeModifier === 'void_gravity') {
-      this.gravityMult = 0.72;
+      this.gravityMult = 0.74;
       this.voidPulseActive = true;
     } else if (this.themeId === 'astral_void_spire') {
       this.voidPulseTimer -= dt;
@@ -794,7 +845,7 @@ export class StageTerrainManager {
         this.voidPulseActive = !this.voidPulseActive;
         this.voidPulseTimer = this.voidPulseActive ? 5.5 : 7.0;
       }
-      this.gravityMult = this.voidPulseActive ? 0.74 : 1.0;
+      this.gravityMult = this.voidPulseActive ? 0.78 : 0.9;
     } else {
       this.gravityMult = 1.0;
       this.voidPulseActive = false;
@@ -914,6 +965,10 @@ export class StageTerrainManager {
     dg.clear();
 
     if (!this.enabled) return;
+
+    if (this.isVoidFloatingMode()) {
+      this.voidRocks.render();
+    }
 
     // 0. Render Guide Rails for Moving Platforms so motion path is crystal clear
     for (const p of this.platforms) {
@@ -1226,59 +1281,6 @@ export class StageTerrainManager {
         color: d.accent,
         alpha,
       });
-    }
-  }
-
-  private getExplosivePropMeta(themeId: ArenaThemeId): {
-    kind: ExplosivePropKind;
-    name: string;
-    primaryColor: number;
-    glowColor: number;
-  } {
-    switch (themeId) {
-      case 'sakura_ruins':
-        return { kind: 'sakura_lantern', name: 'Lồng Đèn Hoa Nổ', primaryColor: 0xf472b6, glowColor: 0xf9a8d4 };
-      case 'thunder_citadel':
-        return { kind: 'tesla_coil', name: 'Cuộn Lôi Điện', primaryColor: 0x38bdf8, glowColor: 0xe0f2fe };
-      case 'obsidian_foundry':
-        return { kind: 'magma_core', name: 'Lõi Dung Nham', primaryColor: 0xef4444, glowColor: 0xfbbf24 };
-      case 'astral_void_spire':
-        return { kind: 'void_orb', name: 'Cầu Hư Không', primaryColor: 0xa855f7, glowColor: 0xfde047 };
-      case 'crimson_moon':
-      default:
-        return { kind: 'fire_keg', name: 'Thùng Hỏa Dược', primaryColor: 0xf97316, glowColor: 0xfef08a };
-    }
-  }
-
-  private getThemeColors(themeId: ArenaThemeId): { body: number; accent: number; secondary: number } {
-    switch (themeId) {
-      case 'sakura_ruins':
-        return { body: 0x261538, accent: 0xf472b6, secondary: 0xe879f9 };
-      case 'thunder_citadel':
-        return { body: 0x10233d, accent: 0x38bdf8, secondary: 0x7dd3fc };
-      case 'obsidian_foundry':
-        return { body: 0x2b1111, accent: 0xef4444, secondary: 0xf59e0b };
-      case 'astral_void_spire':
-        return { body: 0x1a1238, accent: 0xc084fc, secondary: 0x38bdf8 };
-      case 'crimson_moon':
-      default:
-        return { body: 0x231426, accent: 0xf97316, secondary: 0xfacc15 };
-    }
-  }
-
-  private getPillarEffectForTheme(themeId: ArenaThemeId): PillarEffectKind {
-    switch (themeId) {
-      case 'sakura_ruins':
-        return 'sakura_updraft';
-      case 'thunder_citadel':
-        return 'thunder_chain';
-      case 'obsidian_foundry':
-        return 'molten_pool';
-      case 'astral_void_spire':
-        return 'void_vortex';
-      case 'crimson_moon':
-      default:
-        return 'ember_blast';
     }
   }
 }

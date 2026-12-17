@@ -3,6 +3,7 @@ import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowUpCircle,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +11,7 @@ import {
   Flame,
   Gem,
   Info,
+  Layers,
   LayoutGrid,
   Package,
   Plus,
@@ -63,18 +65,31 @@ import {
 } from '../game/features/gearTypes';
 import { CharacterId, HeroRole, HeroTier } from '../game/types';
 import { HERO_TIER_META, HERO_TIER_ORDER, isHeroOwned } from '../game/features/heroTierSystem';
+import {
+  MAX_HERO_LEVEL,
+  SHARDS_PER_HERO,
+  computeHeroPowerRating,
+  getHeroLevel,
+  getHeroProgressionProfile,
+  getHeroUpgradeCost,
+} from '../game/features/heroProgression';
 import { GearGlyph } from './GearIcon';
 import { TierBadge } from './TierBadge';
 
 interface ArmoryOverlayProps {
   characterId: CharacterId;
   souls: number;
+  emeralds: number;
   activeLoadout: HeroLoadout;
+  heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
+  heroShards: Partial<Record<CharacterId, number>>;
   inventory: InventoryState;
   isMobile?: boolean;
   onSelectHero: (id: CharacterId) => void;
   onApplyLoadout: (id: CharacterId, loadout: HeroLoadout) => void;
+  onUpgradeHeroLevel: (id: CharacterId) => boolean;
+  onFuseHeroShards: (id: CharacterId) => boolean;
   onPreviewSkill: (kind: 'basic' | 'skillE' | 'skillQ') => void;
   onOpenShop: () => void;
   onClose: () => void;
@@ -105,11 +120,16 @@ const RUNE_NODE_COORDS: Record<RuneSlotColor, { x: number; y: number }> = {
 export function ArmoryOverlay({
   characterId,
   souls,
+  emeralds,
   activeLoadout,
+  heroLevels,
   heroCopies,
+  heroShards,
   inventory,
   onSelectHero,
   onApplyLoadout,
+  onUpgradeHeroLevel,
+  onFuseHeroShards,
   onPreviewSkill,
   onOpenShop,
   onClose,
@@ -152,19 +172,30 @@ export function ArmoryOverlay({
     activeLoadout.runes.amber ?? '',
   ].join('|');
 
+  const [previewLevel, setPreviewLevel] = useState<number | null>(null);
+  const currentHeroLevel = getHeroLevel(characterId, heroLevels);
+
   useEffect(() => {
     setDraftLoadout(cloneLoadout(activeLoadout));
     setMythicWarning(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLoadoutKey]);
 
+  useEffect(() => {
+    setPreviewLevel(null);
+  }, [characterId, currentHeroLevel]);
+
+  const effectivePreviewLevel =
+    previewLevel !== null && previewLevel > currentHeroLevel ? previewLevel : currentHeroLevel;
+  const isLevelPreviewing = effectivePreviewLevel > currentHeroLevel;
+
   const totalPlayableCount = useMemo(
     () => CHARACTER_LIST.filter((c) => c.playable).length,
     []
   );
   const playableHeroes = useMemo(
-    () => CHARACTER_LIST.filter((c) => c.playable && isHeroOwned(c.id, heroCopies, c.tier)),
-    [heroCopies]
+    () => CHARACTER_LIST.filter((c) => c.playable && isHeroOwned(c.id, heroLevels, heroCopies, c.tier)),
+    [heroLevels, heroCopies]
   );
   const currentHeroIdx = useMemo(
     () => Math.max(0, playableHeroes.findIndex((c) => c.id === characterId)),
@@ -194,17 +225,54 @@ export function ArmoryOverlay({
   }, [currentHeroIdx, playableHeroes]);
 
   const activeChar = CHARACTER_DEFINITIONS[characterId];
+  const progressionProfile = useMemo(
+    () => getHeroProgressionProfile(characterId),
+    [characterId]
+  );
+  const curPower = useMemo(
+    () => computeHeroPowerRating(characterId, currentHeroLevel),
+    [characterId, currentHeroLevel]
+  );
+  const previewPower = useMemo(
+    () => computeHeroPowerRating(characterId, effectivePreviewLevel),
+    [characterId, effectivePreviewLevel]
+  );
+  const upgradeCost = useMemo(
+    () => getHeroUpgradeCost(characterId, currentHeroLevel),
+    [characterId, currentHeroLevel]
+  );
+  const spareCopies = Math.max(0, Math.floor(heroCopies[characterId] ?? 0));
+  const currentShards = Math.max(0, Math.floor(heroShards[characterId] ?? 0));
+  const canUpgradeLevel =
+    upgradeCost !== null &&
+    spareCopies >= upgradeCost.copiesRequired &&
+    emeralds >= upgradeCost.emeraldsRequired;
+
   const hasDraftChanges = useMemo(
     () => !loadoutsEqual(activeLoadout, draftLoadout),
     [activeLoadout, draftLoadout]
   );
   const statDiffs = useMemo(
-    () => computeLoadoutStatDiffs(characterId, activeLoadout, draftLoadout),
-    [characterId, activeLoadout, draftLoadout]
+    () =>
+      computeLoadoutStatDiffs(
+        characterId,
+        activeLoadout,
+        draftLoadout,
+        currentHeroLevel,
+        effectivePreviewLevel
+      ),
+    [characterId, activeLoadout, draftLoadout, currentHeroLevel, effectivePreviewLevel]
   );
   const simpleSummary = useMemo(
-    () => buildSimpleStatSummary(characterId, activeLoadout, draftLoadout),
-    [characterId, activeLoadout, draftLoadout]
+    () =>
+      buildSimpleStatSummary(
+        characterId,
+        activeLoadout,
+        draftLoadout,
+        currentHeroLevel,
+        effectivePreviewLevel
+      ),
+    [characterId, activeLoadout, draftLoadout, currentHeroLevel, effectivePreviewLevel]
   );
   const mythicCount = useMemo(() => countMythicGearInLoadout(draftLoadout), [draftLoadout]);
 
@@ -1401,6 +1469,7 @@ export function ArmoryOverlay({
 
           <div className="arm-header-actions">
             <span className="arm-souls-readout font-display">✦ {souls}</span>
+            <span className="arm-emerald-readout font-display">◆ {emeralds}</span>
             <button
               type="button"
               className={`arm-action-btn font-display ${inventoryOpen ? 'active' : ''}`}
@@ -1423,6 +1492,158 @@ export function ArmoryOverlay({
         </header>
 
         <div className="arm-info-scroll">
+          {/* Overall Hero Power Rating (Hero + Lv.1-5 ONLY) & 5-Level Progression Preview */}
+          <section className="arm-info-section arm-level-panel">
+            <div className="arm-pane-head font-display">
+              <span>SỨC MẠNH TƯỚNG &amp; CẤP {currentHeroLevel}/{MAX_HERO_LEVEL}</span>
+              <span style={{ color: '#64748b' }}>Chỉ tính Tướng &amp; Cấp 1–5</span>
+            </div>
+
+            <div className="arm-power-box">
+              <div className="arm-power-top font-display">
+                <span className="arm-power-label">SỨC MẠNH TỔNG THỂ</span>
+                <div className="arm-power-val">
+                  {isLevelPreviewing ? (
+                    <>
+                      <span className="arm-stat-old">{curPower.current}</span>
+                      <span className="arm-stat-arrow">→</span>
+                      <strong style={{ color: '#4ade80' }}>{previewPower.current}</strong>
+                      <span className="arm-stat-delta" style={{ color: '#4ade80' }}>
+                        (+{previewPower.current - curPower.current})
+                      </span>
+                      <span className="arm-power-cap">/ {curPower.maxCap}</span>
+                    </>
+                  ) : (
+                    <>
+                      <strong style={{ color: '#f8fafc' }}>{curPower.current}</strong>
+                      <span className="arm-power-cap">/ {curPower.maxCap}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="arm-power-track">
+                {isLevelPreviewing && (
+                  <div
+                    className="arm-power-fill preview"
+                    style={{ width: `${Math.round(previewPower.ratio * 100)}%` }}
+                  />
+                )}
+                <div
+                  className="arm-power-fill current"
+                  style={{
+                    width: `${Math.round(curPower.ratio * 100)}%`,
+                    background: `linear-gradient(90deg, ${activeChar.accentHex}, #34d399)`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* 5-Level Preview Stepper (click any level > current to preview live stat diffs below) */}
+            <div className="arm-level-steps font-display">
+              {[1, 2, 3, 4, 5].map((lv) => {
+                const isReached = lv <= currentHeroLevel;
+                const isSelectedPreview = effectivePreviewLevel === lv && isLevelPreviewing;
+                const canPreview = lv > currentHeroLevel;
+                return (
+                  <button
+                    key={lv}
+                    type="button"
+                    className={`arm-lv-step ${isReached ? 'reached' : ''} ${
+                      lv === currentHeroLevel ? 'current' : ''
+                    } ${isSelectedPreview ? 'previewing' : ''}`}
+                    disabled={!canPreview && !isLevelPreviewing}
+                    title={
+                      canPreview
+                        ? `Bấm để xem trước chỉ số & sức mạnh ở Cấp ${lv}`
+                        : isReached
+                        ? `Đã đạt Cấp ${lv}`
+                        : undefined
+                    }
+                    onClick={() => {
+                      if (!canPreview) {
+                        setPreviewLevel(null);
+                      } else {
+                        setPreviewLevel((prev) => (prev === lv ? null : lv));
+                      }
+                    }}
+                  >
+                    <span>Cấp {lv}</span>
+                    <small>{isReached ? '✓' : isSelectedPreview ? 'Xem' : 'Thử'}</small>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Duplicate Copies, Shards (40 = 1) & Emerald Upgrade Action */}
+            <div className="arm-upgrade-bar font-display">
+              <div className="arm-upgrade-resources">
+                <span>
+                  Bản sao dư: <strong style={{ color: '#fde047' }}>{spareCopies}</strong>
+                </span>
+                <span>·</span>
+                <span>
+                  Mảnh:{' '}
+                  <strong style={{ color: currentShards >= SHARDS_PER_HERO ? '#34d399' : '#cbd5e1' }}>
+                    {currentShards}/{SHARDS_PER_HERO}
+                  </strong>
+                </span>
+                {currentShards >= SHARDS_PER_HERO && (
+                  <button
+                    type="button"
+                    className="arm-fuse-inline-btn font-display"
+                    onClick={() => onFuseHeroShards(characterId)}
+                  >
+                    <Layers size={11} /> Ghép +1 Bản sao
+                  </button>
+                )}
+              </div>
+
+              {upgradeCost ? (
+                <button
+                  type="button"
+                  className={`arm-upgrade-btn font-display ${canUpgradeLevel ? 'ready' : ''}`}
+                  disabled={!canUpgradeLevel}
+                  onMouseEnter={() => {
+                    if (previewLevel === null) setPreviewLevel(upgradeCost.nextLevel);
+                  }}
+                  onClick={() => onUpgradeHeroLevel(characterId)}
+                >
+                  <ArrowUpCircle size={15} />
+                  <span>
+                    Nâng Cấp {upgradeCost.nextLevel} · {upgradeCost.copiesRequired} Bản sao · ◆{' '}
+                    {upgradeCost.emeraldsRequired} Ngọc
+                  </span>
+                </button>
+              ) : (
+                <div className="arm-max-level-badge font-display">
+                  <Check size={13} /> ĐÃ ĐẠT CẤP TỐI ĐA ({MAX_HERO_LEVEL}/{MAX_HERO_LEVEL})
+                </div>
+              )}
+            </div>
+
+            {/* Hero-Specific Passive Milestones (Lv.2 -> Lv.5) */}
+            <div className="arm-milestone-list">
+              {progressionProfile.passiveMilestones.map((ms) => {
+                const unlocked = currentHeroLevel >= ms.level;
+                const previewUnlocked = !unlocked && effectivePreviewLevel >= ms.level;
+                return (
+                  <div
+                    key={ms.level}
+                    className={`arm-milestone-row ${
+                      unlocked ? 'unlocked' : previewUnlocked ? 'preview' : 'locked'
+                    }`}
+                  >
+                    <span className="arm-ms-lv font-display">C{ms.level}</span>
+                    <div className="arm-ms-body">
+                      <strong className="font-display">{ms.title}</strong>
+                      <span>{ms.effectText}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           {/* 1-Click Playstyle Presets (auto-equips best owned Gear & Runes!) */}
           <section className="arm-info-section">
             <div className="arm-pane-head font-display">
@@ -1451,12 +1672,14 @@ export function ArmoryOverlay({
             </div>
           </section>
 
-          {/* 4 Core Pillars + Max 2 Plain-Language Effects + Collapsible 13-Stat Detail */}
+          {/* 4 Core Pillars + Max 2 Plain-Language Effects + Collapsible Detail */}
           <section className="arm-info-section">
             <div className="arm-pane-head font-display">
               <span>CHỈ SỐ CỐT LÕI</span>
-              {hasDraftChanges ? (
-                <span style={{ color: '#fde047' }}>XEM TRƯỚC</span>
+              {isLevelPreviewing ? (
+                <span style={{ color: '#4ade80' }}>XEM TRƯỚC CẤP {effectivePreviewLevel}</span>
+              ) : hasDraftChanges ? (
+                <span style={{ color: '#fde047' }}>XEM TRƯỚC ĐỒ</span>
               ) : (
                 <span style={{ color: '#64748b' }}>4 thông số chính</span>
               )}

@@ -20,12 +20,13 @@ import {
   ShopRotationState,
   StatDiffEntry,
 } from './gearTypes';
+import { getHeroLevelBonuses } from './heroProgression';
 
 // ==================== ECONOMY & GACHA CONSTANTS ====================
-export const GACHA_SINGLE_COST = 120;
-export const GACHA_TEN_COST = 1080; // 10% discount for x10
-export const SHOP_REFRESH_COST = 90;
-export const SALVAGE_REFUND_RATE = 0.45;
+export const GACHA_SINGLE_COST = 180;
+export const GACHA_TEN_COST = 1620; // 10% discount for x10 (x1.5 hardened economy)
+export const SHOP_REFRESH_COST = 135;
+export const SALVAGE_REFUND_RATE = 0.3;
 export const MAX_MYTHICS_PER_LOADOUT = 1;
 
 export const EPIC_PITY_THRESHOLD = 10;
@@ -66,6 +67,12 @@ export interface ComputedPlayerStats {
   onHitBurnDps: number;
   onHitSlowSec: number;
   lowHpDmgBonus: number;
+  // Hero-specific 5-level passive progression multipliers
+  heroLevel: number;
+  skillDmgMult: number;
+  guardBreakMult: number;
+  passiveProcMult: number;
+  energyOnHitBonus: number;
 }
 
 const GEAR_SLOTS: GearSlotType[] = ['weapon', 'armor', 'mobility', 'core'];
@@ -135,48 +142,57 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
 
 export function computeHeroStatsWithLoadout(
   characterId: CharacterId,
-  loadout?: HeroLoadout | null
+  loadout?: HeroLoadout | null,
+  heroLevel = 1
 ): ComputedPlayerStats {
   const base = CHARACTER_DEFINITIONS[characterId].stats;
+  const lvBonus = getHeroLevelBonuses(characterId, heroLevel);
   const safeLoadout = loadout ?? {
     slots: { weapon: null, armor: null, mobility: null, core: null },
     runes: { crimson: null, azure: null, amber: null },
   };
   const m = collectLoadoutModifiers(safeLoadout);
 
-  const rawMaxHp = (base.maxHp + (m.flatHp ?? 0)) * (1 + (m.hpPct ?? 0));
+  const rawMaxHp = (base.maxHp + (m.flatHp ?? 0)) * (1 + lvBonus.hpPct + (m.hpPct ?? 0));
   const maxHp = Math.max(85, Math.round(rawMaxHp));
 
-  const atkFactor = Math.max(0.5, 1 + (m.atkPct ?? 0));
+  const atkFactor = Math.max(0.5, 1 + lvBonus.atkPct + (m.atkPct ?? 0));
   const damageMult = Number((base.damageMult * atkFactor).toFixed(4));
   const effectiveAtk = Math.max(1, Math.round(base.baseAtk * atkFactor));
 
-  const armor = Math.max(0, Math.round(base.armor + (m.armor ?? 0)));
-  const magicArmor = Math.max(0, Math.round(base.magicArmor + (m.magicArmor ?? 0)));
+  const armor = Math.max(0, Math.round(base.armor + lvBonus.armor + (m.armor ?? 0)));
+  const magicArmor = Math.max(0, Math.round(base.magicArmor + lvBonus.magicArmor + (m.magicArmor ?? 0)));
 
-  const critRate = Math.max(0, Math.min(0.95, base.critRate + (m.critRate ?? 0)));
-  const critDamage = Math.max(1.2, base.critDamage + (m.critDamage ?? 0));
+  const critRate = Math.max(0, Math.min(0.95, base.critRate + lvBonus.critRate + (m.critRate ?? 0)));
+  const critDamage = Math.max(1.2, base.critDamage + lvBonus.critDamage + (m.critDamage ?? 0));
 
   const moveSpeed = Math.max(
     200,
-    Math.round((base.moveSpeed + (m.moveSpeedFlat ?? 0)) * (1 + (m.moveSpeedPct ?? 0)))
+    Math.round((base.moveSpeed + lvBonus.moveSpeedFlat + (m.moveSpeedFlat ?? 0)) * (1 + (m.moveSpeedPct ?? 0)))
   );
 
   const attackSpeedMult = Math.max(
     0.55,
-    Math.min(2.2, Number((base.attackSpeedMult * (1 + (m.attackSpeedPct ?? 0))).toFixed(3)))
+    Math.min(2.2, Number((base.attackSpeedMult * (1 + lvBonus.attackSpeedPct + (m.attackSpeedPct ?? 0))).toFixed(3)))
   );
 
-  const clampedCdr = Math.max(0, Math.min(0.55, m.cdrPct ?? 0));
+  const clampedCdr = Math.max(0, Math.min(0.55, lvBonus.cdrPct + (m.cdrPct ?? 0)));
   const cooldownMult = Math.max(0.38, Number((base.cooldownMult * (1 - clampedCdr)).toFixed(3)));
 
   const energyGainMult = Math.max(
     0.5,
-    Number((base.energyGainMult * (1 + (m.energyGainPct ?? 0))).toFixed(3))
+    Number((base.energyGainMult * (1 + lvBonus.energyGainPct + (m.energyGainPct ?? 0))).toFixed(3))
   );
 
   const dodgeSpeedMult = Number(
-    (base.dodgeSpeedMult * (1 + Math.max(-0.12, ((m.moveSpeedFlat ?? 0) / 800) + (m.moveSpeedPct ?? 0) * 0.4))).toFixed(3)
+    (
+      base.dodgeSpeedMult *
+      (1 +
+        Math.max(
+          -0.12,
+          ((lvBonus.moveSpeedFlat + (m.moveSpeedFlat ?? 0)) / 800) + (m.moveSpeedPct ?? 0) * 0.4
+        ))
+    ).toFixed(3)
   );
 
   return {
@@ -198,7 +214,7 @@ export function computeHeroStatsWithLoadout(
     vfxScale: base.vfxScale,
     dodgeSpeedMult,
     energyGainMult,
-    lifestealPct: Math.max(0, Math.min(0.4, m.lifestealPct ?? 0)),
+    lifestealPct: Math.max(0, Math.min(0.45, lvBonus.lifestealBonus + (m.lifestealPct ?? 0))),
     armorPenPct: Math.max(0, Math.min(0.75, m.armorPenPct ?? 0)),
     magicPenPct: Math.max(0, Math.min(0.75, m.magicPenPct ?? 0)),
     skillHpCostPct: Math.max(0, Math.min(0.15, m.skillHpCostPct ?? 0)),
@@ -207,6 +223,11 @@ export function computeHeroStatsWithLoadout(
     onHitBurnDps: Math.max(0, m.onHitBurnDps ?? 0),
     onHitSlowSec: Math.max(0, m.onHitSlowSec ?? 0),
     lowHpDmgBonus: Math.max(0, m.lowHpDmgBonus ?? 0),
+    heroLevel: lvBonus.level,
+    skillDmgMult: lvBonus.skillDmgMult,
+    guardBreakMult: lvBonus.guardBreakMult,
+    passiveProcMult: lvBonus.passiveProcMult,
+    energyOnHitBonus: lvBonus.energyOnHitBonus,
   };
 }
 
@@ -294,10 +315,12 @@ export function loadoutsEqual(a: HeroLoadout, b: HeroLoadout): boolean {
 export function computeLoadoutStatDiffs(
   characterId: CharacterId,
   currentLoadout: HeroLoadout,
-  previewLoadout: HeroLoadout
+  previewLoadout: HeroLoadout,
+  currentLevel = 1,
+  previewLevel = currentLevel
 ): StatDiffEntry[] {
-  const cur = computeHeroStatsWithLoadout(characterId, currentLoadout);
-  const next = computeHeroStatsWithLoadout(characterId, previewLoadout);
+  const cur = computeHeroStatsWithLoadout(characterId, currentLoadout, currentLevel);
+  const next = computeHeroStatsWithLoadout(characterId, previewLoadout, previewLevel);
   const baseDef = CHARACTER_DEFINITIONS[characterId].stats;
 
   const makeInt = (
