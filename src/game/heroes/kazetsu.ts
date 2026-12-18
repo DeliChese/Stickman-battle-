@@ -1,4 +1,7 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
+
+export const KAZETSU_CC = Object.freeze({ gustStun: 0.2, vortexRefresh: 0.25, slashStun: 0.25, finalStun: 0.5 });
 
 export interface KazetsuEnemyTarget {
   id: number;
@@ -320,7 +323,7 @@ export class KazetsuController {
           c.hitIds.add(e.id);
           const dmg = Math.round(26 * ctx.damageMult);
           const launchY = e.isBoss ? -60 : -340;
-          const stun = e.isBoss ? 0 : 0.4;
+          const stun = e.isBoss ? 0 : KAZETSU_CC.gustStun;
           ctx.dealDirectDamage(e.id, dmg, c.facing * 240, launchY, stun, false);
           ctx.spawnAuraRing(e.x, e.y - 44, 0xa3e635, 68);
         }
@@ -355,7 +358,7 @@ export class KazetsuController {
           const baseLift = 86 + (e.id % 3) * 20;
           const targetY = ctx.groundY - liftProgress * baseLift - Math.sin(spinPhase * 0.85) * 18;
           const spinFacing: 1 | -1 = Math.cos(spinPhase) >= 0 ? 1 : -1;
-          ctx.trapEnemyInVortex(e.id, targetX, targetY, spinFacing, 0.5);
+          ctx.trapEnemyInVortex(e.id, targetX, targetY, spinFacing, KAZETSU_CC.vortexRefresh);
           if (newlyCaught) {
             ctx.spawnFloatingText(targetX, targetY - 88, 'CHÓNG MẶT!', 0xfef08a, 16);
           }
@@ -371,7 +374,7 @@ export class KazetsuController {
           this.storm.tickAcc -= 0.45;
           const tickDmg = Math.max(1, Math.round(6 * ctx.damageMult));
           for (const id of this.storm.trappedIds) {
-            ctx.dealDirectDamage(id, tickDmg, 0, 0, 0.5, false);
+            ctx.dealDirectDamage(id, tickDmg, 0, 0, KAZETSU_CC.vortexRefresh, false);
           }
           ctx.addShake(4.5);
         }
@@ -406,10 +409,10 @@ export class KazetsuController {
 
           ctx.performStormSlashPose(slashX, slashY, slashFacing, idx);
 
-          const angle = -2.1 + idx * 0.92 + (Math.random() - 0.5) * 0.25;
+          const angle = -2.1 + idx * 0.92 + (battleRandom() - 0.5) * 0.25;
           this.storm.slashArcs.push({
-            x: this.storm.x + (Math.random() - 0.5) * 56,
-            y: ctx.groundY - 96 + (Math.random() - 0.5) * 34,
+            x: this.storm.x + (battleRandom() - 0.5) * 56,
+            y: ctx.groundY - 96 + (battleRandom() - 0.5) * 34,
             angle,
             life: 0.26,
           });
@@ -427,7 +430,7 @@ export class KazetsuController {
               const pushDir = e.x >= this.storm.x ? 1 : -1;
               const kbX = isFinal ? pushDir * 600 : 0;
               const kbY = isFinal ? -280 : 0;
-              const stun = isFinal ? 1.0 : 0.5;
+              const stun = isFinal ? KAZETSU_CC.finalStun : KAZETSU_CC.slashStun;
               ctx.dealDirectDamage(e.id, slashDmg, kbX, kbY, stun, isFinal);
             }
           }

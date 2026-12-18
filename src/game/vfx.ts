@@ -1,11 +1,14 @@
+import { battleRandom } from './features/duelRandom';
 import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { FighterPalette, SkeletonJoints, Vec2 } from './types';
 import { RIG_DIMS } from './rig';
 
 let impactFlare: Promise<Texture | null> | undefined;
+let loadedFlare: Texture | null = null;
 
 export function preloadImpactFlare(): Promise<Texture | null> {
-  impactFlare ??= Assets.load<Texture>('/vfx/impact_flare.jpg').catch(() => null);
+  impactFlare ??= Assets.load<Texture>('/vfx/impact_flare.jpg')
+    .then(texture => (loadedFlare = texture)).catch(() => null);
   return impactFlare;
 }
 
@@ -264,7 +267,6 @@ export class VfxManager {
   private readonly additiveGraphics = new Graphics();
   private readonly flareLayer = new Container();
   private readonly textLayer = new Container();
-  private flareTexture: Texture | null = null;
   private flareEffects: FlareSpriteEffect[] = [];
 
   private particles: Particle[] = [];
@@ -286,17 +288,20 @@ export class VfxManager {
     this.container.addChild(this.dynamicGfx);
     this.container.addChild(this.flareLayer);
     this.container.addChild(this.textLayer);
-    void preloadImpactFlare().then((texture) => { this.flareTexture = texture; });
+    void preloadImpactFlare();
   }
 
   public spawnImpactFlareAsset(x: number, y: number, color: number, scale = 0.28): void {
-    if (!this.flareTexture) {
+    // Asset readiness must never change the random sequence of later particles.
+    const rotation = battleRandom() * Math.PI * 2;
+    const spinSpeed = (battleRandom() < 0.5 ? -1 : 1) * 3.2;
+    if (!loadedFlare) {
       this.starbursts.push({
         x,
         y,
         radius: 220 * scale,
         spikes: 6,
-        rotation: 0,
+        rotation,
         life: 0,
         maxLife: 0.16,
         outerColor: color,
@@ -304,13 +309,13 @@ export class VfxManager {
       });
       return;
     }
-    const sp = new Sprite(this.flareTexture);
+    const sp = new Sprite(loadedFlare);
     sp.anchor.set(0.5);
     sp.blendMode = 'add';
     sp.tint = color;
     sp.x = x;
     sp.y = y;
-    sp.rotation = Math.random() * Math.PI * 2;
+    sp.rotation = rotation;
     sp.scale.set(scale * 0.45);
     sp.alpha = 0.96;
     this.flareLayer.addChild(sp);
@@ -320,7 +325,7 @@ export class VfxManager {
       maxLife: 0.22,
       startScale: scale * 0.45,
       endScale: scale * 1.28,
-      spinSpeed: (Math.random() < 0.5 ? -1 : 1) * 3.2,
+      spinSpeed,
     });
   }
 
@@ -986,21 +991,21 @@ export class VfxManager {
 
     const sparkCount = Math.round((isUlt ? 42 : style === 'pierce' || style === 'dive' ? 24 : 13) * vfxScale);
     for (let i = 0; i < sparkCount; i++) {
-      const t = Math.random();
+      const t = battleRandom();
       const ang = startAngle + (endAngle - startAngle) * t;
-      const dist = scaledRadius * (0.7 + Math.random() * 0.35);
+      const dist = scaledRadius * (0.7 + battleRandom() * 0.35);
       const sx = x + Math.cos(ang) * dist * facing;
       const sy = y + Math.sin(ang) * dist;
-      const speed = (isUlt ? 340 : 190) + Math.random() * 260;
+      const speed = (isUlt ? 340 : 190) + battleRandom() * 260;
       this.particles.push({
         x: sx,
         y: sy,
-        vx: Math.cos(ang) * speed * facing + (Math.random() - 0.5) * 90,
-        vy: Math.sin(ang) * speed - 40 - Math.random() * 110,
-        size: (isUlt ? 4.5 : 2.6) + Math.random() * 3,
+        vx: Math.cos(ang) * speed * facing + (battleRandom() - 0.5) * 90,
+        vy: Math.sin(ang) * speed - 40 - battleRandom() * 110,
+        size: (isUlt ? 4.5 : 2.6) + battleRandom() * 3,
         life: 0,
-        maxLife: 0.24 + Math.random() * 0.32,
-        color: Math.random() < 0.45 ? palette.slashCore : palette.slashMid,
+        maxLife: 0.24 + battleRandom() * 0.32,
+        color: battleRandom() < 0.45 ? palette.slashCore : palette.slashMid,
         gravity: 340,
         drag: 0.94,
         kind: 'spark',
@@ -1087,7 +1092,7 @@ export class VfxManager {
       y,
       radius: (heavy ? 78 : 44) * vfxScale,
       spikes: heavy ? 12 : 8,
-      rotation: Math.random() * Math.PI,
+      rotation: battleRandom() * Math.PI,
       life: 0,
       maxLife: heavy ? 0.22 : 0.14,
       outerColor: palette.slashMid,
@@ -1111,16 +1116,16 @@ export class VfxManager {
 
     const count = Math.round((heavy ? 28 : 14) * vfxScale);
     for (let i = 0; i < count; i++) {
-      const spread = (Math.random() - 0.5) * 2.1;
-      const speed = (heavy ? 320 : 190) + Math.random() * 380;
+      const spread = (battleRandom() - 0.5) * 2.1;
+      const speed = (heavy ? 320 : 190) + battleRandom() * 380;
       this.particles.push({
         x,
         y,
         vx: Math.cos(spread) * speed * facing,
         vy: Math.sin(spread) * speed - 70,
-        size: (heavy ? 4 : 2.5) + Math.random() * 3,
+        size: (heavy ? 4 : 2.5) + battleRandom() * 3,
         life: 0,
-        maxLife: 0.22 + Math.random() * 0.28,
+        maxLife: 0.22 + battleRandom() * 0.28,
         color: i % 3 === 0 ? palette.slashCore : i % 2 === 0 ? palette.slashMid : palette.slashOuter,
         gravity: 520,
         drag: 0.93,
@@ -1169,13 +1174,13 @@ export class VfxManager {
 
     for (let i = 0; i < 14; i++) {
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 28,
-        y: y - 16 - Math.random() * 68,
-        vx: -facing * (140 + Math.random() * 220),
-        vy: (Math.random() - 0.5) * 80,
-        size: 2.5 + Math.random() * 2.5,
+        x: x + (battleRandom() - 0.5) * 28,
+        y: y - 16 - battleRandom() * 68,
+        vx: -facing * (140 + battleRandom() * 220),
+        vy: (battleRandom() - 0.5) * 80,
+        size: 2.5 + battleRandom() * 2.5,
         life: 0,
-        maxLife: 0.22 + Math.random() * 0.18,
+        maxLife: 0.22 + battleRandom() * 0.18,
         color: i % 2 === 0 ? mid : core,
         gravity: 0,
         drag: 0.9,
@@ -1210,7 +1215,7 @@ export class VfxManager {
       y,
       radius: 42,
       spikes: 6,
-      rotation: Math.random() * Math.PI,
+      rotation: battleRandom() * Math.PI,
       life: 0,
       maxLife: 0.15,
       outerColor: 0x38bdf8,
@@ -1234,16 +1239,16 @@ export class VfxManager {
     });
 
     for (let i = 0; i < 16; i++) {
-      const ang = (Math.random() - 0.5) * 2.4;
-      const speed = 180 + Math.random() * 340;
+      const ang = (battleRandom() - 0.5) * 2.4;
+      const speed = 180 + battleRandom() * 340;
       this.particles.push({
         x,
         y,
         vx: -facing * Math.cos(ang) * speed,
         vy: Math.sin(ang) * speed - 60,
-        size: 2.2 + Math.random() * 2.4,
+        size: 2.2 + battleRandom() * 2.4,
         life: 0,
-        maxLife: 0.18 + Math.random() * 0.2,
+        maxLife: 0.18 + battleRandom() * 0.2,
         color: i % 2 === 0 ? 0xfef08a : 0xe0f2fe,
         gravity: 480,
         drag: 0.92,
@@ -1281,22 +1286,22 @@ export class VfxManager {
     });
 
     for (let i = 0; i < 28; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const speed = 220 + Math.random() * 420;
+      const ang = battleRandom() * Math.PI * 2;
+      const speed = 220 + battleRandom() * 420;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * speed,
         vy: Math.sin(ang) * speed - 80,
-        size: 3.5 + Math.random() * 4,
+        size: 3.5 + battleRandom() * 4,
         life: 0,
-        maxLife: 0.3 + Math.random() * 0.32,
+        maxLife: 0.3 + battleRandom() * 0.32,
         color: i % 3 === 0 ? 0xffffff : i % 2 === 0 ? 0xfacc15 : 0x38bdf8,
         gravity: 560,
         drag: 0.94,
         kind: i % 2 === 0 ? 'shard' : 'streak',
-        angle: Math.random() * Math.PI * 2,
-        vAngle: (Math.random() - 0.5) * 16,
+        angle: battleRandom() * Math.PI * 2,
+        vAngle: (battleRandom() - 0.5) * 16,
       });
     }
   }
@@ -1322,13 +1327,13 @@ export class VfxManager {
       });
     }
     for (let i = 0; i < shardCount; i++) {
-      const spread = (i - (shardCount - 1) / 2) * (mega ? 38 : 26) * vfxScale + (Math.random() - 0.5) * 14;
+      const spread = (i - (shardCount - 1) / 2) * (mega ? 38 : 26) * vfxScale + (battleRandom() - 0.5) * 14;
       this.groundShards.push({
         x: x + spread + facing * (mega ? 70 : 28),
         y: groundY,
-        height: ((mega ? 58 : 34) + Math.random() * (mega ? 62 : 28)) * vfxScale,
-        width: ((mega ? 26 : 16) + Math.random() * 14) * vfxScale,
-        tilt: (Math.random() - 0.5) * 0.45 + facing * 0.18,
+        height: ((mega ? 58 : 34) + battleRandom() * (mega ? 62 : 28)) * vfxScale,
+        width: ((mega ? 26 : 16) + battleRandom() * 14) * vfxScale,
+        tilt: (battleRandom() - 0.5) * 0.45 + facing * 0.18,
         life: 0,
         maxLife: mega ? 0.72 : 0.46,
         color: palette.slashMid,
@@ -1343,23 +1348,23 @@ export class VfxManager {
 
     const pCount = Math.round((mega ? 64 : 26) * vfxScale);
     for (let i = 0; i < pCount; i++) {
-      const ang = -Math.PI * (0.1 + Math.random() * 0.8);
-      const speed = (mega ? 260 : 145) + Math.random() * (mega ? 540 : 270);
+      const ang = -Math.PI * (0.1 + battleRandom() * 0.8);
+      const speed = (mega ? 260 : 145) + battleRandom() * (mega ? 540 : 270);
       const isDebris = i % 3 === 0;
       this.particles.push({
-        x: x + facing * (mega ? 65 : 24) + (Math.random() - 0.5) * (mega ? 180 : 64),
+        x: x + facing * (mega ? 65 : 24) + (battleRandom() - 0.5) * (mega ? 180 : 64),
         y: groundY - 4,
         vx: Math.cos(ang) * speed + facing * (mega ? 110 : 35),
         vy: Math.sin(ang) * speed - 60,
-        size: isDebris ? 4 + Math.random() * 5 : 3 + Math.random() * 4.5,
+        size: isDebris ? 4 + battleRandom() * 5 : 3 + battleRandom() * 4.5,
         life: 0,
-        maxLife: (mega ? 0.5 : 0.32) + Math.random() * 0.45,
+        maxLife: (mega ? 0.5 : 0.32) + battleRandom() * 0.45,
         color: isDebris ? 0x3b2b3a : i % 2 === 0 ? palette.slashCore : palette.slashMid,
         gravity: isDebris ? 920 : 280,
         drag: isDebris ? 0.98 : 0.95,
         kind: isDebris ? 'shard' : 'spark',
-        angle: Math.random() * Math.PI * 2,
-        vAngle: (Math.random() - 0.5) * 14,
+        angle: battleRandom() * Math.PI * 2,
+        vAngle: (battleRandom() - 0.5) * 14,
       });
     }
   }
@@ -1367,13 +1372,13 @@ export class VfxManager {
   public spawnDust(x: number, groundY: number, dir: number, count = 6): void {
     for (let i = 0; i < count; i++) {
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 18,
+        x: x + (battleRandom() - 0.5) * 18,
         y: groundY - 2,
-        vx: dir * (40 + Math.random() * 90) + (Math.random() - 0.5) * 50,
-        vy: -25 - Math.random() * 65,
-        size: 4 + Math.random() * 6,
+        vx: dir * (40 + battleRandom() * 90) + (battleRandom() - 0.5) * 50,
+        vy: -25 - battleRandom() * 65,
+        size: 4 + battleRandom() * 6,
         life: 0,
-        maxLife: 0.25 + Math.random() * 0.22,
+        maxLife: 0.25 + battleRandom() * 0.22,
         color: 0x94a3b8,
         gravity: -20,
         drag: 0.92,
@@ -1388,11 +1393,11 @@ export class VfxManager {
     this.particles.push({
       x,
       y,
-      vx: (Math.random() - 0.5) * 35,
-      vy: -35 - Math.random() * 65,
-      size: 1.5 + Math.random() * 2.2,
+      vx: (battleRandom() - 0.5) * 35,
+      vy: -35 - battleRandom() * 65,
+      size: 1.5 + battleRandom() * 2.2,
       life: 0,
-      maxLife: 0.45 + Math.random() * 0.45,
+      maxLife: 0.45 + battleRandom() * 0.45,
       color,
       gravity: -20,
       drag: 0.98,
@@ -1448,14 +1453,14 @@ export class VfxManager {
       },
     });
     text.anchor.set(0.5);
-    text.x = x + (Math.random() - 0.5) * 24;
+    text.x = x + (battleRandom() - 0.5) * 24;
     text.y = y;
     this.textLayer.addChild(text);
 
     this.labels.push({
       text,
-      vx: (Math.random() - 0.5) * 45,
-      vy: -105 - Math.random() * 45,
+      vx: (battleRandom() - 0.5) * 45,
+      vy: -105 - battleRandom() * 45,
       life: 0,
       maxLife: 0.72,
       baseScale: 1,

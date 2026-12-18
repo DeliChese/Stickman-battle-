@@ -85,7 +85,7 @@ export function evaluateNewHeroActionPose(
 ): BonePose | null {
   switch (state) {
     // =========================================================================
-    // TAKAYO — Heavy Hydraulic Gauntlets + Grab-Slam + Giant Robot Chest Missiles
+    // TAKAYO — Hydraulic Gauntlets, Grab Slam & Robot Rocket Punch
     // =========================================================================
     case 'takayoAttack1': {
       const punch = norm < 0.3 ? smoothstep(norm / 0.3) : 1 - smoothstep((norm - 0.3) / 0.7) * 0.45;
@@ -241,22 +241,23 @@ export function evaluateNewHeroActionPose(
         bladeLenL: 0,
       };
     }
-    case 'takayoChestMissiles': {
-      // Wide braced stance, arms pulled back wide open exposing glowing chest missile bay!
-      const recoil = Math.sin(animClock * 42) * 0.05;
+    case 'takayoRocketPunchE': {
+      const load = smoothstep(norm / 0.30);
+      const strike = smoothstep((norm - 0.29) / 0.14);
+      const recover = smoothstep((norm - 0.63) / 0.37);
       return {
-        hipY: 8,
-        hipX: -4,
-        torso: -0.14 + recoil,
-        head: -0.08,
-        upperArmL: -0.82,
-        lowerArmL: 0.72,
-        upperArmR: -0.68,
-        lowerArmR: 0.85,
-        upperLegL: -0.58,
-        lowerLegL: -0.32,
-        upperLegR: 0.62,
-        lowerLegR: -0.36,
+        hipY: 6 + load * 4 - strike * 4,
+        hipX: -8 * load + 27 * strike - 15 * recover,
+        torso: -0.14 * load + 0.63 * strike - 0.37 * recover,
+        head: -0.09,
+        upperArmL: 0.66 - strike * 0.76,
+        lowerArmL: 1.1,
+        upperArmR: -0.22 - 0.62 * load + 2.30 * strike - 0.88 * recover,
+        lowerArmR: 1.32 + 0.2 * load - 1.43 * strike + 0.92 * recover,
+        upperLegL: -0.57 - 0.24 * strike,
+        lowerLegL: -0.33,
+        upperLegR: 0.57,
+        lowerLegR: -0.46 + 0.29 * strike,
         bladeLenR: 0,
         bladeLenL: 0,
       };

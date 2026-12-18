@@ -1,3 +1,4 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 
@@ -14,6 +15,7 @@ export interface MujinkafuEnemyTarget {
 }
 
 export interface MujinkafuUpdateContext {
+  hideQPath?: boolean;
   playerX: number;
   playerY: number;
   playerFacing: 1 | -1;
@@ -36,6 +38,8 @@ export interface MujinkafuUpdateContext {
   ) => void;
   stunOrSlowEnemy: (enemyId: number, stunSec: number, bossSlowSec: number, tag: string) => void;
   movePlayerTo: (x: number, y: number, facing: 1 | -1, spawnGhost?: boolean) => void;
+  canBlinkTo?: (x: number, y: number) => boolean;
+  limitDashX?: (x: number, y: number) => number;
   modifyEnergy: (delta: number) => void;
   addSkillECooldown: (extraSec: number) => void;
   onQFinished: () => void;
@@ -89,7 +93,8 @@ const MAX_MARKS_PER_ENEMY = 6;
 const MARK_DURATION = 3.5;
 const PERFECT_SHEATHE_WINDOW = 0.5;
 const MAX_Q_STROKES = 9;
-const MAX_Q_TOTAL_LEN = 2900;
+export const DRAWN_ULTIMATE_RANGE_MULT = 1.4;
+const MAX_Q_TOTAL_LEN = 2900 * DRAWN_ULTIMATE_RANGE_MULT;
 export const MUJINKAFU_Q_DRAW_DURATION = 3.7; // Extended +1.5s from 2.2s -> 3.7s!
 const BOSS_MARK_SCALE = 0.7;
 export const MUJINKAFU_BASIC_MANA_COST = 14;
@@ -246,12 +251,12 @@ export class MujinkafuController {
       if (list.length >= MAX_MARKS_PER_ENEMY) {
         list.shift(); // Refresh oldest if capped at 6
       }
-      const angle = -1.2 + Math.random() * 2.4;
+      const angle = -1.2 + battleRandom() * 2.4;
       list.push({
         remain: MARK_DURATION,
         angle,
-        offsetX: (Math.random() - 0.5) * 28,
-        offsetY: -46 + (Math.random() - 0.5) * 34,
+        offsetX: (battleRandom() - 0.5) * 28,
+        offsetY: -46 + (battleRandom() - 0.5) * 34,
       });
       // Brief 0.08s invisible-blade flash line right across the cut!
       const len = 46;
@@ -390,6 +395,7 @@ export class MujinkafuController {
     const fromX = ctx.playerX;
     const toX = this.afterimage.x;
     const y = ctx.groundY;
+    if (ctx.canBlinkTo?.(toX, y) === false) return false;
     const dir: 1 | -1 = toX >= fromX ? 1 : -1;
 
     this.afterimage.active = false;
@@ -458,8 +464,9 @@ export class MujinkafuController {
     const last = stroke[stroke.length - 1];
     const dist = Math.hypot(worldPos.x - last.x, worldPos.y - last.y);
     if (dist < 14) return; // Smooth polyline spacing
-    this.totalDrawnLength += dist;
-    stroke.push({ x: worldPos.x, y: worldPos.y });
+    const step = Math.min(dist, MAX_Q_TOTAL_LEN - this.totalDrawnLength);
+    this.totalDrawnLength += step;
+    stroke.push({ x: last.x + (worldPos.x - last.x) * step / dist, y: last.y + (worldPos.y - last.y) * step / dist });
     this.recomputeIntersections();
   }
 
@@ -667,7 +674,8 @@ export class MujinkafuController {
       this.voidDash.timer += dt;
       const prevX = ctx.playerX;
       const t = Math.min(1, this.voidDash.timer / this.voidDash.duration);
-      const curX = this.voidDash.startX + (this.voidDash.endX - this.voidDash.startX) * t;
+      const nextX = this.voidDash.startX + (this.voidDash.endX - this.voidDash.startX) * t;
+      const curX = ctx.limitDashX?.(nextX, this.voidDash.y) ?? nextX;
       ctx.movePlayerTo(curX, this.voidDash.y, this.voidDash.facing, true);
 
       const minX = Math.min(prevX, curX) - 36;
@@ -680,7 +688,7 @@ export class MujinkafuController {
           ctx.spawnFloatingText(e.x, e.y - 96, '+1 VẾT ẨN', 0xf8fafc, 15);
         }
       }
-      if (t >= 1) {
+      if (t >= 1 || curX !== nextX) {
         this.voidDash.active = false;
       }
     }
@@ -766,7 +774,7 @@ export class MujinkafuController {
     }
 
     // 3. Render Live Freehand Strokes & Glowing Intersection Crosses during Q VÔ HÌNH TRẢM!
-    if (this.drawingQ) {
+    if (this.drawingQ && !ctx.hideQPath) {
       for (const stroke of this.strokes) {
         if (stroke.length < 2) continue;
         // Outer luminous silver glow
@@ -802,7 +810,7 @@ export class MujinkafuController {
     }
 
     // 5. Render Exploding Directional Slash Replay along EXACT user-drawn strokes!
-    if (this.replayTimer > 0 && this.replayStrokes.length > 0) {
+    if (!ctx.hideQPath && this.replayTimer > 0 && this.replayStrokes.length > 0) {
       const progress = 1 - this.replayTimer / this.replayDuration;
       const totalStrokes = this.replayStrokes.length;
       const fadeOut = Math.min(1, this.replayTimer / 0.16);

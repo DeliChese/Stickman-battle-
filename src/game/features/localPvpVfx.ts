@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { PvpLiveFxItem } from './localPvpTypes';
+import { drawSonLamEffect } from '../render/sonLamEffects';
 
 /**
  * 1-to-1 Real-Time World-Entity VFX Mirror for Local PvP!
@@ -46,6 +47,9 @@ export class LocalPvpVfxRenderer {
 
     for (const item of this.liveFx) {
       switch (item.k) {
+        case 'sonLam':
+          drawSonLamEffect(g, item.effect, clock);
+          break;
         case 'tornado': {
           // Kazetsu Q: Massive swirling lime-green Hurricane Tornado!
           const r = item.r;

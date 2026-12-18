@@ -1,5 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
+import { KENSEI_Q } from './kenseiQ';
+
+export const KENSEI_BASIC_COOLDOWN = 1.5;
+const KENSEI_GROUND_BASICS = ['kenseiAttack1', 'kenseiAttack2', 'kenseiAttack3'] as const;
 
 export interface KenseiEnemyTarget {
   id: number;
@@ -81,6 +85,8 @@ export class KenseiController {
   // Passive: Kiếm Khí (0..3 stacks) gained on Parry -> empowers next strikes +35% ST & +6 NL!
   public qiStacks = 0;
   private qiTimer = 0;
+  private basicStep = 0;
+  private basicChainUntil = 0;
 
   // Skill E: Tuyệt Phản (0.24s base window, 0.40s inside Q Kiếm Vực!)
   public parryTimer = 0;
@@ -102,6 +108,8 @@ export class KenseiController {
   public reset(): void {
     this.qiStacks = 0;
     this.qiTimer = 0;
+    this.basicStep = 0;
+    this.basicChainUntil = 0;
     this.parryTimer = 0;
     this.parryWhiffTimer = 0;
     this.parrySuccessThisCast = false;
@@ -109,6 +117,14 @@ export class KenseiController {
     this.waves = [];
     this.slashes = [];
     this.gfx.clear();
+  }
+
+  public nextGroundBasic(clock: number) {
+    if (clock > this.basicChainUntil) this.basicStep = 0;
+    const next = KENSEI_GROUND_BASICS[this.basicStep];
+    this.basicStep = (this.basicStep + 1) % KENSEI_GROUND_BASICS.length;
+    this.basicChainUntil = clock + KENSEI_BASIC_COOLDOWN + 1;
+    return next;
   }
 
   public isParryActive(): boolean {
@@ -247,7 +263,8 @@ export class KenseiController {
 
   /** Q: Nhất Kiếm Đoạt Thời — Opens 4.5s Moonlit Sword Domain! */
   public startDomainQ(ctx: KenseiUpdateContext): void {
-    this.domainTimer = 4.5;
+    if (this.domainTimer > 0) return; // repeated Q input cannot refresh the domain or mint Ki stacks
+    this.domainTimer = KENSEI_Q.domainDuration;
     this.domainCenterX = ctx.playerX;
     this.qiStacks = Math.min(3, this.qiStacks + 2);
     this.qiTimer = 7.0;

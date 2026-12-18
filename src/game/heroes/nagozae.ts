@@ -1,3 +1,4 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 
@@ -30,6 +31,8 @@ export interface NagozaeUpdateContext {
   vfxScale: number;
   clock: number;
   movePlayerTo: (x: number, y: number, facing: 1 | -1, spawnGhost?: boolean) => void;
+  canBlinkTo?: (x: number, y: number) => boolean;
+  limitDashX?: (x: number, y: number) => number;
   dealShadowDamage: (
     enemyId: number,
     rawDmg: number,
@@ -227,6 +230,7 @@ export class NagozaeController {
       const oldY = ctx.playerY;
       const tx = swapTarget.x;
       const ty = swapTarget.y;
+      if (ctx.canBlinkTo?.(tx, ty) === false) return;
 
       // Remove swapped clone & spawn fresh clone at Nagozae's departure spot
       this.clones = this.clones.filter((c) => c.id !== swapTarget.id);
@@ -267,7 +271,8 @@ export class NagozaeController {
     const dir: 1 | -1 = ctx.mouseWorld.x >= ctx.playerX ? 1 : -1;
     const oldX = ctx.playerX;
     const oldY = ctx.playerY;
-    const destX = Math.max(ctx.arenaLeft + 60, Math.min(ctx.arenaRight - 60, oldX + dir * 280));
+    const targetX = Math.max(ctx.arenaLeft + 60, Math.min(ctx.arenaRight - 60, oldX + dir * 280));
+    const destX = ctx.limitDashX?.(targetX, oldY) ?? targetX;
     this.spawnClone(oldX, oldY, dir);
     ctx.movePlayerTo(destX, oldY, dir, true);
     ctx.playShadowSwap();
@@ -401,7 +406,7 @@ export class NagozaeController {
         const cy = this.ult.centerY - 48;
 
         // X-Cross diagonal slash lines across the zone!
-        const ang = (idx % 2 === 0 ? -0.62 : 0.62) + (Math.random() - 0.5) * 0.28;
+        const ang = (idx % 2 === 0 ? -0.62 : 0.62) + (battleRandom() - 0.5) * 0.28;
         const len = 175;
         this.slashes.push({
           x1: cx - Math.cos(ang) * len,
@@ -427,7 +432,9 @@ export class NagozaeController {
         // Blink Nagozae rapidly across target!
         const side: 1 | -1 = idx % 2 === 0 ? -1 : 1;
         const bx = Math.max(ctx.arenaLeft + 65, Math.min(ctx.arenaRight - 65, cx + side * 88));
-        ctx.movePlayerTo(bx, this.ult.centerY, (side * -1) as 1 | -1, true);
+        if (ctx.canBlinkTo?.(bx, this.ult.centerY) !== false) {
+          ctx.movePlayerTo(bx, this.ult.centerY, (side * -1) as 1 | -1, true);
+        }
         ctx.playShadowSlash(false);
         ctx.addShake(10);
 

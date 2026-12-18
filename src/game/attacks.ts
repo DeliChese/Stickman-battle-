@@ -1,5 +1,6 @@
 import { FighterState } from './types';
 import { DATA_ENEMY_ATTACKS, DATA_PLAYER_ATTACKS } from '../data/dataRegistry';
+import { SON_LAM_ATTACKS } from './heroes/sonLamAttacks';
 
 export interface AttackSpec {
   state: FighterState;
@@ -22,6 +23,7 @@ export interface AttackSpec {
   energyGain: number;
   heavy: boolean;
   isAerial?: boolean;
+  piercesArmor?: boolean;
   airHang?: boolean;
   plungeSpeed?: number;
   slashStyle:
@@ -45,7 +47,7 @@ export interface AttackSpec {
  * All player attack specs loaded from split JSON files:
  * `src/data/attacks/{coreHeroes,wave1Heroes,wave2Heroes}.json`
  */
-export const PLAYER_ATTACKS: Record<string, AttackSpec> = DATA_PLAYER_ATTACKS;
+export const PLAYER_ATTACKS: Record<string, AttackSpec> = { ...DATA_PLAYER_ATTACKS, ...SON_LAM_ATTACKS };
 
 /**
  * All enemy & boss attack specs loaded from:

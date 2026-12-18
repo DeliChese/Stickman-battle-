@@ -111,6 +111,7 @@ export interface TriangleDagger {
 }
 
 export interface RevolverBullet {
+  origin?: Vec2;
   x: number;
   y: number;
   vx: number;
@@ -205,6 +206,7 @@ export interface Fighter {
   scale: number;
   hp: number;
   maxHp: number;
+  revivalBlocked?: boolean;
   armor: number;
   magicArmor: number;
   guardHp: number;
@@ -225,6 +227,19 @@ export interface Fighter {
   burnTimer: number;
   burnTickAcc: number;
   burnDps: number;
+  achikoBleed?: { remaining: number; dps: number; tick: number };
+  aodawaLeap?: { from: Vec2; to: Vec2; range: number; blocked: boolean; trackAim: boolean };
+  aodawaSlamSlow?: number;
+  bossControlSlowTimer?: number;
+  aodawaWeaken?: number;
+  aodawaLaunched?: boolean;
+  aodawaColumnsLeft?: number;
+  moutteMockTimer?: number;
+  moutteMockPower?: number;
+  aodawaNextPlacementAt?: number;
+  takayoRemoteRobot?: boolean;
+  denraiHighNoonPoint?: Vec2;
+  takayoRocketAngle?: number;
   // Escalating Venom Poison (Denrai Coin Ricochet)
   poisonTimer: number;
   poisonTickAcc: number;
@@ -253,6 +268,7 @@ export interface Fighter {
   aetherPouchThrown: boolean;
   aetherStaffSlammed: boolean;
   bufferedAttack: boolean;
+  bufferedAttackFacing?: 1 | -1;
   airComboUsed: boolean;
   airSkillUsed: boolean;
   invincibleTimer: number;

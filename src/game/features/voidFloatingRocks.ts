@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { createSeededRng } from './terrainGenerator';
+import { aodawaBlocksBlink, aodawaGroundProfile, aodawaStoneHeight, type AodawaStoneStep } from '../heroes/aodawa';
 
 /**
  * Character visual stance width reference (~66px).
@@ -26,6 +27,7 @@ export interface VoidFloatingRock {
   slope: number; // dy / dx across the top surface (-0.16 .. +0.16)
   tier: 1 | 2 | 3;
   isSafeSpawn: boolean;
+  damageStage: 0 | 1; // destroyed rocks leave the active field entirely
 
   // Slow continuous orbital/drift motion
   driftAmpX: number;
@@ -111,6 +113,8 @@ export class VoidFloatingRockField {
   public fallDeathY = 790;
   private groundY = 560;
   private clock = 0;
+  private stoneSteps: readonly AodawaStoneStep[] = [];
+  private previousStoneSteps: readonly AodawaStoneStep[] = [];
 
   /** Tracks which rock each fighter (by string id) is currently standing on for zero-slip carry */
   private standingRockByFighter = new Map<string, string>();
@@ -127,6 +131,8 @@ export class VoidFloatingRockField {
     this.rocks = [];
     this.shards = [];
     this.standingRockByFighter.clear();
+    this.stoneSteps = [];
+    this.previousStoneSteps = [];
     this.debrisBackGfx.clear();
     this.rockGfx.clear();
     this.glowGfx.clear();
@@ -147,18 +153,114 @@ export class VoidFloatingRockField {
     return null;
   }
 
-  /** Surface Y on a rock at world X (includes current dipOffset and slope). */
-  public getSurfaceYAt(rock: VoidFloatingRock, worldX: number): number {
+  /** First contact cracks the rock; second removes its collider and all standing references. */
+  public damageFromLightning(x: number, y: number, radius: number): string[] {
+    const destroyed: string[] = [];
+    for (const rock of this.rocks) {
+      const nearestX = Math.max(rock.x - rock.width / 2, Math.min(rock.x + rock.width / 2, x));
+      const surfaceY = this.getSurfaceYAt(rock, nearestX);
+      if (Math.abs(nearestX - x) > radius || y < surfaceY - 100 || y > surfaceY + rock.depth) continue;
+      if (rock.damageStage === 0) {
+        rock.damageStage = 1;
+        rock.landingFlash = 1;
+        rock.rimColor = 0xf472b6;
+      } else {
+        destroyed.push(rock.id);
+      }
+    }
+    if (destroyed.length) {
+      const ids = new Set(destroyed);
+      this.rocks = this.rocks.filter((rock) => !ids.has(rock.id));
+      for (const [fighterId, rockId] of this.standingRockByFighter) {
+        if (ids.has(rockId)) this.standingRockByFighter.delete(fighterId);
+      }
+    }
+    return destroyed;
+  }
+
+  /** Ray / stone slab intersection for actual overhead cover (not decorative shards). */
+  public lightningCover(sx: number, sy: number, tx: number, ty: number): { x: number; y: number } | null {
+    let nearest = 1;
+    for (const rock of this.rocks) {
+      const half = rock.width / 2;
+      const top = rock.y + rock.dipOffset - Math.abs(half * rock.slope);
+      const bounds = [[sx, tx - sx, rock.x - half, rock.x + half], [sy, ty - sy, top, rock.y + rock.dipOffset + rock.depth]];
+      let entry = 0;
+      let exit = 1;
+      for (const [start, delta, min, max] of bounds) {
+        if (Math.abs(delta) < 1e-8) {
+          if (start < min || start > max) { exit = -1; break; }
+        } else {
+          const a = (min - start) / delta;
+          const b = (max - start) / delta;
+          entry = Math.max(entry, Math.min(a, b));
+          exit = Math.min(exit, Math.max(a, b));
+        }
+      }
+      if (entry <= exit && entry > 0.01 && entry < nearest && entry < 0.98) nearest = entry;
+    }
+    return nearest < 1 ? { x: sx + (tx - sx) * nearest, y: sy + (ty - sy) * nearest } : null;
+  }
+
+  public setStoneSteps(steps: readonly AodawaStoneStep[]): void {
+    this.previousStoneSteps = this.stoneSteps;
+    this.stoneSteps = steps;
+  }
+
+  private getBaseSurfaceY(rock: VoidFloatingRock, worldX: number): number {
     const halfW = rock.width * 0.5;
     const localX = Math.max(-halfW, Math.min(halfW, worldX - rock.x));
     return rock.y + rock.dipOffset + localX * rock.slope;
+  }
+
+  public getUndeformedSurfaceNearFeet(x: number, feetY: number): number | undefined {
+    let nearest: number | undefined;
+    for (const rock of this.rocks) {
+      if (Math.abs(x - rock.x) > rock.width / 2 + 1) continue;
+      const base = this.getBaseSurfaceY(rock, x);
+      if (feetY <= base + 8 && (nearest === undefined || base < nearest)) nearest = base;
+    }
+    return nearest;
+  }
+
+  public limitStoneMovement(fromX: number, toX: number, feetY: number): number {
+    if (fromX === toX) return toX;
+    let limit = toX;
+    const rightward = toX > fromX;
+    for (const rock of this.rocks) {
+      const left = rock.x - rock.width / 2;
+      const right = rock.x + rock.width / 2;
+      for (const step of this.stoneSteps) {
+        const start = Math.max(left, step.left);
+        const end = Math.min(right, step.right);
+        if (start >= end) continue;
+        const edge = rightward ? start : end;
+        const base = this.getBaseSurfaceY(rock, edge);
+        if (feetY > base + 8 || feetY <= base - aodawaStoneHeight(edge, [step]) + 10) continue;
+        if (rightward && fromX <= edge && limit >= edge) limit = edge - 0.1;
+        if (!rightward && fromX >= edge && limit <= edge) limit = edge + 0.1;
+      }
+    }
+    return limit;
+  }
+
+  public stoneStopsBlink(from: { x: number; y: number }, to: { x: number; y: number }, bodyHeight: number): boolean {
+    return this.rocks.some((rock) => aodawaBlocksBlink(from, to, this.stoneSteps,
+      (x) => this.getBaseSurfaceY(rock, x), rock.x - rock.width / 2, rock.x + rock.width / 2, rock.depth, bodyHeight));
+  }
+
+  /** Surface Y on a rock at world X (includes dip, slope and the stone ridge). */
+  public getSurfaceYAt(rock: VoidFloatingRock, worldX: number): number {
+    const x = Math.max(rock.x - rock.width / 2, Math.min(rock.x + rock.width / 2, worldX));
+    return this.getBaseSurfaceY(rock, x) - aodawaStoneHeight(x, this.stoneSteps);
   }
 
   /** Previous-frame surface Y on a rock at previous world X. */
   public getPrevSurfaceYAt(rock: VoidFloatingRock, prevWorldX: number): number {
     const halfW = rock.width * 0.5;
     const localX = Math.max(-halfW, Math.min(halfW, prevWorldX - rock.prevX));
-    return rock.prevY + rock.prevDipOffset + localX * rock.slope;
+    return rock.prevY + rock.prevDipOffset + localX * rock.slope -
+      aodawaStoneHeight(rock.prevX + localX, this.previousStoneSteps);
   }
 
   /**
@@ -226,6 +328,7 @@ export class VoidFloatingRockField {
 
       return {
         id,
+        damageStage: 0,
         originX: Math.round(ox),
         originY: Math.round(oy),
         x: Math.round(ox),
@@ -282,12 +385,12 @@ export class VoidFloatingRockField {
       let prevY = centerRock.originY;
       let count = 0;
 
-      while (count < 6) {
+      while (count < 8) {
         const w = VOID_ROCK_MIN_WIDTH + rng() * (VOID_ROCK_MAX_WIDTH - VOID_ROCK_MIN_WIDTH - 14);
         // Slightly livelier drift + wider gaps (78..126px base -> worst-case ~174px, safely inside ~195px jump + coyote)
         const ampX = 16 + rng() * 14;
         const ampY = 9 + rng() * 9;
-        const gap = 78 + rng() * 48;
+        const gap = 48 + rng() * 32;
         const nextCenterX = anchorEdgeX + dir * (gap + w * 0.5);
 
         if (nextCenterX < centerX - 1380 || nextCenterX > centerX + 1380) break;
@@ -317,7 +420,7 @@ export class VoidFloatingRockField {
 
     for (let i = 1; i < baseRocks.length - 1; i++) {
       const base = baseRocks[i];
-      if (i % 3 === 1) {
+      if (i % 2 === 1) {
         // Sparser Tier 2 floating rock above gap/base rock (vertical step 94..110px, comfortably jumpable!)
         const offsetX = (rng() - 0.5) * 85;
         const t2Width = VOID_ROCK_MIN_WIDTH + 14 + rng() * 102;
@@ -831,8 +934,12 @@ export class VoidFloatingRockField {
       });
 
       // Main faceted rock silhouette
-      const worldPoly: number[] = [];
-      for (const pt of r.bodyPoly) {
+      const deformed = this.stoneSteps.some((step) => step.left < topRightX && step.right > topLeftX);
+      const profile = deformed
+        ? aodawaGroundProfile(topLeftX, topRightX, this.stoneSteps, (x) => this.getBaseSurfaceY(r, x))
+        : [{ x: topLeftX, y: topLeftY }, { x: topRightX, y: topRightY }];
+      const worldPoly = profile.flatMap(({ x, y }) => [x, y]);
+      for (const pt of r.bodyPoly.slice(2)) {
         worldPoly.push(r.x + pt.x, cy + pt.y);
       }
       rg.poly(worldPoly).fill({ color: r.shadeColor, alpha: 0.97 });
@@ -848,7 +955,7 @@ export class VoidFloatingRockField {
         topLeftX + 5,
         topLeftY + 13,
       ];
-      rg.poly(bevelPoly).fill({ color: 0x33245e, alpha: 0.92 });
+      if (!deformed) rg.poly(bevelPoly).fill({ color: 0x33245e, alpha: 0.92 });
 
       // Dark stone edge outline
       rg.poly(worldPoly).stroke({
@@ -858,6 +965,14 @@ export class VoidFloatingRockField {
       });
 
       // Glowing arcane veins inside rock
+      if (r.damageStage === 1) {
+        rg.moveTo(r.x - halfW * 0.55, cy - halfW * 0.55 * r.slope)
+          .lineTo(r.x - 8, cy + r.depth * 0.35).lineTo(r.x - 23, cy + r.depth * 0.55)
+          .lineTo(r.x + 17, cy + r.depth * 0.9)
+          .moveTo(r.x + halfW * 0.5, cy + halfW * 0.5 * r.slope)
+          .lineTo(r.x + 8, cy + r.depth * 0.45)
+          .stroke({ width: 5, color: 0x080410, alpha: 0.95 });
+      }
       for (const cr of r.runeCracks) {
         rg.moveTo(r.x + cr.x1, cy + cr.y1)
           .lineTo(r.x + cr.x2, cy + cr.y2)
@@ -869,14 +984,14 @@ export class VoidFloatingRockField {
       }
 
       // Crisp luminous top walkable surface edge (unmistakably readable as sloped footing!)
-      rg.moveTo(topLeftX + 2, topLeftY + 1)
-        .lineTo(topRightX - 2, topRightY + 1)
-        .stroke({
+      rg.moveTo(profile[0].x, profile[0].y);
+      for (const point of profile.slice(1)) rg.lineTo(point.x, point.y);
+      rg.stroke({
           width: 3.4 + flash * 1.4,
           color: flash > 0.2 ? 0xffffff : r.rimColor,
           alpha: 0.94,
         });
-      rg.moveTo(topLeftX + 10, topLeftY + 0.5)
+      if (!deformed) rg.moveTo(topLeftX + 10, topLeftY + 0.5)
         .lineTo(topRightX - 10, topRightY + 0.5)
         .stroke({
           width: 1.3,

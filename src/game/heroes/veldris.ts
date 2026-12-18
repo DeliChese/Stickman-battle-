@@ -1,7 +1,11 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 
+import { segmentHitsHead, type HeadHurtbox } from '../features/hurtboxes';
+
 export interface VeldrisEnemyTarget {
+  head?: HeadHurtbox;
   id: number;
   x: number;
   y: number;
@@ -289,7 +293,7 @@ export class VeldrisController {
     for (let i = 0; i < 5; i++) {
       const target = alive.length > 0 ? alive[i % alive.length] : null;
       const tx = target
-        ? target.x + (Math.random() - 0.5) * 44
+        ? target.x + (battleRandom() - 0.5) * 44
         : origin.x + Math.cos(angle) * (240 + i * 115);
       const ty = target ? target.y : ctx.groundY;
       this.orbitalQueue.push({
@@ -397,6 +401,7 @@ export class VeldrisController {
     // 2. Update flying Rail Bolts
     for (let i = this.bolts.length - 1; i >= 0; i--) {
       const b = this.bolts[i];
+      const previous = { x: b.x, y: b.y };
       b.life -= dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
@@ -410,7 +415,7 @@ export class VeldrisController {
       for (const enemy of ctx.enemies) {
         if (enemy.hp <= 0 || enemy.state === 'death' || b.hitIds.has(enemy.id)) continue;
         const dist = Math.hypot(b.x - enemy.x, b.y - (enemy.y - 54));
-        if (dist <= (b.piercing ? 52 : 42)) {
+        if (dist <= (b.piercing ? 52 : 42) || segmentHitsHead(enemy.head, previous, b, b.piercing ? 8 : 4)) {
           b.hitIds.add(enemy.id);
 
           // Long-range sniper bonus (>5m): +18% base, +24% at Lv.2+

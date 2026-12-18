@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 
-export const VOID_TOWER_LIGHTNING_INTERVAL = 30.0; // fires once every 30s on Boss stages
+export const VOID_TOWER_LIGHTNING_INTERVAL = 10; // fixed; never modified by wave / arena scaling
+export const VOID_TOWER_DAMAGE_MULTIPLIER = 3;
 export const VOID_TOWER_TELEGRAPH_DURATION = 2.0; // 2s non-directional light aura warning
 export const VOID_TOWER_STRIKE_RADIUS = 136;
 
@@ -14,12 +15,13 @@ export interface VoidTowerFighterSnapshot {
 
 export interface VoidTowerCallbacks {
   onTelegraphStart?: (towerX: number, towerCrownY: number) => void;
+  resolveImpact?: (targetX: number, targetY: number) => { x: number; y: number };
   onLightningStrike: (targetX: number, targetY: number, radius: number) => void;
 }
 
 /**
  * Renders the Abandoned Void Tower ("Tháp Hư Không Bị Bỏ Rơi") in `astral_void_spire`
- * and manages its 30-second Boss-stage purple lightning strike with a 2-second
+ * and manages its fixed 10-second Boss-stage purple lightning strike with a 2-second
  * non-directional violet light warning prioritizing initial positions of player & enemies.
  */
 export class AbandonedVoidTowerHazard {
@@ -31,10 +33,10 @@ export class AbandonedVoidTowerHazard {
   public active = false;
   public towerX = 2500;
   public groundY = 560;
-  private crownY = 165;
+  public crownY = 165;
   private clock = 0;
 
-  // 30s lightning cycle state (only ticks while a live Boss is present!)
+  // Fixed lightning cycle state (only ticks while a live Boss is present).
   public phase: 'idle' | 'telegraph' | 'strike' = 'idle';
   private cycleTimer = 0;
   private strikeVisualTimer = 0;
@@ -77,7 +79,7 @@ export class AbandonedVoidTowerHazard {
   }
 
   /**
-   * Advances the abandoned tower ambient animation & 30s Boss-stage purple lightning cycle.
+   * Advances the ambient animation & fixed Boss-stage lightning cycle.
    */
   public update(
     dt: number,
@@ -107,23 +109,28 @@ export class AbandonedVoidTowerHazard {
       return;
     }
 
-    this.cycleTimer += dt;
-
     const telegraphStart = VOID_TOWER_LIGHTNING_INTERVAL - VOID_TOWER_TELEGRAPH_DURATION;
-    if (this.phase === 'idle' && this.cycleTimer >= telegraphStart) {
-      this.phase = 'telegraph';
-      this.lockInitialTargetArea(fighters);
-      callbacks.onTelegraphStart?.(this.towerX, this.crownY);
-    } else if (this.phase === 'telegraph' && this.cycleTimer >= VOID_TOWER_LIGHTNING_INTERVAL) {
-      this.cycleTimer -= VOID_TOWER_LIGHTNING_INTERVAL;
-      this.phase = 'strike';
-      this.strikeVisualTimer = this.strikeVisualDuration;
-      this.generateBoltGeometry();
-      callbacks.onLightningStrike(
-        this.lockedTargetX,
-        this.lockedTargetY,
-        VOID_TOWER_STRIKE_RADIUS
-      );
+    let remaining = Math.max(0, dt);
+    while (remaining > 1e-9) {
+      const warning = this.cycleTimer < telegraphStart - 1e-9;
+      const boundary = warning ? telegraphStart : VOID_TOWER_LIGHTNING_INTERVAL;
+      const step = Math.min(remaining, boundary - this.cycleTimer);
+      this.cycleTimer += step;
+      remaining -= step;
+      if (this.cycleTimer < boundary - 1e-9) break;
+      if (warning) {
+        this.phase = 'telegraph';
+        this.lockInitialTargetArea(fighters);
+        callbacks.onTelegraphStart?.(this.towerX, this.crownY);
+      } else {
+        this.cycleTimer = 0;
+        this.phase = 'strike';
+        this.strikeVisualTimer = this.strikeVisualDuration;
+        const impact = callbacks.resolveImpact?.(this.lockedTargetX, this.lockedTargetY);
+        if (impact) { this.lockedTargetX = impact.x; this.lockedTargetY = impact.y; }
+        this.generateBoltGeometry();
+        callbacks.onLightningStrike(this.lockedTargetX, this.lockedTargetY, VOID_TOWER_STRIKE_RADIUS);
+      }
     }
 
     this.render();

@@ -1,3 +1,4 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
 
 export const CHIND_MAX_BLEED_MARKS = 7; // 7 Vệt Cắt Sát -> Siết chặt nổ máu!
@@ -130,8 +131,8 @@ export class ChinDMarksController {
     }
     list.push({
       angle: cutAngle,
-      offsetX: (Math.random() - 0.5) * 32,
-      offsetY: -48 + (Math.random() - 0.5) * 38,
+      offsetX: (battleRandom() - 0.5) * 32,
+      offsetY: -48 + (battleRandom() - 0.5) * 38,
       timer: CHIND_MARK_LIFETIME,
     });
 
@@ -197,7 +198,7 @@ export class ChinDMarksController {
         this.cutIdsThisDash.add(e.id);
         hitAny = true;
         ctx.spawnAuraRing(e.x, e.y - 48, 0xf472b6, 76);
-        this.applyBloodCutToEnemy(e, baseAngle + (Math.random() - 0.5) * 0.65, ctx, 'CHẠM CẮT!');
+        this.applyBloodCutToEnemy(e, baseAngle + (battleRandom() - 0.5) * 0.65, ctx, 'CHẠM CẮT!');
       }
     }
     return hitAny;
@@ -221,7 +222,7 @@ export class ChinDMarksController {
       const dist = pointToSegDist(e.x, e.y - 48, path.x1, path.y1, path.x2, path.y2);
       if (dist > 82) continue;
       this.cutIdsThisDash.add(e.id);
-      const cutAngle = Math.atan2(path.y2 - path.y1, path.x2 - path.x1) + (Math.random() - 0.5) * 0.85;
+      const cutAngle = Math.atan2(path.y2 - path.y1, path.x2 - path.x1) + (battleRandom() - 0.5) * 0.85;
       this.applyBloodCutToEnemy(e, cutAngle, ctx, 'VẾT SÁT');
     }
     this.cutIdsThisDash.clear();

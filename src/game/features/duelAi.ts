@@ -3,6 +3,12 @@ import { CHARACTER_DEFINITIONS } from '../classes';
 import { CharacterId, FighterState } from '../types';
 import { DuelAiNewHeroesExtension } from './duelAiNewHeroes';
 import { DuelAiWave2HeroesExtension } from './duelAiWave2Heroes';
+import { JURAEN_E_ATTACK_SPEED_MULT, JURAEN_E_ATTACK_SPEED_SECONDS, JURAEN_E_STUN_SEC } from '../heroes/juraen';
+import { KENSEI_BASIC_COOLDOWN } from '../heroes/kensei';
+import { DUEL_BOT_BALANCE, safeEvadeDirection } from './pveBalance';
+import { KAZETSU_CC } from '../heroes/kazetsu';
+import { KENSEI_Q } from '../heroes/kenseiQ';
+import { TAKAYO_ROBOT_E_CD, TAKAYO_ROBOT_MOVE_MULT } from '../heroes/takayo';
 
 export interface DuelActorView {
   x: number;
@@ -23,6 +29,7 @@ export interface DuelActorView {
 
 export interface DuelUpdateContext {
   dt: number;
+  attackSpeedMultiplier?: number;
   clock: number;
   groundY: number;
   arenaLeft: number;
@@ -40,6 +47,7 @@ export interface DuelUpdateContext {
    * chưa chuyển sang kit dùng chung (khi đó duelAi tự xử lý bằng bản cũ).
    */
   castSharedSkill: (slot: 'E' | 'Q', dir: 1 | -1) => { label: string; duration: number } | null;
+  canCastQ?: () => boolean;
   triggerAiDodge: (dir: 1 | -1) => void;
   damagePlayer: (
     rawDmg: number,
@@ -245,14 +253,13 @@ export class DuelAiController {
   // Exposed visual flags for FighterRenderer
   public juraenForm: 'lance' | 'cannon' = 'lance';
   public juraenHasLance = true;
+  private juraenAttackSpeedTimer = 0;
   public chindSwordMode = false;
   public denraiStealthTimer = 0;
 
   // Hero-specific buff & choreographed skill sequences
   private formSwitchTimer = 4.2;
   private juraenDisarmTimer = 0;
-  private denraiBarrageShots = 0;
-  private denraiBarrageTimer = 0;
   private alkoneRageTimer = 0;
   private aetherShieldTimer = 0;
   private kazetsuWindTimer = 0;
@@ -363,12 +370,11 @@ export class DuelAiController {
     this.statusLabelTimer = 0;
     this.juraenForm = 'lance';
     this.juraenHasLance = true;
+    this.juraenAttackSpeedTimer = 0;
     this.juraenDisarmTimer = 0;
     this.chindSwordMode = false;
     this.denraiStealthTimer = 0;
     this.formSwitchTimer = 3.8;
-    this.denraiBarrageShots = 0;
-    this.denraiBarrageTimer = 0;
     this.alkoneRageTimer = 0;
     this.aetherShieldTimer = 0;
     this.kazetsuWindTimer = 0;
@@ -481,13 +487,17 @@ export class DuelAiController {
     return { duration: requestedSec * scale, brokeOut: false };
   }
 
-  private computeDiminishedPlayerStun(requestedSec: number): number {
+  public computeDiminishedPlayerStun(requestedSec: number): number {
     if (requestedSec <= 0) return 0;
     const scales = [1.0, 0.6, 0.25, 0];
     const scale = scales[Math.min(scales.length - 1, this.playerRecentStuns)];
     this.playerRecentStuns++;
     this.playerStunDecayTimer = 5.0;
     return requestedSec * scale;
+  }
+
+  public getJuraenAttackSpeed(): number {
+    return this.juraenAttackSpeedTimer > 0 ? JURAEN_E_ATTACK_SPEED_MULT : 1;
   }
 
   public onAiDamaged(amount: number): void {
@@ -531,11 +541,13 @@ export class DuelAiController {
     }
 
     // Cooldowns & buffs
-    this.skillECd = Math.max(0, this.skillECd - dt);
+    this.skillECd = Math.max(0, this.skillECd - dt * DUEL_BOT_BALANCE.cooldownRate);
     this.skillQCd = Math.max(0, this.skillQCd - dt);
-    this.dodgeCd = Math.max(0, this.dodgeCd - dt);
+    this.dodgeCd = Math.max(0, this.dodgeCd - dt * DUEL_BOT_BALANCE.cooldownRate);
     this.jumpCd = Math.max(0, this.jumpCd - dt);
-    this.attackCd = Math.max(0, this.attackCd - dt);
+    this.attackCd = Math.max(0, this.attackCd - dt * (ctx.attackSpeedMultiplier ?? 1) *
+      (this.opponentId === 'kensei' ? 1 : DUEL_BOT_BALANCE.cooldownRate));
+    this.juraenAttackSpeedTimer = Math.max(0, this.juraenAttackSpeedTimer - dt);
     if (this.alkoneRageTimer > 0) this.alkoneRageTimer = Math.max(0, this.alkoneRageTimer - dt);
     if (this.aetherShieldTimer > 0) this.aetherShieldTimer = Math.max(0, this.aetherShieldTimer - dt);
     if (this.kazetsuWindTimer > 0) this.kazetsuWindTimer = Math.max(0, this.kazetsuWindTimer - dt);
@@ -608,12 +620,8 @@ export class DuelAiController {
         this.render(ctx);
         return;
       }
-      const evadeDir: 1 | -1 =
-        this.opponentId === 'denrai' || this.opponentId === 'aether'
-          ? (-dirToPlayer as 1 | -1)
-          : Math.random() < 0.6
-          ? dirToPlayer
-          : (-dirToPlayer as 1 | -1);
+      const evadeDir = safeEvadeDirection(ai.x, player.x, ctx.arenaLeft, ctx.arenaRight, () => true);
+      if (!evadeDir) { this.render(ctx); return; }
       this.dodgeCd = this.opponentId === 'mujinkafu' || this.opponentId === 'kazetsu' ? 1.7 : 2.35;
       ctx.triggerAiDodge(evadeDir);
       this.energy = Math.min(this.maxEnergy, this.energy + 12);
@@ -634,7 +642,10 @@ export class DuelAiController {
     }
 
     // 2. SIGNATURE ULTIMATE [Q]
-    if (this.energy >= this.maxEnergy && this.skillQCd <= 0 && dist < 780) {
+    const kenseiFreeQ = this.opponentId === 'kensei';
+    if ((kenseiFreeQ || this.energy >= this.maxEnergy) && this.skillQCd <= 0 &&
+      (!kenseiFreeQ || (this.wave2Heroes.kenseiDomainTimer <= 0 && this.attackCd <= 0)) &&
+      dist < 780 && (ctx.canCastQ?.() ?? true)) {
       this.castSignatureQ(ctx, dirToPlayer, dist);
       this.render(ctx);
       return;
@@ -656,7 +667,8 @@ export class DuelAiController {
       (this.opponentId === 'juraen' && this.juraenForm === 'cannon');
 
     const desiredRange = isRangedHero ? 360 : this.opponentId === 'gnyx' ? 220 : 94;
-    const moveSpd = hero.stats.moveSpeed * (this.alkoneRageTimer > 0 ? 1.18 : 0.94);
+    const moveSpd = hero.stats.moveSpeed * DUEL_BOT_BALANCE.moveSpeed * (this.alkoneRageTimer > 0 ? 1.18 : 0.94) *
+      (this.newHeroes.isTakayoRobot() ? TAKAYO_ROBOT_MOVE_MULT : 1);
 
     if (isRangedHero) {
       if (dist < 190) {
@@ -715,7 +727,8 @@ export class DuelAiController {
         }
       } else if (this.attackCd <= 0) {
         const heavy = Math.random() < 0.35;
-        this.attackCd = heavy ? 0.85 : 0.48 / hero.stats.attackSpeedMult;
+        this.attackCd = this.opponentId === 'kensei' ? KENSEI_BASIC_COOLDOWN :
+          (heavy ? 0.85 : 0.48 / hero.stats.attackSpeedMult) / this.getJuraenAttackSpeed();
         ctx.triggerAiMelee(heavy);
         // Kazetsu Wind Cyclone proc on heavy strikes!
         if (this.opponentId === 'kazetsu' && heavy) {
@@ -869,7 +882,7 @@ export class DuelAiController {
             ctx.triggerPlayerPerfectDodge();
           } else {
             const isFinal = kq.slashesLeft === 0;
-            const stun = isFinal ? this.computeDiminishedPlayerStun(0.75) : 0;
+            const stun = isFinal ? this.computeDiminishedPlayerStun(KAZETSU_CC.finalStun) : 0;
             ctx.damagePlayer(isFinal ? 20 : 10, dir * (isFinal ? 360 : 80), isFinal ? -240 : -110, isFinal, stun, 'CUỒNG PHONG!');
           }
         }
@@ -950,36 +963,6 @@ export class DuelAiController {
       }
     }
 
-    if (this.denraiBarrageShots > 0) {
-      this.denraiBarrageTimer -= dt;
-      if (this.denraiBarrageTimer <= 0) {
-        this.denraiBarrageShots--;
-        this.denraiBarrageTimer = 0.13;
-        const dx = player.x - ai.x;
-        const dy = player.y - 50 - (ai.y - 52);
-        const len = Math.hypot(dx, dy) || 1;
-        const ang = Math.atan2(dy / len, dx / len) + (Math.random() - 0.5) * 0.08;
-        this.projectiles.push({
-          kind: 'bullet',
-          x: ai.x + Math.sign(dx || ai.facing) * 26,
-          y: ai.y - 52,
-          vx: Math.cos(ang) * 1180,
-          vy: Math.sin(ang) * 1180,
-          angle: ang,
-          spin: 0,
-          radius: 13,
-          damage: 13,
-          color: 0xf59e0b,
-          coreColor: 0xfef08a,
-          life: 1.1,
-          heavy: this.denraiBarrageShots === 0,
-          stunSec: 0,
-          tag: 'HIGH NOON!',
-          trail: [],
-        });
-        ctx.playShoot(false);
-      }
-    }
 
     // 5. ALKONE E — Follow-up Blink Strike onto thrown daggers!
     if (this.alkonePendingBlinkTimer > 0) {
@@ -1132,6 +1115,9 @@ export class DuelAiController {
       if (t >= 1) {
         this.aiLeap.active = false;
         ctx.setAiPosition(this.aiLeap.targetX, ctx.groundY, 0, 0, face);
+        ctx.setAiState('juraenLeapLand', 0.24);
+        this.sharedSkillLockTimer = 0.24;
+        this.juraenAttackSpeedTimer = JURAEN_E_ATTACK_SPEED_SECONDS;
         ctx.spawnAuraRing(this.aiLeap.targetX, ctx.groundY - 18, 0x2dd4bf, 165);
         ctx.addShake(22);
         ctx.playBurst();
@@ -1139,7 +1125,7 @@ export class DuelAiController {
           if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
           else {
             const pdir: 1 | -1 = player.x >= this.aiLeap.targetX ? 1 : -1;
-            ctx.damagePlayer(42, pdir * 540, -250, true, this.computeDiminishedPlayerStun(0.85), 'BỔ NHÀO!');
+            ctx.damagePlayer(42, pdir * 540, -250, true, this.computeDiminishedPlayerStun(JURAEN_E_STUN_SEC), 'THƯƠNG CHẤN!');
           }
         }
       }
@@ -1298,7 +1284,8 @@ export class DuelAiController {
   private castSignatureE(ctx: DuelUpdateContext, dir: 1 | -1, dist: number): void {
     const { ai, player } = ctx;
     const def = CHARACTER_DEFINITIONS[this.opponentId];
-    this.skillECd = def.stats.baseCdE * 1.12;
+    this.skillECd = (this.opponentId === 'takayo' && this.newHeroes.isTakayoRobot()
+      ? TAKAYO_ROBOT_E_CD : def.stats.baseCdE) * 1.12;
     this.energy = Math.min(this.maxEnergy, this.energy + 12);
 
     // Ưu tiên KIT DÙNG CHUNG (cùng code với người chơi) — hoạt ảnh & chiêu thức giữ nguyên 100%.
@@ -1476,11 +1463,17 @@ export class DuelAiController {
   private castSignatureQ(ctx: DuelUpdateContext, dir: 1 | -1, _dist: number): void {
     const { ai, player } = ctx;
     const def = CHARACTER_DEFINITIONS[this.opponentId];
-    this.energy = 0;
+    if (this.opponentId !== 'kensei') this.energy = 0;
     this.skillQCd = def.stats.baseCdQ * 1.15;
     ctx.spawnAuraRing(ai.x, ai.y - 52, def.palette.slashCore, 155);
     ctx.pushEvent(`${def.name} TUNG TUYỆT CHIÊU [Q]!`);
     ctx.playBurst();
+    const shared = ctx.castSharedSkill('Q', dir);
+    if (shared) {
+      this.setStatus(shared.label, 1.2);
+      this.sharedSkillLockTimer = shared.duration;
+      return;
+    }
 
     switch (this.opponentId) {
       case 'ronin': {
@@ -1488,15 +1481,6 @@ export class DuelAiController {
         this.setStatus('Q: VẠN KIẾM HỎA TRẬN (15 KIẾM)!', 2.4);
         ctx.setAiState('skillQ', 2.1, 0.4);
         this.roninQ = { active: true, phase: 'rise', timer: 0, swordsSummoned: 15, swordLaunchAcc: 0, hoverSwords: [] };
-        break;
-      }
-      case 'denrai': {
-        this.setStatus('Q: SONG SÚNG XẢ 12 PHÁT!', 1.9);
-        this.denraiGlintTimer = 1.6;
-        ctx.setAiState('denraiHighNoon', 1.15);
-        ctx.setAiPosition(ai.x, ai.y, -dir * 520, -230, dir);
-        this.denraiBarrageShots = 12;
-        this.denraiBarrageTimer = 0.06;
         break;
       }
       case 'mujinkafu': {
@@ -1610,7 +1594,12 @@ export class DuelAiController {
         this.newHeroes.castSkillQ(this.opponentId, ctx, dir, (l, d) => this.setStatus(l, d));
         break;
       }
-      case 'kensei':
+      case 'kensei': {
+        this.wave2Heroes.castSkillQ('kensei', ctx, dir, (l, d) => this.setStatus(l, d));
+        this.attackCd = KENSEI_BASIC_COOLDOWN;
+        this.sharedSkillLockTimer = KENSEI_Q.castDuration;
+        break;
+      }
       case 'chronos':
       case 'nagozae':
       case 'zhiming':

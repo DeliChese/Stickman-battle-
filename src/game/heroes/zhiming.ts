@@ -1,5 +1,8 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics, Text } from 'pixi.js';
 import { Vec2 } from '../types';
+
+import { DRAWN_ULTIMATE_RANGE_MULT } from './mujinkafu';
 
 const MAX_WINE_STACKS = 4;
 const WINE_DURATION = 5.0;
@@ -8,7 +11,7 @@ const FIRE_DURATION = 6.0;
 const FIRE_DMG_PER_STACK = 0.12; // +12% per stack -> max +72%!
 const BOSS_MARK_SCALE = 0.7;
 export const ZHIMING_Q_DRAW_DURATION = 2.0;
-const MAX_DRAGON_PATH_LEN = 1800;
+const MAX_DRAGON_PATH_LEN = 1800 * DRAWN_ULTIMATE_RANGE_MULT;
 
 export interface ZhiMingEnemyTarget {
   id: number;
@@ -22,6 +25,7 @@ export interface ZhiMingEnemyTarget {
 }
 
 export interface ZhiMingUpdateContext {
+  hideQPath?: boolean;
   playerX: number;
   playerY: number;
   playerFacing: 1 | -1;
@@ -266,10 +270,10 @@ export class ZhiMingController {
     // Emerald wine-splash particles
     for (let k = 0; k < 4; k++) {
       this.particles.push({
-        x: enemy.x + (Math.random() - 0.5) * 26,
-        y: enemy.y - 48 + (Math.random() - 0.5) * 26,
-        vx: (Math.random() - 0.5) * 160,
-        vy: -50 - Math.random() * 90,
+        x: enemy.x + (battleRandom() - 0.5) * 26,
+        y: enemy.y - 48 + (battleRandom() - 0.5) * 26,
+        vx: (battleRandom() - 0.5) * 160,
+        vy: -50 - battleRandom() * 90,
         life: 0.32,
         maxLife: 0.32,
         radius: 6,
@@ -339,8 +343,8 @@ export class ZhiMingController {
         this.particles.push({
           x: enemy.x,
           y: enemy.y - 48,
-          vx: Math.cos(ang) * (160 + Math.random() * 140),
-          vy: Math.sin(ang) * (120 + Math.random() * 110) - 50,
+          vx: Math.cos(ang) * (160 + battleRandom() * 140),
+          vy: Math.sin(ang) * (120 + battleRandom() * 110) - 50,
           life: 0.42,
           maxLife: 0.42,
           radius: 9,
@@ -364,10 +368,10 @@ export class ZhiMingController {
     ctx.pushEvent('AIR E: UỐNG RƯỢU — CHÉM HĂNG TÚY KIẾM 5.5s (BẤM E TRÊN ĐẤT ĐỂ THỔI BÙNG LỬA LỚN!)');
     for (let k = 0; k < 10; k++) {
       this.particles.push({
-        x: ctx.playerX + (Math.random() - 0.5) * 32,
-        y: ctx.playerY - 68 + (Math.random() - 0.5) * 24,
-        vx: (Math.random() - 0.5) * 140,
-        vy: -60 - Math.random() * 90,
+        x: ctx.playerX + (battleRandom() - 0.5) * 32,
+        y: ctx.playerY - 68 + (battleRandom() - 0.5) * 24,
+        vx: (battleRandom() - 0.5) * 140,
+        vy: -60 - battleRandom() * 90,
         life: 0.45,
         maxLife: 0.45,
         radius: 7,
@@ -438,9 +442,10 @@ export class ZhiMingController {
     const last = this.drawPath[this.drawPath.length - 1];
     const dist = Math.hypot(worldPt.x - last.x, worldPt.y - last.y);
     if (dist < 14) return;
-    if (this.drawLength + dist > MAX_DRAGON_PATH_LEN) return;
-    this.drawPath.push({ x: worldPt.x, y: worldPt.y });
-    this.drawLength += dist;
+    const step = Math.min(dist, MAX_DRAGON_PATH_LEN - this.drawLength);
+    if (step <= 0) return;
+    this.drawPath.push({ x: last.x + (worldPt.x - last.x) * step / dist, y: last.y + (worldPt.y - last.y) * step / dist });
+    this.drawLength += step;
   }
 
   public onPointerUpQ(): void {
@@ -479,7 +484,7 @@ export class ZhiMingController {
     const pts: Vec2[] = [];
     const steps = 26;
     const startX = playerX - playerFacing * 110;
-    const span = 860 * playerFacing;
+    const span = 860 * DRAWN_ULTIMATE_RANGE_MULT * playerFacing;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const x = startX + span * t;
@@ -595,12 +600,12 @@ export class ZhiMingController {
     // 1b. Tick Drunk & Hangover Timers (If Drunk expires without Ground E -> Hangover -30% MoveSpeed for 3.2s!)
     if (this.drunkTimer > 0) {
       this.drunkTimer -= dt;
-      if (Math.random() < dt * 7) {
+      if (battleRandom() < dt * 7) {
         this.particles.push({
-          x: ctx.playerX + (Math.random() - 0.5) * 28,
-          y: ctx.playerY - 68 + (Math.random() - 0.5) * 24,
-          vx: (Math.random() - 0.5) * 35,
-          vy: -38 - Math.random() * 30,
+          x: ctx.playerX + (battleRandom() - 0.5) * 28,
+          y: ctx.playerY - 68 + (battleRandom() - 0.5) * 24,
+          vx: (battleRandom() - 0.5) * 35,
+          vy: -38 - battleRandom() * 30,
           life: 0.4,
           maxLife: 0.4,
           radius: 5,
@@ -681,17 +686,17 @@ export class ZhiMingController {
       const pCount = emp ? 6 : 3;
       const spreadMax = emp ? 0.56 : 0.34;
       for (let p = 0; p < pCount; p++) {
-        const spread = (Math.random() - 0.5) * spreadMax;
-        const spd = (emp ? 840 : 620) + Math.random() * (emp ? 340 : 260);
+        const spread = (battleRandom() - 0.5) * spreadMax;
+        const spd = (emp ? 840 : 620) + battleRandom() * (emp ? 340 : 260);
         const a = this.breathAngle + spread;
         this.particles.push({
           x: ox + Math.cos(a) * 14,
           y: oy + Math.sin(a) * 14,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          life: (emp ? 0.44 : 0.34) + Math.random() * 0.14,
+          life: (emp ? 0.44 : 0.34) + battleRandom() * 0.14,
           maxLife: emp ? 0.58 : 0.46,
-          radius: (emp ? 16 : 10) + Math.random() * (emp ? 13 : 8),
+          radius: (emp ? 16 : 10) + battleRandom() * (emp ? 13 : 8),
           color: emp
             ? p === 0
               ? 0x34d399
@@ -781,10 +786,10 @@ export class ZhiMingController {
       // Emit roaring embers along dragon head
       for (let k = 0; k < 2; k++) {
         this.particles.push({
-          x: head.x + (Math.random() - 0.5) * 44,
-          y: head.y + (Math.random() - 0.5) * 44,
-          vx: (Math.random() - 0.5) * 180,
-          vy: -40 - Math.random() * 140,
+          x: head.x + (battleRandom() - 0.5) * 44,
+          y: head.y + (battleRandom() - 0.5) * 44,
+          vx: (battleRandom() - 0.5) * 180,
+          vy: -40 - battleRandom() * 140,
           life: 0.42,
           maxLife: 0.42,
           radius: 13,
@@ -933,7 +938,7 @@ export class ZhiMingController {
     }
 
     // 4. Q Phase 1 — Drawn Dragon Path Preview!
-    if (this.drawingQ) {
+    if (this.drawingQ && !ctx.hideQPath) {
       this.drawPrompt.text = `MÚA ĐƯỜNG RỒNG (${this.drawTimer.toFixed(1)}s) • UY LỰC +${Math.round(this.drawStyleBonus * 100)}% • [R / RMB] PHÓNG NGAY`;
       this.drawPrompt.position.set(ctx.playerX, ctx.playerY - 148);
       this.drawPrompt.visible = true;
@@ -962,7 +967,7 @@ export class ZhiMingController {
       const segCount = 26;
 
       // Subtle glowing trace of full drawn path
-      for (let i = 1; i < gd.path.length; i++) {
+      for (let i = 1; !ctx.hideQPath && i < gd.path.length; i++) {
         g.moveTo(gd.path[i - 1].x, gd.path[i - 1].y)
           .lineTo(gd.path[i].x, gd.path[i].y)
           .stroke({ width: 8, color: 0xf97316, alpha: 0.24, cap: 'round' });

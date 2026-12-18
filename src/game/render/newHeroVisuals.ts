@@ -1,4 +1,5 @@
 import { Graphics } from 'pixi.js';
+import { drawTakayoRobot } from './takayoRobotVisuals';
 import { FighterPalette, SkeletonJoints } from '../types';
 import { renderWave2HeroVisuals, Wave2HeroVisualOptions } from './wave2HeroVisuals';
 
@@ -6,7 +7,7 @@ export interface NewHeroVisualOptions extends Wave2HeroVisualOptions {
   // Takayo (Mecha Titan Fighter)
   hasMechaGauntlets?: boolean;
   takayoRobotActive?: boolean;
-  takayoChestOpen?: number; // 0..1
+  takayoRocketProgress?: number;
   // Oceanor (Abyssal Trident Summoner)
   hasTrident?: boolean;
   oceanorSharkActive?: boolean;
@@ -36,57 +37,30 @@ export function renderNewHeroVisuals(
 ): void {
   const headR = 11.5 * scale;
 
-  // 1. TAKAYO — Heavy Cyber-Mecha Armor, Hydraulic Gauntlets & Giant Robot Chest Missile Bay!
-  if (opts.hasMechaGauntlets) {
+  // 1. TAKAYO — Heavy Cyber-Mecha Armor & Hydraulic Gauntlets
+  if (opts.hasMechaGauntlets && opts.takayoRobotActive) {
+    drawTakayoRobot(bd, gl, joints, facing, scale, alphaMult, clock, opts.takayoRocketProgress);
+  } else if (opts.hasMechaGauntlets) {
     const hx = joints.head.x;
     const hy = joints.head.y;
-    const isRobot = Boolean(opts.takayoRobotActive);
-    const chestOpen = opts.takayoChestOpen ?? 0;
 
-    // Cyber Visor Helmet + Horns when in Giant Robot Form!
+    // Cyber visor
     bd.moveTo(hx - headR * 0.9, hy - headR * 0.2)
       .lineTo(hx + facing * headR * 1.15, hy - headR * 0.15)
       .stroke({ width: 5.2 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
     gl.moveTo(hx - facing * headR * 0.25, hy - headR * 0.2)
       .lineTo(hx + facing * headR * 1.15, hy - headR * 0.15)
-      .stroke({ width: (isRobot ? 3.8 : 2.6) * scale, color: isRobot ? 0xef4444 : 0x22d3ee, alpha: 0.98 * alphaMult, cap: 'round' });
-
-    if (isRobot) {
-      // Iconic V-Fin Mecha Antenna Horns!
-      gl.moveTo(hx, hy - headR * 0.9)
-        .lineTo(hx - facing * 13 * scale, hy - headR * 2.0)
-        .moveTo(hx, hy - headR * 0.9)
-        .lineTo(hx + facing * 15 * scale, hy - headR * 1.9)
-        .stroke({ width: 3.2 * scale, color: 0xfef08a, alpha: 0.95 * alphaMult, cap: 'round' });
-    }
+      .stroke({ width: 2.6 * scale, color: 0x22d3ee, alpha: 0.98 * alphaMult, cap: 'round' });
 
     // Heavy Armored Shoulder Pauldrons
     for (const sh of [joints.shoulderL, joints.shoulderR]) {
-      const pr = (isRobot ? 11.5 : 7.8) * scale;
+      const pr = 7.8 * scale;
       bd.circle(sh.x, sh.y - 2 * scale, pr).fill({ color: 0x1e1b4b, alpha: 0.98 * alphaMult });
       gl.circle(sh.x, sh.y - 2 * scale, pr).stroke({
-        width: (isRobot ? 2.8 : 2.0) * scale,
-        color: isRobot ? 0x38bdf8 : 0x818cf8,
+        width: 2.0 * scale,
+        color: 0x818cf8,
         alpha: 0.92 * alphaMult,
       });
-    }
-
-    // Chest Arc Reactor & Opening Missile Hatch (in Q!)
-    const cx = joints.chest.x;
-    const cy = joints.chest.y + 4 * scale;
-    const coreR = (isRobot ? 9.5 : 5.5) * scale;
-    bd.rect(cx - coreR * 1.2, cy - coreR * 0.9, coreR * 2.4, coreR * 1.8).fill({ color: 0x0f172a, alpha: 0.96 * alphaMult });
-    gl.circle(cx, cy, coreR * (0.65 + chestOpen * 0.45)).fill({
-      color: chestOpen > 0.15 ? 0xef4444 : 0x38bdf8,
-      alpha: (0.75 + Math.sin(clock * 16) * 0.2) * alphaMult,
-    });
-    if (chestOpen > 0.08) {
-      // Twin Armored Chest Doors swinging open revealing glowing red missile pods!
-      const swing = chestOpen * 13 * scale;
-      bd.rect(cx - coreR * 1.3 - swing, cy - coreR, coreR * 0.9, coreR * 2).fill({ color: 0x312e81, alpha: 0.95 });
-      bd.rect(cx + coreR * 0.4 + swing, cy - coreR, coreR * 0.9, coreR * 2).fill({ color: 0x312e81, alpha: 0.95 });
-      gl.circle(cx - 4 * scale, cy - 3 * scale, 3 * scale).fill({ color: 0xfef08a, alpha: 0.98 });
-      gl.circle(cx + 4 * scale, cy + 3 * scale, 3 * scale).fill({ color: 0xef4444, alpha: 0.98 });
     }
 
     // Massive Hydraulic Cyber-Gauntlets on BOTH hands!
@@ -94,12 +68,12 @@ export function renderNewHeroVisuals(
       [joints.elbowL, joints.handL],
       [joints.elbowR, joints.handR],
     ] as const) {
-      const gr = (isRobot ? 10.5 : 7.2) * scale;
+      const gr = 7.2 * scale;
       bd.moveTo(el.x, el.y).lineTo(hd.x, hd.y).stroke({ width: gr * 1.5, color: 0x1e293b, alpha: 0.98 * alphaMult, cap: 'round' });
       bd.circle(hd.x, hd.y, gr).fill({ color: 0x0f172a, alpha: 0.98 * alphaMult });
       gl.circle(hd.x, hd.y, gr).stroke({
         width: 2.5 * scale,
-        color: isRobot ? 0xfef08a : 0x38bdf8,
+        color: 0x38bdf8,
         alpha: 0.94 * alphaMult,
       });
     }

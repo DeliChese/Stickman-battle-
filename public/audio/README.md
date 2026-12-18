@@ -107,7 +107,7 @@ public/audio/
     ├── takayo/
     │   ├── punch.mp3          # Đấm bốc thủy lực đánh thường
     │   ├── grab_slam.mp3      # Chiêu E Vật Ngã Phá Giáp
-    │   ├── missile.mp3        # Tên lửa ngực trong Q
+    │   ├── missile.mp3        # Luồng đẩy khuỷu tay khi Đấm Tên Lửa
     │   └── robot_roar.mp3     # Biến hình Robot Đại Cỡ (Q)
     ├── oceanor/
     │   ├── trident_slash.mp3  # Quét/đâm Đinh Ba đánh thường
@@ -139,3 +139,5 @@ public/audio/
         ├── wine_ignite.mp3    # Phản ứng Tửu Hỏa Bộc Phá
         └── dragon_roar.mp3    # Tiếng gầm Cự Long Lửa (Q)
 ```
+
+Futugo, Aodawa, Moutte và Achiko nhận các tệp tùy chọn `basic.mp3`, `skill_e.mp3` và `skill_q.mp3` trong `public/audio/<id>/`. Game dùng âm thanh Web Audio có sẵn nếu không có tệp.

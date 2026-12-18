@@ -140,6 +140,10 @@ export interface HeroUpgradeCost {
  * MUST define its 5-level growth curve, power cap variance, and passive milestones here!
  */
 export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfile> = {
+  futugo: createFallbackProfile('mage', 'B'),
+  aodawa: createFallbackProfile('fighter', 'S'),
+  moutte: createFallbackProfile('summoner', 'S+'),
+  achiko: createFallbackProfile('hybrid', 'SS'),
   kazetsu: {
     powerCapOffset: 0,
     powerBaseOffset: 0,
@@ -416,7 +420,7 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
       },
       {
         level: 3,
-        title: 'Tên Lửa Ngực Tăng Áp',
+        title: 'Đấm Tên Lửa Tăng Áp',
         effectText: 'Kỹ năng E/Q tăng +14% sát thương hỏa lực.',
         combatMods: { skillDmgPct: 0.14 },
       },

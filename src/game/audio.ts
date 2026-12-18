@@ -1,7 +1,9 @@
 import bundledSfxUrls from 'virtual:public-sfx';
 import { CharacterId } from './types';
+import type { SonLamId } from './heroes/sonLamAttacks';
 
 export type SoundKey =
+  | `${SonLamId}/${'basic' | 'skill_e' | 'skill_q'}`
   | 'common/hit_light'
   | 'common/hit_heavy'
   | 'common/block'
@@ -774,6 +776,56 @@ export class SoundEngine {
     this.registerHandle(ctx, 'ui', gain, [osc], undefined, false);
     osc.start(now);
     osc.stop(now + 0.075);
+  }
+
+  public playSonLam(hero: SonLamId, action: 'basic' | 'skill_e' | 'skill_q'): void {
+    const channel = action === 'basic' ? 'action' : action;
+    if (this.tryPlayCustom(`${hero}/${action}`, 0.64, 0.05, { channel, maxDurationSec: 0.8 })) return;
+    if (hero === 'achiko') {
+      this.playAchikoBow(action);
+    } else if (hero === 'aodawa' && action !== 'basic') {
+      if (action === 'skill_e') this.playSlash(4, { maxDurationSec: 0.35 });
+      else this.playUltimateCharge();
+    } else if (action === 'skill_q') {
+      this.playUltimateBlast();
+    } else if (hero === 'futugo') {
+      this.playPouchThrow();
+    } else {
+      this.playSlash(hero === 'aodawa' ? 4 : 2, { maxDurationSec: 0.42 });
+    }
+  }
+
+  private playAchikoBow(action: 'basic' | 'skill_e' | 'skill_q'): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const ultimate = action === 'skill_q';
+    const duration = ultimate ? 0.56 : action === 'skill_e' ? 0.31 : 0.17;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(ultimate ? 0.26 : 0.14, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    const air = ctx.createBufferSource();
+    air.buffer = this.createNoiseBuffer(ctx, duration);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(ultimate ? 440 : 3400, now);
+    filter.frequency.exponentialRampToValueAtTime(ultimate ? 1600 : 700, now + duration);
+    filter.Q.value = 1.5;
+    air.connect(filter).connect(gain);
+    const string = ctx.createOscillator();
+    string.type = 'triangle';
+    string.frequency.setValueAtTime(ultimate ? 130 : action === 'skill_e' ? 830 : 540, now);
+    string.frequency.exponentialRampToValueAtTime(ultimate ? 44 : 140, now + duration);
+    const stringGain = ctx.createGain();
+    stringGain.gain.value = ultimate ? 0.46 : 0.38;
+    string.connect(stringGain).connect(gain);
+    gain.connect(this.getSfxDest(ctx));
+    this.registerHandle(ctx, action === 'basic' ? 'action' : action, gain, [air, string], duration, true);
+    air.start(now);
+    air.stop(now + duration);
+    string.start(now);
+    string.stop(now + duration);
   }
 
   public playSlash(comboStep: number, opts?: PlayOptions): void {

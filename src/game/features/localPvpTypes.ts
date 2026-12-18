@@ -1,7 +1,9 @@
-import { ArenaThemeId, CharacterId, FighterState } from '../types';
+import type { SonLamFx, SonLamShotPath } from '../heroes/sonLam';
+import { ArenaThemeId, CharacterId, FighterState, Vec2 } from '../types';
 import { HeroLoadout } from './gearTypes';
 
 export type PvpSlot = 'p1' | 'p2';
+export const PVP_SLOT_COLORS = { p1: '#67e8f9', p2: '#fda4af' } as const;
 export type PvpRoomPhase = 'waiting' | 'draft' | 'reveal' | 'playing';
 export type PvpTransportKind = 'ws' | 'broadcast' | 'disconnected';
 // Only the selected build travels with the pick. Never import it into inventory.
@@ -45,6 +47,7 @@ export interface PvpRoomView {
 }
 
 export interface PvpMatchStartPayload {
+  matchId: string;
   roomId: string;
   arenaTheme: ArenaThemeId;
   bestOf: 1 | 3 | 5;
@@ -65,6 +68,7 @@ export interface PvpHeroVisualMeta {
   chindAberration?: boolean;
   chindSwordMode?: boolean;
   takayoRobot?: boolean;
+  takayoRocketAngle?: number;
   aetherStorm?: boolean;
   alkoneBloodRage?: boolean;
   denraiStealth?: boolean;
@@ -79,6 +83,7 @@ export interface PvpHeroVisualMeta {
 }
 
 export type PvpLiveFxItem =
+  | { k: 'sonLam'; effect: SonLamFx }
   | { k: 'tornado'; x: number; y: number; r: number }
   | { k: 'cyclone'; x: number; y: number; f: 1 | -1; r: number }
   | { k: 'dragon'; pts: number[]; prog: number }
@@ -141,6 +146,10 @@ export interface PvpActionPacket {
 }
 
 export interface PvpHitPacket {
+  shots?: Array<{ path: SonLamShotPath; damage: number }>;
+  spiritLink?: SonLamShotPath;
+  piercingArrow?: boolean;
+  achikoBleed?: { seconds: number; dps: number };
   type: 'pvp_hit';
   dmg: number;
   heavy: boolean;
@@ -157,6 +166,9 @@ export interface PvpHitPacket {
   atkDebuffSec: number;
   physVulnSec: number;
   combatWeakenSec: number;
+  aodawaImpact?: 'slam' | 'ridge';
+  denraiHighNoonPoint?: Vec2;
+  moutteMock?: number;
   tag?: string;
 }
 

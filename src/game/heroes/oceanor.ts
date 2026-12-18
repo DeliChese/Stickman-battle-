@@ -1,3 +1,4 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 
@@ -275,7 +276,7 @@ export class OceanorController {
       angle,
       life: 0.4,
       maxLife: 0.4,
-      seed: Math.random() * 100,
+      seed: battleRandom() * 100,
     };
 
     ctx.playLightning();
@@ -512,7 +513,7 @@ export class OceanorController {
           for (const id of sk.skeweredIds) {
             const en = ctx.enemies.find((e) => e.id === id && e.state !== 'death');
             if (!en) continue;
-            const isCrit = Math.random() < effCrit;
+            const isCrit = battleRandom() < effCrit;
             const raw = Math.round(OCEANOR_SKEWER_BASE_DMG * ctx.damageMult * (isCrit ? ctx.critDamage : 1));
             ctx.dealOceanDamage(
               en.id,
@@ -752,8 +753,8 @@ export class OceanorController {
     // 4. Crackling AoE Shock Arcs from Trident Throw!
     for (const arc of this.shockArcs) {
       const a = arc.life / arc.maxLife;
-      const mx = (arc.x1 + arc.x2) * 0.5 + (Math.random() - 0.5) * 28;
-      const my = (arc.y1 + arc.y2) * 0.5 - 18 + (Math.random() - 0.5) * 24;
+      const mx = (arc.x1 + arc.x2) * 0.5 + (battleRandom() - 0.5) * 28;
+      const my = (arc.y1 + arc.y2) * 0.5 - 18 + (battleRandom() - 0.5) * 24;
       g.moveTo(arc.x1, arc.y1)
         .lineTo(mx, my)
         .lineTo(arc.x2, arc.y2)

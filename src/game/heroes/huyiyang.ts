@@ -1,3 +1,4 @@
+import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics, Text } from 'pixi.js';
 import { Vec2 } from '../types';
 
@@ -297,7 +298,7 @@ export class HuyiyangController {
         y: oy,
         vx: Math.cos(ang) * baseSpeed,
         vy: Math.sin(ang) * baseSpeed,
-        rot: Math.random() * Math.PI * 2,
+        rot: battleRandom() * Math.PI * 2,
         damage: Math.round((isTriple ? 16 : 23) * ctx.damageMult),
         radius: isTriple ? 88 : 104,
         isTriplePiece: isTriple,
@@ -439,12 +440,12 @@ export class HuyiyangController {
     damageMult: number
   ): void {
     for (let i = 0; i < count; i++) {
-      const spreadX = tightSpread ? (Math.random() - 0.5) * 180 : (Math.random() - 0.5) * 360;
+      const spreadX = tightSpread ? (battleRandom() - 0.5) * 180 : (battleRandom() - 0.5) * 360;
       this.sparks.push({
-        x: x + (Math.random() - 0.5) * 26,
-        y: y + (Math.random() - 0.5) * 20,
+        x: x + (battleRandom() - 0.5) * 26,
+        y: y + (battleRandom() - 0.5) * 20,
         vx: spreadX,
-        vy: tightSpread ? -90 - Math.random() * 140 : -140 - Math.random() * 160,
+        vy: tightSpread ? -90 - battleRandom() * 140 : -140 - battleRandom() * 160,
         color,
         damage: Math.round((tightSpread ? 10 : 9) * damageMult),
         burnDps: Math.round((tightSpread ? 19 : 13) * damageMult),
@@ -649,9 +650,9 @@ export class HuyiyangController {
           const spread = 460 + this.rainSeq.power * 180;
           const bx = Math.max(
             ctx.arenaLeft + 90,
-            Math.min(ctx.arenaRight - 90, this.rainSeq.centerX + (Math.random() - 0.5) * spread)
+            Math.min(ctx.arenaRight - 90, this.rainSeq.centerX + (battleRandom() - 0.5) * spread)
           );
-          const by = Math.max(90, this.rainSeq.centerY + (Math.random() - 0.5) * 120);
+          const by = Math.max(90, this.rainSeq.centerY + (battleRandom() - 0.5) * 120);
           const blastRadius = Math.round(145 + this.rainSeq.power * 25);
           this.bursts.push({ x: bx, y: by, life: 0.52, maxLife: 0.52, radius: blastRadius, color, spokes: 14 });
           this.bursts.push({ x: bx, y: ctx.groundY - 26, life: 0.36, maxLife: 0.36, radius: blastRadius * 0.84, color, spokes: 10 });
@@ -668,8 +669,8 @@ export class HuyiyangController {
           }
         } else {
           this.rainSeq.burstAcc = 0.14;
-          const bx = this.rainSeq.centerX + (Math.random() - 0.5) * 44;
-          const by = this.rainSeq.centerY + (Math.random() - 0.5) * 44;
+          const bx = this.rainSeq.centerX + (battleRandom() - 0.5) * 44;
+          const by = this.rainSeq.centerY + (battleRandom() - 0.5) * 44;
           const blastRadius = Math.round(132 + this.rainSeq.power * 28);
           this.bursts.push({ x: bx, y: by, life: 0.42, maxLife: 0.42, radius: blastRadius, color, spokes: 14 });
           this.spawnFallingSparks(bx, by - 45, 4, color, true, ctx.damageMult * powerMult);

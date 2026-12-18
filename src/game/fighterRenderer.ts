@@ -4,6 +4,8 @@ import { RIG_DIMS } from './rig';
 import { NewHeroVisualOptions, renderNewHeroVisuals } from './render/newHeroVisuals';
 import { EnemyVisualOptions, renderEnemyVisuals } from './render/enemyVisuals';
 import { SpineCharacterView, spineRegistry } from './render/spineAdapter';
+import { drawSonLamWeapon } from './render/sonLamVisuals';
+import type { SonLamId } from './heroes/sonLamAttacks';
 
 export class FighterRenderer {
   public readonly container = new Container();
@@ -254,6 +256,8 @@ export class FighterRenderer {
       revolverAngleOffset?: number;
       revolverWorldAimAngle?: number;
       spineEntityId?: string;
+      sonLamHero?: SonLamId;
+      sonLamAimAngle?: number;
       fighterState?: FighterState;
       isStealthed?: boolean;
       isPoisoned?: boolean;
@@ -466,7 +470,7 @@ export class FighterRenderer {
       : palette.glow;
 
     // Back katana (Left hand) behind torso for crisp depth!
-    if (joints.bladeVisibleL) {
+    if (joints.bladeVisibleL && !options.sonLamHero) {
       this.drawCurvedKatana(
         bd,
         gl,
@@ -1018,7 +1022,19 @@ export class FighterRenderer {
         ? 0xfb923c
         : 0xfacc15;
 
-      // 1. Tactical V-Visor Helm Crest across face
+      const helmX = (offset: number) => hx + offset * facing * scale;
+      const helmY = (offset: number) => hy + offset * scale;
+      const helmet = [
+        helmX(-15), helmY(5), helmX(-14), helmY(-9), helmX(-8), helmY(-15), helmX(5), helmY(-18),
+        helmX(14), helmY(-12), helmX(18), helmY(-4), helmX(16), helmY(7), helmX(8), helmY(15),
+        helmX(-6), helmY(13),
+      ];
+      bd.poly(helmet).fill({ color: 0x153d43, alpha: alphaMult })
+        .stroke({ color: 0xcfa553, width: 1.7 * scale, alpha: alphaMult });
+      bd.poly([helmX(-10), helmY(-9), helmX(3), helmY(-16), helmX(12), helmY(-10), helmX(7), helmY(-6)])
+        .fill({ color: 0x467572, alpha: alphaMult });
+      bd.poly([helmX(-6), helmY(-4), helmX(15), helmY(-4), helmX(16), helmY(4),
+        helmX(7), helmY(9), helmX(-4), helmY(6)]).fill({ color: 0x081b22, alpha: alphaMult });
       gl.moveTo(hx - facing * headR * 0.4, hy - headR * 0.25)
         .lineTo(hx + facing * headR * 1.05, hy - headR * 0.05)
         .lineTo(hx + facing * headR * 0.35, hy + headR * 0.22)
@@ -1075,9 +1091,10 @@ export class FighterRenderer {
       const ny = ux;
       const isCannon = options.juraenForm === 'cannon';
 
-      const buttX = hR.x - ux * 26 * scale;
-      const buttY = hR.y - uy * 26 * scale;
-      const tipLen = (isCannon ? 68 : 88) * scale;
+      const buttLen = (isCannon ? 26 : 36) * scale;
+      const buttX = hR.x - ux * buttLen;
+      const buttY = hR.y - uy * buttLen;
+      const tipLen = (isCannon ? 68 : 111) * scale;
       const tipX = hR.x + ux * tipLen;
       const tipY = hR.y + uy * tipLen;
 
@@ -1136,30 +1153,29 @@ export class FighterRenderer {
           .lineTo(dagTipX, dagTipY)
           .stroke({ width: 1.4 * scale, color: 0xfef08a, alpha: 0.92 });
       } else {
-        // LANCE FORM: Heavy knight shaft + splayed razor spear-wings + blazing teal-gold lance point!
+        // Long, narrow lance with a beveled spear point
         bd.moveTo(buttX, buttY).lineTo(tipX, tipY).stroke({
-          width: 5.5 * scale,
+          width: 4.1 * scale,
           color: 0x0b1f22,
           alpha: 0.98,
           cap: 'round',
         });
         gl.moveTo(buttX, buttY).lineTo(tipX, tipY).stroke({
-          width: 2.4 * scale,
+          width: 1.65 * scale,
           color: 0x2dd4bf,
           alpha: 0.86,
           cap: 'round',
         });
-        // Splayed twin razor spear-head wings
-        const wingBaseX = hR.x + ux * 36 * scale;
-        const wingBaseY = hR.y + uy * 36 * scale;
+        const wingBaseX = hR.x + ux * 78 * scale;
+        const wingBaseY = hR.y + uy * 78 * scale;
         const spearPoly = [
           tipX + ux * 10 * scale, tipY + uy * 10 * scale,
-          wingBaseX + nx * 13 * scale, wingBaseY + ny * 13 * scale,
-          wingBaseX - ux * 10 * scale, wingBaseY - uy * 10 * scale,
-          wingBaseX - nx * 13 * scale, wingBaseY - ny * 13 * scale,
+          wingBaseX + nx * 7 * scale, wingBaseY + ny * 7 * scale,
+          wingBaseX - ux * 13 * scale, wingBaseY - uy * 13 * scale,
+          wingBaseX - nx * 7 * scale, wingBaseY - ny * 7 * scale,
         ];
         bd.poly(spearPoly).fill({ color: 0x0f2d30, alpha: 0.96 });
-        gl.poly(spearPoly).stroke({ width: 2.6 * scale, color: hotColor, alpha: 0.95, join: 'round' });
+        gl.poly(spearPoly).stroke({ width: 1.8 * scale, color: hotColor, alpha: 0.95, join: 'round' });
         // Knight hand-guard cone shield
         gl.moveTo(hR.x + nx * 11 * scale, hR.y + ny * 11 * scale)
           .lineTo(hR.x + ux * 14 * scale, hR.y + uy * 14 * scale)
@@ -1340,6 +1356,12 @@ export class FighterRenderer {
 
     // 4d3. New Heroes (Takayo Giant Robot, Oceanor Trident, Huyiyang Firecrackers) + Denrai Dual Revolver + Debuffs!
     renderNewHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, options.clock, options);
+    if (options.sonLamHero) {
+      drawSonLamWeapon(
+        bd, joints, options.sonLamHero, facing, scale, palette, alphaMult, options.clock,
+        options.sonLamAimAngle, options.fighterState
+      );
+    }
     // 4d4. Dedicated Enemy & Boss Silhouettes, Weapons, Shields, Halberds, Lanterns & Crowns!
     renderEnemyVisuals(gl, bd, joints, facing, palette, scale, alphaMult, options.clock, options);
 
@@ -1396,7 +1418,7 @@ export class FighterRenderer {
     }
 
     // 5. Front Weapon (Right hand): Longsword for Ronin OR Curved Katana/Dagger/Straight Sword!
-    if (joints.bladeVisibleR) {
+    if (joints.bladeVisibleR && !options.sonLamHero) {
       if (options.hasLongsword) {
         this.drawLongsword(
           bd,

@@ -1,8 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
-import { EnemyArchetype, FighterPalette } from '../types';
+import { EnemyArchetype, FighterPalette, Vec2 } from '../types';
 import { IGNIS_BOSS_PALETTE } from './bestiaryCatalog';
 
 export interface EnemyProjectile {
+  sourceId?: number;
   x: number;
   y: number;
   vx: number;
@@ -18,6 +19,7 @@ export interface EnemyProjectile {
 }
 
 export interface HazardTelegraph {
+  sourceId?: number;
   kind:
     | 'pillar'
     | 'laser'
@@ -185,6 +187,7 @@ export const RANGER_ENEMY_PALETTE: FighterPalette = {
 };
 
 export interface BossHazardContext {
+  interceptProjectile?: (from: Vec2, to: Vec2, damage: number, blockable: boolean) => boolean;
   playerX: number;
   playerY: number;
   playerInvincible: boolean;
@@ -194,7 +197,7 @@ export interface BossHazardContext {
   arenaLeft: number;
   arenaRight: number;
   clock: number;
-  damagePlayer: (rawDmg: number, knockbackDir: 1 | -1, label: string) => void;
+  damagePlayer: (rawDmg: number, knockbackDir: 1 | -1, label: string, sourceId?: number) => void;
   pullPlayer?: (dx: number) => void;
   slowPlayer?: (duration: number) => void;
   healEnemiesNear?: (x: number, radius: number, healPct: number) => void;
@@ -453,6 +456,18 @@ export class EnemyHazardsManager {
 
   /** Trigger archetype-specific ranged / advanced / Boss Phase 1 & Phase 2 signature attacks! */
   public tryExecuteSpecialAI(
+    sourceId: number,
+    ...args: Parameters<EnemyHazardsManager['executeSpecialAI']>
+  ): boolean {
+    const projectileCount = this.projectiles.length;
+    const hazardCount = this.hazards.length;
+    const fired = this.executeSpecialAI(...args);
+    for (let i = projectileCount; i < this.projectiles.length; i++) this.projectiles[i].sourceId = sourceId;
+    for (let i = hazardCount; i < this.hazards.length; i++) this.hazards[i].sourceId = sourceId;
+    return fired;
+  }
+
+  private executeSpecialAI(
     archetype: EnemyArchetype,
     ex: number,
     ey: number,
@@ -684,6 +699,7 @@ export class EnemyHazardsManager {
     // 1. Update Enemy Projectiles (Orbs, Ground Waves, Void Waves & Homing Wraiths)
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      const from = { x: p.x, y: p.y };
       if (p.kind === 'homingWraith' && p.homingStrength) {
         const dx = ctx.playerX - p.x;
         const dy = ctx.playerY - 48 - p.y;
@@ -697,6 +713,10 @@ export class EnemyHazardsManager {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt;
+      if (!p.hitPlayer && ctx.interceptProjectile?.(from, p, p.damage, p.kind === 'orb')) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
 
       if (!p.hitPlayer) {
         const py = p.kind === 'groundWave' ? ctx.playerY - 18 : ctx.playerY - 48;
@@ -720,7 +740,7 @@ export class EnemyHazardsManager {
                 : p.kind === 'voidWave'
                 ? 'SÓNG HƯ KHÔNG!'
                 : 'ĐẠN PHÉP!';
-            ctx.damagePlayer(p.damage, Math.sign(p.vx) >= 0 ? 1 : -1, lbl);
+            ctx.damagePlayer(p.damage, Math.sign(p.vx) >= 0 ? 1 : -1, lbl, p.sourceId);
           }
           if (p.kind === 'orb' || p.kind === 'homingWraith') p.life = 0;
         }
@@ -765,7 +785,7 @@ export class EnemyHazardsManager {
           const onFloor = ctx.groundY - ctx.playerY < 32;
           if (onFloor && Math.abs(ctx.playerX - h.x) <= h.width) {
             if (!ctx.playerDodging && !ctx.playerInvincible) {
-              ctx.damagePlayer(h.damage, ctx.playerX >= h.x ? 1 : -1, 'DUNG NHAM!');
+              ctx.damagePlayer(h.damage, ctx.playerX >= h.x ? 1 : -1, 'DUNG NHAM!', h.sourceId);
             }
           }
         }
@@ -816,7 +836,7 @@ export class EnemyHazardsManager {
                 : h.kind === 'cursedSigil'
                 ? 'ẤN HÚT HỒN!'
                 : 'HỎA TRỤ!';
-            ctx.damagePlayer(h.damage, h.kind === 'laser' ? h.dir : ctx.playerX >= h.x ? 1 : -1, label);
+            ctx.damagePlayer(h.damage, h.kind === 'laser' ? h.dir : ctx.playerX >= h.x ? 1 : -1, label, h.sourceId);
           }
         }
       }

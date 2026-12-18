@@ -31,6 +31,7 @@ export interface ChronosUpdateContext {
   vfxScale: number;
   clock: number;
   movePlayerTo: (x: number, y: number, facing: 1 | -1) => void;
+  canBlinkTo?: (x: number, y: number) => boolean;
   healPlayer: (amount: number) => void;
   dealChronoDamage: (
     enemyId: number,
@@ -198,6 +199,7 @@ export class ChronosController {
     const oldY = ctx.playerY;
     const newX = Math.max(ctx.arenaLeft + 65, Math.min(ctx.arenaRight - 65, past.x));
     const newY = Math.min(ctx.groundY, past.y);
+    if (ctx.canBlinkTo?.(newX, newY) === false) return;
 
     // 1. Departure Chrono Pulse Explosion
     this.detonateChronoPulse(oldX, oldY, 165, Math.round(34 * ctx.damageMult), ctx);

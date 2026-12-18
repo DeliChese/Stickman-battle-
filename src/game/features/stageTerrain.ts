@@ -3,6 +3,7 @@ import { ArenaModifierId, ArenaThemeId } from '../types';
 import { computeStageTerrainSeed, generateSeededTerrain } from './terrainGenerator';
 import { VoidFloatingRockField, VoidRockJumpTarget } from './voidFloatingRocks';
 import { AbandonedVoidTowerHazard } from './voidTowerHazard';
+import { NATURAL_HAZARDS, NaturalHazardController } from './naturalHazards';
 
 export interface ArenaPlatform {
   id: string;
@@ -180,6 +181,7 @@ export class StageTerrainManager {
   private debris: StageDebris[] = [];
   public readonly voidRocks = new VoidFloatingRockField();
   public readonly voidTower = new AbandonedVoidTowerHazard();
+  public readonly natural = new NaturalHazardController();
   private jumpPadRockHosts = new Map<string, { rockId: string; localX: number }>();
   private propRockHosts = new Map<string, { rockId: string; localX: number }>();
 
@@ -224,6 +226,7 @@ export class StageTerrainManager {
     this.debris = [];
     this.voidRocks.clear();
     this.voidTower.clear();
+    this.natural.clear();
     this.jumpPadRockHosts.clear();
     this.propRockHosts.clear();
     this.gravityMult = 1.0;
@@ -248,6 +251,7 @@ export class StageTerrainManager {
     this.themeId = themeId;
     this.activeModifier = activeModifier;
     this.enabled = enabled;
+    this.natural.setup(themeId, enabled);
     if (!enabled) return;
 
     const resolvedSeed =
@@ -718,7 +722,8 @@ export class StageTerrainManager {
     dt: number,
     playerX: number,
     fighters: TerrainFighterRef[],
-    callbacks: StageTerrainCallbacks
+    callbacks: StageTerrainCallbacks,
+    towerDt = dt
   ): void {
     if (!this.enabled) return;
     this.clock += dt;
@@ -728,7 +733,7 @@ export class StageTerrainManager {
       this.voidRocks.update(dt);
       const hasLiveBoss = fighters.some((f) => f.isBoss && f.alive);
       this.voidTower.update(
-        dt,
+        towerDt,
         hasLiveBoss,
         fighters.map((f) => ({
           x: f.x,
@@ -739,8 +744,23 @@ export class StageTerrainManager {
         })),
         {
           onTelegraphStart: callbacks.onVoidTowerTelegraphStart,
+          resolveImpact: (tx, ty) => this.voidRocks.lightningCover(this.voidTower.towerX, this.voidTower.crownY, tx, ty - 48) ?? { x: tx, y: ty },
           onLightningStrike: (tx, ty, radius) => {
+            // Resolve fighters while the cover still exists, then remove broken colliders.
             callbacks.onVoidTowerLightningStrike?.(tx, ty, radius);
+            this.voidRocks.damageFromLightning(tx, ty, radius);
+            this.jumpPads = this.jumpPads.filter((pad) => {
+              const host = this.jumpPadRockHosts.get(pad.id);
+              if (!host || this.voidRocks.getRockById(host.rockId)) return true;
+              this.jumpPadRockHosts.delete(pad.id);
+              return false;
+            });
+            this.explosiveProps = this.explosiveProps.filter((prop) => {
+              const host = this.propRockHosts.get(prop.id);
+              if (!host || this.voidRocks.getRockById(host.rockId)) return true;
+              this.propRockHosts.delete(prop.id);
+              return false;
+            });
           },
         }
       );
@@ -965,6 +985,18 @@ export class StageTerrainManager {
     dg.clear();
 
     if (!this.enabled) return;
+
+    const naturalZone = this.natural.zone;
+    if (naturalZone) {
+      const warning = naturalZone.age < NATURAL_HAZARDS.telegraph;
+      const pulse = 0.6 + 0.4 * Math.sin(this.clock * 10);
+      const color = warning ? 0xfbbf24 : 0x84cc16;
+      hg.ellipse(naturalZone.x, naturalZone.y - 4, NATURAL_HAZARDS.radius, 22)
+        .fill({ color, alpha: warning ? 0.1 + pulse * 0.12 : 0.3 })
+        .stroke({ color, width: warning ? 3 : 5, alpha: 0.7 + pulse * 0.3 });
+      hg.rect(naturalZone.x - NATURAL_HAZARDS.radius, naturalZone.y - 140, NATURAL_HAZARDS.radius * 2, 140)
+        .fill({ color, alpha: warning ? 0.025 : 0.12 });
+    }
 
     if (this.isVoidFloatingMode()) {
       this.voidRocks.render();

@@ -21,7 +21,7 @@
     "skills": {
       "passive": "[R] đổi Thương/Pháo: Thương gắn Dấu & nạp Đạn; Pháo nổ Dấu +60% ST. Mất giáo chuyển Dao Găm tới khi nhặt lại.",
       "basic": "Thương: 3 đòn xuyên 40% giáp. Mất giáo: Dao Găm nhanh. Pháo: Tia áp suất 14m.",
-      "skillE": "Bổ Nhào / Móc Xích (6.6s) — Thương: click ghim điểm nhảy bổ (150 ST, Choáng 1s). Pháo: kéo lao vào (+1 Đạn).",
+      "skillE": "Thương Chấn / Móc Xích (6,6 giây) — Dạng Thương mở rộng 30% tầm nhìn để ghim điểm đáp. Bổ giáo gây 150 ST cơ bản và choáng 1,6 giây. Sau khi đáp tăng 25% tốc đánh trong 5 giây. Dạng Pháo kéo lao vào và hoàn 1 Đạn.",
       "skillQ": "Phi Giáo (12s) — Radar xoay nhanh tầm 23m: trúng đầu kết liễu ngay, rơi giáo phải chạy nhặt lại."
     },
     "accentHex": "#14b8a6",
@@ -121,6 +121,68 @@
       "vfxScale": 1.14,
       "dodgeSpeedMult": 1.05,
       "energyGainMult": 1.06
+    }
+  },
+  "achiko": {
+    "id": "achiko",
+    "name": "ACHIKO",
+    "titleVi": "Ưng Thủ Vân Lâm",
+    "tier": "SS",
+    "summonQuote": "Từ trên cao, nó đã thấy dấu chân ngươi.",
+    "role": "hybrid",
+    "roleLabelVi": "Xạ Thủ · Triệu Hồi",
+    "archetype": "Cung gỗ · Ưng linh",
+    "weaponStyle": "hawk_bow",
+    "weaponName": "Cung Vân Vũ",
+    "playable": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Siêu Khó",
+    "ratings": {
+      "power": 9,
+      "mobility": 7
+    },
+    "description": "Cung thủ theo dấu con mồi cùng ưng linh và kết liễu bằng một mũi tên xuyên chiến trường.",
+    "skills": {
+      "passive": "Tên trúng gắn Dấu Săn lên mục tiêu thật trong 5 giây, kể cả khi mục tiêu đổi chỗ.",
+      "basic": "Bắn tên theo hướng ngắm. Chọn góc để ưng và cung tấn công từ hai phía.",
+      "skillE": "Ưng Truy — ưng lao tới điểm ngắm hoặc bám hướng Dấu Săn, đánh mọi địch nó bay qua và gây rỉ máu nhẹ trong 3 giây.",
+      "skillQ": "Thiên Không Liệp — mở tầm nhìn 40%. Bấm đánh hoặc Q lần nữa để phóng một đại tiễn thẳng theo góc ngắm, xuyên giáp và vật cản, choáng 2 giây. Sau khi bắn, tăng 45% tốc bắn và 10% hút máu trong 5 giây."
+    },
+    "accentHex": "#f8d270",
+    "palette": {
+      "core": "#10121a",
+      "outline": "#f8d270",
+      "glow": "#f8d270",
+      "slashOuter": "#f8d270",
+      "slashMid": "#f8d270",
+      "slashCore": "#fff7dd",
+      "eye": "#fff7dd",
+      "aura": "#f8d270",
+      "bladeEdge": "#fff7dd",
+      "bladeHilt": "#333126",
+      "scarfPrimary": "#f8d270",
+      "scarfTrim": "#fff7dd"
+    },
+    "stats": {
+      "maxHp": 201,
+      "baseAtk": 34,
+      "damageType": "physical",
+      "critRate": 0.16,
+      "critDamage": 1.6,
+      "armor": 6,
+      "magicArmor": 10,
+      "moveSpeed": 392,
+      "baseCdE": 5.6,
+      "baseCdQ": 16,
+      "damageMult": 1.17,
+      "attackSpeedMult": 1.04,
+      "reachMult": 1,
+      "cooldownMult": 1,
+      "bladeLengthMult": 1,
+      "bladeCurvature": 0,
+      "vfxScale": 1,
+      "dodgeSpeedMult": 1,
+      "energyGainMult": 1
     }
   }
 }

@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react';
-import { getCachedHeroPortraits, loadHeroPortraits } from '../game/render/heroPortraits';
+import { useEffect, useSyncExternalStore } from 'react';
+import { getCachedHeroPortraits, requestHeroPortraits, subscribeToHeroPortraits } from '../game/render/heroPortraits';
 import type { CharacterId } from '../game/types';
 
 export function useHeroPortraits(heroIds: readonly CharacterId[]) {
-  const [portraits, setPortraits] = useState(getCachedHeroPortraits);
+  const portraits = useSyncExternalStore(subscribeToHeroPortraits, getCachedHeroPortraits);
 
   useEffect(() => {
-    let active = true;
-    void loadHeroPortraits(heroIds).then((images) => {
-      if (active) setPortraits(images);
-    });
-    return () => { active = false; };
+    requestHeroPortraits(heroIds);
   }, [heroIds]);
 
   return portraits;

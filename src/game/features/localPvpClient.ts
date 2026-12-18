@@ -1,7 +1,7 @@
 import { ArenaThemeId, CharacterId } from '../types';
-import { HeroLoadout } from './gearTypes';
+import type { DuelWire } from './localPvpDuel';
 import {
-  PvpCombatPacket,
+  PvpLoadout,
   PvpMatchStartPayload,
   PvpNetworkInfo,
   PvpRoomView,
@@ -15,7 +15,7 @@ export interface LocalPvpClientListeners {
   onRoomError?: (message: string) => void;
   onPeerLeft?: (message: string) => void;
   onMatchStart?: (payload: PvpMatchStartPayload) => void;
-  onCombatPacket?: (packet: PvpCombatPacket) => void;
+  onCombatPacket?: (packet: DuelWire) => void;
 }
 
 const BC_CHANNEL_NAME = 'stickman-battle-pvp-local-v1';
@@ -48,8 +48,8 @@ export class LocalPvpClient {
     draftSecondsLeft: number;
     draftTimer: number | null;
     revealTimer: number | null;
-    p1: { id: string; name: string; heroId: CharacterId; loadout: HeroLoadout | null; locked: boolean } | null;
-    p2: { id: string; name: string; heroId: CharacterId; loadout: HeroLoadout | null; locked: boolean } | null;
+    p1: { id: string; name: string; heroId: CharacterId; loadout: PvpLoadout | null; locked: boolean } | null;
+    p2: { id: string; name: string; heroId: CharacterId; loadout: PvpLoadout | null; locked: boolean } | null;
   } | null = null;
   private bcMyRoomId: string | null = null;
   private bcMySlot: PvpSlot | null = null;
@@ -172,7 +172,7 @@ export class LocalPvpClient {
     heroId: CharacterId,
     arenaTheme: ArenaThemeId,
     bestOf: 1 | 3 | 5,
-    loadout: HeroLoadout | null
+    loadout: PvpLoadout | null
   ): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'create_room', playerName, heroId, arenaTheme, bestOf, loadout }));
@@ -183,7 +183,7 @@ export class LocalPvpClient {
     }
   }
 
-  public joinRoom(roomId: string, playerName: string, heroId: CharacterId, loadout: HeroLoadout | null): void {
+  public joinRoom(roomId: string, playerName: string, heroId: CharacterId, loadout: PvpLoadout | null): void {
     const cleanId = roomId.trim().toUpperCase();
     if (!cleanId) {
       this.listeners.onRoomError?.('Hãy nhập mã Phòng ID!');
@@ -218,7 +218,7 @@ export class LocalPvpClient {
     }
   }
 
-  public selectDraftHero(heroId: CharacterId, loadout: HeroLoadout | null): void {
+  public selectDraftHero(heroId: CharacterId, loadout: PvpLoadout | null): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'draft_select', heroId, loadout }));
     } else if (this.transport === 'broadcast') {
@@ -226,7 +226,7 @@ export class LocalPvpClient {
     }
   }
 
-  public lockDraftHero(heroId: CharacterId, loadout: HeroLoadout | null): void {
+  public lockDraftHero(heroId: CharacterId, loadout: PvpLoadout | null): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'draft_lock', heroId, loadout }));
     } else if (this.transport === 'broadcast') {
@@ -250,7 +250,7 @@ export class LocalPvpClient {
     }
   }
 
-  public sendCombatPacket(packet: PvpCombatPacket): void {
+  public sendCombatPacket(packet: DuelWire): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(packet));
     } else if (this.transport === 'broadcast' && this.bc && this.bcMyRoomId) {
@@ -313,18 +313,8 @@ export class LocalPvpClient {
       this.listeners.onMatchStart?.(msg as unknown as PvpMatchStartPayload);
       return;
     }
-    if (
-      type === 'pvp_state' ||
-      type === 'pvp_action' ||
-      type === 'pvp_hit' ||
-      type === 'pvp_vfx' ||
-      type === 'pvp_evade' ||
-      type === 'pvp_parry' ||
-      type === 'pvp_reflect' ||
-      type === 'pvp_ko' ||
-      type === 'pvp_round_sync'
-    ) {
-      this.listeners.onCombatPacket?.(msg as unknown as PvpCombatPacket);
+    if (type === 'pvp_input' || type === 'pvp_frame') {
+      this.listeners.onCombatPacket?.(msg as unknown as DuelWire);
     }
   }
 
@@ -347,7 +337,8 @@ export class LocalPvpClient {
       if (!data || data.from === this.bcClientId) return;
 
       if (data.kind === 'combat' && data.roomId === this.bcMyRoomId) {
-        this.listeners.onCombatPacket?.(data.packet as PvpCombatPacket);
+        if (this.bcMySlot === 'p1' && this.bcHostRoom?.p2?.id !== data.from) return;
+        this.listeners.onCombatPacket?.(data.packet as DuelWire);
         return;
       }
 
@@ -400,7 +391,7 @@ export class LocalPvpClient {
     heroId: CharacterId,
     arenaTheme: ArenaThemeId,
     bestOf: 1 | 3 | 5,
-    loadout: HeroLoadout | null
+    loadout: PvpLoadout | null
   ): void {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
@@ -427,7 +418,7 @@ export class LocalPvpClient {
     this.bcBroadcastHostRoom();
   }
 
-  private bcJoinRoom(roomId: string, playerName: string, heroId: CharacterId, loadout: HeroLoadout | null): void {
+  private bcJoinRoom(roomId: string, playerName: string, heroId: CharacterId, loadout: PvpLoadout | null): void {
     this.bcMyRoomId = roomId;
     this.bcMySlot = 'p2';
     this.bc?.postMessage({
@@ -562,6 +553,7 @@ export class LocalPvpClient {
       this.bcBroadcastHostRoom();
       const base = {
         type: 'match_start',
+        matchId: this.bcClientId + '-' + performance.now(),
         roomId: this.bcHostRoom.id,
         arenaTheme: this.bcHostRoom.arenaTheme,
         bestOf: this.bcHostRoom.bestOf,
@@ -584,11 +576,11 @@ export class LocalPvpClient {
     const player = slot === 'p1' ? r.p1 : r.p2;
     if (payload.type === 'draft_select' && player && !player.locked) {
       if (typeof payload.heroId === 'string') player.heroId = payload.heroId as CharacterId;
-      if (payload.loadout) player.loadout = payload.loadout as HeroLoadout;
+      if (payload.loadout !== undefined) player.loadout = payload.loadout as PvpLoadout | null;
       this.bcBroadcastHostRoom();
     } else if (payload.type === 'draft_lock' && player) {
       if (typeof payload.heroId === 'string') player.heroId = payload.heroId as CharacterId;
-      if (payload.loadout) player.loadout = payload.loadout as HeroLoadout;
+      if (payload.loadout !== undefined) player.loadout = payload.loadout as PvpLoadout | null;
       player.locked = true;
       this.bcCheckReveal();
     } else if (payload.type === 'request_redraft') {
@@ -597,6 +589,7 @@ export class LocalPvpClient {
       r.phase = 'playing';
       const base = {
         type: 'match_start',
+        matchId: this.bcClientId + '-' + performance.now(),
         roomId: r.id,
         arenaTheme: r.arenaTheme,
         bestOf: r.bestOf,

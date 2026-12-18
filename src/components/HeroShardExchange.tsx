@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import { Check, Layers } from 'lucide-react';
+import { Check, Layers, UserRound } from 'lucide-react';
 import { HERO_TIER_META, SHARDS_PER_HERO, isHeroOwned } from '../game/features/heroTierSystem';
 import type { CharacterDefinition, CharacterId } from '../game/types';
 import { useHeroPortraits } from '../hooks/useHeroPortraits';
@@ -35,7 +35,11 @@ export function HeroShardExchange({
 
           return (
             <article key={hero.id} className="shard-exchange-card" style={{ '--card-accent': tier.color } as CSSProperties}>
-              {portrait && <img className="shard-exchange-portrait" src={portrait} alt="" />}
+              {portrait ? (
+                <img className="shard-exchange-portrait" src={portrait} alt="" />
+              ) : (
+                <UserRound className="shard-exchange-placeholder" aria-hidden="true" />
+              )}
               <div className="shard-exchange-tags">
                 <TierBadge tier={hero.tier} size="sm" />
                 {owned && <span className="shard-owned-tag"><Check size={12} /> Đã có</span>}

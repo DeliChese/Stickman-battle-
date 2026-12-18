@@ -1,6 +1,7 @@
 import { Graphics } from 'pixi.js';
 import { AttackSpec, ENEMY_ATTACKS } from '../attacks';
 import { Fighter, MIN_AIR_Y } from '../engineTypes';
+import { PVE_BALANCE, resistSlow } from './pveBalance';
 
 export const SKY_STALKER_TELEGRAPH_SEC = 0.68;
 export const SKY_STALKER_LOCK_FREEZE_AT = 0.26; // final 0.26s locks aim line so player can dodge cleanly
@@ -71,7 +72,7 @@ export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
     return;
   }
 
-  const slowMult = (e.slowTimer > 0 ? 0.6 : 1.0) * (e.combatWeakenTimer > 0 ? 0.7 : 1.0);
+  const slowMult = (e.slowTimer > 0 ? resistSlow(0.6) : 1.0) * (e.combatWeakenTimer > 0 ? resistSlow(0.7) : 1.0) * PVE_BALANCE.moveSpeed;
   const dx = player.x - e.x;
   const distX = Math.abs(dx);
   const dy = player.y - e.y;
@@ -165,7 +166,7 @@ export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
   }
 
   // CHASE PHASE: soar smoothly in 2D tracking player at aerial hunting altitude
-  e.flyCooldown = Math.max(0, (e.flyCooldown ?? 1.0) - dt);
+  e.flyCooldown = Math.max(0, (e.flyCooldown ?? 1.0) - dt * PVE_BALANCE.attackSpeed);
 
   const desiredFlankDist = 215;
   const hoverBob = Math.sin(e.animClock * 4.2 + e.id) * 16;

@@ -53,6 +53,7 @@ export interface HeroStatusPillSource {
   juraenMaxAmmo: number;
   juraenHeat: number;
   juraenOverheatTimer: number;
+  juraenLeapAttackSpeedTimer: number;
   juraenAimingE: boolean;
   juraenAimingQ: boolean;
   juraenAimQTimer: number;
@@ -67,7 +68,6 @@ export interface HeroStatusPillSource {
   mujinkafuDrawStrokes: number;
   // Takayo
   takayoRobotTimer: number;
-  takayoMissileChannelTimer: number;
   takayoVisionTimer: number;
   takayoDebuffedEnemies: number;
   // Oceanor
@@ -520,11 +520,24 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           id: 'juraen.aimE',
           characterId: 'juraen',
           kind: 'toggle',
-          label: 'CLICK BỔ NHÀO (150 ST + CHOÁNG 1s)',
+          label: 'CLICK BỔ GIÁO · +30% TẦM NHÌN',
           tone: 'empowered',
           cssClass: 'empowered',
           icon: 'crosshair',
           priority: 81,
+        });
+      }
+      if (s.juraenLeapAttackSpeedTimer > 0) {
+        pills.push({
+          id: 'juraen.leap-haste',
+          characterId: 'juraen',
+          kind: 'timer',
+          label: '+25% TỐC ĐÁNH',
+          value: `(${s.juraenLeapAttackSpeedTimer}s)`,
+          tone: 'empowered',
+          cssClass: 'empowered',
+          icon: 'flame',
+          priority: 82,
         });
       }
       if (s.juraenAimingQ) {
@@ -619,20 +632,6 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           cssClass: 'aberration',
           icon: 'shield',
           priority: 100,
-        });
-      }
-      if (s.takayoMissileChannelTimer > 0) {
-        pills.push({
-          id: 'takayo.missile',
-          characterId: 'takayo',
-          kind: 'timer',
-          label: 'TÊN LỬA NGỰC',
-          value: `(${s.takayoMissileChannelTimer}s)`,
-          detail: '· DI CHUỘT NGẮM',
-          tone: 'empowered',
-          cssClass: 'empowered',
-          icon: 'flame',
-          priority: 101,
         });
       }
       if (s.takayoVisionTimer > 0 && s.takayoRobotTimer <= 0) {

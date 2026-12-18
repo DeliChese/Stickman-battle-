@@ -3,6 +3,7 @@ import obsidianFoundryBg from '../assets/images/obsidian_foundry_arena_179743562
 import astralVoidSpireBg from '../assets/images/astral_void_spire_arena_1797435629784.jpg';
 import { ArenaParallaxBackdrop } from './render/arenaParallax';
 import { ArenaThemeId } from './types';
+import { aodawaGroundProfile, aodawaStoneHeight, type AodawaStoneStep } from './heroes/aodawa';
 
 export const PIXELS_PER_METER = 50;
 export const MAP_LENGTH_METERS = 100;
@@ -57,7 +58,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     particleStyle: 'petal',
     tierSummary: '2 tầng Torii & bè gió',
     pillarEffectSummary: 'Trụ gỗ vỡ tạo lốc hoa hất tung',
-    hazardSummary: 'Luồng gió nâng hai cánh rừng',
+    hazardSummary: 'Gió nâng · Thiên tai mỗi 12s (báo trước 2s, suy yếu 6s)',
     jumpPadSummary: 'Đài Gió phóng mở Air Combo',
     movingPlatformSummary: 'Bè Anh Đào lướt ngang',
     explosivePropSummary: 'Lồng Đèn nổ hất tung bầy địch',
@@ -75,7 +76,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     particleStyle: 'spark',
     tierSummary: '2 tầng phù văn & ray từ trường',
     pillarEffectSummary: 'Trụ thu lôi vỡ phóng sét lan 3 địch',
-    hazardSummary: 'Sét trời đánh theo cột báo',
+    hazardSummary: 'Sét trời theo cột báo · Thiên tai mỗi 12s, suy yếu 6s',
     jumpPadSummary: 'Bệ Từ Trường phóng lên tầng đỉnh',
     movingPlatformSummary: 'Phiến Ray Điện trượt nhanh',
     explosivePropSummary: 'Cuộn Lôi nổ giật sét & choáng 1.4s',
@@ -93,7 +94,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     particleStyle: 'ash',
     tierSummary: '2 tầng cầu thép & thang nâng',
     pillarEffectSummary: 'Vạc dung nham vỡ tạo vũng lửa 5.5s',
-    hazardSummary: 'Cột lửa phun định kỳ dưới sàn',
+    hazardSummary: 'Cột lửa phun · Thiên tai mỗi 12s, suy yếu 6s',
     jumpPadSummary: 'Van Hơi thổi lên cầu thép cao',
     movingPlatformSummary: 'Thang Thép nâng hạ giữa 2 tầng',
     explosivePropSummary: 'Lõi Dung Nham nổ tạo vũng lửa',
@@ -111,9 +112,9 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     particleStyle: 'star',
     tierSummary: 'Đá bay dốc trôi chậm · 3 tầng không trung',
     pillarEffectSummary: 'Không có sàn phẳng · rơi vực mất 1 mạng (3 mạng/màn)',
-    hazardSummary: 'Rơi vực hồi sinh ở đá gần nhất (40% HP · 1.5s bất tử)',
+    hazardSummary: 'Sét Boss mỗi 10s, ST ×3, trúng cấm hồi sinh hết map · Thiên tai 12s',
     jumpPadSummary: 'Cổng Tinh Tú gắn trên đá bay phóng lên tầng cao',
-    movingPlatformSummary: 'Toàn bộ tảng đá trôi liên tục & lún nảy khi tiếp đất',
+    movingPlatformSummary: 'Đá dày hơn · Sét lần 1 nứt, lần 2 vỡ mất chỗ đứng & che chắn',
     explosivePropSummary: 'Cầu Hư Không trôi theo đá · +22 NL Q',
     difficultyLabel: 'Map 5 · Cực Hạn',
   },
@@ -137,6 +138,7 @@ export class ArenaScene {
 
   private theme: ArenaThemeMeta = ARENA_THEMES[0];
   private embers: AmbientEmber[] = [];
+  private stoneSteps: readonly AodawaStoneStep[] = [];
 
   public readonly groundY = 560;
   public readonly arenaLeft = 0;
@@ -185,6 +187,15 @@ export class ArenaScene {
     this.floorLayer.visible = visible;
   }
 
+  public setStoneSteps(steps: readonly AodawaStoneStep[]): void {
+    if (steps.length === this.stoneSteps.length && steps.every((step, i) => {
+      const before = this.stoneSteps[i];
+      return step.left === before.left && step.right === before.right && step.height === before.height && step.index === before.index;
+    })) return;
+    this.stoneSteps = steps;
+    this.drawFloor();
+  }
+
   public resize(_width: number, _height: number): void {
     // Parallax spans cover full ultra-wide & zoomed-out ranges cleanly without redraw.
   }
@@ -198,20 +209,36 @@ export class ArenaScene {
     const topStripFill = isDaytimeSakura ? 0x452d3a : 0x191628;
     const gridMinorCol = isDaytimeSakura ? 0xf9a8d4 : 0x4338ca;
 
-    fl.rect(this.arenaLeft - 1100, this.groundY, this.arenaRight - this.arenaLeft + 2200, 560).fill({
-      color: baseFill,
-    });
-    fl.rect(this.arenaLeft - 1100, this.groundY, this.arenaRight - this.arenaLeft + 2200, 14).fill({
-      color: topStripFill,
-    });
-    fl.moveTo(this.arenaLeft - 900, this.groundY)
-      .lineTo(this.arenaRight + 900, this.groundY)
-      .stroke({ width: 2.6, color: lineCol, alpha: isDaytimeSakura ? 0.72 : 0.55 });
+    const left = this.arenaLeft - 1100;
+    const right = this.arenaRight + 1100;
+    const bottom = this.groundY + 560;
+    const profile = aodawaGroundProfile(left, right, this.stoneSteps, () => this.groundY);
+    fl.poly([...profile.flatMap(({ x, y }) => [x, y]), right, bottom, left, bottom]).fill(baseFill);
+    for (let i = 0; i < profile.length; i += 2) {
+      const a = profile[i];
+      const b = profile[i + 1];
+      if (Math.min(a.y, b.y) < this.groundY) {
+        const width = b.x - a.x;
+        const height = this.groundY - (a.y + b.y) / 2;
+        fl.poly([a.x, a.y, b.x, b.y, b.x, this.groundY, a.x, this.groundY])
+          .fill(isDaytimeSakura ? 0x665047 : 0x35313a);
+        fl.poly([a.x, a.y, a.x + width * 0.45, this.groundY - height * 0.42,
+          a.x + width * 0.23, this.groundY, a.x, this.groundY]).fill(0x181824);
+        fl.moveTo(a.x + width * 0.45, a.y + (b.y - a.y) * 0.45)
+          .lineTo(a.x + width * 0.35, this.groundY - height * 0.69)
+          .lineTo(a.x + width * 0.59, this.groundY - height * 0.4).lineTo(a.x + width * 0.5, this.groundY)
+          .stroke({ width: 2, color: 0xe9ab79, alpha: 0.38 });
+      }
+      fl.poly([a.x, a.y, b.x, b.y, b.x, b.y + 14, a.x, a.y + 14]).fill(topStripFill);
+    }
+    fl.moveTo(profile[0].x, profile[0].y);
+    for (const point of profile.slice(1)) fl.lineTo(point.x, point.y);
+    fl.stroke({ width: 2.6, color: lineCol, alpha: isDaytimeSakura ? 0.72 : 0.55 });
 
     for (let m = 0; m <= MAP_LENGTH_METERS; m += 5) {
       const gx = this.arenaLeft + m * PIXELS_PER_METER;
       const isMajor = m % 10 === 0;
-      fl.moveTo(gx, this.groundY)
+      fl.moveTo(gx, this.groundY - aodawaStoneHeight(gx, this.stoneSteps))
         .lineTo(gx, this.groundY + (isMajor ? 220 : 120))
         .stroke({
           width: isMajor ? 1.6 : 1.0,

@@ -3,7 +3,7 @@
     "id": "ronin",
     "name": "RONIN",
     "titleVi": "Lãng Khách Trường Kiếm",
-    "tier": "B",
+    "tier": "S+",
     "summonQuote": "Một thanh trường kiếm, đi hết trăm chiến trường.",
     "role": "fighter",
     "roleLabelVi": "Đấu Sĩ",
@@ -38,19 +38,19 @@
       "bladeHilt": "#7c2d12"
     },
     "stats": {
-      "maxHp": 255,
-      "baseAtk": 35,
+      "maxHp": 280,
+      "baseAtk": 38,
       "damageType": "physical",
       "critRate": 0.22,
       "critDamage": 1.72,
       "baseCdE": 5.4,
       "baseCdQ": 9.6,
-      "armor": 28,
-      "magicArmor": 16,
+      "armor": 32,
+      "magicArmor": 20,
       "moveSpeed": 364,
-      "damageMult": 1.24,
+      "damageMult": 1.32,
       "reachMult": 1.1,
-      "attackSpeedMult": 0.98,
+      "attackSpeedMult": 1.04,
       "cooldownMult": 1,
       "bladeLengthMult": 1.32,
       "bladeCurvature": 1.1,
@@ -63,7 +63,7 @@
     "id": "takayo",
     "name": "TAKAYO",
     "titleVi": "Chiến Giáp Titan",
-    "tier": "A+",
+    "tier": "S",
     "summonQuote": "Kích hoạt giáp Titan. Chuẩn bị địa chấn.",
     "role": "fighter",
     "roleLabelVi": "Đấu Sĩ",
@@ -77,12 +77,12 @@
       "power": 8,
       "mobility": 4
     },
-    "description": "Đấu sĩ cơ giáp hạng nặng chuyên vật ngã phá giáp và hóa Robot Đại Cỡ xả tên lửa.",
+    "description": "Đấu sĩ cơ giáp hạng S. Dạng Robot Đại Cỡ dùng hai găng thủy lực và đẩy cú đấm bằng tên lửa ở khuỷu tay.",
     "skills": {
       "passive": "Giáp Titan (+26 Giáp, +16 GP). Trong dạng Q nhận thêm +60 Giáp, +30 GP & đòn đấm tạo chấn động.",
-      "basic": "Combo 4 đấm thủy lực. Hit 3 hất tung (115% ATK), Hit 4 phá giáp.",
-      "skillE": "Vật Ngã (7.8s) — Tóm ném ra sau (-20% ATK địch 10s, +20% tầm nhìn). Trong Q (4.2s): xả 10 tên lửa theo chuột.",
-      "skillQ": "Robot Đại Cỡ (10s · 16.8s) — Đẩy văng & choáng 1s, +55% ST (-28% tốc đánh). Đáp đất gây địa chấn choáng 0.3s."
+      "basic": "Combo 4 đòn luân phiên hai tay. Đòn 3 đấm móc hất tung (115% ATK), đòn 4 đập bằng cả hai găng và phá giáp.",
+      "skillE": "Vật Ngã (7,8 giây) — Tóm ném ra sau (-20% ATK địch 10 giây, +20% tầm nhìn). Trong Q (4,2 giây): đấm theo hướng chuột, gây 260% ATK trước hệ số Robot và choáng 1,35 giây.",
+      "skillQ": "Robot Đại Cỡ (10s · 16.8s) — +85 Giáp, +45 Giáp Phép, +8% tốc chạy, +55% ST, -28% tốc đánh. Chỉ chịu sát thương trực tiếp. Miễn khống chế, hiệu ứng xấu và sát thương theo thời gian. Đáp đất gây địa chấn choáng 0,3s."
     },
     "accentHex": "#6366f1",
     "palette": {
@@ -142,7 +142,7 @@
     "description": "Kiếm sĩ trường đao chuyên đỡ chuẩn (Parry) chặn 100% sát thương và phản chém tức thì.",
     "skills": {
       "passive": "Kiếm Tâm: Parry chuẩn tích Kiếm Khí (tối đa 3), cường hóa +35% ST & +6 NL cho đòn kế.",
-      "basic": "Combo 3 nhát Trường Đao (Hit 3 phá giáp). Trong Q bắn kèm Ảo Ảnh Kiếm.",
+      "basic": "Combo 3 nhát Trường Đao, mỗi đòn cách nhau ít nhất 1,5 giây. Đòn 3 phá giáp. Trong Q bắn kèm Ảo Ảnh Kiếm.",
       "skillE": "Tuyệt Phản (5.4s) — Thế Parry 0.24s chặn 100% ST, phản Sóng Chân Không (Choáng 0.9s), hồi +22 NL & reset E.",
       "skillQ": "Kiếm Vực (4.5s · 15.6s) — Nới Parry lên 0.4s, đòn thường phóng Ảo Ảnh, kết thúc chém đứt không gian."
     },
@@ -168,7 +168,7 @@
       "critRate": 0.22,
       "critDamage": 1.72,
       "baseCdE": 5.4,
-      "baseCdQ": 15.6,
+      "baseCdQ": 0,
       "armor": 14,
       "magicArmor": 10,
       "moveSpeed": 374,
@@ -181,6 +181,68 @@
       "vfxScale": 1.18,
       "dodgeSpeedMult": 1.08,
       "energyGainMult": 1.08
+    }
+  },
+  "aodawa": {
+    "id": "aodawa",
+    "name": "AODAWA",
+    "titleVi": "Đao Thủ Thế Núi",
+    "tier": "S",
+    "summonQuote": "Hãy thử lay chuyển ngọn núi.",
+    "role": "fighter",
+    "roleLabelVi": "Đấu Sĩ",
+    "archetype": "Đại đao đá · Địa hình",
+    "weaponStyle": "stone_cleaver",
+    "weaponName": "Đại Đao Vân Thạch",
+    "playable": true,
+    "difficultyStars": 7,
+    "difficultyLabel": "Cực Hạn",
+    "ratings": {
+      "power": 8,
+      "mobility": 4
+    },
+    "description": "Đấu sĩ giáp đá dùng đại đao lao vào đội hình địch và dựng vách đá từ mặt đất.",
+    "skills": {
+      "passive": "Đòn chọc cuối combo hoặc Thạch Trấn đánh trúng tích 1 tầng Thế Sơn, tối đa 3. Địa Mạch Phá tiêu tầng để tăng sát thương.",
+      "basic": "Chém, quật rồi chọc bằng đại đao. Có đòn bổ trên không.",
+      "skillE": "Thạch Trấn — cường hóa đại đao, mở rộng 35% tầm nhìn để bật nhảy tới và đập bằng hai tay. Cú đập thêm 30% sát thương bộc phát, hất văng và quật ngã địch, làm chậm 20% trong 3 giây. Hồi 12 giây.",
+      "skillQ": "Địa Mạch Phá (15 giây) — Có thể di chuyển khi ngắm và dựng tối đa 7 cột trong tầm 25 m. Mỗi lần đặt cách nhau 0,55 giây. Sau 3 giây không đặt thêm, lượt dựng kết thúc. Các cột đứng đến 3 giây sau khi kết thúc lượt, hất ngã địch và chặn lướt hoặc tốc biến xuyên qua."
+    },
+    "accentHex": "#e9ab79",
+    "palette": {
+      "core": "#10121a",
+      "outline": "#e9ab79",
+      "glow": "#e9ab79",
+      "slashOuter": "#e9ab79",
+      "slashMid": "#e9ab79",
+      "slashCore": "#fff7dd",
+      "eye": "#fff7dd",
+      "aura": "#e9ab79",
+      "bladeEdge": "#fff7dd",
+      "bladeHilt": "#333126",
+      "scarfPrimary": "#e9ab79",
+      "scarfTrim": "#fff7dd"
+    },
+    "stats": {
+      "maxHp": 266,
+      "baseAtk": 34,
+      "damageType": "physical",
+      "critRate": 0.16,
+      "critDamage": 1.6,
+      "armor": 19,
+      "magicArmor": 9,
+      "moveSpeed": 340,
+      "baseCdE": 12,
+      "baseCdQ": 15,
+      "damageMult": 1.12,
+      "attackSpeedMult": 0.95,
+      "reachMult": 1,
+      "cooldownMult": 1,
+      "bladeLengthMult": 1,
+      "bladeCurvature": 0,
+      "vfxScale": 1,
+      "dodgeSpeedMult": 1,
+      "energyGainMult": 1
     }
   }
 }

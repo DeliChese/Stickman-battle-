@@ -3,11 +3,15 @@ import { Vec2 } from '../types';
 
 export const JURAEN_BASE_ATK = 25;
 export const JURAEN_E_SLAM_BASE_DMG = 150;
-export const JURAEN_E_STUN_SEC = 1.0;
+export const JURAEN_E_STUN_SEC = 1.6;
+export const JURAEN_E_VISION_MULT = 1.30;
+export const JURAEN_E_ATTACK_SPEED_MULT = 1.25;
+export const JURAEN_E_ATTACK_SPEED_SECONDS = 5;
 export const JURAEN_Q_RANGE_PX = 1180; // ~23.6m (much longer than ChinD 10m!)
 export const JURAEN_Q_RADAR_SPEED = 4.9; // Faster sweep than ChinD!
 export const JURAEN_Q_SPEAR_SPEED = 2200;
 export const JURAEN_SPEAR_PICKUP_RADIUS = 82;
+const Q_ORIGIN_OFFSET_X = 24;
 
 export interface JuraenEnemyTarget {
   id: number;
@@ -20,6 +24,7 @@ export interface JuraenEnemyTarget {
   isBoss: boolean;
   isDummy: boolean;
   state: string;
+  invincibleTimer?: number;
 }
 
 export interface JuraenUpdateContext {
@@ -49,8 +54,11 @@ export interface JuraenUpdateContext {
   stunEnemy: (enemyId: number, durationSec: number) => void;
   executeHeadshot: (enemyId: number, hitX: number, hitY: number) => void;
   movePlayerTo: (x: number, y: number, facing: 1 | -1, spawnGhost?: boolean) => void;
+  leapSurfaceY?: (x: number, fromY: number) => number;
+  limitLeapX?: (fromX: number, toX: number, y: number) => number;
+  spawnLeapImpact?: (x: number, y: number, facing: 1 | -1) => void;
   finishLeapLanding: () => void;
-  finishAimQFire: () => void;
+  finishAimQFire: (facing: 1 | -1) => void;
   setSkillECooldown: (cd: number) => void;
   addEnergy: (amount: number) => void;
   addShake: (amount: number) => void;
@@ -101,6 +109,7 @@ interface LeapDiveState {
   facing: 1 | -1;
   timer: number;
   duration: number;
+  blockedX?: number;
 }
 
 interface ThrownSpearState {
@@ -175,6 +184,7 @@ export class JuraenController {
   // E — Targeted Parabolic Leap Slam (Lance Form!)
   public aimingE = false;
   public aimETimer = 0;
+  public leapAttackSpeedTimer = 0;
   private aimEPreviewX = 0;
   private leap: LeapDiveState = {
     active: false,
@@ -238,6 +248,7 @@ export class JuraenController {
     this.aimingE = false;
     this.aimETimer = 0;
     this.leap.active = false;
+    this.leapAttackSpeedTimer = 0;
     this.aimingQ = false;
     this.aimQTimer = 0;
     this.radarPhase = 0;
@@ -258,7 +269,11 @@ export class JuraenController {
   }
 
   public getLanceSpeedMult(): number {
-    return this.overheatTimer > 0 ? 0.65 : 1.0;
+    return (this.overheatTimer > 0 ? 0.65 : 1) * this.getLeapAttackSpeedMult();
+  }
+
+  public getLeapAttackSpeedMult(): number {
+    return this.leapAttackSpeedTimer > 0 ? JURAEN_E_ATTACK_SPEED_MULT : 1;
   }
 
   public isQDashWindowOpen(): boolean {
@@ -300,11 +315,12 @@ export class JuraenController {
     return this.leap.active || this.hook.active || this.aimingQ;
   }
 
-  public getRadarAngle(): number {
+  private getQRadarWorldAngle(facing = this.aimQFacing): number {
     // Sweeps swiftly between -0.74 rad (~-42° up) and +0.36 rad (~+21° down)
     const mid = -0.19;
     const amp = 0.55;
-    return mid + Math.sin(this.radarPhase) * amp;
+    const angle = mid + Math.sin(this.radarPhase) * amp;
+    return facing === 1 ? angle : Math.PI - angle;
   }
 
   public getStuckSpearPos(): Vec2 | null {
@@ -387,7 +403,7 @@ export class JuraenController {
     if (aimTarget && !isAir) {
       const adx = aimTarget.x - origin.x;
       const ady = aimTarget.y - origin.y;
-      if (Math.abs(adx) > 20) {
+      if (adx * facing > 20) {
         const len = Math.hypot(adx, ady) || 1;
         dx = adx / len;
         dy = Math.max(-0.42, Math.min(0.42, ady / len));
@@ -490,7 +506,7 @@ export class JuraenController {
       duration,
     };
     playDash();
-    pushEvent('BỔ NHÀO VÒNG CUNG — 150 ST & CHOÁNG 1S!');
+    pushEvent('THƯƠNG CHẤN — BỔ GIÁO & CHOÁNG 1,6 GIÂY!');
     return { facing, duration };
   }
 
@@ -545,19 +561,18 @@ export class JuraenController {
   public fireQSpear(
     playerX: number,
     playerY: number,
-    facing: 1 | -1,
     playShoot: (heavy: boolean) => void,
     spawnAuraRing: (x: number, y: number, color: number, radius: number) => void,
-    pushEvent: (label: string) => void
-  ): void {
-    const relAngle = this.getRadarAngle();
+    pushEvent: (label: string) => void,
+    facing = this.aimQFacing
+  ): 1 | -1 {
     this.aimingQ = false;
     this.aimQTimer = 0;
     this.hasLance = false; // Disarms Juraen — must fight with Dagger or [R] Cannon until picked up!
     this.stuckSpear = null;
 
-    const worldAngle = facing === 1 ? relAngle : Math.PI - relAngle;
-    const originX = playerX + facing * 24;
+    const worldAngle = this.getQRadarWorldAngle(facing);
+    const originX = playerX + facing * Q_ORIGIN_OFFSET_X;
     const originY = playerY - 56;
     const vx = Math.cos(worldAngle) * JURAEN_Q_SPEAR_SPEED;
     const vy = Math.sin(worldAngle) * JURAEN_Q_SPEAR_SPEED;
@@ -577,6 +592,7 @@ export class JuraenController {
     playShoot(true);
     spawnAuraRing(originX, originY, 0xfef08a, 96);
     pushEvent('PHI GIÁO ĐOẠT MỆNH! (NHẶT GIÁO HOẶC [R] SANG PHÁO)');
+    return facing;
   }
 
   public update(dt: number, ctx: JuraenUpdateContext): void {
@@ -593,6 +609,7 @@ export class JuraenController {
     // Timers & passive heat cooling
     if (this.transformCooldown > 0) this.transformCooldown = Math.max(0, this.transformCooldown - dt);
     if (this.critShotTimer > 0) this.critShotTimer = Math.max(0, this.critShotTimer - dt);
+    this.leapAttackSpeedTimer = Math.max(0, this.leapAttackSpeedTimer - dt);
     if (this.overheatTimer > 0) {
       this.overheatTimer = Math.max(0, this.overheatTimer - dt);
       if (this.overheatTimer <= 0 && this.heat >= 100) {
@@ -624,15 +641,14 @@ export class JuraenController {
       this.radarPhase += ctx.rawDt * JURAEN_Q_RADAR_SPEED;
       this.aimQTimer = Math.max(0, this.aimQTimer - ctx.rawDt);
       if (this.aimQTimer <= 0) {
-        this.fireQSpear(
+        const facing = this.fireQSpear(
           ctx.playerX,
           ctx.playerY,
-          this.aimQFacing,
           ctx.playShoot,
           ctx.spawnAuraRing,
           ctx.pushEvent
         );
-        ctx.finishAimQFire();
+        ctx.finishAimQFire(facing);
       }
     }
 
@@ -685,29 +701,35 @@ export class JuraenController {
       if (remove) this.bullets.splice(i, 1);
     }
 
-    // 2. Update Lance E Parabolic Leap Dive -> 150 DMG + 1.0s Stun + Far Knockback!
+    // 2. Lance E leap, impact, and recovery
     if (this.leap.active) {
       this.leap.timer += dt;
       const t = Math.min(1, this.leap.timer / this.leap.duration);
-      const curX = this.leap.startX + (this.leap.targetX - this.leap.startX) * t;
-      const baseLineY = this.leap.startY + (ctx.groundY - this.leap.startY) * t;
+      const targetX = this.leap.blockedX ?? this.leap.targetX;
+      const surfaceY = ctx.leapSurfaceY?.(targetX, this.leap.startY) ?? ctx.groundY;
+      const curX = this.leap.blockedX ?? this.leap.startX + (targetX - this.leap.startX) * t;
+      const baseLineY = this.leap.startY + (surfaceY - this.leap.startY) * t;
       const arcOffset = 4 * this.leap.peakHeight * t * (1 - t);
       const curY = baseLineY - arcOffset;
 
-      ctx.movePlayerTo(curX, curY, this.leap.facing, t > 0.1 && t < 0.95);
-      this.leapTrail.push({ x: curX, y: curY - 46, life: 0.28 });
+      const clearX = ctx.limitLeapX?.(ctx.playerX, curX, Math.min(ctx.playerY, curY)) ?? curX;
+      if (clearX !== curX) this.leap.blockedX = clearX;
+      ctx.movePlayerTo(clearX, curY, this.leap.facing, t > 0.1 && t < 0.95);
+      if (t > 0.28) this.leapTrail.push({ x: clearX, y: curY - 46, life: 0.23 });
 
       if (t >= 1) {
         this.leap.active = false;
-        ctx.movePlayerTo(this.leap.targetX, ctx.groundY, this.leap.facing, false);
-
-        const impactX = this.leap.targetX;
+        const impactX = clearX;
+        const impactY = ctx.leapSurfaceY?.(impactX, this.leap.startY) ?? ctx.groundY;
+        ctx.movePlayerTo(impactX, impactY, this.leap.facing, false);
+        this.leapAttackSpeedTimer = JURAEN_E_ATTACK_SPEED_SECONDS;
+        ctx.spawnLeapImpact?.(impactX, impactY, this.leap.facing);
         const slamRadius = 175 * ctx.vfxScale;
         const slamDmg = Math.round(JURAEN_E_SLAM_BASE_DMG * ctx.damageMult);
 
         this.shockwaves.push({
           x: impactX,
-          y: ctx.groundY - 8,
+          y: impactY - 8,
           radius: 26,
           maxRadius: slamRadius + 55,
           life: 0.36,
@@ -716,7 +738,7 @@ export class JuraenController {
         });
         this.shockwaves.push({
           x: impactX,
-          y: ctx.groundY - 8,
+          y: impactY - 8,
           radius: 16,
           maxRadius: slamRadius,
           life: 0.28,
@@ -726,9 +748,9 @@ export class JuraenController {
 
         let hitCount = 0;
         for (const e of ctx.enemies) {
-          if (e.state === 'death') continue;
+          if (e.state === 'death' || (e.invincibleTimer ?? 0) > 0) continue;
           const dist = Math.abs(e.x - impactX);
-          if (dist <= slamRadius && Math.abs(e.y - ctx.groundY) <= 135) {
+          if (dist <= slamRadius && Math.abs(e.y - impactY) <= 135) {
             hitCount++;
             this.targetMarks.set(e.id, 3.0);
             const pushDir: 1 | -1 = e.x === impactX ? this.leap.facing : e.x > impactX ? 1 : -1;
@@ -745,12 +767,11 @@ export class JuraenController {
           }
         }
 
-        ctx.spawnAuraRing(impactX, ctx.groundY - 22, 0xfacc15, slamRadius);
         ctx.addShake(26);
         ctx.playBurst();
         if (hitCount > 0) {
           ctx.addEnergy(16);
-          ctx.spawnFloatingText(impactX, ctx.groundY - 128, `CHOÁNG 1s! (${hitCount} ĐỊCH)`, 0xfef08a, 22);
+          ctx.spawnFloatingText(impactX, impactY - 128, 'THƯƠNG CHẤN!', 0xfef08a, 22);
         }
         ctx.finishLeapLanding();
       }
@@ -934,7 +955,7 @@ export class JuraenController {
     // 2. Render Pin-Position E Ground Reticle + Parabolic Arc Preview!
     if (this.aimingE) {
       const tx = this.aimEPreviewX;
-      const ty = ctx.groundY;
+      const ty = ctx.leapSurfaceY?.(tx, ctx.playerY) ?? ctx.groundY;
       const dist = Math.abs(tx - ctx.playerX);
       const peakH = Math.max(165, Math.min(420, 155 + dist * 0.26));
       const pulse = 0.75 + Math.sin(clock * 18) * 0.25;
@@ -974,12 +995,11 @@ export class JuraenController {
 
     // 3. Render Fast Long-Range Radar Q Fan & Precision Headshot Laser!
     if (this.aimingQ) {
-      const ox = ctx.playerX + this.aimQFacing * 18;
+      const ox = ctx.playerX + this.aimQFacing * Q_ORIGIN_OFFSET_X;
       const oy = ctx.playerY - 56;
       const minA = -0.74;
       const maxA = 0.36;
-      const curA = this.getRadarAngle();
-      const worldA = this.aimQFacing === 1 ? curA : Math.PI - curA;
+      const worldA = this.getQRadarWorldAngle();
       const startW = this.aimQFacing === 1 ? minA : Math.PI - maxA;
       const endW = this.aimQFacing === 1 ? maxA : Math.PI - minA;
       const previewR = 540;

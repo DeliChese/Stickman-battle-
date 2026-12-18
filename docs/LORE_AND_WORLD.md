@@ -47,14 +47,17 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 
 ---
 
-## 4. Các Phe Phái Anh Hùng (17 Nhân Vật Chơi Được)
+## 4. Các Phe Phái Anh Hùng (22 Nhân Vật Chơi Được)
 
 | Nhóm / Nguồn Gốc | Các Tướng Thuộc Nhóm | Đặc Trưng Chiến Đấu |
 | :--- | :--- | :--- |
 | **Kiếm Đạo & Lãng Khách Cổ Đại** | `RONIN`, `KENSEI`, `KAZETSU`, `MUJINKAFU`, `ZHIMING` | Kiếm ý, phản đòn Iaido, ngự phong, vết trảm vô hình, thần long tửu hỏa. |
 | **Hội Bóng Đêm & Dị Sát** | `ALKONE`, `CHIND`, `NAGOZAE` | Phi đao tốc biến, xích giáo & hoa anh đào, ảnh độn 3 phân thân. |
 | **Tháp Pháp Thuật & Thời Không** | `AETHER`, `CHRONOS`, `G-NYX`, `OCEANOR` | Lôi pháp 360°, đóng băng & tua thời gian, sân khấu dây rối, hải vương cá mập. |
-| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HUYIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT. |
+| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HUYIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray. |
+| **Sơn Lâm** | `FUTUGO`, `AODAWA`, `MOUTTE`, `ACHIKO` | Trượng mầm, đại đao đá, sói rêu và cú tuyết, cung với ưng linh. |
+
+Sơn Lâm bảo vệ dải rừng nằm giữa Rừng Anh Đào Đêm và Đỉnh Lôi Đài Cổ. Khi Nhật Thực tràn qua, Futugo giữ giống cây bản địa, Aodawa khoác giáp đá và dùng Đại Đao Vân Thạch dựng vách chắn lối lên núi, Moutte dẫn dân qua những lối mòn cùng hai linh thú, còn Achiko tuần tra tán rừng với ưng linh.
 
 ---
 

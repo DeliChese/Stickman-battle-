@@ -22,7 +22,7 @@
       "passive": "6 viên (viên 6 nổ sét). Né nạp đầy. Lùi kích Tiêu Điểm 11s (+30% tầm nhìn, đạn thường xuyên khiên).",
       "basic": "Bắn tự do 360° theo vị trí chuột tới hết tầm (ưu tiên bắn trúng Đồng Xu đang bay).",
       "skillE": "Tung Xu + Ẩn Thân (6.2s) — Thanh góc 0°–180°: Xanh (+25% Độc leo thang, +2 đạn, -20% CD Q), Vàng nảy lệch, Đỏ tự phản.",
-      "skillQ": "Dual High Noon (9.6s) — Bật lùi rút 2 súng xả 12 phát sấm sét chí mạng."
+      "skillQ": "Dual High Noon (9,6 giây) — Bật lùi và bắn 12 phát vào vị trí đã chốt lúc tung chiêu. Đối thủ có thể rời vùng bắn hoặc né."
     },
     "accentHex": "#f59e0b",
     "palette": {

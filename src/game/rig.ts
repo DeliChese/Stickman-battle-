@@ -1,6 +1,8 @@
 import { BonePose, CharacterId, EnemyArchetype, FighterState, SkeletonJoints } from './types';
 import { evaluateNewHeroActionPose, evaluateNewHeroIdlePose } from './rig/newHeroPoses';
 import { evaluateEnemyActionPose, evaluateEnemyIdleOrMovePose } from './rig/enemyPoses';
+import { isSonLam } from './heroes/sonLamAttacks';
+import { sonLamPose } from './render/sonLamVisuals';
 
 export const RIG_DIMS = {
   headRadius: 11.5,
@@ -1183,6 +1185,10 @@ export function evaluateTargetPose(
     const enemyIdleOrMove = evaluateEnemyIdleOrMovePose(enemyArchetype, state, animClock);
     if (enemyIdleOrMove) return enemyIdleOrMove;
   }
+  if (isSonLam(stance)) {
+    const forestPose = sonLamPose(stance, state, norm, animClock, createNeutralPose(), RIG_DIMS.upperArmLen);
+    if (forestPose) return forestPose;
+  }
 
   switch (state) {
     case 'idle': {
@@ -2031,24 +2037,34 @@ export function evaluateTargetPose(
       };
     }
     case 'juraenLeapDive': {
-      // High-arc meteor spear plunge — rising tuck then ferocious downward spear slam!
-      const diving = norm > 0.48;
-      const t = diving ? clamp((norm - 0.48) / 0.52, 0, 1) : clamp(norm / 0.48, 0, 1);
+      const wind = smoothstep(clamp(norm / 0.39, 0, 1));
+      const sweep = smoothstep(clamp((norm - 0.39) / 0.46, 0, 1));
       return {
-        hipY: diving ? lerp(-10, 8, t) : -12,
-        hipX: diving ? 10 : 0,
-        torso: diving ? lerp(-0.2, 0.78, t) : -0.28,
-        head: diving ? 0.22 : -0.15,
-        upperArmL: diving ? -1.35 : 0.45,
-        lowerArmL: 0.45,
-        upperArmR: diving ? lerp(-1.8, 1.25, t) : -1.75,
-        lowerArmR: diving ? lerp(0.45, 0.08, t) : 0.42,
-        upperLegL: diving ? -0.68 : -0.45,
-        lowerLegL: -0.78,
-        upperLegR: diving ? 0.42 : 0.78,
-        lowerLegR: -0.72,
+        hipY: -10 * wind + 18 * sweep,
+        hipX: -6 * wind + 17 * sweep,
+        torso: 0.12 - 0.52 * wind + 1.03 * sweep,
+        head: -0.14 + 0.26 * sweep,
+        upperArmL: 0.93 + 0.64 * wind - 0.96 * sweep,
+        lowerArmL: 0.82 - 0.42 * sweep,
+        upperArmR: 2.67 + 0.82 * wind - 3.00 * sweep,
+        lowerArmR: 0.28 + 0.22 * wind - 0.46 * sweep,
+        upperLegL: -0.48 - 0.25 * sweep,
+        lowerLegL: -0.75 + 0.40 * sweep,
+        upperLegR: 0.60 + 0.24 * wind - 0.18 * sweep,
+        lowerLegR: -0.74 + 0.43 * sweep,
         bladeLenR: 0,
         bladeLenL: 0,
+      };
+    }
+    case 'juraenLeapLand': {
+      const recover = smoothstep(norm);
+      return {
+        ...createNeutralPose(),
+        hipY: lerp(11, 4, recover), hipX: lerp(12, 0, recover), torso: lerp(0.65, 0.18, recover),
+        upperArmL: lerp(0.81, -0.42, recover), lowerArmL: 0.47,
+        upperArmR: lerp(0.47, 0.92, recover), lowerArmR: lerp(0.04, 0.72, recover),
+        upperLegL: -0.65, lowerLegL: -0.35, upperLegR: 0.65, lowerLegR: -0.40,
+        bladeLenR: 0, bladeLenL: 0,
       };
     }
     case 'juraenAimQ': {

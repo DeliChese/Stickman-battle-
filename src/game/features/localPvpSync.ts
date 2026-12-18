@@ -62,6 +62,7 @@ export interface LocalPvpCallbacks {
  * velocity-predicted interpolation, delta-hit extraction, and BO1/BO3/BO5 round authority.
  */
 export class LocalPvpSyncController {
+  public replica = false;
   public active = false;
   public roomId = '';
   public mySlot: PvpSlot = 'p1';
@@ -301,7 +302,7 @@ export class LocalPvpSyncController {
   }
 
   public notifyLocalPlayerKo(): void {
-    if (!this.active || this.roundKoSent || this.matchWinnerSlot) return;
+    if (this.replica || !this.active || this.roundKoSent || this.matchWinnerSlot) return;
     this.roundKoSent = true;
     if (this.mySlot === 'p1') {
       // Host resolves round immediately and syncs to p2
@@ -389,7 +390,7 @@ export class LocalPvpSyncController {
           this.matchWinnerSlot = winnerSlot;
           this.roundBanner = packet.banner;
           this.roundBannerTimer = 2.4;
-          this.roundTransitionTimer = winnerSlot ? 1.9 : 2.1;
+          this.roundTransitionTimer = winnerSlot ? 1.95 : 2.05;
           this.callbacks?.onRoundEndSynced(
             packet.p1Rounds,
             packet.p2Rounds,

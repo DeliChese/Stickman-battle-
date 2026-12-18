@@ -1,15 +1,15 @@
 import { Container, Graphics } from 'pixi.js';
-import { Vec2 } from '../types';
 
 export const TAKAYO_ROBOT_DURATION = 10.0;
 export const TAKAYO_VISION_DURATION = 10.0;
 export const TAKAYO_DEBUFF_DURATION = 10.0;
-export const TAKAYO_ROBOT_BONUS_ARMOR = 60;
-export const TAKAYO_ROBOT_BONUS_MAGIC_ARMOR = 30;
+export const TAKAYO_ROBOT_BONUS_ARMOR = 85;
+export const TAKAYO_ROBOT_BONUS_MAGIC_ARMOR = 45;
+export const TAKAYO_ROBOT_MOVE_MULT = 1.08;
 export const TAKAYO_ROBOT_DMG_MULT = 1.55;
 export const TAKAYO_ROBOT_ATK_SPEED_MULT = 0.72;
-export const TAKAYO_MISSILE_MOVE_SPEED_MULT = 0.55;
 export const TAKAYO_ROBOT_E_CD = 4.2;
+export const TAKAYO_ROCKET_PUNCH = { attackScale: 2.6, stun: 1.35, reach: 138, radius: 62, thrust: 1070 } as const;
 
 export interface TakayoEnemyTarget {
   id: number;
@@ -27,16 +27,13 @@ export interface TakayoUpdateContext {
   playerX: number;
   playerY: number;
   playerFacing: 1 | -1;
-  chestPos: Vec2;
-  mouseWorld: Vec2;
   enemies: TakayoEnemyTarget[];
   groundY: number;
   arenaLeft: number;
   arenaRight: number;
   damageMult: number;
-  vfxScale: number;
-  clock: number;
   movePlayerTo: (x: number, y: number, facing: 1 | -1, spawnGhost?: boolean) => void;
+  limitDashX?: (x: number, y: number) => number;
   applyTakayoDebuff: (enemyId: number, durationSec: number) => void;
   slamThrowEnemyBehind: (enemyId: number, destX: number, stunSec: number) => void;
   dealPhysicalDamage: (
@@ -55,18 +52,6 @@ export interface TakayoUpdateContext {
   pushEvent: (label: string) => void;
   playBurst: () => void;
   playDash: () => void;
-  playMissile: () => void;
-}
-
-interface ChestMissile {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  angle: number;
-  life: number;
-  damage: number;
-  trail: Vec2[];
 }
 
 interface GrabDashState {
@@ -93,14 +78,8 @@ export class TakayoController {
 
   public robotTimer = 0; // 10s Giant Robot Transformation!
   public visionTimer = 0; // 10s +20% Vision Boost (ONLY granted when normal E grabs an enemy!)
-  public missileChannelTimer = 0; // 1.55s Chest Missile barrage while in Q!
   public robotScaleLerp = 1.0; // Smoothly grows 1.0 -> 1.48 during Q!
-  public chestOpenRatio = 0; // 0..1 visual chest hatch open state
-  public aimAngle = 0;
 
-  private missileFireAcc = 0;
-  private missilesRemaining = 0;
-  private missiles: ChestMissile[] = [];
   private shockRings: ShockRing[] = [];
   private grabDash: GrabDashState = {
     active: false,
@@ -119,12 +98,7 @@ export class TakayoController {
   public reset(): void {
     this.robotTimer = 0;
     this.visionTimer = 0;
-    this.missileChannelTimer = 0;
     this.robotScaleLerp = 1.0;
-    this.chestOpenRatio = 0;
-    this.missileFireAcc = 0;
-    this.missilesRemaining = 0;
-    this.missiles = [];
     this.shockRings = [];
     this.grabDash.active = false;
     this.grabDash.grabbedId = null;
@@ -135,20 +109,12 @@ export class TakayoController {
     return this.robotTimer > 0;
   }
 
-  public isChannelingMissiles(): boolean {
-    return this.missileChannelTimer > 0;
-  }
-
   public isGrabDashing(): boolean {
     return this.grabDash.active;
   }
 
   public hasVisionBoost(): boolean {
     return this.visionTimer > 0 || this.robotTimer > 0;
-  }
-
-  public getPvpMissiles(): Array<{ x: number; y: number }> {
-    return this.missiles.map((m) => ({ x: m.x, y: m.y }));
   }
 
   public getBonusArmor(): number {
@@ -168,8 +134,7 @@ export class TakayoController {
   }
 
   public getMoveSpeedMult(): number {
-    if (this.missileChannelTimer > 0) return TAKAYO_MISSILE_MOVE_SPEED_MULT;
-    return this.robotTimer > 0 ? 0.92 : 1.0;
+    return this.robotTimer > 0 ? TAKAYO_ROBOT_MOVE_MULT : 1.0;
   }
 
   /** Normal E: Dash forward — MUST grab an enemy to flip-slam them behind, apply -20% ATK +5% Phys Vuln 10s, and widen vision +20%! */
@@ -184,7 +149,7 @@ export class TakayoController {
     };
   }
 
-  /** Q: Transform into Giant Mecha Robot for 10s (+60 Armor, +55% Burst DMG, -28% AtkSpd, +20% Vision) */
+  /** Q: Transform into Giant Mecha Robot for 10s (+85 Armor, +55% Burst DMG, -28% AtkSpd, +20% Vision) */
   public activateRobotQ(
     playerX: number,
     playerY: number,
@@ -227,15 +192,7 @@ export class TakayoController {
       }
     }
     ctx.spawnFloatingText(playerX, playerY - 148, 'ROBOT ĐẠI CỠ! ĐẨY VĂNG + CHOÁNG 1s!', 0x93c5fd, 21);
-    ctx.pushEvent('Q: BIẾN HÌNH ROBOT ĐẠI CỠ (10s) — BẤM [E] MỞ NGỰC BẮN TÊN LỬA!');
-  }
-
-  /** E while in Q: Open chest hatch & fire 10 homing/cursor-aimed missiles continuously (-45% move speed)! */
-  public startChestMissilesE(pushEvent: (label: string) => void): void {
-    this.missileChannelTimer = 1.55;
-    this.missilesRemaining = 10;
-    this.missileFireAcc = 0.08; // Fire first missile almost immediately!
-    pushEvent('E [ROBOT]: MỞ NGỰC XẢ 10 TÊN LỬA THEO HƯỚNG CHUỘT (-45% TỐC CHẠY)!');
+    ctx.pushEvent('Q: BIẾN HÌNH ROBOT ĐẠI CỠ (10s) — BẤM [E] ĐẤM TÊN LỬA!');
   }
 
   /** Shockwave bonus on every Robot basic slam! */
@@ -255,8 +212,6 @@ export class TakayoController {
     if (this.robotTimer > 0) {
       this.robotTimer = Math.max(0, this.robotTimer - dt);
       if (this.robotTimer <= 0) {
-        this.missileChannelTimer = 0;
-        this.missilesRemaining = 0;
         ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 52, 0x818cf8, 120);
         ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 120, 'HẾT DẠNG ROBOT', 0x94a3b8, 16);
       }
@@ -268,27 +223,24 @@ export class TakayoController {
     const targetScale = this.robotTimer > 0 ? 1.48 : 1.0;
     this.robotScaleLerp += (targetScale - this.robotScaleLerp) * Math.min(1, dt * 8.5);
 
-    const targetChest = this.missileChannelTimer > 0 ? 1 : 0;
-    this.chestOpenRatio += (targetChest - this.chestOpenRatio) * Math.min(1, dt * 11);
-
-    this.aimAngle = Math.atan2(ctx.mouseWorld.y - ctx.chestPos.y, ctx.mouseWorld.x - ctx.chestPos.x);
-
     // 2. Normal E: Grab-Dash -> Must catch an enemy to slam backward & unlock +20% Vision!
     if (this.grabDash.active) {
       this.grabDash.timer += dt;
       const t = Math.min(1, this.grabDash.timer / this.grabDash.duration);
       const dashDist = 315;
-      const curX = Math.max(
+      const nextX = Math.max(
         ctx.arenaLeft + 55,
         Math.min(ctx.arenaRight - 55, this.grabDash.startX + this.grabDash.facing * dashDist * t)
       );
+      const curX = ctx.limitDashX?.(nextX, ctx.playerY) ?? nextX;
       ctx.movePlayerTo(curX, ctx.playerY, this.grabDash.facing, true);
 
       // Scan for first enemy in grab reach!
       let caught: TakayoEnemyTarget | null = null;
       for (const e of ctx.enemies) {
         if (e.state === 'death') continue;
-        if (Math.abs(e.x - curX) <= 72 && Math.abs(e.y - ctx.playerY) <= 100) {
+        if (Math.abs(e.x - curX) <= 72 && Math.abs(e.y - ctx.playerY) <= 100 &&
+          (!ctx.limitDashX || ctx.limitDashX(e.x, ctx.playerY) === e.x)) {
           caught = e;
           break;
         }
@@ -329,71 +281,10 @@ export class TakayoController {
         ctx.spawnFloatingText(caught.x, caught.y - 126, '-20% ATK (10s) • +5% ST VẬT LÝ!', 0xfca5a5, 18);
         ctx.spawnFloatingText(curX, ctx.playerY - 144, '+20% TẦM NHÌN (10s)!', 0x38bdf8, 19);
         ctx.pushEvent('VẬT NGÃ THÀNH CÔNG — -20% ATK ĐỊCH (10s) & +20% TẦM NHÌN!');
-      } else if (t >= 1) {
+      } else if (t >= 1 || curX !== nextX) {
         // Missed grab: NO vision boost!
         this.grabDash.active = false;
         ctx.spawnFloatingText(curX, ctx.playerY - 108, 'TRƯỢT VẬT!', 0x94a3b8, 16);
-      }
-    }
-
-    // 3. Chest Missile Barrage (E while in Q Robot Form!)
-    if (this.missileChannelTimer > 0) {
-      this.missileChannelTimer = Math.max(0, this.missileChannelTimer - dt);
-      this.missileFireAcc -= dt;
-      if (this.missileFireAcc <= 0 && this.missilesRemaining > 0) {
-        this.missileFireAcc = 0.135;
-        this.missilesRemaining--;
-        const spread = (Math.random() - 0.5) * 0.14;
-        const angle = this.aimAngle + spread;
-        const speed = 1120;
-        this.missiles.push({
-          x: ctx.chestPos.x + Math.cos(angle) * 20,
-          y: ctx.chestPos.y + Math.sin(angle) * 20,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          angle,
-          life: 1.45,
-          damage: Math.round(25 * ctx.damageMult),
-          trail: [{ x: ctx.chestPos.x, y: ctx.chestPos.y }],
-        });
-        ctx.playMissile();
-        ctx.addShake(4.5);
-      }
-    }
-
-    // 4. Update flying Chest Missiles
-    for (let i = this.missiles.length - 1; i >= 0; i--) {
-      const m = this.missiles[i];
-      m.life -= dt;
-      m.x += m.vx * dt;
-      m.y += m.vy * dt;
-      m.trail.push({ x: m.x, y: m.y });
-      if (m.trail.length > 9) m.trail.shift();
-
-      let exploded = m.life <= 0 || m.y >= ctx.groundY - 4 || m.x < ctx.arenaLeft || m.x > ctx.arenaRight;
-      if (!exploded) {
-        for (const e of ctx.enemies) {
-          if (e.state === 'death') continue;
-          if (Math.abs(e.x - m.x) <= 44 && Math.abs(e.y - 48 - m.y) <= 62) {
-            exploded = true;
-            break;
-          }
-        }
-      }
-
-      if (exploded) {
-        const blastR = 92 * Math.max(1, ctx.vfxScale * 0.9);
-        this.shockRings.push({ x: m.x, y: Math.min(ctx.groundY - 8, m.y), life: 0.24, maxLife: 0.24, radius: blastR, color: 0xef4444 });
-        ctx.addShake(7);
-        for (const e of ctx.enemies) {
-          if (e.state === 'death') continue;
-          const dist = Math.hypot(e.x - m.x, e.y - 46 - m.y);
-          if (dist <= blastR) {
-            const kbDir = e.x >= m.x ? 1 : -1;
-            ctx.dealPhysicalDamage(e.id, m.damage, kbDir * 170, -85, 0, false, 'TÊN LỬA');
-          }
-        }
-        this.missiles.splice(i, 1);
       }
     }
 
@@ -403,42 +294,12 @@ export class TakayoController {
       if (this.shockRings[i].life <= 0) this.shockRings.splice(i, 1);
     }
 
-    this.render(ctx);
+    this.render();
   }
 
-  private render(ctx: TakayoUpdateContext): void {
+  private render(): void {
     const g = this.gfx;
     g.clear();
-
-    // Chest Missile Aim Laser Guide while channeling in Q!
-    if (this.missileChannelTimer > 0) {
-      const len = 360;
-      const ex = ctx.chestPos.x + Math.cos(this.aimAngle) * len;
-      const ey = ctx.chestPos.y + Math.sin(this.aimAngle) * len;
-      g.moveTo(ctx.chestPos.x, ctx.chestPos.y)
-        .lineTo(ex, ey)
-        .stroke({ width: 2.5, color: 0xef4444, alpha: 0.52 });
-      g.circle(ctx.chestPos.x, ctx.chestPos.y, 18 + Math.sin(ctx.clock * 40) * 4)
-        .fill({ color: 0xfef08a, alpha: 0.45 });
-    }
-
-    // Flying Chest Missiles + Fiery Plasma Exhaust Trails
-    for (const m of this.missiles) {
-      if (m.trail.length >= 2) {
-        for (let t = 1; t < m.trail.length; t++) {
-          const frac = t / m.trail.length;
-          g.moveTo(m.trail[t - 1].x, m.trail[t - 1].y)
-            .lineTo(m.trail[t].x, m.trail[t].y)
-            .stroke({ width: 7 * frac, color: t > m.trail.length - 3 ? 0xfef08a : 0xef4444, alpha: 0.72 * frac, cap: 'round' });
-        }
-      }
-      const nx = Math.cos(m.angle);
-      const ny = Math.sin(m.angle);
-      g.moveTo(m.x - nx * 14, m.y - ny * 14)
-        .lineTo(m.x + nx * 12, m.y + ny * 12)
-        .stroke({ width: 6, color: 0xe0f2fe, alpha: 0.98, cap: 'round' });
-      g.circle(m.x + nx * 10, m.y + ny * 10, 4.5).fill({ color: 0xef4444, alpha: 0.95 });
-    }
 
     // Impact & Transformation Shock Rings
     for (const s of this.shockRings) {

@@ -316,9 +316,6 @@ export class PvpHeroBridge {
       case 'takayo':
         if (st === 'takayoTransformQ') {
           this.takayo.activateRobotQ(rival.x, rival.y, ctx.enemies, ctx);
-        } else if (st === 'takayoChestMissiles') {
-          this.takayo.robotTimer = Math.max(this.takayo.robotTimer, 3.0);
-          this.takayo.startChestMissilesE(NOOP);
         } else if (st === 'takayoSkillE') {
           this.takayo.startGrabDashE(rival.x, rival.facing);
         } else if (st === 'takayoAttack3' || st === 'takayoAttack4') {
@@ -399,9 +396,7 @@ export class PvpHeroBridge {
         } else if (st === 'juraenSkillEHook') {
           this.juraen.triggerEHook(rival.x, rival.y, rival.facing, ctx.enemies, NOOP);
         } else if (st === 'juraenThrowQ') {
-          this.juraen.hasLance = true;
-          this.juraen.aimingQ = true;
-          this.juraen.fireQSpear(rival.x, rival.y, rival.facing, NOOP, vfxCb.spawnAuraRing, NOOP);
+          this.juraen.fireQSpear(rival.x, rival.y, NOOP, vfxCb.spawnAuraRing, NOOP, action.facing);
         }
         return;
 

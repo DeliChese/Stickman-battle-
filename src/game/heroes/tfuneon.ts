@@ -1,3 +1,5 @@
+import { battleRandom } from '../features/duelRandom';
+import type { SonLamShotPath } from './sonLam';
 import { Container, Graphics } from 'pixi.js';
 import { PIXELS_PER_METER } from '../arena';
 import { Vec2 } from '../types';
@@ -11,7 +13,10 @@ export const TFUNEON_RELOAD_TIME = 1.45;
 export const TFUNEON_REFLECT_PCT = 0.15; // Reflect 15% of ANY incoming damage while fortifying!
 export const TFUNEON_EMPOWER_DURATION = 5.0; // 5s Empowered E & Q window!
 
+import { segmentHitsHead, type HeadHurtbox } from '../features/hurtboxes';
+
 export interface TFuneonEnemyTarget {
+  head?: HeadHurtbox;
   id: number;
   x: number;
   y: number;
@@ -38,6 +43,7 @@ export interface TFuneonUpdateContext {
   vfxScale: number;
   clock: number;
   movePlayerTo: (x: number, y: number, facing: 1 | -1, spawnGhost?: boolean) => void;
+  limitDashX?: (x: number, y: number) => number;
   healPlayerPct: (pct: number) => void;
   dealSwatDamage: (
     enemyId: number,
@@ -47,7 +53,7 @@ export interface TFuneonUpdateContext {
     kbY: number,
     stunSec: number,
     heavy: boolean,
-    opts?: { forceCrit?: boolean; guardBreak?: boolean; electrify?: boolean; knockdown?: boolean; tag?: string }
+    opts?: { forceCrit?: boolean; guardBreak?: boolean; electrify?: boolean; knockdown?: boolean; tag?: string; shot?: SonLamShotPath }
   ) => void;
   addEnergy: (amount: number) => void;
   addShake: (amount: number) => void;
@@ -62,6 +68,7 @@ export interface TFuneonUpdateContext {
 }
 
 interface SwatBullet {
+  origin?: Vec2;
   x: number;
   y: number;
   vx: number;
@@ -488,8 +495,9 @@ export class TFuneonController {
       const ab = this.airHeadbash;
       ab.timer += dt;
       const t = Math.min(1, ab.timer / ab.duration);
-      const curX = Math.max(ctx.arenaLeft + 55, Math.min(ctx.arenaRight - 55, ab.startX + ab.facing * 240 * t));
+      const nextX = Math.max(ctx.arenaLeft + 55, Math.min(ctx.arenaRight - 55, ab.startX + ab.facing * 240 * t));
       const curY = ab.startY + (ctx.groundY - ab.startY) * (t * t);
+      const curX = ctx.limitDashX?.(nextX, curY) ?? nextX;
       ctx.movePlayerTo(curX, curY, ab.facing, t < 0.85);
 
       if (!ab.impacted && (curY >= ctx.groundY - 12 || t >= 0.92)) {
@@ -575,7 +583,7 @@ export class TFuneonController {
       this.smgFireAcc -= dt;
       if (this.smgFireAcc <= 0) {
         this.smgFireAcc = 0.115; // Rapid SMG cadence (~22 rounds before overheat!)
-        const spread = (Math.random() - 0.5) * 0.1;
+        const spread = (battleRandom() - 0.5) * 0.1;
         const ang = this.aimAngle + spread;
         const spd = 1480;
         // +50 Bonus Damage scaling + +20% Physical Armor Pen!
@@ -605,6 +613,8 @@ export class TFuneonController {
     // 8. Update Rifle & SMG Bullets
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
+      const previous = { x: b.x, y: b.y };
+      const origin = b.origin ?? (b.origin = previous);
       b.life -= dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
@@ -615,7 +625,8 @@ export class TFuneonController {
       if (!hit) {
         for (const e of ctx.enemies) {
           if (e.state === 'death') continue;
-          if (Math.abs(e.x - b.x) <= 34 && Math.abs(e.y - 48 - b.y) <= 56) {
+          if ((Math.abs(e.x - b.x) <= 34 && Math.abs(e.y - 48 - b.y) <= 56) ||
+            segmentHitsHead(e.head, previous, b, 5)) {
             hit = true;
             const kbDir = b.vx >= 0 ? 1 : -1;
             ctx.dealSwatDamage(
@@ -626,7 +637,10 @@ export class TFuneonController {
               -20,
               0,
               !b.isSmg,
-              { tag: b.isSmg ? 'SMG +20%PEN' : 'SÚNG TRƯỜNG' }
+              {
+                tag: b.isSmg ? 'SMG +20%PEN' : 'SÚNG TRƯỜNG',
+                shot: b.isSmg ? undefined : { from: origin, to: { x: b.x, y: b.y } },
+              }
             );
             if (!b.isSmg) ctx.addEnergy(9);
             break;
@@ -690,8 +704,8 @@ export class TFuneonController {
     // 4. Electric Stun Baton & Shield Reflect Arcs!
     for (const a of this.shockArcs) {
       const al = a.life / a.maxLife;
-      const mx = (a.x1 + a.x2) * 0.5 + (Math.random() - 0.5) * 26;
-      const my = (a.y1 + a.y2) * 0.5 + (Math.random() - 0.5) * 24;
+      const mx = (a.x1 + a.x2) * 0.5 + (battleRandom() - 0.5) * 26;
+      const my = (a.y1 + a.y2) * 0.5 + (battleRandom() - 0.5) * 24;
       g.moveTo(a.x1, a.y1)
         .lineTo(mx, my)
         .lineTo(a.x2, a.y2)

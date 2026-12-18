@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Application, Graphics } from 'pixi.js';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
 import { FighterRenderer } from '../game/fighterRenderer';
+import { HERO_PORTRAIT_FRAME } from '../game/render/heroPortraits';
 import {
   buildHeroRenderOptions,
   buildHeroSkeletonOptions,
@@ -35,6 +36,17 @@ interface AmbientMote {
   life: number;
   maxLife: number;
   isPetal: boolean;
+}
+
+function hasVisiblePreview(canvas: HTMLCanvasElement): boolean {
+  const sample = document.createElement('canvas');
+  sample.width = 32;
+  sample.height = 32;
+  const context = sample.getContext('2d');
+  if (!context) return false;
+  context.drawImage(canvas, 0, 0, sample.width, sample.height);
+  return context.getImageData(0, 0, sample.width, sample.height).data
+    .some((value, index) => index % 4 === 3 && value > 0);
 }
 
 function getPreviewFlourishState(heroId: CharacterId): FighterState {
@@ -118,6 +130,7 @@ export function HeroInGamePreviewCanvas({
         antialias: true,
         resolution: Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2),
         autoDensity: true,
+        autoStart: false,
       });
 
       if (cancelled) {
@@ -127,11 +140,9 @@ export function HeroInGamePreviewCanvas({
 
       pixiApp = app;
       if (compact) app.ticker.maxFPS = 30;
-      host.innerHTML = '';
       app.canvas.style.display = 'block';
       app.canvas.style.width = '100%';
       app.canvas.style.height = '100%';
-      host.appendChild(app.canvas);
 
       const bgGfx = new Graphics();
       const motesGfx = new Graphics();
@@ -206,16 +217,16 @@ export function HeroInGamePreviewCanvas({
 
       let moteSpawnAccum = 0;
 
-      app.ticker.add((ticker) => {
-        if (cancelled) return;
-        const dt = Math.min(0.05, ticker.deltaMS / 1000);
+      const drawFrame = (dt: number) => {
         clock += dt;
 
         const w = app.screen.width || width;
         const h = app.screen.height || height;
         const cX = w * 0.5;
-        const gY = h * (compact ? 0.89 : 0.785);
-        const scale = compact ? Math.min(w / 145, h / 117, 1.65) : defaultScale;
+        const frame = HERO_PORTRAIT_FRAME;
+        const fit = Math.min(w / frame.width, h / frame.height);
+        const gY = compact ? (h - frame.height * fit) / 2 + frame.groundY * fit : h * 0.785;
+        const scale = compact ? frame.scale * fit : defaultScale;
 
         let activeState: FighterState = 'idle';
         let stateTime = clock;
@@ -325,7 +336,18 @@ export function HeroInGamePreviewCanvas({
             });
           }
         }
-      });
+      };
+
+      drawFrame(0);
+      app.render();
+      if (compact && !hasVisiblePreview(app.canvas)) {
+        destroyPixiAppSafely(app);
+        pixiApp = null;
+        return;
+      }
+      host.appendChild(app.canvas);
+      app.ticker.add((ticker) => drawFrame(Math.min(0.05, ticker.deltaMS / 1000)));
+      app.start();
     };
 
     void boot().catch(() => {

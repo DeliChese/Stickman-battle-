@@ -58,7 +58,8 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 ## 4. Danh Sách Nhân Vật (Hero Roster — Thang Độ Khó 7 Sao ★)
 
-### 1. RONIN — *Lãng Khách Trường Kiếm* (Đấu Sĩ • Độ khó 3/7 ★ • Sức mạnh 4/5 • Cơ động 2/5)
+### 1. RONIN — *Lãng Khách Trường Kiếm* (Đấu Sĩ • Hạng S+ • Độ khó 3/7 ★ • Sức mạnh 4/5 • Cơ động 2/5)
+* **Cân bằng 2026-12:** `280 HP`, `38 ATK`, `32 Giáp / 20 Giáp Phép`, `damageMult 1.32`, `attackSpeedMult 1.04`. Dùng tăng trưởng/Chiêu Mộ/UI S+; quyền sở hữu đã lưu được giữ. [Bảng delta và luật map](docs/BALANCE_UPDATE_2026-12.md).
 * **Nhận diện:** Lõi tối viền cam-vàng, mặc **giáp nhẹ (+20 Giáp)** (giáp ngực, giáp vai, giáp cẳng tay) và cầm **1 thanh Trường Kiếm (Longsword)** dài uy lực; tốc độ chạy -20%, tầm đánh +10%, sát thương +5%.
 * **Nội tại & Buff:** **Kiếm Ý** — tích 5 đòn trúng phóng **Sóng Hỏa Kiếm tầm trung xuyên đích + hồi 8 HP**; **Perfect Dodge** tự động tung **Phản Chém Iaido chữ X**; kết thúc Hit 5 vẩy tàn lửa *Chiburi*.
 * **Đánh thường (`Click/J`):** Combo 5 đòn Trường Kiếm tầm xa (`Lùi+Click` xoay sau xuyên đỡ, `Chạy+Click` lướt đâm, Hit 3 xoay 360°, Hit 5 X-Cross, 1 Air Plunge).
@@ -76,7 +77,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nội tại & Buff (*Ổ Đạn 6 Viên*):** Viên thứ 6 chí mạng nổ sét phá giáp; lộn né (`Shift/RMB`) lập tức nạp đầy 6 viên. Bắn trúng **Vùng Xanh Đồng Xu** còn **hồi ngay +2 viên đạn** và **giảm 20% hồi chiêu Q High Noon**!
 * **Đánh thường (`Click/J` — Bắn Tự Do 360° Theo Chuột):** Bắn đạn theo đúng vector hướng vị trí chuột click tới hết tầm tối đa (~27.5m xuyên địa hình đa tầng), cánh tay & súng xoay mượt theo góc ngắm bằng **2-Bone IK**; khi có **Đồng Xu (E)** đang bay vẫn ưu tiên tự bắn trúng xu để giữ nhịp Ricochet.
 * **E (*Đồng Xu Độc Tiễn + Tàng Hình*):** Hất đồng xu xoay lên không trung & ẩn thân kèm **Thanh Đo Góc 0°–180°**. Vùng Xanh (`72°–108°`) bắn Đạn Độc (`+25% ATK` + Độc 5s `10→12→14→17→20%/s` & giảm hồi máu); Vùng Vàng nảy lệch; Vùng Đỏ (`<28°` / `>152°`) **TỰ PHẢN NGƯỢC VÀO CHÍNH MÌNH**!
-* **Q (*DUAL HIGH NOON* — CD 9.6s):** Hoàng hôn buông xuống + **xoay chéo màn hình** → Denrai **nhảy bật lùi xa hơn** rút **2 tay 2 súng** xả liên thanh **12 phát sấm sét chí mạng**, sau đó **lộn ngược về sau (backflip) cất gọn 1 khẩu súng**!
+* **Q (*DUAL HIGH NOON* — CD 9.6s):** Hoàng hôn buông xuống + **xoay chéo màn hình** → Denrai **nhảy bật lùi xa hơn** rút **2 tay 2 súng** xả **12 phát** vào vị trí đã chốt lúc tung chiêu. Mục tiêu có thể rời vùng bắn hoặc dùng né trong PvE và PvP. Sau loạt đạn, Denrai **lộn ngược về sau (backflip) cất gọn 1 khẩu súng**!
 
 ### 4. CHIND — *Xích Ảnh Dị Sát* (Sát Thủ • Độ khó 6/7 ★ • Sức mạnh 5/5 • Cơ động 5/5)
 * **Nhận diện:** Dáng đứng bình tĩnh lịch lãm, **áo choàng đen bay**, **mặt nạ đen đơn giản với 2 mắt hình chữ nhật phát sáng TRẮNG**, bao kiếm vắt chéo hông trái (tay trái luôn tựa lên bao kiếm), tay phải đút túi chứa dây xích.
@@ -103,9 +104,9 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nội tại (*Phong Lực* — 0..100 Gió):** Chạy (+10/s), trên không (+14/s), Né (+15), đánh trúng (+6), dùng E (+25); đứng yên >1.5s tụt -12/s. Từ `≥50 Gió`: +8% tốc chạy. Đạt `100 Gió` (*Phong Khai*, giữ tối đa 6s): đòn đánh thường kế tiếp bắn thêm **Lốc Xoáy** xuyên địch (`26 ST`, tầm `300px`, hất tung `0.4s`).
 * **Đánh thường (`Click/J`):** Combo 4 đòn kiếm gió (`14 → 16 → 18 [đánh 2 phía] → 30 [nặng, phá giáp]`), có `Chạy+Click` (*Phong Tiến*) và 2 đòn trên không (*Phi Yến* → *Lạc Phong Đạp*) — **không có chiêu chém sau như Ronin**.
 * **E (*Ngự Phong Bộ* — Hồi 5.0s):** Lướt `220px` (ngang trên đất hoặc chéo lên 45° trên không, 1 lần/nhảy), `0.18s` đầu miễn nhiễm, cuối đường nổ sóng đẩy `18 ST`. Lướt xuyên đòn/đạn địch (*Thuận Phong*) hoàn **40% CD E + 20 Gió**.
-* **Q (*Cuồng Phong Cửu Thiên* — Hồi 12s):** Bật bão lớn (`285px`, tiêu Gió mở rộng tối đa `+30%`) **tại đúng vị trí trỏ chuột không giới hạn tầm đánh** — **bất kỳ kẻ địch nào trúng lập tức bị cuốn xoay tròn lên không trung & bất động chóng mặt**, sau đó Kazetsu bay đảo chém liên hoàn `6 × 22 ST` (giảm 30% ST nhận), nhát cuối hất văng + choáng `1.0s` và nhận **+15% tốc chạy trong 5s**!
+* **Q (*Cuồng Phong Cửu Thiên* — Hồi 14.4s):** Bật bão lớn (`285px`, tiêu Gió mở rộng tối đa `+30%`) tại vị trí trỏ chuột, cuốn quái thường và chém `8 × 22 ST` (giảm 30% ST nhận), nhát cuối hất văng + choáng `0.5s`, nhận **+15% tốc chạy trong 5s**. Lốc gió choáng `0.2s`; refresh xoáy/nhát giữa `0.25s`. Boss miễn cuốn và choáng, chuyển thành slow 25% trước kháng CC PvE.
 
-### 7. G-NYX — *Chủ Nhân Con Rối* (Triệu Hồi • Độ khó 4/7 ★ • Sức mạnh 3/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
+### 7. G-NYX — *Chủ Nhân Con Rối* (Triệu Hồi • Hạng S • Độ khó 4/7 ★ • Sức mạnh 3/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Viền hồng cánh sen (`#d946ef`), 10 sợi chỉ phát sáng (`puppet_strings`) nối từ tay tới **Hình Nhân** lơ lửng độc lập (`80 HP`, `6 Giáp`, ST bằng `60%` G-Nyx, vỡ hồi sau `6s` và +2s CD E).
 * **Chỉ số chuẩn:** `140 HP` • `4 Giáp / 14 Giáp Phép` • `moveSpeed 350` • `damageMult 1.00` • `attackSpeedMult 0.98` • `cooldownMult 0.95` • `energyGainMult 1.08`.
 * **Nội tại (*Đồng Bộ Dây Rối & Kẹp Chỉ* + `[R]` Đổi Chế Độ):** Mọi đòn đánh của G-Nyx kích hoạt đòn tương ứng tại vị trí Hình Nhân. Địch nằm trong dải `60px` quanh sợi chỉ nối giữa hai bên khi trúng đòn chịu **Kẹp Chỉ (+40% ST + Choáng 0.6s, CD 1.5s/địch)**. Bấm **`R`** chuyển Hình Nhân giữa *Theo Chân* và *Giữ Chỗ* (hồi 0.5s).
@@ -114,12 +115,12 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Q (*Sân Khấu Rối Ma* — Hồi 16.8s):** Trói chỉ tối đa 10 địch trong `640px` suốt `4s` (quái thường bất động, Boss vẫn nối chỉ nhưng không bị trói); **52% ST** gây lên 1 mục tiêu lan sang toàn bộ địch nối chỉ; **nếu chỉ trói duy nhất 1 mục tiêu (Solo Boss / 1v1 Duel) chuyển thành +25% ST trực tiếp (`ĐỘC DIỄN +25%!`)**; Hình Nhân hóa *Diễn Viên Chính* (`100% ST`, miễn vỡ); kết thúc nổ `36 ST` + choáng `0.8s`.
 
 ### 8. JURAEN — *Hiệp Sĩ Xích Thương* (Đa Năng / Hybrid • Độ khó 6/7 ★ • Sức mạnh 5/5 • Cơ động 4/5 • ✅ Đã Triển Khai)
-* **Nhận diện:** Viền xanh ngọc đậm (`#14b8a6`) pha vàng đồng (`#facc15`), choàng vai lệch, cầm **Thương-Pháo Biến Hình (`gun_lance`)** — khi phi mất giáo sẽ rút **Dao Găm** cận chiến hoặc bấm `[R]` sang Pháo cho tới khi chạy tới nhặt lại giáo.
+* **Nhận diện:** Viền xanh ngọc đậm (`#14b8a6`) pha vàng đồng (`#facc15`), giáp vai lệch và mũ giáp kín mặt. Dạng Thương dùng cán dài, thân mảnh và mũi giáo hẹp. Khi phi mất giáo, Juraen rút dao găm hoặc đổi sang Pháo bằng `[R]` trong lúc chờ nhặt lại.
 * **Chỉ số chuẩn:** `160 HP` • `25 ATK Lai` • `12 Giáp / 8 Giáp Phép` • `20% CRIT / 160% ST CRIT` • `moveSpeed 360` • `damageMult 1.02` • `reachMult 1.05` • `attackSpeedMult 1.00`.
 * **Nội tại (*Song Tài Nguyên Cận–Xa, Mất Giáo & `[R]` Đổi Dạng*):** Quản lý song song **Đạn Áp Suất (0–4)**, **Nhiệt Lưỡi (0–100)** và **trạng thái cầm Giáo**. Đánh Thương gắn **Dấu Mục Tiêu (3s)**, +12 Nhiệt/đòn, cứ 3 đòn nạp `+1 Đạn`. Bắn Pháo tốn 1 Đạn, xả `-18 Nhiệt`, kích nổ Dấu **+60% ST**. Khi phi mất giáo ở chiêu Q, dạng cận chiến tự đổi sang **Dao Găm** tầm gần cho tới khi chạy lại gần cây giáo đang cắm dưới đất để tự nhặt lại (hoặc bấm `[R]` bắn Pháo).
 * **Đánh thường (`Click/J`):** *Có Giáo:* combo 3 đòn thương (`18 → 22 → 34 [xuyên 40% giáp]`) + Air Plunge *Thiên Giáng Thương* (`40 ST`). *Mất Giáo:* combo **Dao Găm** 2 đòn nhanh tầm gần (`12 → 16 ST`). *Dạng Pháo:* bắn tia áp suất `700px` (`24 ST`, xuyên 1 địch).
-* **E (*Bổ Nhào Ghim Vị Trí / Móc Xích* — Hồi 5.5s):**
-  * *Dạng Thương (chưa đổi Pháo, đang cầm giáo):* Bấm `E` vào trạng thái ngắm ghim vị trí, **Click chuột bất kỳ đâu trên sàn đấu** để bật nhảy **đường vòng cung** lao thẳng tới bổ xuống gây **150 ST + Choáng 1.0s + hất văng địch rất xa**!
+* **E (*Thương Chấn / Móc Xích* — hồi 6,6 giây):**
+  * *Dạng Thương:* Bấm `E` để mở rộng 30% tầm nhìn. Bấm đánh hoặc `E` lần nữa để bật theo vòng cung và bổ giáo vào điểm ngắm. Cú bổ gây 150 sát thương cơ bản, hất văng và choáng 1,6 giây. Sau khi đáp, Juraen tăng 25% tốc đánh trong 5 giây. Boss chịu làm chậm 25% trong 2,5 giây.
   * *Dạng Pháo:* Phóng dây móc kéo Juraen lao vào địch (`450px`), đâm xuyên 50% giáp & hoàn `+1 Đạn`.
 * **Q (*Phi Giáo Đoạt Mệnh* — Hồi 10s):** Yêu cầu đang cầm giáo. Mở **Radar xoay tốc độ cao (nhanh hơn ChinD)** tầm siêu xa **`1180px` (~23.6m)**, bấm `Q`/`Click` để phi giáo theo góc khóa:
   * **Trúng Thân:** Sát thương chỉ tăng **+15% so với ATK gốc** (`~29 ST × dmgMult`).
@@ -132,17 +133,17 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nội tại (*Vô Kiếm Ý & Kiếm Khí Mana* + `[R]` Tra Kiếm):** Đòn đánh không tự ngắm (chém theo hướng chuột) và **tiêu tốn Mana Kiếm Khí (`14` mỗi đòn thường, `18` đòn lướt; hết mana không thể đánh thường liên tiếp, phải chờ hồi `16/s` hoặc dùng `[R]` hồi `+6/vết` + `+18` khi Nhất Thiểm!)**. Đánh trúng đặt **Vết Trảm Ẩn** (`3.5s`, tối đa `6` vết/địch). Bấm **`R`** kích nổ đồng loạt (`14 ST/vết`, từ 4 vết xuyên 50% giáp; `0.5s` cuối kích *Nhất Thiểm* `+25% ST & +15 NL`). Vết hết hạn hoặc đánh hụt trọn chuỗi 3 đòn trừ `10 NL`.
 * **Đánh thường (`Click/J`):** Chuỗi 3 đòn siêu nhanh (`6 → 7 → 10 ST` trực tiếp + `1 vết/đòn`, tốn `14 Mana/đòn`), `Chạy+Click` (*Xuyên Ảnh* lướt `460px` tốn `18 Mana`), trên không *Lạc Ảnh → Vô Ảnh Trụy* (Air Plunge bổ xuống đất `32 ST` + gắn 1 Vết Trảm Ẩn).
 * **E (*Hư Không Bộ* — Hồi 7.0s):** Lướt `300px` về hướng chuột (`0.2s` miễn nhiễm, đặt `1 vết` lên địch lướt qua) và để lại **Ảnh Kiếm** (`2.5s`). Bấm `E` lần 2 dịch chuyển về Ảnh Kiếm cắt đường thẳng (`12 ST + 2 vết` lên mọi địch trên đường). Không bấm lần 2 tăng `+1s` CD E.
-* **Q (*VÔ HÌNH TRẢM* — Hồi 14s):** Màn hình chuyển trắng-đen, làm chậm thế giới còn `5%` trong **3.7 giây** (Mujinkafu miễn ST khi vẽ). Người chơi **vẽ tự do bằng chuột (`LMB` kéo tự do, tối đa 7 nét hoặc tự cắt nhau, tổng dài tối đa `2400px`; bấm `R`/`RMB` kết thúc sớm)**. Hết giờ Mujinkafu tra kiếm cái *tách*, **phát hiệu ứng kiếm chém quét liên hoàn theo đúng các hướng vừa vẽ**:
+* **Q (*VÔ HÌNH TRẢM* — Hồi 16,8s):** Màn hình chuyển trắng-đen, làm chậm thế giới còn `5%` trong **3.7 giây** (Mujinkafu miễn ST khi vẽ). Người chơi **vẽ tự do bằng chuột (`LMB` kéo tự do, tối đa 9 nét có thể tự cắt nhau, tổng dài tối đa `4060px`; bấm `R`/`RMB` kết thúc sớm)**. Hết giờ Mujinkafu tra kiếm cái *tách*, **phát hiệu ứng kiếm chém quét liên hoàn theo đúng các hướng vừa vẽ**. Tầm nhìn và giới hạn tổng chiều dài nét vẽ tăng 40%. Trong PvP LAN, đối thủ không thấy nét vẽ và đường chém phát lại.
   * **Có ít nhất 1 giao điểm trúng hitbox địch (`k ≥ 1`):** Kích hoạt **SÁT THƯƠNG BÙNG NỔ!** Địch nhận Vết Q (`22 ST/vết`, tối đa 12 vết), nhân thêm `+20%` mỗi giao điểm (tối đa `+60%`), đồng thời kích nổ gộp toàn bộ Vết thường đang có (Boss áp `bossMarkScale = 0.7`).
   * **Chỉ trúng vệt vẽ thường, không có giao điểm nào trúng địch (`k = 0`):** **Không gây sát thương bùng nổ** — địch **chỉ bị Choáng 1.0 giây** (Boss giảm còn làm chậm 25% trong `1.0s`).
 
-### 10. TAKAYO — *Chiến Giáp Titan* (Đấu Sĩ • Độ khó 4/7 ★ • Sức mạnh 5/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
-* **Nhận diện:** Lõi xanh đen cơ giáp, viền chàm-lam (`#6366f1`), găng tay thủy lực nặng, vai giáp vuông và lò phản ứng ngực. Khi bật `Q` phóng to `1.48x` thành **Robot Đại Cỡ** có ăng-ten chữ V & cửa ngực mở xả tên lửa!
-* **Chỉ số chuẩn:** `192 HP` • `31 ATK Vật Lý` • `26 Giáp / 16 Giáp Phép` • `moveSpeed 348` • `CD E 7.8s (4.2s trong Q) / CD Q 16.8s`.
-* **Đánh thường (`Click/J`):** Combo 4 đòn **Đấm Bốc Thủy Lực** — **Hit 3 KNOCKOUT UPPERCUT hất tung địch lên không trung** để nhảy lên đánh Air combo; Hit 4 phá giáp; Chạy húc vai; Air Plunge.
+### 10. TAKAYO — *Chiến Giáp Titan* (Đấu Sĩ • Hạng S • Độ khó 4/7 ★ • Sức mạnh 5/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
+* **Nhận diện:** Lõi xanh đen cơ giáp, viền chàm-lam (`#6366f1`) và lò phản ứng ngực. Bật `Q` phóng to `1.48x` thành **Robot Đại Cỡ** với vai giáp khối, chân bọc thép và hai găng thủy lực có ống đẩy ở khuỷu tay.
+* **Chỉ số chuẩn:** `280 HP` • `31 ATK Vật Lý` • `26 Giáp / 16 Giáp Phép` • `moveSpeed 348` • `CD E 7.8s (4.2s trong Q) / CD Q 16.8s`.
+* **Đánh thường (`Click/J`):** Combo bốn đòn luân phiên hai tay. Đòn ba đấm móc hất tung. Đòn bốn đập bằng cả hai găng và phá giáp. Có húc vai khi chạy và bổ xuống từ trên không.
 * **E thường (*Vật Ngã Phá Giáp* — CD 7.8s):** Lao tới — **phải tóm trúng địch** mới kích hoạt hiệu ứng: vật ngã địch ra sau lưng 1 đoạn (Boss miễn ném → đập chấn động + làm chậm 25%), **giảm 20% mọi ATK đối phương trong 10s**, **gây thêm +5% ST vật lý trong 10s**, và **mở rộng tầm nhìn +20% trong 10s**!
-* **Q (*BIẾN HÌNH ROBOT ĐẠI CỠ* — 10s • CD 16.8s):** Lúc biến hình **bật văng kẻ địch gần ra tầm xa kèm Choáng `1.0s`**! Tăng **+60 Giáp / +30 Giáp Phép**, **+55% Sát thương bùng nổ**, **-28% tốc đánh**, **+20% tầm nhìn** và mở khóa **E Tên Lửa Ngực**!
-* **E trong Q (*Mở Ngực Bắn Tên Lửa Liên Hoàn* — CD 4.2s):** Mở cửa ngực bắn **10 tên lửa plasma liên hoàn theo hướng con trỏ chuột**, đồng thời **giảm 45% tốc độ di chuyển** trong lúc xả đạn.
+* **Q (*BIẾN HÌNH ROBOT ĐẠI CỠ* — 10s • CD 16.8s):** Lúc biến hình **bật văng kẻ địch gần ra tầm xa kèm Choáng `1.0s`**! Tăng **+85 Giáp / +45 Giáp Phép**, **+8% tốc chạy**, **+55% sát thương**, **-28% tốc đánh**, **+20% tầm nhìn** và mở khóa **E Đấm Tên Lửa**. Dạng Robot chỉ nhận sát thương trực tiếp và miễn khống chế, hiệu ứng xấu, sát thương theo thời gian.
+* **E trong Q (*Đấm Tên Lửa* — hồi 4,2 giây):** Khóa hướng chuột khi bấm E, kích ống đẩy ở khuỷu tay rồi lao theo cú đấm. Gây 260% ATK trước hệ số Robot, hất lùi và choáng 1,35 giây. Boss chịu làm chậm 25% trong 2 giây.
 
 ### 11. OCEANOR — *Hải Vương Đinh Ba* (Triệu Hồi • Độ khó 4/7 ★ • Sức mạnh 5/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Tông xanh đại dương (`#06b6d4`), vương miện vây cá phát sáng, áo choàng sóng và **Đinh Ba Lôi Hải (`trident`)**.
@@ -162,11 +163,11 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 ### 13. KENSEI — *Vô Kiếm Phản Đao* (Đấu Sĩ • Độ khó 6/7 ★ • Hạng S • ✅ Đã Triển Khai)
 * **Nhận diện (`nodachi_parry`):** Tông Bạch Kim & Đỏ Son (`#e2e8f0` / `#dc2626`), nón rơm rách, áo haori không tay, cầm Trường Đao Nodachi đặt thế Iaido.
-* **Chỉ số chuẩn:** `164 HP` • `29 ATK Vật Lý` • `14 Giáp / 10 Giáp Phép` • `22% CRIT / 172% ST CRIT` • `moveSpeed 374` • `CD E 5.4s / CD Q 15.6s`.
+* **Chỉ số chuẩn:** `240 HP` • `29 ATK Vật Lý` • `14 Giáp / 10 Giáp Phép` • `22% CRIT / 172% ST CRIT` • `moveSpeed 374` • `CD E 5.4s / CD Q 0s`.
 * **Nội tại (*Kiếm Tâm & Tụ Khí*):** Đỡ chuẩn (`Parry`) tích **Kiếm Khí** (tối đa 3 tầng) cường hóa **+35% ST & +6 NL** cho đòn đánh kế tiếp.
-* **Đánh thường (`Click/J`):** Combo 3 đòn Trường Đao đầm lực chuẩn xác (Hit 3 chém dọc phá giáp + Air Slash).
+* **Đánh thường (`Click/J`):** Combo 3 đòn Trường Đao (đòn 3 chém dọc phá giáp) và Air Slash. Hai đòn thường liên tiếp cách nhau ít nhất 1,5 giây.
 * **E (*Tuyệt Phản — Parry 0.24s* • CD 5.4s):** Vào thế đỡ kiếm `0.24s` (`0.40s` trong Q). Chặn **100% sát thương** đòn/đạn/skill địch, kích slow-mo nhẹ, lập tức chém phản **Sóng Chân Không** cực đau (Choáng `0.9s` / Boss chậm 25%), hồi **+22 Năng Lượng** & **RESET hồi chiêu E ngay lập tức**! (Parry hụt bị hở `0.2s`).
-* **Q (*Nhất Kiếm Đoạt Thời* • 4.5s • CD 15.6s):** Mở **Kiếm Vực ánh trăng** `4.5s` — mọi đòn thường tự phóng thêm **Ảo Ảnh Phản Kiếm**, nới cửa sổ Parry E lên `0.40s`, kết thúc bằng **Chém Đứt Không Gian** diện rộng!
+* **Q (*Nhất Kiếm Đoạt Thời* • 4.5s • Không hồi chiêu/tốn NL hoặc HP):** Khi hết miền, Q mở **Kiếm Vực ánh trăng** `4.5s` qua hoạt ảnh `0.46s`. Trong miền, Q đánh thường theo nhịp tối thiểu `1.5s`, phóng **Ảo Ảnh Phản Kiếm**; không làm mới miền, tích lại Kiếm Khí hay cấp bất tử từ Q. Nới Parry E lên `0.40s`, hết miền **Chém Đứt Không Gian**. Q tôn trọng khóa hành động và input buffer `0.16s`.
 
 ### 14. CHRONOS — *Thời Không Thuật Sư* (Pháp Sư • Độ khó 5/7 ★ • Hạng S • ✅ Đã Triển Khai)
 * **Nhận diện (`chrono_clock`):** Tông Vàng Cổ Điển & Lam Thời Không (`#fbbf24` / `#38bdf8`), vòng bánh răng đồng hồ quay chậm sau lưng, trượng cát/kim đồng hồ.
@@ -195,7 +196,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
   * **Combo Kết Hợp (`Nhảy + E` → `E` trên đất lúc đang say):** ZhiMing phun rượu thẳng vào ngọn lửa của Tiểu Long trên vai → **TỬU HỎA BÙNG CHÁY** (`1.38s`, lửa cực đại `+45%` tầm, rộng `1.7x`, `+65%` ST, `+2` Hỏa Đạo/nhịp) và xóa nguy cơ say chậm!
   * **Phạt Ngấm Rượu:** Nếu hết `5.5s` Túy Kiếm mà không kịp dùng E mặt đất thổi bùng lửa, ZhiMing bị **Ngấm Rượu (`-30%` tốc độ di chuyển trong `3.2s`)**.
 * **Q (*LONG ĐẠO CỬU THIÊN* • CD 15.6s):**
-  * **Pha 1 — Múa Đường Rồng (`2.0s` slow-mo nhẹ):** Kéo chuột vẽ 1 đường rồng uốn lượn tự do trên sàn đấu (tối đa `1800px`, bấm `R`/RMB hoặc hết giờ để phóng; uốn mượt qua nhiều địch tăng tới `+35%` uy lực).
+  * **Pha 1 — Múa Đường Rồng (`2.0s` slow-mo nhẹ):** Kéo chuột vẽ đường rồng uốn lượn tự do. Tầm nhìn và giới hạn chiều dài tăng 40%, tối đa `2520px`. Bấm `R`/RMB hoặc chờ hết giờ để phóng. Đường uốn qua nhiều địch tăng tới `+35%` uy lực. Đối thủ PvP LAN chỉ thấy rồng khi rồng bay qua.
   * **Pha 2 — Triệu Hồi Cự Long Lửa:** Màn hình tối nhẹ & rung chấn mạnh (`shake 28`), **Cự Long Lửa khổng lồ** gầm vang lao dọc theo **đúng đường rồng vừa múa** — **đầu rồng lướt tới đâu gây sát thương nhiều lần chạm tới đó (`0.16s`/nhịp khi cuộn/vòng lại)** lên **mọi mục tiêu đi qua**, áp tối đa **6 tầng Hỏa Đạo**, gây **Choáng `1.4s`** (Boss chậm 25% + cháy nặng) và kích nổ toàn bộ Rượu Độc!
 
 ### 17. TFUNEON — *Đặc Nhiệm Lá Chắn SWAT* (Đa Năng / Hybrid • Độ khó 5/7 ★ • Sức mạnh 7/9 • Cơ động 5/9 • ✅ Đã Triển Khai)
@@ -229,10 +230,27 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 ---
 
+### Sơn Lâm — Phe bảo vệ rừng
+
+| Tướng | Vai trò | Hạng | Độ khó | Cơ chế |
+| :--- | :--- | :---: | :---: | :--- |
+| **FUTUGO** | Pháp sư | B | 3★ | 230 HP, 27 ATK, damageMult 1.12, tốc đánh 1.06. Hạt 98% ATK; E 110 độ bền/5s (CD 5.6s). Q ba đợt ×90% ATK, bán kính 145px; nổ 48% ATK/hạt (Boss ×0.7), slow 1.1s, CD 12s. |
+| **AODAWA** | Đấu sĩ | S | 7★ | Giáp thân, giáp chân và mũ đá. Combo chém → quật → chọc. Đòn chọc hoặc E trúng địch tích tối đa ba tầng Thế Sơn. E Thạch Trấn nhảy đập, Q Địa Mạch Phá nâng nền và tiêu Thế Sơn để tăng sát thương. |
+| **MOUTTE** | Triệu hồi | S+ | 6★ | E Mặt Nạ Chế Giễu chọn một kẻ địch trong 18 m, giảm sát thương, tốc độ chạy và tốc đánh 10% ở cấp 1, thêm 2 điểm phần trăm mỗi cấp, trong 8 giây. Hồi cơ bản 15 giây. Q Sân Khấu Hề Điên chọn một địch trong 22 m. Hề liên tục thả bóng và ném kẹo trong 10 giây, lần lượt gây 115% và 155% ATK. Moutte ngồi xem và miễn đòn đánh trực tiếp trong thời gian diễn. Hồi cơ bản 25 giây. |
+| **ACHIKO** | Hybrid xạ thủ · triệu hồi | SS | 6★ | Mũi tên vật lý đặt Dấu Săn trong 5 giây. E cho ưng gây sát thương một lần lên mỗi địch nó bay qua và rỉ máu trong 3 giây. Q mở góc nhìn thêm 40% và cho ngắm tối đa 2,4 giây. Bấm đánh hoặc Q lần nữa để thả một đại tiễn bay thẳng xuyên giáp và vật cản. Trúng địch thường gây choáng 2 giây. Boss chịu làm chậm theo luật chung. Sau khi bắn, Achiko tăng 45% tốc bắn và thêm 10% hút máu trong 5 giây. |
+
+Bộ chiêu và thông số gốc dùng chung trong PvE và PvP. Bụi gai cản cầu phép thông thường và các viên đạn như đạn lục DENRAI hoặc đạn súng trường TFUNEON. Dấu Săn đi theo nhân vật thật nếu NAGOZAE hoán đổi vị trí.
+
+**Thạch Trấn (E, 12 giây).** Mở rộng 35% tầm nhìn và tầm nhắm bước nhảy. Aodawa bật lên, siết chuôi bằng hai tay và đập xuống. Cú đập gây 180% ATK, cộng 30% sát thương bộc phát trên mức đó, hất văng và quật ngã mục tiêu. Làm chậm 20% trong 3 giây.
+
+**Địa Mạch Phá (Q, 15 giây).** Aodawa có thể di chuyển trong lúc ngắm và đặt cột. Các lần đặt cách nhau tối thiểu 0,55 giây, tối đa bảy cột trong tầm 25 m. Cột có khoảng hở và cao tối đa 5 m. Khi dựng đủ bảy cột, chủ động hủy hoặc ngừng đặt trong 3 giây, lượt dựng kết thúc và tất cả các cột còn đứng thêm 3 giây. Lượt đặt đầu tiên tiêu năng lượng, Thế Sơn và bắt đầu hồi chiêu. Đá chặn lướt và hủy dịch chuyển xuyên thân cột. Trên Tháp Hư Không, các cột nhô từ mặt đá có sẵn. Mỗi cột có thể đánh trúng một mục tiêu một lần, gây 255% ATK cộng 25 sát thương trước giáp và thêm 78% ATK mỗi tầng Thế Sơn. Mục tiêu bị hất choáng, ngã khi chạm đất và giảm 15% sát thương gây ra cùng tốc độ di chuyển trong 15 giây. Với Boss, hiệu ứng hất ngã của E và Q chuyển thành làm chậm 25% lần lượt trong 3 và 2 giây. Sát thương từ mỗi tầng Thế Sơn lên Boss áp dụng hệ số 0,7.
+
+Nội tại ẩn của Sơn Lâm không liệt kê trên thẻ tướng. **Moutte** gây thêm 56% ATK khi linh thú thứ hai ở cách đối thủ tối đa 185 px lúc linh thú thứ nhất đánh trúng, hồi riêng 1,1 giây. **Achiko** gây thêm 62% ATK khi bắn trúng lần thứ ba trong cùng Dấu Săn. Phần sát thương cộng dồn lên Boss áp dụng hệ số 0,7.
+
 ## 4. Hệ Thống Chế Độ Chơi, Kẻ Địch & Boss (Modes & PvE Roster)
 1. **Survival Waves:** Đánh theo đợt tăng tiến, Boss mỗi 3 Wave, nhận Souls & chọn Cổ Vật (Relic Draft) sau các mốc Wave.
 2. **Boss Rush:** Solo chuỗi 3 Boss có tên riêng & Phase 2, chọn Cổ Vật sau mỗi Boss hạ gục.
-3. **1v1 Hero Duel (VS AI Duelist — BO3) (`src/game/features/duelAi.ts`, `duelAiNewHeroes.ts`, `duelAiWave2Heroes.ts`):** Đấu 1v1 (Thắng 2/3 hiệp) với **AI của toàn bộ 17 tướng** (chọn tướng đối thủ, Mirror Match hoặc Ngẫu nhiên ngay tại Lobby). AI giữ khoảng cách theo chất tướng, biết **né `i-frame` (`EVADE!`)**, phản đòn bằng chiêu E/Q đặc trưng của từng tướng, hỗ trợ **Va Chiêu (`CLASH!`)**, **Giảm Dần Choáng PvP (Anti-Stunlock)** và **Domain Slow 42% cho Mujinkafu/ZhiMing Q** để hai bên outplay nhịp độ cao.
+3. **1v1 Hero Duel (VS AI Duelist — BO3) (`src/game/features/duelAi.ts`, `duelAiNewHeroes.ts`, `duelAiWave2Heroes.ts`):** Đấu 1v1 (Thắng 2/3 hiệp) với AI của roster (chọn tướng đối thủ, Mirror Match hoặc Ngẫu nhiên ngay tại Lobby). AI giữ khoảng cách theo chất tướng, biết **né `i-frame` (`EVADE!`)**, phản đòn bằng chiêu E/Q đặc trưng của từng tướng, hỗ trợ **Va Chiêu (`CLASH!`)**, **Giảm Dần Choáng PvP (Anti-Stunlock)** và **Domain Slow 42% cho Mujinkafu/ZhiMing Q**.
 4. **Training Room:** Phòng tập chỉnh AI hình nộm (**Đứng yên / Đỡ đòn / Đánh thật**), năng lượng hồi nhanh.
 5. **8 Chủng Kẻ Địch PvE có Rig, Silhouette & Bộ Kỹ Năng Riêng (`bestiaryCatalog.ts`, `enemyAiController.ts`, `enemyPoses.ts`, `enemyVisuals.ts`):**
    * **4 Quái Thường (Đã nâng cấp Rig & Chiêu):**
@@ -257,7 +275,9 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 7. **1v1 PvP Local Realtime Instance + Bàn Phím Mobile Kiểu AOV (Đã Triển Khai):**
    * **Server Relay WebSocket LAN tích hợp** (`server/pvpRelayPlugin.mjs`, `vite.config.ts`) chạy cùng `npm run dev` và `npm run preview` tại `/ws/pvp` với `TCP_NODELAY`. Đường dẫn `/api/pvp-network` cung cấp IP LAN và danh sách phòng đang mở. Hai tab cùng máy có thể dùng `BroadcastChannel` dự phòng.
    * **Phòng ID, Tên Player Tùy Ý & Màn Hình Chọn Tướng Ẩn Kiểu LOL Mini (`src/components/PvpLocalModal.tsx`):** Tạo phòng nhận mã 4 ký tự + link LAN mobile (`?room=XXXX`), tùy chỉnh tên người chơi & thể thức `BO1 / BO3 / BO5`. Trong màn hình chọn nhanh 25s kiểu LOL Mini, server **ẩn tuyệt đối `heroId` đối thủ** (chỉ hiện trạng thái `ĐÃ CHỌN` khi khóa) và chỉ lộ diện đồng thời khi cả 2 cùng khóa tướng!
+   * **Cấp, trang bị và HP.** Có thể chọn mọi tướng chơi được trong PvP LAN. Tướng dùng thử bắt đầu ở cấp 1 với bộ trang bị và ngọc trống. Tướng đã sở hữu dùng cấp hiện tại cùng trang bị và ngọc hợp lệ đã lắp. HP tối đa của cả hai bên lấy từ bộ chỉ số này và khớp với màn chọn tướng.
    * **Nhịp trận đấu** dùng bước mô phỏng cố định 1/60 giây trên mọi màn hình. Khi máy chậm, game có thể tính nhiều bước trước khi vẽ một khung hình và tự hạ độ phân giải canvas trong trận LAN. Bấm vào FPS để xem thời gian khung hình, bộ nhớ JS nếu trình duyệt hỗ trợ và độ trễ khứ hồi tới relay.
+   * **Nhận diện người chơi.** P1 có nhãn xanh lam và P2 có nhãn hồng trên đầu, kể cả khi hai người chọn cùng tướng.
    * **Truyền trạng thái** (`src/game/features/localPvpSync.ts`, `localPvpClient.ts`) theo nhịp mục tiêu 30 Hz hoặc khi đổi trạng thái. Game gộp các bản tin vị trí trong cùng một lần vẽ. Sự kiện ra chiêu, trúng đòn và hiệu ứng vẫn gửi riêng. Giữ nguyên dự đoán vận tốc, Perfect Dodge, Kensei Parry, TFuneon Phản Khiên và thể thức BO1/BO3/BO5.
    * **Bàn Phím Mobile Kiểu AOV / Liên Quân Mobile (`src/components/MobileAovControls.tsx`):** Hỗ trợ đa chạm mượt mà: Joystick analog trái (tự hỗ trợ bay lên/xuống cho Aether Q), quạt chiêu phải (Đánh lớn nhấn giữ combo, Chiêu E/Q kéo thả nhắm hướng + vùng Hủy chiêu, Né/Tốc Biến, Nhảy, nút phụ `[R]`/`[F]` theo tướng), cùng cảm ứng vẽ trực tiếp lên màn hình cho Mujinkafu Q / ZhiMing Q và nút bật/tắt nhanh `Phím AOV` + `Toàn Màn Hình`.
 8. *(Tương lai)* **Story / Stage Map** & **Online Ranked Server**.
@@ -290,6 +310,10 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
   * Loại bỏ cảm giác chuyển động cứng ("robot") nhờ độ trễ quán tính tay/chân (*follow-through lag*), độ nghiêng thân theo vận tốc chạy/giảm tốc, kéo giãn nhẹ khi nhảy/rơi và nén đàn hồi (*landing squash & stretch*) khi tiếp đất.
 * **5 Đấu Trường Đa Tầng Tương Tác Nâng Cấp & AI Biết Nhảy (`src/game/arena.ts`, `src/game/features/stageTerrain.ts`):**
   * Bao gồm **Đêm Trăng Đỏ** (`crimson_moon`), **Rừng Anh Đào Đêm** (`sakura_ruins`), **Đỉnh Lôi Đài Cổ** (`thunder_citadel`), **Hầm Lò Huyết Thiết** (`obsidian_foundry`) và **Tháp Hư Không** (`astral_void_spire`).
+  * **Cân bằng 2026-12:** Quái/Boss toàn bộ năm map nhận `×1.25 HP`, `×1.20 ST`, `×1.12 tốc chạy/bay`, `×1.15 tốc đánh/đặc chiêu`, `25% kháng CC`. AI né vùng cảnh báo, ngắm đón `0.18s`, phản ứng đỡ/né nhanh hơn `30%`. Bot Duel có `+12% ST`, `+10% tốc chạy`, nhịp hồi E/né/đánh thường nhanh hơn `15%` (Kensei giữ nhịp đánh `1.5s`).
+  * **Thiên tai Map 2–5:** Mỗi `12s` tạo vùng ngẫu nhiên, cảnh báo `2s`, tồn tại `3s`, áp debuff `6s` một lần/vùng: DoT `2% maxHP/s`, rút `8 NL/s` (cả mana Mujinkafu), `-25% giáp/giáp phép`, `-20% tốc chạy`, `-20% tốc đánh` hoặc `-20% ST`. Cùng loại làm mới, không nhân chồng; đổi map/reset dọn hết. HUD chỉ rõ loại và thời gian.
+  * **Tháp Hư Không:** Khi có Boss, sét tím mỗi **đúng 10s**, báo trước `2s`, sát thương **×3**, không chịu hệ số wave/modifier/slow motion. Trúng sét gắn **cấm mọi hồi sinh đến hết map**, kể cả khi khiên hấp thụ hết sát thương; né hoặc đá chắn tia tránh lời nguyền. Đá chính dày hơn (khoảng hở `48–80px`, tối đa `8` tảng/cánh, tầng 2 mỗi hai vị trí); mỗi tảng chịu sét theo **nguyên → nứt → vỡ**, mất collider/chỗ đứng/bệ bật/prop gắn trên đá khi vỡ. Cờ cấm hồi sinh giữ qua wave cùng map; layout đá tạo lại theo vòng đời wave hiện hữu. [Số liệu, giả định và kiểm chứng chi tiết](docs/BALANCE_UPDATE_2026-12.md).
+  * **Minimap và giao diện desktop (2026-12):** Mở sẵn bản đồ nhỏ trong PvE, Duel và PvP LAN; phím **M** đóng/mở, nút `[M]` mở lại khi ẩn. Hiện người chơi, mọi địch còn sống kể cả ngoài camera, Boss màu vàng, quạt hướng nhìn, vùng camera và địa hình đang tồn tại. Quạt là chỉ báo hướng/phạm vi tham khảo, không thay đổi luật aggro hay tạo fog of war. Tầm nhìn camera mặc định tăng **15%** (`zoom / 1.15`), cộng với zoom kỹ năng. **N** bật/tắt âm thanh. Web chỉ còn giao diện desktop: xóa sảnh điện thoại, joystick/nút cảm ứng, touch handler, mobile HUD metadata, khóa pinch zoom và CSS bố cục điện thoại; giữ API input phục vụ replay Duel.
   * **3 Yếu Tố Địa Hình Nổi Bật Theo Map:**
     1. **Bệ Bật Nhảy (Jump Pads):** Hất tung người chơi lẫn địch lên tầng cao kèm hiệu ứng sóng đẩy.
     2. **Bệ Di Chuyển (Moving Platforms):** Bệ trượt ngang / nâng hạ dọc tự động cuốn nhân vật theo quỹ đạo mà không bị trượt rơi.

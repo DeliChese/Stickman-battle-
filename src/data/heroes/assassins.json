@@ -209,7 +209,7 @@
       "passive": "Kiếm Khí: Đánh tốn 14 Mana & gắn Vết Ẩn. [R] Tra Kiếm kích nổ (+6 Mana/vết; 0.5s cuối Nhất Thiểm +25% ST).",
       "basic": "3 nhát kiếm ẩn theo hướng chuột (tốn 14 Mana, không auto-aim). Chạy+Click lướt xuyên đặt vết.",
       "skillE": "Hư Không Bộ (8.4s) — Lướt 6m để lại Ảnh Kiếm (2.5s); bấm E lần 2 cắt xuyên về (+2 vết).",
-      "skillQ": "Vô Hình Trảm (16.8s) — Dừng thời gian 3.7s vẽ tối đa 9 nét ([R]/RMB kết thúc). Giao điểm trúng địch nổ cực đại."
+      "skillQ": "Vô Hình Trảm (16.8s) — Trong 3,7 giây, tầm nhìn và tổng chiều dài nét vẽ tăng 40%. Vẽ tối đa 9 nét ([R]/RMB kết thúc). Giao điểm trúng địch nổ cực đại. Nét vẽ ẩn với đối thủ trong PvP LAN."
     },
     "accentHex": "#f8fafc",
     "palette": {

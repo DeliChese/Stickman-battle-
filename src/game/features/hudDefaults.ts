@@ -15,6 +15,8 @@ import {
 import { createDefaultCampaignProgress } from './campaignMode';
 
 export const INITIAL_HUD: HudSnapshot = {
+  minimap: { visible: true, left: 0, right: 5000, top: 0, bottom: 850,
+    player: { x: 2500, y: 560, facing: 1 }, enemies: [], surfaces: [], camera: null },
   phase: 'lobby',
   paused: false,
   mode: 'survival',
@@ -28,6 +30,7 @@ export const INITIAL_HUD: HudSnapshot = {
   playerMaxShield: 0,
   playerArmor: 20,
   playerMagicArmor: 15,
+  playerHeroLevel: 1,
   activeLoadout: {
     slots: { ...STARTER_LOADOUT.slots },
     runes: { ...STARTER_LOADOUT.runes },
@@ -77,15 +80,6 @@ export const INITIAL_HUD: HudSnapshot = {
     extraButtons: [],
     ammoChamber: null,
     coinGauge: null,
-    mobile: {
-      atkLabel: 'CHÉM',
-      eLabel: 'HỎA XUYÊN',
-      dodgeLabel: 'NÉ',
-      rButton: null,
-      fButton: null,
-      drawHintSubject: null,
-      flyJoystick: false,
-    },
   },
   duelOpponentId: 'denrai',
   duelPlayerRounds: 0,

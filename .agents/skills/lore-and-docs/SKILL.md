@@ -1,28 +1,18 @@
 ---
 name: lore-and-docs
-description: Quy trình duy trì tài liệu đặc tả game, bảng chỉ số tướng, bách khoa kẻ địch và cốt truyện (docs/ + GAME_DESIGN_DOC.md + AGENTS.md) luôn khớp 100% với mã nguồn.
+description: Chỉnh lore, đặc tả và bảng tra cứu khi tài liệu Stickman Battle cần đồng bộ với thiết kế hoặc mã nguồn.
 ---
 
-# Skill: Đồng Bộ Tài Liệu, Chỉ Số & Cốt Truyện (`lore-and-docs`)
+# Đồng bộ tài liệu
 
-Dùng skill này sau mỗi đợt cập nhật lớn (thêm tướng, thêm quái/Boss, rework chỉ số, thêm chế độ chơi hoặc thay đổi kiến trúc) để các phiên làm việc sau luôn có ngữ cảnh chính xác tuyệt đối.
+Dùng tiêu đề hoặc ID để tìm đúng mục. Đối chiếu số liệu và hành vi với dữ liệu được nạp, logic runtime hoặc test liên quan. Với nội dung đã triển khai, ghi rõ trạng thái theo repo. Với lore và thiết kế dự kiến, đối chiếu nội dung đã duyệt.
 
-## Bản Đồ Bộ Tài Liệu Chuẩn Của Dự Án
+| Mục cần cập nhật | Tài liệu | Nguồn đối chiếu |
+|---|---|---|
+| Thiết kế, bộ chiêu, luật chơi, roadmap | `GAME_DESIGN_DOC.md` | Thiết kế đã duyệt và logic của tính năng |
+| Chỉ số, role, độ khó và cơ chế tướng | `docs/HERO_ROSTER_REFERENCE.md` | `src/data/heroes/`, bảng đòn và module tướng |
+| Chiêu, chỉ số và hồ sơ quái/Boss | `docs/ENEMY_AND_BOSS_CODEX.md` | `src/data/enemies/`, AI và profile Boss |
+| Cốt truyện, phe phái, tiểu sử | `docs/LORE_AND_WORLD.md` | Mục lore đã có và thiết kế đã duyệt |
+| Combat, địa hình, chế độ, save | `docs/GAME_ARCHITECTURE_SPEC.md` | Module sở hữu luật hoặc hợp đồng lưu |
 
-| File | Vai Trò & Nguồn Sự Thật Đối Chiếu |
-| :--- | :--- |
-| `AGENTS.md` | Quy ước kỹ thuật, bản đồ file nóng và danh mục Skills của repo. |
-| `GAME_DESIGN_DOC.md` | Tổng quan GDD, tầm nhìn thiết kế và lịch sử cập nhật gameplay. |
-| `docs/LORE_AND_WORLD.md` | Cốt truyện *Kỷ Nguyên Nhật Thực*, 5 vùng đất, phe phái anh hùng & quân đoàn địch. |
-| `docs/HERO_ROSTER_REFERENCE.md` | Bảng chỉ số gốc + cơ chế 17+ tướng (đối chiếu trực tiếp `src/game/classes.ts`). |
-| `docs/ENEMY_AND_BOSS_CODEX.md` | Bảng chỉ số + chiêu thức + Rig/VFX của toàn bộ quái & Boss (đối chiếu `bestiaryCatalog.ts` & `enemiesAndBosses.ts`). |
-| `docs/GAME_ARCHITECTURE_SPEC.md` | Đặc tả kiến trúc engine, công thức combat, địa hình, Style Rank, chế độ chơi & Save Schema. |
-
-## Quy Trình Cập Nhật Nhanh (4 Bước)
-1. **Đọc mã nguồn nguồn chân lý trước khi sửa doc:** Luôn đối chiếu trực tiếp từ `classes.ts`, `bestiaryCatalog.ts`, `campaignMode.ts` hoặc `relicsAndSave.ts` — tuyệt đối không ghi con số phỏng đoán.
-2. **Cập nhật đúng file chuyên trách:**
-   - Sửa/thêm Tướng → `docs/HERO_ROSTER_REFERENCE.md` + `docs/LORE_AND_WORLD.md` + `GAME_DESIGN_DOC.md`.
-   - Sửa/thêm Quái/Boss → `docs/ENEMY_AND_BOSS_CODEX.md` + `docs/LORE_AND_WORLD.md` + `GAME_DESIGN_DOC.md`.
-   - Sửa cơ chế lõi / UI / Save → `docs/GAME_ARCHITECTURE_SPEC.md` + `AGENTS.md`.
-3. **Giữ văn phong tiếng Việt sắc nét:** Hán-Việt hiện đại, dùng bảng Markdown dễ quét mắt, luôn ghi rõ đơn vị (`px`, `m`, `s`, `%`).
-4. **Kiểm tra chéo số lượng:** Đảm bảo tổng số Tướng, số Quái, số Boss, số Map và danh sách Skills khớp nhau ở tất cả các file.
+Dùng tiếng Việt và ghi rõ đơn vị. Khi thay đổi roster, kiểm tra các số đếm và hàng tương ứng có cập nhật trong tài liệu bị tác động. Chỉnh `AGENTS.md` hoặc `SYSTEM_MAP_FOR_AI.md` khi quy ước hay điểm vào thay đổi. Thực hiện kiểm chứng chung theo `AGENTS.md`.

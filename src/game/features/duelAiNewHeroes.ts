@@ -1,14 +1,6 @@
 import { Graphics } from 'pixi.js';
 import type { DuelUpdateContext } from './duelAi';
 
-interface AiMissile {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-}
-
 interface AiShark {
   active: boolean;
   phase: 'outbound' | 'returning';
@@ -40,9 +32,6 @@ interface AiFireworkBurst {
 
 export class DuelAiNewHeroesExtension {
   public takayoRobotTimer = 0;
-  public takayoMissileTimer = 0;
-  private takayoMissileAcc = 0;
-  private missiles: AiMissile[] = [];
 
   private shark: AiShark = {
     active: false,
@@ -62,9 +51,6 @@ export class DuelAiNewHeroesExtension {
 
   public reset(): void {
     this.takayoRobotTimer = 0;
-    this.takayoMissileTimer = 0;
-    this.takayoMissileAcc = 0;
-    this.missiles = [];
     this.shark.active = false;
     this.oceanBeam.active = false;
     this.bursts = [];
@@ -74,10 +60,6 @@ export class DuelAiNewHeroesExtension {
 
   public isTakayoRobot(): boolean {
     return this.takayoRobotTimer > 0;
-  }
-
-  public isTakayoChestOpen(): boolean {
-    return this.takayoMissileTimer > 0;
   }
 
   public isOceanorShark(): boolean {
@@ -93,22 +75,14 @@ export class DuelAiNewHeroesExtension {
   ): void {
     const { ai, player } = ctx;
     if (heroId === 'takayo') {
-      if (this.takayoRobotTimer > 0) {
-        setStatus('E [ROBOT]: MỞ NGỰC TÊN LỬA!', 1.4);
-        ctx.setAiState('takayoChestMissiles', 1.25);
-        this.takayoMissileTimer = 1.2;
-        this.takayoMissileAcc = 0.08;
-        ctx.playBurst();
-      } else {
-        setStatus('E: VẬT NGÃ PHÁ GIÁP!', 1.2);
-        const destX = Math.max(ctx.arenaLeft + 80, Math.min(ctx.arenaRight - 80, ai.x + dir * 240));
-        ctx.setAiState('takayoSkillE', 0.44, 0.2);
-        ctx.setAiPosition(destX, ai.y, dir * 180, 0, dir);
-        ctx.playDash();
-        if (Math.abs(player.x - destX) <= 105) {
-          if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
-          else ctx.damagePlayer(26, -dir * 320, -145, true, computeStun(0.65), 'VẬT NGÃ!');
-        }
+      setStatus('E: VẬT NGÃ PHÁ GIÁP!', 1.2);
+      const destX = Math.max(ctx.arenaLeft + 80, Math.min(ctx.arenaRight - 80, ai.x + dir * 240));
+      ctx.setAiState('takayoSkillE', 0.44, 0.2);
+      ctx.setAiPosition(destX, ai.y, dir * 180, 0, dir);
+      ctx.playDash();
+      if (Math.abs(player.x - destX) <= 105) {
+        if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
+        else ctx.damagePlayer(26, -dir * 320, -145, true, computeStun(0.65), 'VẬT NGÃ!');
       }
       return;
     }
@@ -191,40 +165,6 @@ export class DuelAiNewHeroesExtension {
     const { dt, ai, player } = ctx;
     if (this.takayoRobotTimer > 0) this.takayoRobotTimer = Math.max(0, this.takayoRobotTimer - dt);
 
-    // Takayo AI Chest Missiles
-    if (this.takayoMissileTimer > 0) {
-      this.takayoMissileTimer = Math.max(0, this.takayoMissileTimer - dt);
-      this.takayoMissileAcc -= dt;
-      if (this.takayoMissileAcc <= 0) {
-        this.takayoMissileAcc = 0.17;
-        const ang = Math.atan2(player.y - 48 - (ai.y - 68), player.x - ai.x) + (Math.random() - 0.5) * 0.16;
-        this.missiles.push({
-          x: ai.x + ai.facing * 20,
-          y: ai.y - 68,
-          vx: Math.cos(ang) * 920,
-          vy: Math.sin(ang) * 920,
-          life: 1.2,
-        });
-        ctx.playShoot(false);
-      }
-    }
-
-    for (let i = this.missiles.length - 1; i >= 0; i--) {
-      const m = this.missiles[i];
-      m.life -= dt;
-      m.x += m.vx * dt;
-      m.y += m.vy * dt;
-      const hitP = Math.abs(m.x - player.x) <= 36 && Math.abs(m.y - (player.y - 46)) <= 54;
-      if (hitP && player.state !== 'death') {
-        if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
-        else ctx.damagePlayer(14, Math.sign(m.vx || 1) * 170, -80, false, 0, 'TÊN LỬA!');
-        this.bursts.push({ x: m.x, y: m.y, life: 0.25, maxLife: 0.25, color: 0xef4444 });
-        this.missiles.splice(i, 1);
-      } else if (m.life <= 0 || m.y >= ctx.groundY) {
-        this.missiles.splice(i, 1);
-      }
-    }
-
     // Oceanor AI Great White Shark (200% outbound -> 150% returning)
     if (this.shark.active) {
       const s = this.shark;
@@ -284,10 +224,6 @@ export class DuelAiNewHeroesExtension {
   }
 
   public render(g: Graphics): void {
-    for (const m of this.missiles) {
-      g.circle(m.x, m.y, 6).fill({ color: 0xfef08a, alpha: 0.95 });
-      g.circle(m.x, m.y, 10).stroke({ width: 2.5, color: 0xef4444, alpha: 0.85 });
-    }
     if (this.oceanBeam.active) {
       const b = this.oceanBeam;
       const a = b.life / b.maxLife;

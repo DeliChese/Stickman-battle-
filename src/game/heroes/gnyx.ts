@@ -145,6 +145,15 @@ export class GNyxController {
     return this.puppetRespawnTimer <= 0 && this.puppetHp > 0;
   }
 
+  public takePuppetDamage(damage: number): void {
+    if (!this.isPuppetAlive() || this.isStageActive()) return;
+    this.puppetHp = Math.max(0, this.puppetHp - damage);
+    if (this.puppetHp > 0) return;
+    this.puppetRespawnTimer = 6;
+    this.holdingE = false;
+    this.motion = { kind: 'idle' };
+  }
+
   public isStageActive(): boolean {
     return this.stageTimer > 0;
   }

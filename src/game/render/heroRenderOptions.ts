@@ -1,3 +1,4 @@
+import { isSonLam } from '../heroes/sonLamAttacks';
 import { CHARACTER_DEFINITIONS } from '../classes';
 import { CharacterId, FighterState, Vec2 } from '../types';
 
@@ -101,6 +102,7 @@ export function buildHeroRenderOptions(heroId: CharacterId, params: BuildHeroRen
     hasRevolver: char.weaponStyle === 'revolver',
     gunSpinning: heroId === 'denrai' && (st === 'idle' || st === 'denraiReload'),
     spineEntityId: heroId,
+    sonLamHero: isSonLam(heroId) ? heroId : undefined,
     fighterState: st,
     isStealthed: false,
     isPoisoned: false,

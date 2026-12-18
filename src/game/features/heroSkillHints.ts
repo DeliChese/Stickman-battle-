@@ -3,7 +3,6 @@ import {
   CoinZone,
   HeroAmmoChamberHud,
   HeroCoinGaugeHud,
-  MobileSkillHintSnapshot,
   SkillCardHighlight,
   SkillExtraButtonHint,
   SkillHintSnapshot,
@@ -11,6 +10,8 @@ import {
 import { HeroStatusPillSource } from './heroStatusPills';
 
 export interface HeroSkillHintSource extends HeroStatusPillSource {
+  achikoAimingQ?: boolean;
+  aodawaAimingQ?: boolean;
   accentHex: string;
   comboStep: number;
   isAirborne: boolean;
@@ -29,6 +30,10 @@ export interface HeroSkillHintSource extends HeroStatusPillSource {
 }
 
 const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }> = {
+  futugo: { atk: 'HẠT MẦM', e: 'DÂY LEO', q: 'CỔ MỘC' },
+  aodawa: { atk: 'ĐAO ĐÁ', e: 'THẠCH TRẤN', q: 'ĐỊA MẠCH' },
+  moutte: { atk: 'LINH BẢN', e: 'MẶT NẠ CƯỜI', q: 'SÂN KHẤU HỀ' },
+  achiko: { atk: 'BẮN CUNG', e: 'ƯNG TRUY', q: 'THIÊN KHÔNG' },
   ronin: { atk: 'CHÉM', e: 'HỎA XUYÊN', q: 'VẠN KIẾM' },
   alkone: { atk: 'ĐÂM', e: 'TAM GIÁC', q: 'HUYẾT NỘ' },
   denrai: { atk: 'BẮN', e: 'ĐỒNG XU', q: 'HIGH NOON' },
@@ -57,6 +62,10 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
   if (s.chindSwordMode) return 'BLINK SLASH';
 
   switch (s.characterId) {
+    case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'BẮN CUNG';
+    case 'aodawa': return s.aodawaAimingQ ? 'ĐẶT CỘT ĐÁ' : 'ĐẠI ĐAO';
+    case 'futugo': return 'GIEO HẠT';
+    case 'moutte': return 'LINH BẢN';
     case 'aether':
       return 'MAGIC POUCH';
     case 'chind':
@@ -137,12 +146,16 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
 
 function buildSkillELabel(s: HeroSkillHintSource): string {
   switch (s.characterId) {
+    case 'achiko': return 'ƯNG TRUY';
+    case 'aodawa': return 'THẠCH TRẤN';
+    case 'futugo': return 'DÂY LEO';
+    case 'moutte': return 'MẶT NẠ CƯỜI';
     case 'tfuneon':
       return s.tfuneonFortifying ? 'THỦ SÂU!' : s.isAirborne ? 'ĐẬP ĐẦU 2s' : 'CHÍCH 5M';
     case 'veldris':
       return 'NEO LỘN';
     case 'takayo':
-      return s.takayoRobotTimer > 0 ? 'TÊN LỬA!' : 'VẬT NGÃ';
+      return s.takayoRobotTimer > 0 ? 'ĐẤM TÊN LỬA' : 'VẬT NGÃ';
     case 'oceanor':
       return 'LÔI HẢI';
     case 'huyiyang':
@@ -193,6 +206,10 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
 
 function buildSkillQLabel(s: HeroSkillHintSource): string {
   switch (s.characterId) {
+    case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'THIÊN KHÔNG LIỆP';
+    case 'aodawa': return s.aodawaAimingQ ? 'HỦY NGẮM' : 'ĐỊA MẠCH PHÁ';
+    case 'futugo': return 'CỔ MỘC';
+    case 'moutte': return 'SÂN KHẤU HỀ';
     case 'tfuneon':
       return s.tfuneonSmgActive
         ? `SMG ${s.tfuneonSmgHeat}%`
@@ -208,7 +225,7 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
     case 'huyiyang':
       return s.huyiyangUltActive ? 'PHÁO HOA!' : 'LONG PHÁO';
     case 'kensei':
-      return s.kenseiDomainTimer > 0 ? `${s.kenseiDomainTimer}s VỰC` : 'KIẾM VỰC';
+      return s.kenseiDomainTimer > 0 ? 'Q: CHÉM' : 'KIẾM VỰC · ∞';
     case 'chronos':
       return s.chronosTimeStopTimer > 0 ? `${s.chronosTimeStopTimer}s STOP` : 'ĐÓNG BĂNG';
     case 'nagozae':
@@ -247,6 +264,11 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
 
 function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
   switch (s.characterId) {
+    case 'moutte':
+      return [{
+        id: 'moutte.spirit', keyLabel: 'R', action: 'skillR', label: 'ĐỔI LINH THÚ',
+        title: 'Chọn sói hoặc cú để nhận lệnh E', icon: 'users', iconColor: '#b7a5ff', highlight: '',
+      }];
     case 'tfuneon':
       return [
         {
@@ -403,112 +425,9 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
   }
 }
 
-function buildMobileHint(s: HeroSkillHintSource): MobileSkillHintSnapshot {
-  const heroKit = HERO_AOV_LABELS[s.characterId];
-  let rButton: MobileSkillHintSnapshot['rButton'] = null;
-  switch (s.characterId) {
-    case 'chind':
-      rButton = { label: 'BÊ', ready: s.chindGrabCooldown <= 0, cd: s.chindGrabCooldown };
-      break;
-    case 'alkone':
-      rButton = {
-        label: 'BIẾN',
-        ready: s.alkoneActiveDaggers > 0 && s.alkoneBlinkCooldown <= 0,
-        cd: s.alkoneBlinkCooldown,
-      };
-      break;
-    case 'juraen':
-      rButton = {
-        label: s.juraenForm === 'lance' ? 'PHÁO' : 'THƯƠNG',
-        ready: s.juraenTransformCooldown <= 0,
-        cd: s.juraenTransformCooldown,
-      };
-      break;
-    case 'mujinkafu':
-      rButton = {
-        label: 'TRA',
-        ready: s.mujinkafuTotalMarks > 0 || s.mujinkafuDrawingQ,
-        cd: 0,
-      };
-      break;
-    case 'gnyx':
-      rButton = {
-        label: s.gnyxPuppetMode === 'hold' ? 'THEO' : 'GIỮ',
-        ready: true,
-        cd: 0,
-      };
-      break;
-    case 'tfuneon':
-      rButton = {
-        label: s.tfuneonFortifying ? 'HẠ' : 'KHIÊN',
-        ready: true,
-        cd: 0,
-      };
-      break;
-    case 'zhiming':
-      rButton = s.zhimingDrawingQ ? { label: 'PHÓNG', ready: true, cd: 0 } : null;
-      break;
-  }
-
-  const fButton: MobileSkillHintSnapshot['fButton'] =
-    s.characterId === 'chind' && s.chindBlossomPetals > 0
-      ? {
-          label: s.chindPetalRecallActive ? 'HỦY HOA' : 'GỌI HOA',
-          ready: s.chindPetalRecallActive,
-        }
-      : null;
-
-  const eLabel =
-    s.characterId === 'takayo' && s.takayoRobotTimer > 0
-      ? 'TÊN LỬA'
-      : s.characterId === 'juraen'
-      ? s.juraenForm === 'cannon'
-        ? 'MÓC XÍCH'
-        : 'BỔ NHÀO'
-      : s.characterId === 'zhiming' && s.isAirborne
-      ? 'UỐNG RƯỢU'
-      : heroKit.e;
-
-  const atkLabel =
-    s.characterId === 'denrai'
-      ? `${s.denraiAmmo}/6`
-      : s.characterId === 'tfuneon'
-      ? s.tfuneonStance === 'ranged'
-        ? `SÚNG ${s.tfuneonAmmo}/6`
-        : 'DÙI CUI'
-      : s.characterId === 'juraen'
-      ? s.juraenForm === 'cannon'
-        ? `PHÁO ${s.juraenAmmo}/4`
-        : s.juraenHasLance
-        ? 'THƯƠNG'
-        : 'DAO GĂM'
-      : s.attackCooldown > 0.3
-      ? `${s.attackCooldown}s`
-      : heroKit.atk;
-
-  const dodgeLabel =
-    s.characterId === 'chind' && s.chindBlossomPetals > 0 ? 'BIẾN HOA' : 'NÉ';
-
-  const drawHintSubject = s.mujinkafuDrawingQ
-    ? 'ĐƯỜNG KIẾM'
-    : s.zhimingDrawingQ
-    ? 'ĐƯỜNG RỒNG'
-    : null;
-
-  return {
-    atkLabel,
-    eLabel,
-    dodgeLabel,
-    rButton,
-    fButton,
-    drawHintSubject,
-    flyJoystick: s.aetherStormTimer > 0,
-  };
-}
-
 /**
  * Builds the polymorphic SkillHintSnapshot (PC skill dock, contextual R/F buttons,
- * Denrai ammo/coin widgets, and Mobile AOV labels) so UI components never read flat per-hero fields.
+ * and Denrai ammo/coin widgets) so UI components never read flat per-hero fields.
  */
 export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
   const isAirEHero = s.characterId === 'ronin' || s.characterId === 'kazetsu';
@@ -530,7 +449,6 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     s.gnyxChainPullTimer > 0 ||
     s.mujinkafuAfterimageTimer > 0 ||
     s.takayoRobotTimer > 0 ||
-    s.takayoMissileChannelTimer > 0 ||
     s.kenseiParryActive ||
     s.nagozaeSwapReady ||
     s.zhimingBreathActive ||
@@ -648,6 +566,5 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     extraButtons: buildExtraButtons(s),
     ammoChamber,
     coinGauge,
-    mobile: buildMobileHint(s),
   };
 }

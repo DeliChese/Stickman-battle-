@@ -85,7 +85,7 @@ interface ArmoryOverlayProps {
   heroCopies: Partial<Record<CharacterId, number>>;
   heroShards: Partial<Record<CharacterId, number>>;
   inventory: InventoryState;
-  isMobile?: boolean;
+
   onSelectHero: (id: CharacterId) => void;
   onApplyLoadout: (id: CharacterId, loadout: HeroLoadout) => void;
   onUpgradeHeroLevel: (id: CharacterId) => boolean;

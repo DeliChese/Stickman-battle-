@@ -345,6 +345,7 @@ class PvpRoomHub {
 
       const startPayload = {
         type: 'match_start',
+        matchId: crypto.randomUUID(),
         roomId: room.id,
         arenaTheme: room.arenaTheme,
         bestOf: room.bestOf,
@@ -510,7 +511,7 @@ class PvpRoomHub {
         if (typeof msg.heroId === 'string') {
           player.heroId = msg.heroId;
         }
-        if (msg.loadout) {
+        if (msg.loadout !== undefined) {
           player.loadout = msg.loadout;
         }
         // Broadcast updates ONLY my own heroId to me, and keeps opponent blind!
@@ -527,7 +528,7 @@ class PvpRoomHub {
         if (typeof msg.heroId === 'string') {
           player.heroId = msg.heroId;
         }
-        if (msg.loadout) {
+        if (msg.loadout !== undefined) {
           player.loadout = msg.loadout;
         }
         player.locked = true;
@@ -550,6 +551,7 @@ class PvpRoomHub {
         room.phase = 'playing';
         const startPayload = {
           type: 'match_start',
+          matchId: crypto.randomUUID(),
           roomId: room.id,
           arenaTheme: room.arenaTheme,
           bestOf: room.bestOf,
@@ -569,16 +571,11 @@ class PvpRoomHub {
         return;
       }
 
-      // Ultra-low-latency direct peer combat relay packets
-      case 'pvp_state':
-      case 'pvp_action':
-      case 'pvp_hit':
-      case 'pvp_vfx':
-      case 'pvp_evade':
-      case 'pvp_parry':
-      case 'pvp_reflect':
-      case 'pvp_ko':
-      case 'pvp_round_sync': {
+      case 'pvp_input':
+      case 'pvp_frame': {
+        const room = this.rooms.get(client.roomId);
+        const sender = msg.type === 'pvp_frame' ? 'p1' : 'p2';
+        if (room?.phase !== 'playing' || room[sender]?.client !== client) return;
         const peer = this._getPeerClient(client);
         if (peer && peer.open) {
           peer.send(msg);

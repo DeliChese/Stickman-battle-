@@ -31,7 +31,11 @@ export type CharacterId =
   | 'nagozae'
   | 'zhiming'
   | 'tfuneon'
-  | 'veldris';
+  | 'veldris'
+  | 'futugo'
+  | 'aodawa'
+  | 'moutte'
+  | 'achiko';
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
 
@@ -225,6 +229,10 @@ export type WeaponStyle =
   | 'dragon_alcohol_sword'
   | 'swat_shield'
   | 'railbow'
+  | 'seed_staff'
+  | 'stone_cleaver'
+  | 'twin_totem'
+  | 'hawk_bow'
   | 'tbd';
 
 export type FighterState =
@@ -320,6 +328,7 @@ export type FighterState =
   | 'juraenSkillEBlast'
   | 'juraenLeapAim'
   | 'juraenLeapDive'
+  | 'juraenLeapLand'
   | 'juraenSkillEHook'
   | 'juraenAimQ'
   | 'juraenThrowQ'
@@ -347,7 +356,7 @@ export type FighterState =
   | 'takayoAirPlunge'
   | 'takayoSkillE'
   | 'takayoTransformQ'
-  | 'takayoChestMissiles'
+  | 'takayoRocketPunchE'
   // Oceanor (Abyssal Trident Summoner)
   | 'oceanorAttack1'
   | 'oceanorAttack2'
@@ -412,6 +421,23 @@ export type FighterState =
   | 'veldrisPierceShot'
   | 'veldrisSkillE'
   | 'veldrisSkillQ'
+  | 'futugoShot'
+  | 'futugoSkillE'
+  | 'futugoSkillQ'
+  | 'aodawaCut'
+  | 'aodawaCross'
+  | 'aodawaCleave'
+  | 'aodawaAirCut'
+  | 'aodawaSkillE'
+  | 'aodawaAimQ'
+  | 'aodawaSkillQ'
+  | 'moutteStrike'
+  | 'moutteSkillE'
+  | 'moutteSkillQ'
+  | 'achikoShot'
+  | 'achikoAimQ'
+  | 'achikoSkillE'
+  | 'achikoSkillQ'
   // Enemy & Boss dedicated skill animations
   | 'enemyStrikerDash'
   | 'enemyShieldBash'
@@ -618,16 +644,6 @@ export interface HeroCoinGaugeHud {
   zone: CoinZone;
 }
 
-export interface MobileSkillHintSnapshot {
-  atkLabel: string;
-  eLabel: string;
-  dodgeLabel: string;
-  rButton: { label: string; ready: boolean; cd: number } | null;
-  fButton: { label: string; ready: boolean } | null;
-  drawHintSubject: string | null;
-  flyJoystick: boolean;
-}
-
 export interface SkillHintSnapshot {
   basicLabel: string;
   basicHighlight: SkillCardHighlight;
@@ -647,10 +663,10 @@ export interface SkillHintSnapshot {
   extraButtons: SkillExtraButtonHint[];
   ammoChamber: HeroAmmoChamberHud | null;
   coinGauge: HeroCoinGaugeHud | null;
-  mobile: MobileSkillHintSnapshot;
 }
 
 export interface HudSnapshot {
+  minimap: import('./features/minimap').MinimapSnapshot;
   phase: 'lobby' | 'playing' | 'gameover';
   paused: boolean;
   mode: GameMode;
@@ -665,6 +681,7 @@ export interface HudSnapshot {
   playerArmor: number;
   playerMagicArmor: number;
   activeLoadout: HeroLoadout;
+  playerHeroLevel: number;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
   heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;

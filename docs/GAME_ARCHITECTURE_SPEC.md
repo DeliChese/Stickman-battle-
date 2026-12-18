@@ -70,10 +70,31 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
 2. **Bệ Bật Nhảy (`bounce` pads):** Chạm chân phóng cao vút lên không chiến, mở góc Air Combo hoặc né Laser/Bể Dung Nham.
 3. **Vật Thể Nổ Theo Map (`explosive` barrels/crystals):** Đánh trúng kích nổ AoE gây sát thương mạnh + phá giáp cho địch đứng gần.
 
+Địa Mạch Phá của Aodawa dùng biên dạng từng cột đá trong `heroes/aodawa.ts` để vẽ mặt sàn, chặn lướt, chặn đường dịch chuyển và cho phép đáp lên đỉnh cột. Trên Tháp Hư Không, các cột nhô từ mặt những tảng đá có sẵn. Các cột giữ nguyên trong lượt dựng và bắt đầu đếm thời gian sụp sau khi lượt dựng kết thúc. PvP LAN đồng bộ tọa độ, chỉ số hình dạng, tuổi và thời gian tồn tại của từng cột.
+
+Moutte dùng `heroes/sonLam.ts` để theo dõi mục tiêu mặt nạ và sân khấu. Hiệu ứng E được áp lên fighter và truyền tới người nhận trong PvP LAN. Q giữ người dùng ở trạng thái xem và tạo từng viên kẹo, bóng bay có va chạm theo thời gian.
+
+### Cân bằng PvE, thiên tai và hồi sinh (2026-12)
+
+`features/pveBalance.ts` giữ các hệ số quái/bot; HP nhân một lần trong `spawnEnemy`, tốc đánh tại `beginAttack`, sát thương tại các cổng melee/hazard. Tenacity dùng nhịp đếm control riêng, giảm sức mạnh slow và giảm hất văng; không áp gói PvE cho dummy/duelist. AI caster ngắm đón, ưu tiên thoát vùng nguy hiểm và kiểm tra lối đi/mép vực trước khi né.
+
+`features/naturalHazards.ts` sở hữu lịch, vùng báo và các debuff tạm thời. `stageTerrain.clear/setupForTheme` dọn vòng đời; engine tick khi chơi PvE, áp DoT/rút tài nguyên và đọc modifier khi tính giáp/sát thương/tốc chạy/tốc đánh. Dữ liệu gốc không bị thay đổi; React đọc cảnh báo, lời nguyền và thời gian qua `HudSnapshot.statusPills`. Map 1, Training, Duel và PvP LAN không sinh thiên tai mới.
+
+`voidTowerHazard` dùng thời gian trước slow motion, chu kỳ cố định 10s có Boss. `voidFloatingRocks` tìm đá che, chuyển nguyên → nứt → vỡ và xóa collider/điểm bám/điểm hồi sinh; `stageTerrain` dọn cả bệ bật/prop mất đá chủ. Fighter nhận `revivalBlocked` từ đòn sét: kiểm tra chung qua `features/revivalRules.ts`, không bị xóa bởi hồi máu/tẩy debuff, chỉ đổi map hoặc tạo Fighter mới mới bỏ. Tất cả nguồn hồi sinh tương lai phải gọi `canRevive`/`reviveFighter`; callback hồi máu gọi `healLivingFighter` để không hồi sinh ngầm.
+
+`heroes/kenseiQ.ts` quyết định Q mở miền/đánh thường/buffer/khóa mà không đọc chi phí năng lượng. Miền không refresh khi bấm lặp; input buffer chỉ được tiêu khi hành động sẵn sàng. `heroes/futugoBalance.ts` tập trung hệ số kỹ năng Futugo. `npm test` dùng loader TS trong `tests/registerTypeScript.mjs` để chạy unit và integration fixture từ module thực. [Delta, danh sách file và giới hạn kiểm chứng](BALANCE_UPDATE_2026-12.md).
+
+### Minimap và desktop-only web
+
+`features/minimap.ts` định nghĩa snapshot và hệ số tầm nhìn mặc định 1.15. Engine đưa vị trí đối thủ đang sống từ `enemies` vào `HudSnapshot.minimap`, gồm cả đối thủ PvP đã được đồng bộ. Không thêm bản tin mạng. `components/Minimap.tsx` vẽ SVG người chơi/địch/Boss, hướng nhìn tham khảo (300px thường, 420px Boss, 680px caster), mặt sàn/đá còn lại và khung camera; camera xoay điện ảnh được biểu diễn bằng khung chưa xoay. M đổi trạng thái UI cục bộ trước cổng capture input Duel, N bật/tắt âm thanh; không gửi hai hotkey này sang đối thủ. Minimap giữ lựa chọn hiện/ẩn qua pause và round, mở mặc định khi tạo engine.
+
+Camera trong trận dùng `defaultGameplayZoom`, tức chia zoom cho 1.15 để tăng đúng 15% khoảng cách nhìn theo mỗi chiều; giữ nguyên bố cục camera sảnh. Xóa `MobileAovControls`, `MobileLobbyOverlay`, phát hiện điện thoại, gesture/touch listener, các biến thể HUD/CSS điện thoại và mobile skill hints. App dùng bố cục desktop, viewport 1280 và chiều rộng tối thiểu 1100px. API virtual input còn được replay/đồng bộ Duel dùng nên tiếp tục giữ. `tests/minimap.test.mjs` kiểm tra tất cả mode, marker chết/di chuyển, địa hình Hư Không, phím M không đi qua capture, hệ số tầm nhìn và render SVG/ẩn.
+
 ### B. Style Rank D → SSS & Kết Liễu Điện Ảnh (`src/game/features/styleRank.ts`)
 - Tăng điểm Style khi đa dạng hóa đòn đánh (đánh thường, trên không, E, Q, Né Hoàn Hảo, Parry, kích nổ vật thể địa hình); bị đánh trúng hoặc spam 1 chiêu lặp lại sẽ tụt/kìm Style.
 - Cấp hạng: `D → C → B → A → S → SS → SSS`. Hạng càng cao thưởng thêm tốc độ hồi Năng Lượng và Souls sau trận.
-- **Kết Liễu Điện Ảnh (Cinematic Finisher):** Khi hạ Boss hoặc kẻ địch cuối cùng ở Style Rank cao / đòn kết liễu nặng, kích hoạt slow-motion điện ảnh + đường cắt tương phản + zoom nhẹ.
+- **Kết Liễu Điện Ảnh (Cinematic Finisher):** `X` xác nhận lại mục tiêu còn sống theo khoảng cách, HP và Style Rank. Cảnh kết liễu gọi cùng luồng xử lý tử vong với các đòn đánh thường để ghi nhận hạ gục, phần thưởng và tiến độ đợt quái một lần.
+- **Va chạm.** Đòn cận chiến và đạn ngắm kiểm tra vùng đầu theo khớp đầu đang hiển thị bên cạnh vùng thân.
 
 ### C. Chế Độ Chơi & Tiến Trình
 1. **Chiến Dịch 5 Map × 10 Stage (`campaignMode.ts` & `CampaignMapPage.tsx`):**
@@ -87,13 +108,14 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
    - Survival: Quái leo thang dần qua đủ 8 chủng; mỗi 3 Wave gặp 1 Boss trong vòng xoay 5 Boss; chọn Cổ Vật (Relic) ở mốc Wave.
    - Boss Rush: Chinh phục liên tiếp 5 Boss tăng cấp sức mạnh & trang bị.
 4. **LAN / Local Realtime PvP (`localPvpClient.ts`, `server/pvpRelayPlugin.mjs`) & Phòng Tập (`Training`):**
+   - Gói chọn tướng PvP LAN gửi cấp và bộ trang bị/ngọc đã lắp cho tướng sở hữu, hoặc `null` cho tướng dùng thử cấp 1. Cả WebSocket và BroadcastChannel thay thế bộ đồ cũ khi nhận `null`. Màn chọn, hai phía mô phỏng và bảng soi đồ dùng chung phép tính chỉ số từ bộ đồ, với HP tối đa lấy trực tiếp từ kết quả.
    - Đấu LAN qua WebSocket, dự phòng bằng BroadcastChannel cho hai tab. Chỉ số RTT đo thời gian gửi ping và nhận pong từ relay WebSocket mỗi 1,4 giây, bao gồm cả thời gian chờ trình duyệt xử lý. Độ trễ từ thao tác đến khi đối thủ nhìn thấy còn phụ thuộc máy đối thủ và nhịp truyền trạng thái.
 
 ### D. Tiến Cấp 5 Bậc, Ngọc Lục Bảo, Gacha Mảnh (1–5) & Kinh Tế (`heroProgression.ts`, `heroTierSystem.ts`, `gearEngine.ts`)
 - **Quyền sở hữu Tướng:** Người chơi mới mở khóa miễn phí **Kazetsu (hạng `B`, Cấp 1/5)** và trang bị khởi đầu (`180 Souls`, `0 Ngọc Lục Bảo`); các tướng còn lại khóa trong Chiêu Mộ, Ghép Mảnh & Cửa Hàng. Hạng tướng từ `B` đến `SS`; Style Rank là thang riêng.
 - **Tiến Cấp 5 Bậc & Sức Mạnh Tổng Thể (`heroProgression.ts`):**
   - Mọi tướng định nghĩa bắt buộc trong `HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfile>` (kèm fallback runtime theo Role/Tier) gồm đường cong tăng trưởng riêng và 4 mốc nội tại riêng ở Cấp `2 → 5`.
-  - **Sức Mạnh Tổng Thể (`Hiện tại / Trần`)** chỉ tính từ **Tướng + Cấp 1–5** (không cộng Đồ & Ngọc), dao động riêng từng tướng quanh trần hạng: `C ~780`, `B ~840`, `A ~900`, `A+ ~935`, `S ~980`, `S+ ~1005`, `SS ~1100`.
+  - **Sức Mạnh Tổng Thể (`Hiện tại / Trần`)** chỉ tính từ **Tướng + Cấp 1–5** (không cộng Đồ & Ngọc), dao động riêng từng tướng quanh trần hạng: `B ~840`, `A ~900`, `A+ ~935`, `S ~980`, `S+ ~1005`, `SS ~1100`.
   - Nâng mỗi cấp tiêu hao **`1` Bản sao trùng + Ngọc Lục Bảo** tăng dần theo hạng (`B: 18..80 ◆` → `SS: 90..390 ◆`), xem trước trực tiếp tăng/giảm chỉ số & Sức Mạnh ngay trong Armory.
 - **Chiêu Mộ Chung (`220 Souls ×1` / `1,980 Souls ×10`, Tổng `100%`):**
   - **16% Tướng Nguyên Con** (`SS 0.15%`, `S+ 0.45%`, `S 1.2%`, `A+ 2.2%`, `A 3.5%`, `B 4.0%`, `C 4.5%`; Pity `25` lượt `≥ S`, `70` lượt `S+/SS`).

@@ -264,6 +264,7 @@ export function HudGearStrip({
 interface MatchGearCompareModalProps {
   characterId: CharacterId;
   playerLoadout: HeroLoadout;
+  playerLevel?: number;
   opponentGear: OpponentGearSnapshot | null;
   onClose: () => void;
 }
@@ -274,11 +275,12 @@ interface MatchGearCompareModalProps {
 export function MatchGearCompareModal({
   characterId,
   playerLoadout,
+  playerLevel,
   opponentGear,
   onClose,
 }: MatchGearCompareModalProps) {
   const playerChar = CHARACTER_DEFINITIONS[characterId];
-  const playerStats = computeHeroStatsWithLoadout(characterId, playerLoadout);
+  const playerStats = computeHeroStatsWithLoadout(characterId, playerLoadout, playerLevel);
 
   const renderGearList = (ids: (string | null)[]) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

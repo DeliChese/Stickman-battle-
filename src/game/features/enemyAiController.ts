@@ -3,6 +3,7 @@ import { Fighter, JUMP_VELOCITY } from '../engineTypes';
 import { TelegraphKind } from '../types';
 import { classifyEnemyAttackTelegraph } from './combatFeel';
 import { EnemyHazardsManager } from './enemiesAndBosses';
+import { PVE_BALANCE, predictPlayerX } from './pveBalance';
 
 export interface EnemySpecialAiContext {
   enemy: Fighter;
@@ -51,7 +52,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   const isCaster = CASTER_ARCHETYPES.has(e.archetype);
   const isBoss = BOSS_ARCHETYPES.has(e.archetype);
 
-  e.specialCooldown -= dt;
+  e.specialCooldown -= dt * PVE_BALANCE.attackSpeed;
 
   // 1. CASTER ENEMIES (Ranger, Cryomancer, Chrono Warden, Necro Summoner)
   if (isCaster) {
@@ -59,12 +60,13 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
     if (e.specialCooldown <= 0 && canCastRange) {
       e.facing = player.x >= e.x ? 1 : -1;
       const fired = hazards.tryExecuteSpecialAI(
+        e.id,
         e.archetype,
         e.x,
         e.y,
         e.facing,
         hpRatio,
-        player.x,
+        predictPlayerX(player.x, player.vx, arenaLeft, arenaRight),
         player.y,
         groundY,
         wave,
@@ -208,12 +210,13 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
 
     // Otherwise fire Boss Signature Hazard / Spell with dramatic Boss Cast Channel pose!
     const fired = hazards.tryExecuteSpecialAI(
+      e.id,
       e.archetype,
       e.x,
       e.y,
       e.facing,
       hpRatio,
-      player.x,
+      predictPlayerX(player.x, player.vx, arenaLeft, arenaRight),
       player.y,
       groundY,
       wave,

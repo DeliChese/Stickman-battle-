@@ -4,11 +4,11 @@ import { HudSnapshot } from '../game/types';
 
 interface StyleRankHudProps {
   hud: HudSnapshot;
-  isMobile: boolean;
+
   onTriggerFinisher: () => void;
 }
 
-export function StyleRankHud({ hud, isMobile, onTriggerFinisher }: StyleRankHudProps) {
+export function StyleRankHud({ hud, onTriggerFinisher }: StyleRankHudProps) {
   if (hud.phase !== 'playing' || hud.mode === 'pvp_local') return null;
 
   const style = hud.style;
@@ -29,7 +29,7 @@ export function StyleRankHud({ hud, isMobile, onTriggerFinisher }: StyleRankHudP
             <span className="arena-mod-item" title={hud.activeModifierDesc ?? ''}>
               <Sparkles size={12} color="#facc15" />
               <strong>{hud.activeModifierLabel}</strong>
-              {!isMobile && hud.activeModifierDesc && (
+              {hud.activeModifierDesc && (
                 <span className="arena-mod-desc">· {hud.activeModifierDesc}</span>
               )}
             </span>
@@ -37,7 +37,7 @@ export function StyleRankHud({ hud, isMobile, onTriggerFinisher }: StyleRankHudP
           {showTerrainInfo && hud.terrainPillarsTotal > 0 && (
             <span className="arena-pillar-item">
               <Layers size={12} color="#38bdf8" /> Trụ {hud.terrainPillarsIntact}/{hud.terrainPillarsTotal}
-              {!isMobile && <span className="arena-mod-desc">· [S+Space] Xuống tầng</span>}
+              {<span className="arena-mod-desc">· [S+Space] Xuống tầng</span>}
             </span>
           )}
         </div>
@@ -45,7 +45,7 @@ export function StyleRankHud({ hud, isMobile, onTriggerFinisher }: StyleRankHudP
 
       {/* Right-Edge Hardcore Style Rank Meter */}
       {style.score > 0 || style.grade !== 'D' || hud.finisherReady ? (
-        <div className={`style-rank-panel ${isHighRank ? 'high-rank' : ''} ${isMobile ? 'mobile' : ''}`}>
+        <div className={`style-rank-panel ${isHighRank ? 'high-rank' : ''}`}>
           <div className="style-grade-row">
             <div
               className="style-grade-letter font-display"
@@ -92,12 +92,12 @@ export function StyleRankHud({ hud, isMobile, onTriggerFinisher }: StyleRankHudP
       {hud.finisherReady && !hud.finisherActive && (
         <button
           type="button"
-          className={`finisher-prompt-btn font-display ${isMobile ? 'mobile' : ''}`}
+          className={`finisher-prompt-btn font-display`}
           onClick={onTriggerFinisher}
         >
           <Crosshair size={18} />
           <span>
-            {isMobile ? 'KẾT LIỄU' : '[X] KẾT LIỄU'} — {hud.finisherTargetName}
+            {'[X] KẾT LIỄU'} — {hud.finisherTargetName}
           </span>
         </button>
       )}

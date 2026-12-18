@@ -1,4 +1,5 @@
 import { Graphics } from 'pixi.js';
+import { KENSEI_Q } from '../heroes/kenseiQ';
 import type { DuelUpdateContext } from './duelAi';
 
 interface AiWave {
@@ -195,8 +196,9 @@ export class DuelAiWave2HeroesExtension {
     const { ai, player } = ctx;
     if (heroId === 'kensei') {
       setStatus('Q: NHẤT KIẾM ĐOẠT THỜI!', 3.8);
-      this.kenseiDomainTimer = 4.0;
-      ctx.setAiState('kenseiSkillQ', 0.48, 0.3);
+      if (this.kenseiDomainTimer > 0) return;
+      this.kenseiDomainTimer = KENSEI_Q.domainDuration;
+      ctx.setAiState('kenseiSkillQ', KENSEI_Q.castDuration);
       ctx.spawnAuraRing(ai.x, ai.y - 50, 0xdc2626, 220);
       ctx.playBurst();
       this.waves.push({

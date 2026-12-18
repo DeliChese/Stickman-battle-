@@ -1,0 +1,13 @@
+# Định hướng đồ họa Stickman Battle
+
+## Nhận diện
+
+- **Nhân vật.** Giữ lõi stickman tối, viền neon và dáng đọc được ở kích thước trong trận. Dáng nghỉ, đường nét vũ khí và phụ kiện chính nhận diện tướng kể cả ở thang xám. Giữ các đặc điểm này giữa chân dung, preview và combat.
+- **Màu.** Lấy palette và mô-típ của tướng/quái từ dữ liệu hiện hành. Giữ lõi chiêu sáng (`slashCore`), lớp giữa (`slashMid`) và viền ngoài dịu hơn (`slashOuter`). Với nội dung mới, đối chiếu một vài thực thể gần nhất để tránh trùng nhận diện.
+- **Đấu trường.** Giữ chất đêm và chiều sâu parallax. Đặt chi tiết nổi bật xa làn giao chiến. Mặt sàn, bệ có thể đứng và vùng nguy hiểm cần dễ phân biệt khi đang di chuyển.
+
+## Ưu tiên thị giác trong trận
+
+1. Đọc được vị trí nhân vật, vũ khí, đường đạn và tín hiệu nguy hiểm. Dùng hình dạng, viền hoặc nhịp chuyển động để phân biệt các tín hiệu ngay cả khi mất thông tin màu.
+2. Nhìn rõ hướng, điểm chạm và thời điểm đòn có hiệu lực. Ép nền và lớp trang trí xuống khi chúng cạnh tranh với thông tin combat.
+3. Dành độ sáng, độ phủ và chuyển động mạnh nhất cho cao trào như Q, đổi pha Boss và finisher. Mỗi chiêu giữ một mô-típ chính qua cả chuẩn bị, tác động và tan hiệu ứng.

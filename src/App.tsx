@@ -49,8 +49,6 @@ import { ShopGachaOverlay } from './components/ShopGachaOverlay';
 import { HudGearStrip, MatchGearCompareModal } from './components/MatchGearInspector';
 import { NewHeroStatusPills } from './components/NewHeroStatusPills';
 import { PvpLocalModal } from './components/PvpLocalModal';
-import { MobileAovControls } from './components/MobileAovControls';
-import { MobileLobbyOverlay } from './components/MobileLobbyOverlay';
 import { BattleHubOverlay, LobbyRoute } from './components/BattleHubOverlay';
 import { CampaignMapPage } from './components/CampaignMapPage';
 import { ExpeditionOverlay } from './components/ExpeditionOverlay';
@@ -58,10 +56,11 @@ import { StyleRankHud } from './components/StyleRankHud';
 import { BestiaryOverlay } from './components/BestiaryOverlay';
 import { BESTIARY_LIST } from './game/features/bestiaryCatalog';
 import { localPvpClient } from './game/features/localPvpClient';
-import { PvpRoomView, PvpTransportKind } from './game/features/localPvpTypes';
+import { PVP_SLOT_COLORS, type PvpRoomView, type PvpTransportKind } from './game/features/localPvpTypes';
 import { STAGES_PER_MAP } from './game/features/campaignMode';
 import { HudSnapshot, SkillExtraIcon } from './game/types';
 import { TierBadge } from './components/TierBadge';
+import { Minimap } from './components/Minimap';
 
 const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
   shield: Shield,
@@ -162,27 +161,6 @@ export default function App() {
   const [pvpTransport, setPvpTransport] = useState<PvpTransportKind>('disconnected');
   const [pvpPingMs, setPvpPingMs] = useState(0);
   const [pvpError, setPvpError] = useState<string | null>(null);
-
-  // Auto-detect mobile/touch device: Mobile uses native mobile lobby & touch controls, PC uses PC UI!
-  const [isMobileDevice] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const coarse = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
-    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    const shortEdge = Math.min(window.innerWidth, window.innerHeight);
-    return coarse || (touch && shortEdge <= 820);
-  });
-
-  // Lock out mobile browser pinch-zoom / gesture-zoom so it behaves like a native fullscreen game
-  useEffect(() => {
-    if (!isMobileDevice) return;
-    const blockGesture = (e: Event) => e.preventDefault();
-    document.addEventListener('gesturestart', blockGesture, { passive: false });
-    document.addEventListener('gesturechange', blockGesture, { passive: false });
-    return () => {
-      document.removeEventListener('gesturestart', blockGesture);
-      document.removeEventListener('gesturechange', blockGesture);
-    };
-  }, [isMobileDevice]);
 
   const toggleFullscreen = () => {
     const doc = document;
@@ -356,40 +334,13 @@ export default function App() {
   return (
     <div className="game-shell">
       <div ref={hostRef} className="canvas-host" />
+      {hud.phase !== 'lobby' && <Minimap map={hud.minimap} onToggle={() => engineRef.current?.toggleMinimap()} />}
 
-      {/* ==================== MOBILE FULLSCREEN NATIVE LOBBY ==================== */}
-      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && isMobileDevice && (
-        <MobileLobbyOverlay
-          hud={hud}
-          onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
-          onOpenArmory={() => {
-            setShopOpen(false);
-            setBestiaryOpen(false);
-            setArmoryOpen(true);
-          }}
-          onOpenShop={() => {
-            setArmoryOpen(false);
-            setBestiaryOpen(false);
-            setShopOpen(true);
-          }}
-          onOpenBestiary={() => {
-            setArmoryOpen(false);
-            setShopOpen(false);
-            setBestiaryOpen(true);
-          }}
-          onOpenBattleHub={() => {
-            setArmoryOpen(false);
-            setShopOpen(false);
-            setBestiaryOpen(false);
-            navigateLobby('battle_modes');
-          }}
-          onToggleMute={() => engineRef.current?.toggleMute()}
-          onToggleFullscreen={toggleFullscreen}
-        />
-      )}
 
-      {/* ==================== STREAMLINED MOBILE-STYLE OPEN-STAGE LOBBY (PC) ==================== */}
-      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && !isMobileDevice && (
+
+
+
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && true && (
         <div className="clean-lobby-shell">
           {/* Clean Topbar — Zero duplicate Armory / PvP buttons */}
           <div className="clean-lobby-top">
@@ -477,7 +428,7 @@ export default function App() {
 
           {/* Open Live PixiJS Center Stage — Completely Unobstructed */}
           <div className="clean-lobby-bottom">
-            {/* Bottom-Left: Compact Mobile-Style Hero, Stats, Gear & Skill Preview Card */}
+
             <div className="clean-hero-dock" style={{ borderColor: `${activeChar.accentHex}66` }}>
               <div className="clean-hero-head">
                 <div>
@@ -635,7 +586,7 @@ export default function App() {
           heroLevels={hud.heroLevels}
           heroCopies={hud.heroCopies}
           heroShards={hud.heroShards}
-          isMobile={isMobileDevice}
+
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onApplyLoadout={(id, loadout) => engineRef.current?.applyHeroLoadout(id, loadout)}
           onUpgradeHeroLevel={(id) => engineRef.current?.upgradeHeroLevel(id) ?? false}
@@ -697,31 +648,24 @@ export default function App() {
       {hud.phase === 'playing' && (
         <div className="hud-layer">
           <div className="hud-top">
-            {/* Left: Vitals + Active Character Buff Strip (Ultra-slim on Mobile — tap to open LoL Scoreboard!) */}
-            <div className={`vitals-column ${isMobileDevice ? 'mobile-slim' : ''}`}>
+
+            <div className="vitals-column">
               <div
-                className={`vitals-panel ${isMobileDevice ? 'mobile-slim' : ''}`}
+                className="vitals-panel"
                 style={{
                   borderColor: `${activeChar.accentHex}66`,
-                  cursor: isMobileDevice ? 'pointer' : undefined,
                   pointerEvents: 'auto',
                 }}
-                onClick={isMobileDevice ? () => setMatchInspectorOpen(true) : undefined}
-                title={isMobileDevice ? 'Bấm để mở bảng so sánh & trang bị 2 bên' : undefined}
               >
                 <div className="vitals-header">
-                  <span className="hero-name font-display" style={{ color: activeChar.accentHex }}>
+                  <span className="hero-name font-display" style={{ color: hud.pvpLocalSlot ? PVP_SLOT_COLORS[hud.pvpLocalSlot] : activeChar.accentHex }}>
                     {hud.mode === 'pvp_local' && hud.pvpLocalPlayerName
-                      ? `${hud.pvpLocalPlayerName} • ${activeChar.name}`
-                      : isMobileDevice
-                      ? activeChar.name
+                      ? `${hud.pvpLocalSlot?.toUpperCase() ?? ''} ${hud.pvpLocalPlayerName} • ${activeChar.name}`
                       : `${activeChar.name} • ${activeChar.roleLabelVi}`}
                   </span>
                   <span className="wave-pill font-display">
                     {hud.mode === 'pvp_local'
-                      ? isMobileDevice
-                        ? `${hud.pvpLocalPingMs}ms`
-                        : `PHÒNG #${hud.pvpLocalRoomId ?? '---'} • ${hud.pvpLocalPingMs}ms`
+                      ? `PHÒNG #${hud.pvpLocalRoomId ?? '---'} • ${hud.pvpLocalPingMs}ms`
                       : hud.mode === 'training'
                       ? 'TRAINING'
                       : hud.mode === 'campaign'
@@ -745,7 +689,7 @@ export default function App() {
                     {hud.playerHp}/{hud.playerMaxHp}
                     {hud.playerShield > 0 ? ` +🛡${hud.playerShield}` : ''}
                   </span>
-                  {!isMobileDevice && <span className="souls-tag">✦ {hud.souls}</span>}
+                  {<span className="souls-tag">✦ {hud.souls}</span>}
                   <span style={{ color: ultReady ? '#fde047' : '#7dd3fc' }}>
                     {ultReady ? 'Q READY!' : `${hud.energy}%`}
                   </span>
@@ -893,9 +837,9 @@ export default function App() {
             {/* Center: 1v1 Duel / Local Realtime PvP VS Bar OR Boss Bar OR Training Room Dummy Controls */}
             {(hud.mode === 'duel' || hud.mode === 'pvp_local') && hud.duelOpponentName ? (
               <div
-                className={`boss-panel ${isMobileDevice ? 'mobile-slim' : ''}`}
+                className="boss-panel"
                 style={{
-                  minWidth: isMobileDevice ? 168 : 320,
+                  minWidth: 320,
                   borderColor: `${CHARACTER_DEFINITIONS[hud.duelOpponentId].accentHex}aa`,
                   boxShadow: `0 0 22px ${CHARACTER_DEFINITIONS[hud.duelOpponentId].accentHex}33`,
                   cursor: 'pointer',
@@ -914,8 +858,8 @@ export default function App() {
                     fontSize: 11.5,
                   }}
                 >
-                  <span style={{ color: '#4ade80', fontWeight: 800 }}>
-                    {hud.mode === 'pvp_local' ? hud.pvpLocalPlayerName ?? 'BẠN' : 'P1'}:{' '}
+                  <span style={{ color: hud.pvpLocalSlot ? PVP_SLOT_COLORS[hud.pvpLocalSlot] : '#4ade80', fontWeight: 800 }}>
+                    {hud.pvpLocalSlot ? hud.pvpLocalSlot.toUpperCase() : 'P1'}:{' '}
                     {'★'.repeat(hud.duelPlayerRounds)}
                     {'☆'.repeat(
                       Math.max(
@@ -929,7 +873,7 @@ export default function App() {
                       ? `HIỆP ${hud.duelRoundNumber} (BO${hud.pvpLocalBestOf})`
                       : `ROUND ${hud.duelRoundNumber} (BO3)`}
                   </span>
-                  <span style={{ color: '#fb7185', fontWeight: 800 }}>
+                  <span style={{ color: hud.pvpLocalSlot ? PVP_SLOT_COLORS[hud.pvpLocalSlot === 'p1' ? 'p2' : 'p1'] : '#fb7185', fontWeight: 800 }}>
                     {'★'.repeat(hud.duelAiRounds)}
                     {'☆'.repeat(
                       Math.max(
@@ -937,7 +881,7 @@ export default function App() {
                         (hud.mode === 'pvp_local' ? Math.ceil(hud.pvpLocalBestOf / 2) : 2) - hud.duelAiRounds
                       )
                     )}{' '}
-                    :{hud.mode === 'pvp_local' ? hud.pvpLocalOpponentName ?? 'P2' : 'AI'}
+                    :{hud.pvpLocalSlot === 'p1' ? 'P2' : hud.pvpLocalSlot === 'p2' ? 'P1' : 'AI'}
                   </span>
                 </div>
                 <div className="boss-title font-display">
@@ -987,7 +931,7 @@ export default function App() {
                     {hud.duelOpponentStatus ? ` • ${hud.duelOpponentStatus}` : ''}
                   </span>
                 </div>
-                {!isMobileDevice && hud.opponentGear && hud.opponentGear.sourceKind === 'duel' && (
+                {hud.opponentGear && hud.opponentGear.sourceKind === 'duel' && (
                   <div style={{ marginTop: 6, display: 'flex', justifyContent: 'center' }}>
                     <HudGearStrip
                       ownerLabel={hud.opponentGear.name}
@@ -1105,7 +1049,7 @@ export default function App() {
               </div>
             ) : null}
 
-            {/* Right: Utility Pills (Compact Native Icons on Mobile, Full Bar on PC) */}
+
             <div className="utility-bar">
               <details className="frame-monitor">
                 <summary className="fps-badge font-display" title="Thông số hiệu năng">
@@ -1122,36 +1066,7 @@ export default function App() {
                   )}
                 </div>
               </details>
-              {isMobileDevice ? (
-                <>
-                  <button
-                    className={`util-btn armory-highlight ${matchInspectorOpen ? 'active' : ''}`}
-                    title="Bảng so sánh & trang bị 2 bên"
-                    onClick={() => setMatchInspectorOpen((prev) => !prev)}
-                  >
-                    <Eye size={14} />
-                  </button>
-                  <button
-                    className="util-btn"
-                    title="Toàn màn hình"
-                    onClick={toggleFullscreen}
-                  >
-                    <Maximize2 size={14} />
-                  </button>
-                  <button
-                    className={`util-btn ${hud.paused ? 'active' : ''}`}
-                    onClick={() => engineRef.current?.setPaused(!hud.paused)}
-                  >
-                    <Pause size={14} />
-                  </button>
-                  <button
-                    className="util-btn"
-                    onClick={() => engineRef.current?.toggleMute()}
-                  >
-                    {hud.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                  </button>
-                </>
-              ) : (
+              {(
                 <>
                   <button
                     className={`util-btn armory-highlight ${matchInspectorOpen ? 'active' : ''}`}
@@ -1236,31 +1151,15 @@ export default function App() {
           {/* Hardcore Style Rank D-SSS Meter + Active Arena Modifier + [X] Finisher Prompt */}
           <StyleRankHud
             hud={hud}
-            isMobile={isMobileDevice}
+
             onTriggerFinisher={() => engineRef.current?.tryFinisher()}
           />
 
-          {/* Mobile Multi-Touch Control Overlay (auto-active on Mobile, completely hidden on PC) */}
-          {isMobileDevice && (
-            <MobileAovControls
-              hud={hud}
-              onMove={(x, y) => engineRef.current?.setVirtualMove(x, y)}
-              onAim={(dx, dy, active) => engineRef.current?.setVirtualAim(dx, dy, active)}
-              onAttack={(dx, dy) => engineRef.current?.virtualAttack(dx, dy)}
-              onJump={() => engineRef.current?.virtualJump()}
-              onDodge={(dx, dy) => engineRef.current?.virtualDodge(dx, dy)}
-              onDeflect={() => engineRef.current?.virtualDeflect()}
-              onSkillEDown={(dx, dy) => engineRef.current?.virtualSkillEDown(dx, dy)}
-              onSkillEUp={(dx, dy) => engineRef.current?.virtualSkillEUp(dx, dy)}
-              onSkillQ={(dx, dy) => engineRef.current?.virtualSkillQ(dx, dy)}
-              onSkillR={() => engineRef.current?.virtualSkillR()}
-              onSkillF={() => engineRef.current?.virtualSkillF()}
-              onFinisher={() => engineRef.current?.tryFinisher()}
-            />
-          )}
+
+
 
           {/* Bottom Skill Dock (Clean — no cluttered keybind legend) */}
-          <div className={`hud-bottom ${isMobileDevice ? 'aov-hidden' : ''}`}>
+          <div className="hud-bottom">
             <div className="skill-dock">
               <button
                 className={`skill-card ${skillHint.basicHighlight}`}
@@ -1516,6 +1415,7 @@ export default function App() {
         <MatchGearCompareModal
           characterId={hud.characterId}
           playerLoadout={hud.activeLoadout}
+          playerLevel={hud.mode === 'pvp_local' ? hud.playerHeroLevel : undefined}
           opponentGear={hud.opponentGear}
           onClose={() => setMatchInspectorOpen(false)}
         />
@@ -1807,9 +1707,7 @@ export default function App() {
         defaultHeroId={hud.characterId}
         defaultArenaTheme={hud.arenaTheme}
         initialJoinRoomId={initialRoomCode}
-        getLoadoutForHero={(heroId) => engineRef.current
-          ? { ...engineRef.current.getHeroLoadout(heroId), heroLevel: hud.heroLevels[heroId] ?? 1 }
-          : null}
+        getLoadoutForHero={(heroId) => engineRef.current?.getPvpLoadout(heroId) ?? null}
         onClearError={() => setPvpError(null)}
         onClose={() => setPvpModalOpen(false)}
       />

@@ -31,6 +31,7 @@ import {
   PvpTransportKind,
 } from '../game/features/localPvpTypes';
 import { ArenaThemeId, CharacterId, HeroRole } from '../game/types';
+import { HudGearStrip } from './MatchGearInspector';
 
 interface PvpLocalModalProps {
   open: boolean;
@@ -119,13 +120,6 @@ export function PvpLocalModal({
   );
 
   const selectedDef = CHARACTER_DEFINITIONS[draftHeroId];
-  const selectedStats = useMemo(
-    () => {
-      const build = getLoadoutForHero(draftHeroId);
-      return computeHeroStatsWithLoadout(draftHeroId, build, build?.heroLevel);
-    },
-    [draftHeroId, getLoadoutForHero]
-  );
 
   const lanUrl = useMemo(() => {
     if (!room?.roomId) return '';
@@ -136,6 +130,9 @@ export function PvpLocalModal({
   }, [networkInfo, room?.roomId]);
 
   if (!open) return null;
+
+  const selectedLoadout = getLoadoutForHero(draftHeroId);
+  const selectedStats = computeHeroStatsWithLoadout(draftHeroId, selectedLoadout, selectedLoadout?.heroLevel);
 
   const saveName = (next: string) => {
     const trimmed = next.slice(0, 16);
@@ -334,7 +331,9 @@ export function PvpLocalModal({
                 <div className="pvp-hero-big-name font-display" style={{ color: selectedDef.accentHex }}>
                   {selectedDef.name}
                 </div>
-                <div className="pvp-hero-sub">{selectedDef.titleVi}</div>
+                <div className="pvp-hero-sub">
+                  {selectedDef.titleVi} • Cấp {selectedStats.heroLevel}{!selectedLoadout && ' • Dùng thử'}
+                </div>
                 <div className="pvp-hero-stars">
                   {Array.from({ length: MAX_DIFFICULTY_STARS }).map((_, idx) => (
                     <Star
@@ -349,11 +348,21 @@ export function PvpLocalModal({
               </div>
 
               <div className="pvp-mini-stats font-display">
-                <div><span>HP</span><strong style={{ color: '#4ade80' }}>{Math.round(selectedStats.maxHp * 3.2)}</strong></div>
+                <div><span>HP</span><strong style={{ color: '#4ade80' }}>{selectedStats.maxHp}</strong></div>
                 <div><span>ATK</span><strong style={{ color: '#fb923c' }}>{selectedStats.effectiveAtk}</strong></div>
                 <div><span>DEF</span><strong>{selectedStats.armor}</strong></div>
                 <div><span>SPD</span><strong style={{ color: '#38bdf8' }}>{selectedStats.moveSpeed}</strong></div>
               </div>
+
+              {selectedLoadout && (
+                <HudGearStrip
+                  key={draftHeroId}
+                  ownerLabel={selectedDef.name}
+                  gearIds={Object.values(selectedLoadout.slots).filter(Boolean)}
+                  runeIds={Object.values(selectedLoadout.runes).filter(Boolean)}
+                  align="center"
+                />
+              )}
 
               <div className="pvp-mini-kit">
                 <div><strong>E:</strong> {selectedDef.skills.skillE}</div>
