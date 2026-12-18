@@ -1,5 +1,6 @@
 import { battleRandom } from './features/duelRandom';
 import { defaultGameplayZoom, minimapEnemies, type MinimapSnapshot } from './features/minimap';
+import { DENRAI_E, DENRAI_Q, DENRAI_REVOLVER, denraiHighNoonPath } from './heroes/denrai';
 import { PVE_BALANCE, DUEL_BOT_BALANCE, isPveEnemy, resistSlow, safeEvadeDirection } from './features/pveBalance';
 import { blockRevival, canRevive, reviveFighter, healLivingFighter } from './features/revivalRules';
 import { NATURAL_HAZARDS, NATURAL_LABELS } from './features/naturalHazards';
@@ -2191,7 +2192,8 @@ export class StickmanGameEngine {
           stunTimer, invincibleTimer, slowTimer } = this.player;
         return { x, y, vx, vy, facing, hp, maxHp, state, stateTime, stateDuration,
           stunTimer, invincibleTimer, slowTimer, shield: this.playerShield, energy: this.energy,
-          e: this.skillECooldown, q: this.skillQCooldown, dodge: this.dodgeCooldown, attack: this.attackCooldown };
+          e: this.skillECooldown, q: this.skillQCooldown, dodge: this.dodgeCooldown, attack: this.attackCooldown,
+          denraiStealthed: this.characterId === 'denrai' && this.denraiStealthTimer > 0 };
       },
       correct: ({ shield, energy, e, q, dodge, attack, ...body }) => {
         if (this.player.state !== body.state) this.player.currentAttack = null;
@@ -3924,8 +3926,8 @@ export class StickmanGameEngine {
       this.applyMoutteMock(p, hit.moutteMock);
       return;
     }
-    const highNoonPoint = rival?.stance === 'denrai' ? hit.denraiHighNoonPoint : undefined;
-    if (highNoonPoint && !this.highNoonHits(p, highNoonPoint)) return;
+    // The host already tested the full shot segment. The aim point identifies the barrage.
+    const highNoon = rival?.stance === 'denrai' && hit.denraiHighNoonPoint !== undefined;
     const piercing = rival?.stance === 'achiko' && hit.piercingArrow === true;
     let interceptedDamage = 0;
     for (const shot of hit.shots ?? []) {
@@ -4012,7 +4014,7 @@ export class StickmanGameEngine {
     const hpDmg = piercing ? dmg : this.absorbPlayerDamageWithShield(dmg);
     p.hp = Math.max(0, p.hp - hpDmg);
     p.flashTimer = 0.14;
-    if (!robot && !highNoonPoint) this.applyPvpHitEffects(p, rival, hit, piercing);
+    if (!robot && !highNoon) this.applyPvpHitEffects(p, rival, hit, piercing);
 
     this.shakeIntensity = Math.max(this.shakeIntensity, hit.heavy ? 13 : 6);
     if (rival) {
@@ -4850,7 +4852,7 @@ export class StickmanGameEngine {
       visible: this.minimapVisible, left: this.arena.arenaLeft, right: this.arena.arenaRight,
       top: 0, bottom: this.arena.groundY + 290,
       player: { x: this.player?.x ?? ARENA_CENTER_X, y: this.player?.y ?? this.arena.groundY, facing: this.player?.facing ?? 1 },
-      enemies: minimapEnemies(this.enemies),
+      enemies: minimapEnemies(this.enemies.filter((f) => !this.isDenraiHiddenFromViewer(f))),
       surfaces: voidMode
         ? this.terrain.voidRocks.rocks.map((r) => ({ x: r.x - r.width / 2, y: r.y + r.dipOffset, width: r.width }))
         : [{ x: this.arena.arenaLeft, y: this.arena.groundY, width: this.arena.arenaRight - this.arena.arenaLeft },
@@ -5592,7 +5594,7 @@ export class StickmanGameEngine {
       if (this.denraiAmmo < this.denraiMaxAmmo || this.denraiReloadTimer > 0) {
         this.denraiAmmo = this.denraiMaxAmmo;
         this.denraiReloadTimer = 0;
-        this.vfx.spawnFloatingText(p.x, p.y - 106, 'INSTANT RELOAD!', 0xfef08a, 18);
+        if (this.showFighterMovementVfx(p)) this.vfx.spawnFloatingText(p.x, p.y - 106, 'INSTANT RELOAD!', 0xfef08a, 18);
       }
       if (nearestE && (dodgeDir === -1 || (nearestE.x - p.x) * travelDir < 0)) {
         this.activateDenraiBackstepFocus();
@@ -5611,12 +5613,14 @@ export class StickmanGameEngine {
     }
 
     sound.playDash(true);
-    this.vfx.spawnDodgeArc(p.x, p.y, travelDir, {
-      outer: p.palette.slashOuter,
-      mid: p.palette.outline,
-      core: p.palette.slashCore,
-    });
-    this.vfx.spawnDust(p.x, this.arena.groundY, -travelDir, 8);
+    if (this.showFighterMovementVfx(p)) {
+      this.vfx.spawnDodgeArc(p.x, p.y, travelDir, {
+        outer: p.palette.slashOuter,
+        mid: p.palette.outline,
+        core: p.palette.slashCore,
+      });
+      this.vfx.spawnDust(p.x, this.arena.groundY, -travelDir, 8);
+    }
   }
 
   private releaseAchikoQ(aim?: Vec2): void {
@@ -7091,11 +7095,10 @@ export class StickmanGameEngine {
     }
 
     if (this.characterId === 'denrai') {
-      // DENRAI E: Toss spinning coin into the air + brief Stealth!
-      this.denraiStealthTimer = 1.85;
+      this.denraiStealthTimer = DENRAI_E.stealthSeconds;
       this.beginAttack(p, PLAYER_ATTACKS.denraiTossCoin);
       sound.playCoinToss();
-      this.vfx.spawnAuraRing(p.x, p.y - 46, 0x34d399, 88);
+      if (!this.isDenraiHiddenFromViewer(p)) this.vfx.spawnAuraRing(p.x, p.y - 46, 0x34d399, 88);
       this.pushEvent('venom', 'STEALTH + COIN TOSS!');
       return;
     }
@@ -7405,7 +7408,6 @@ export class StickmanGameEngine {
       this.denraiAmmo = this.denraiMaxAmmo;
       this.denraiReloadTimer = 0;
       this.highNoonSunsetAlpha = 0.56;
-      this.targetZoom = 1.08;
       this.startDenraiHighNoon(p, point);
       this.targetCamTilt = -p.facing * 0.14;
       this.pushEvent('ultimate', 'DUAL HIGH NOON — 2 TAY 2 SÚNG!');
@@ -7807,7 +7809,7 @@ export class StickmanGameEngine {
     let best: Fighter | null = null;
     let bestDist = Infinity;
     for (const e of this.enemies) {
-      if (e.hp <= 0 || e.killed || e.state === 'death') continue;
+      if (e.hp <= 0 || e.killed || e.state === 'death' || this.isDenraiHiddenFromViewer(e)) continue;
       const d = Math.abs(e.x - x);
       if (d < bestDist) {
         bestDist = d;
@@ -7815,6 +7817,22 @@ export class StickmanGameEngine {
       }
     }
     return best;
+  }
+
+  private isDenraiStealthed(f: Fighter): boolean {
+    if (f.stance !== 'denrai' || f.state === 'death') return false;
+    if (f.isPlayer) return this.denraiStealthTimer > 0;
+    if (this.mode === 'pvp_local') return Boolean(f.denraiStealthed);
+    return this.mode === 'duel' && this.duelAi.denraiStealthTimer > 0;
+  }
+
+  private isDenraiHiddenFromViewer(f: Fighter): boolean {
+    return (!f.isPlayer || (this.mode === 'pvp_local' && this.secondary)) && this.isDenraiStealthed(f);
+  }
+
+  private showFighterMovementVfx(f: Fighter): boolean {
+    // Keep positional particles and their seeded random draws consistent on both PvP views.
+    return (this.mode !== 'pvp_local' && this.mode !== 'duel') || !this.isDenraiStealthed(f);
   }
 
   private findRearEnemy(f: Fighter, maxDist: number): Fighter | null {
@@ -8464,13 +8482,18 @@ export class StickmanGameEngine {
     const drawWorld = draw || this.hitstopTimer > 0;
     // High Noon lock-on reticles during Phase 1 of Denrai Q
     const lockOns: RenderableLockOn[] = [];
-    if (this.player.state === 'denraiHighNoon') {
+    const highNoonPoint = this.player.denraiHighNoonPoint;
+    if (this.player.state === 'denraiHighNoon' && highNoonPoint) {
       const norm = this.player.stateTime / Math.max(0.01, this.player.stateDuration);
       if (norm < 0.68) {
         const prog = Math.min(1, norm / 0.62);
+        const right = this.getDenraiHighNoonPath(this.player, highNoonPoint, true);
+        const left = this.getDenraiHighNoonPath(this.player, highNoonPoint, false);
         for (const e of this.enemies) {
-          if (e.state === 'death') continue;
-          lockOns.push({ x: e.x, y: e.y - 50 * e.scale, progress: prog });
+          if (e.state === 'death' || this.isDenraiHiddenFromViewer(e)) continue;
+          if (this.highNoonHits(e, right) || this.highNoonHits(e, left)) {
+            lockOns.push({ x: e.x, y: e.y - 50 * e.scale, progress: prog });
+          }
         }
       }
     }
@@ -8759,6 +8782,7 @@ export class StickmanGameEngine {
             onGround: this.isFighterGrounded(this.player),
           },
           playerHeroId: this.characterId,
+          playerHidden: this.denraiStealthTimer > 0,
           playerCastingUlt,
           playerAttackingHeavy: playerHeavy,
           ai: {
@@ -9538,6 +9562,7 @@ export class StickmanGameEngine {
     this.vfx.update(dt, draw || this.hitstopTimer > 0);
     if (draw && this.pvpPlayerMarker) {
       const head = this.player.joints.head;
+      this.pvpPlayerMarker.visible = !this.isDenraiHiddenFromViewer(this.player);
       this.pvpPlayerMarker.position.set(head.x + (this.pvpMatchPayload?.mySlot === 'p1' ? -25 : 25), head.y - 28 * this.player.scale);
     }
     if (this.secondary) {
@@ -10060,7 +10085,7 @@ export class StickmanGameEngine {
     this.vfx.spawnImpact(trueMuzzleX, trueMuzzleY, f.facing, f.palette, isLastBulletCrit, 0.55);
     this.shakeIntensity = Math.max(this.shakeIntensity, isLastBulletCrit ? 9 : 4.5);
 
-    const speed = 1620;
+    const speed = DENRAI_REVOLVER.speed;
     const vx = dirX * speed;
     const vy = dirY * speed;
     const dmg = Math.round((isLastBulletCrit ? 34 : 22) * this.stats.damageMult);
@@ -10073,7 +10098,7 @@ export class StickmanGameEngine {
       damage: dmg,
       isCrit: isLastBulletCrit,
       isVenom: false,
-      life: 0.85, // Travels up to ~1,377px (~27.5m) straight across multi-level terrain!
+      life: DENRAI_REVOLVER.lifetime,
       trail: [{ x: trueMuzzleX, y: trueMuzzleY }],
     });
 
@@ -10143,10 +10168,15 @@ export class StickmanGameEngine {
     }
   }
 
-  private highNoonHits(target: Fighter, point: Vec2): boolean {
-    const head = this.fighterHead(target);
-    return Math.hypot(target.x - point.x, target.y - 48 * target.scale - point.y) <= 55 ||
-      Math.hypot(head.x - point.x, head.y - point.y) <= 55 + head.radius;
+  private getDenraiHighNoonPath(f: Fighter, aim: Vec2, rightHand: boolean): SonLamShotPath {
+    const hand = rightHand ? f.joints.handR : f.joints.handL;
+    return denraiHighNoonPath({ x: hand.x + f.facing * 24, y: hand.y }, aim, f.facing);
+  }
+
+  private highNoonHits(target: Fighter, { from, to }: SonLamShotPath): boolean {
+    const torso = { x: target.x, y: target.y - 48 * target.scale };
+    return segmentDistance(torso, from, to) <= DENRAI_Q.bodyRadius * target.scale ||
+      segmentHitsHead(this.fighterHead(target), from, to, DENRAI_Q.headRadius);
   }
 
   private startDenraiHighNoon(f: Fighter, point: Vec2): void {
@@ -10156,8 +10186,10 @@ export class StickmanGameEngine {
     f.vx = -facing * 740;
     f.vy = -280;
     sound.playHighNoonBell();
-    this.vfx.spawnDust(f.x, f.y, facing, 14);
-    this.vfx.spawnAuraRing(point.x, point.y, 0xfbbf24, 55);
+    if (this.showFighterMovementVfx(f)) this.vfx.spawnDust(f.x, f.y, facing, 14);
+    const { from, to } = this.getDenraiHighNoonPath(f, point, true);
+    const marker = Math.hypot(point.x - from.x, point.y - from.y) <= DENRAI_Q.range ? point : to;
+    this.vfx.spawnAuraRing(marker.x, marker.y, 0xfbbf24, DENRAI_Q.bodyRadius);
   }
 
   private spawnDenraiCoin(f: Fighter): void {
@@ -10167,11 +10199,11 @@ export class StickmanGameEngine {
         x: f.x + f.facing * 64,
         y: f.y - 84,
         vx: f.facing * 125,
-        vy: -370,
+        vy: -DENRAI_E.coinLaunchSpeed,
         spinAngle: 0.3,
         spinSpeed: 5.2, // Smooth readable spin so player can time the glowing face angle!
-        life: 2.6,
-        maxLife: 2.6,
+        life: DENRAI_E.coinLifetime,
+        maxLife: DENRAI_E.coinLifetime,
       },
     ];
   }
@@ -10180,7 +10212,7 @@ export class StickmanGameEngine {
     for (let i = this.tossedCoins.length - 1; i >= 0; i--) {
       const c = this.tossedCoins[i];
       c.life -= dt;
-      c.vy += 290 * dt; // Gentle cinematic coin arc gravity
+      c.vy += DENRAI_E.coinGravity * dt;
       c.x += c.vx * dt;
       c.y += c.vy * dt;
       c.spinAngle += c.spinSpeed * dt;
@@ -10699,8 +10731,10 @@ export class StickmanGameEngine {
     const wasActive = this.denraiFocusTimer > 0;
     this.denraiFocusTimer = 11.0;
     if (!wasActive && this.player) {
-      this.vfx.spawnAuraRing(this.player.x, this.player.y - 52, 0xf59e0b, 105);
-      this.vfx.spawnFloatingText(this.player.x, this.player.y - 126, '+30% TẦM NHÌN & XUYÊN KHIÊN (11s)!', 0xfef08a, 18);
+      if (this.showFighterMovementVfx(this.player)) {
+        this.vfx.spawnAuraRing(this.player.x, this.player.y - 52, 0xf59e0b, 105);
+        this.vfx.spawnFloatingText(this.player.x, this.player.y - 126, '+30% TẦM NHÌN & XUYÊN KHIÊN (11s)!', 0xfef08a, 18);
+      }
       this.pushEvent('combo', 'LÙI LẠI — +30% TẦM NHÌN & ĐẠN XUYÊN KHIÊN (11s)!');
     }
   }
@@ -10920,6 +10954,7 @@ export class StickmanGameEngine {
 
   private updateFighter(f: Fighter, dt: number, draw: boolean): void {
     const controlDt = isPveEnemy(f) ? dt / (1 - PVE_BALANCE.ccResistance) : dt;
+    const showMovementVfx = this.showFighterMovementVfx(f);
     // Sanitize against NaN/Infinity poisoning
     if (!Number.isFinite(f.x)) f.x = ARENA_CENTER_X;
     if (!Number.isFinite(f.y)) f.y = this.arena.groundY;
@@ -11141,6 +11176,7 @@ export class StickmanGameEngine {
         const roninSpeedBoost = this.characterId === 'ronin' && this.roninSpeedBoostTimer > 0 ? 1.15 : 1.0;
         const tfuneonMove = this.characterId === 'tfuneon' ? this.tfuneon.getMoveSpeedMult() : 1.0;
         const huyiyangMove = this.characterId === 'huyiyang' ? this.huyiyang.getMoveSpeedMult() : 1.0;
+        const denraiMove = this.isDenraiStealthed(f) ? DENRAI_E.moveMultiplier : 1;
         const speed =
           (onGround ? this.stats.moveSpeed : this.stats.moveSpeed * 0.92) *
           rageSlow *
@@ -11149,7 +11185,7 @@ export class StickmanGameEngine {
           zhimingMove *
           roninSpeedBoost *
           tfuneonMove *
-          huyiyangMove * this.aodawaMoveMultiplier(f) *
+          huyiyangMove * denraiMove * this.aodawaMoveMultiplier(f) *
           (this.terrain.natural.active('headwind') ? NATURAL_HAZARDS.moveMultiplier : 1);
         f.vx += (move * speed - f.vx) * Math.min(1, dt * (onGround ? 18 : 10));
         // Denrai Backstep Focus: Stepping back away from nearest enemy (>= 0.22s) activates 11s +30% Vision & Shield-Piercing Shots!
@@ -11167,7 +11203,7 @@ export class StickmanGameEngine {
         }
         if (onGround) {
           f.state = 'run';
-          if (battleRandom() < dt * 8) {
+          if (showMovementVfx && battleRandom() < dt * 8) {
             this.vfx.spawnDust(f.x - f.facing * 12, f.y, -f.facing, 1);
           }
         }
@@ -11194,7 +11230,7 @@ export class StickmanGameEngine {
       f.afterimageTimer += dt;
       if (f.afterimageTimer >= 0.036) {
         f.afterimageTimer = 0;
-        this.vfx.spawnAfterimage(f.joints, f.isPlayer ? f.palette.outline : f.palette.slashMid, f.scale);
+        if (showMovementVfx) this.vfx.spawnAfterimage(f.joints, f.isPlayer ? f.palette.outline : f.palette.slashMid, f.scale);
       }
       if (f.stateTime >= f.stateDuration) {
         f.state = onGround ? 'idle' : 'fall';
@@ -11375,7 +11411,7 @@ export class StickmanGameEngine {
             this.triggerRoninQLandingStun(f);
           } else if (f.isPlayer && this.characterId === 'takayo' && this.takayo.isRobotActive() && f.vy > 180) {
             this.triggerTakayoRobotLandingQuake(f, platLandY);
-          } else if (f.vy > 180) {
+          } else if (f.vy > 180 && showMovementVfx) {
             this.vfx.spawnDust(f.x, platLandY, 0, 5);
           }
         }
@@ -11395,7 +11431,7 @@ export class StickmanGameEngine {
             this.triggerRoninQLandingStun(f);
           } else if (f.isPlayer && this.characterId === 'takayo' && this.takayo.isRobotActive() && f.vy > 180) {
             this.triggerTakayoRobotLandingQuake(f, landingY);
-          } else if (f.vy > 220) {
+          } else if (f.vy > 220 && showMovementVfx) {
             this.vfx.spawnDust(f.x, landingY, 0, 6);
           }
         }
@@ -11602,7 +11638,7 @@ export class StickmanGameEngine {
       f.bladeTrailL.shift();
     }
 
-    if ((f.isPlayer || f.isBoss) && f.state !== 'death' && battleRandom() < dt * 11) {
+    if (showMovementVfx && (f.isPlayer || f.isBoss) && f.state !== 'death' && battleRandom() < dt * 11) {
       this.vfx.spawnEmber(
         f.x + (battleRandom() - 0.5) * 34,
         f.y - 12 - battleRandom() * 72,
@@ -11610,6 +11646,9 @@ export class StickmanGameEngine {
       );
     }
 
+    if (f.stance === 'denrai' && (f.isPlayer || this.mode === 'duel')) {
+      f.renderer.container.visible = !this.isDenraiHiddenFromViewer(f);
+    }
     if (!draw && this.hitstopTimer <= 0) return;
     const energyAura =
       f.state === 'skillQ' || f.state === 'airSkillQ'
@@ -11655,9 +11694,7 @@ export class StickmanGameEngine {
         sonLamAimAngle: f.stance === 'achiko' && isSonLamAction(f.state)
           ? (f.isPlayer ? this.sonLam : this.duelSonLam).getAimAngle(f) : undefined,
         fighterState: huyiyangChargingPose ? 'huyiyangChargeQ' : f.state,
-        isStealthed: f.isPlayer
-          ? this.denraiStealthTimer > 0
-          : f.stance === 'denrai' && this.duelAi.denraiStealthTimer > 0,
+        isStealthed: this.isDenraiStealthed(f),
         isPoisoned: f.poisonTimer > 0,
         hasBlackCloak: f.stance === 'chind',
         hasScabbard: f.stance === 'chind',
@@ -12425,9 +12462,9 @@ export class StickmanGameEngine {
     if (spec.state === 'denraiHighNoon') {
       f.vx *= Math.pow(0.972, dt * 60);
       const norm = f.stateTime / Math.max(0.01, f.stateDuration);
-      if (norm >= 0.16 && norm < 0.72 && f.denraiHighNoonShotsFired < 12) {
+      if (norm >= 0.16 && f.denraiHighNoonShotsFired < DENRAI_Q.shots) {
         const shotWindow = (norm - 0.16) / 0.56;
-        const expectedShots = Math.min(12, Math.floor(shotWindow * 12) + 1);
+        const expectedShots = Math.min(DENRAI_Q.shots, Math.floor(shotWindow * DENRAI_Q.shots) + 1);
         while (f.denraiHighNoonShotsFired < expectedShots) {
           const idx = f.denraiHighNoonShotsFired;
           f.denraiHighNoonShotsFired++;
@@ -12441,17 +12478,17 @@ export class StickmanGameEngine {
 
           const point = f.denraiHighNoonPoint;
           if (!point) continue;
-          const hand = idx % 2 === 0 ? f.joints.handR : f.joints.handL;
-          this.vfx.spawnBlinkBeam(hand.x + f.facing * 24, hand.y, point.x, point.y,
+          const path = this.getDenraiHighNoonPath(f, point, idx % 2 === 0);
+          this.vfx.spawnBlinkBeam(path.from.x, path.from.y, path.to.x, path.to.y,
             idx % 2 === 0 ? 0xf59e0b : 0xfbbf24, 0xfef9c3);
           const targets = f.isPlayer ? this.enemies : [this.player];
           for (const target of targets) {
             if (target.hp <= 0 || target.killed || target.state === 'death') continue;
-            if (!this.highNoonHits(target, point)) continue;
+            if (!this.highNoonHits(target, path)) continue;
             if (target.isPlayer ? this.checkPlayerDefenseNegation(f, target) : target.invincibleTimer > 0) continue;
             if (!target.isPlayer && idx === 0 && this.tryEnemyReactiveDodge(target, f, spec)) continue;
-            if (f.isPlayer) this.applyDirectDamage(f, target, Math.round(24 * this.stats.damageMult), true, true);
-            else this.applyHit(f, target, { ...spec, damage: 13, heavy: false, knockbackX: 0, knockbackY: 0 }, false);
+            if (f.isPlayer) this.applyDirectDamage(f, target, Math.round(spec.damage * this.stats.damageMult), true, true);
+            else this.applyHit(f, target, { ...spec, damage: DENRAI_Q.botShotDamage, heavy: false, knockbackX: 0, knockbackY: 0 }, false);
           }
         }
       }
@@ -12462,18 +12499,17 @@ export class StickmanGameEngine {
         f.vx = -f.facing * 320;
         this.targetCamTilt = 0;
         sound.playDash(true);
-        this.vfx.spawnAfterimage(f.joints, 0xf59e0b, f.scale);
-        this.vfx.spawnFloatingText(f.x, f.y - 108, 'LỘN NGƯỢC CẤT SÚNG!', 0xfef08a, 17);
+        if (this.showFighterMovementVfx(f)) {
+          this.vfx.spawnAfterimage(f.joints, 0xf59e0b, f.scale);
+          this.vfx.spawnFloatingText(f.x, f.y - 108, 'LỘN NGƯỢC CẤT SÚNG!', 0xfef08a, 17);
+        }
       }
       if (norm >= 0.88) {
         this.targetCamTilt = 0;
       }
       if (f.stateTime >= f.stateDuration) {
         f.denraiHighNoonPoint = undefined;
-        if (f.isPlayer) {
-          this.targetZoom = 1;
-          this.targetCamTilt = 0;
-        }
+        if (f.isPlayer) this.targetCamTilt = 0;
         this.stopEndedAttackAudio(f, spec);
         f.currentAttack = null;
         f.state = this.isFighterGrounded(f) ? 'idle' : 'fall';
@@ -14326,8 +14362,13 @@ export class StickmanGameEngine {
         if (this.characterId === 'ronin' && (this.roninAimingQTimer > 0 || this.roninQPostFireTimer > 0)) {
           effectiveTargetZoom = Math.min(effectiveTargetZoom, 0.71); // +40% Wider Map Vision for Ronin Q!
         }
-        if (this.characterId === 'denrai' && this.denraiFocusTimer > 0) {
-          effectiveTargetZoom = Math.min(effectiveTargetZoom, 0.77); // +30% Wider Vision for Denrai Focus (11s)!
+        if (this.characterId === 'denrai') {
+          const vision = Math.max(
+            this.denraiFocusTimer > 0 ? 1.3 : 1,
+            this.denraiStealthTimer > 0 ? DENRAI_E.vision : 1,
+            this.player.state === 'denraiHighNoon' ? DENRAI_Q.vision : 1,
+          );
+          effectiveTargetZoom = Math.min(effectiveTargetZoom, 1 / vision);
         }
         if (this.characterId === 'takayo' && this.takayo.hasVisionBoost() && this.aetherStormTimer <= 0) {
           effectiveTargetZoom = Math.min(effectiveTargetZoom, 0.82); // +20% Wider Vision!

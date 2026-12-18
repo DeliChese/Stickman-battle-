@@ -61,7 +61,7 @@
 
 1. **RONIN:** Kiếm Ý 5 đòn phóng Song Sóng Hỏa Kiếm (+12 HP, +15% tốc chạy). Q treo giữa trời 7s tự chỉ chuột bắn 15 kiếm; không bắn đáp đất choáng 5m & hoàn 90% CD.
 2. **ALKONE:** Phi đao Tam Giác Ngược (▽) + `[R]` tốc biến tới dao; nhặt đủ 3 dao nổ X-Cross & Huyết Nhãn (+20% ST). Q Huyết Nộ 5s miễn ST vật lý, đánh vô hạn, 6 đòn kích 100% CRIT.
-3. **DENRAI:** Ổ đạn 6 viên (Né nạp đầy). **Bắn tự do 360° theo vị trí chuột click** tới hết tầm tối đa (~27.5m xuyên địa hình đa tầng, 2-Bone IK xoay tay/súng theo góc ngắm; vẫn ưu tiên tự bắn trúng Đồng Xu khi có xu trên không). Lùi lại kích Tiêu Điểm 11s (+30% tầm nhìn, xuyên mọi khiên). E Tung Xu + Thanh Đo Góc 0°–180° (Xanh: Độc leo thang 10→20%/s; Đỏ: Tự phản). Q Dual High Noon bắn 12 phát vào một điểm đã chốt và có thể né.
+3. **DENRAI** có ổ 6 viên, né để nạp đầy. Bắn thường theo chuột tới khoảng 27,5m và ưu tiên đồng xu đang bay. Lùi kích Tiêu Điểm 11 giây (+30% tầm nhìn, xuyên khiên). E tung xu cao trong tối đa 3,4 giây, ẩn khỏi đối thủ PvP trong 1,85 giây, tăng 25% tốc chạy và 20% tầm nhìn. Vùng xanh gây Độc leo thang 10→20%/s, vùng đỏ tự phản. Q bắn 12 phát xuyên mọi địch trên đường đạn tới khoảng 34,4m và tăng 25% tầm nhìn.
 4. **CHIND (7★):** Dưới 20% HP hóa Dị Thể (Nón Kasa + mắt lam). E Radar 10m không auto-aim. Q 64 hoa anh đào thủ công: LMB tiến đánh / gắn Vết Cắt Sát (đủ 7 vết tự siết nổ máu & -30% chiến đấu 24s), RMB tự biến sang hoa né đòn, `[F]` gọi hoa, `[R]` bê ném.
 5. **AETHER:** Toàn bộ ST Phép. E Lôi Quang 360° giữ chuột xoay quanh người (+15% xuyên GP, chậm 40%). Q Cắm trượng bay tự do `[W/S]` trong 7s bão sét.
 6. **KAZETSU (hạng B, mở khóa miễn phí):** Phong Lực 0–100 phóng Lốc Xoáy hất tung. E lướt xuyên đạn hoàn 40% CD. Q tạo bão tại vị trí chuột cuốn địch xoay tròn.

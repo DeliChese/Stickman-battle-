@@ -23,7 +23,7 @@
 | **Dodge & Perfect Dodge** | Né đòn có i-frame; địch (Assassin/Boss) cũng biết né (`EVADE!`). | Né đúng thời điểm địch chém trúng kích **Slow-Mo + 25% Năng lượng**. |
 | **Stun (Choáng)** | Khóa hành động & hiện sao quay trên đầu (Ronin Q: 0.48s/kiếm & 2s đáp đất; Alkone E: 1s). | Cửa sổ vàng để xả full combo hoặc nhặt phi đao. |
 | **Escalating Venom (Độc Leo Thang)** | Độc 5 giây từ Denrai: giảm hồi máu (-60%) và đốt HP tăng dần **10% → 12% → 14% → 17% → 20%/s**. | Cực mạnh trước Boss máu dày hoặc kẻ địch hồi máu. |
-| **Stealth (Tàng Hình)** | Ẩn thân khỏi tầm ngắm AI địch (Denrai E). | Tạo góc bắn an toàn hoặc đổi vị trí căn góc đồng xu. |
+| **Stealth (Tàng Hình)** | Denrai E ẩn thân khỏi tầm ngắm AI và ẩn nhân vật cùng dấu minimap khỏi đối thủ PvP. | Đổi vị trí hoặc căn góc đồng xu. |
 | **Physical Immunity / Damage Resist** | Miễn ST vật lý (Alkone Q: 5s → tối đa 10s) / Kháng 20% ST (Ronin Q: 3s). | Đổi chiêu chủ động khi bị bao vây. |
 
 ---
@@ -76,8 +76,8 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nhận diện:** Viền vàng hổ phách, **mũ cao bồi rộng vành** (lóe sao vàng mép mũ mỗi khi nạp xong đạn), áo **poncho bay**, súng lục ổ quay xoay quanh ngón tay khi đứng nghỉ.
 * **Nội tại & Buff (*Ổ Đạn 6 Viên*):** Viên thứ 6 chí mạng nổ sét phá giáp; lộn né (`Shift/RMB`) lập tức nạp đầy 6 viên. Bắn trúng **Vùng Xanh Đồng Xu** còn **hồi ngay +2 viên đạn** và **giảm 20% hồi chiêu Q High Noon**!
 * **Đánh thường (`Click/J` — Bắn Tự Do 360° Theo Chuột):** Bắn đạn theo đúng vector hướng vị trí chuột click tới hết tầm tối đa (~27.5m xuyên địa hình đa tầng), cánh tay & súng xoay mượt theo góc ngắm bằng **2-Bone IK**; khi có **Đồng Xu (E)** đang bay vẫn ưu tiên tự bắn trúng xu để giữ nhịp Ricochet.
-* **E (*Đồng Xu Độc Tiễn + Tàng Hình*):** Hất đồng xu xoay lên không trung & ẩn thân kèm **Thanh Đo Góc 0°–180°**. Vùng Xanh (`72°–108°`) bắn Đạn Độc (`+25% ATK` + Độc 5s `10→12→14→17→20%/s` & giảm hồi máu); Vùng Vàng nảy lệch; Vùng Đỏ (`<28°` / `>152°`) **TỰ PHẢN NGƯỢC VÀO CHÍNH MÌNH**!
-* **Q (*DUAL HIGH NOON* — CD 9.6s):** Hoàng hôn buông xuống + **xoay chéo màn hình** → Denrai **nhảy bật lùi xa hơn** rút **2 tay 2 súng** xả **12 phát** vào vị trí đã chốt lúc tung chiêu. Mục tiêu có thể rời vùng bắn hoặc dùng né trong PvE và PvP. Sau loạt đạn, Denrai **lộn ngược về sau (backflip) cất gọn 1 khẩu súng**!
+* **E (*Đồng Xu Độc Tiễn + Tàng Hình*)** tung xu cao hơn với vận tốc đầu `460px/s` và tồn tại tối đa `3.4s`. Denrai tàng hình trong `1.85s`, tăng `25%` tốc chạy và `20%` tầm nhìn. Trong PvP, Denrai thấy nhân vật của mình và cả hai người chơi đều thấy đồng xu. Vùng xanh (`72°–108°`) bắn Đạn Độc (`+25% ATK` và Độc 5s `10→12→14→17→20%/s` kèm giảm hồi máu). Vùng vàng làm đạn nảy lệch. Vùng đỏ (`<28°` / `>152°`) làm đạn tự phản.
+* **Q (*DUAL HIGH NOON* — CD 9.6s)** mở rộng tầm nhìn `25%`, xoay chéo màn hình và bật lùi xả `12` phát song súng. Mỗi phát hướng theo điểm ngắm và xuyên mọi mục tiêu trên đường đạn tới khoảng `34.4m` (`+25%` so với tầm đạn thường). Mục tiêu có thể rời đường đạn hoặc né. Denrai lộn ngược cất một khẩu súng sau loạt bắn.
 
 ### 4. CHIND — *Xích Ảnh Dị Sát* (Sát Thủ • Độ khó 6/7 ★ • Sức mạnh 5/5 • Cơ động 5/5)
 * **Nhận diện:** Dáng đứng bình tĩnh lịch lãm, **áo choàng đen bay**, **mặt nạ đen đơn giản với 2 mắt hình chữ nhật phát sáng TRẮNG**, bao kiếm vắt chéo hông trái (tay trái luôn tựa lên bao kiếm), tay phải đút túi chứa dây xích.

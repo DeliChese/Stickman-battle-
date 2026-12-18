@@ -31,6 +31,7 @@ export interface DuelCheckpoint {
   state: FighterState; stateTime: number; stateDuration: number;
   stunTimer: number; invincibleTimer: number; slowTimer: number;
   e: number; q: number; dodge: number; attack: number;
+  denraiStealthed: boolean;
 }
 export interface DuelSide {
   sync: LocalPvpSyncController;

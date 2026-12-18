@@ -238,6 +238,7 @@ export interface Fighter {
   moutteMockPower?: number;
   aodawaNextPlacementAt?: number;
   takayoRemoteRobot?: boolean;
+  denraiStealthed?: boolean;
   denraiHighNoonPoint?: Vec2;
   takayoRocketAngle?: number;
   // Escalating Venom Poison (Denrai Coin Ricochet)

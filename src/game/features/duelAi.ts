@@ -9,6 +9,7 @@ import { DUEL_BOT_BALANCE, safeEvadeDirection } from './pveBalance';
 import { KAZETSU_CC } from '../heroes/kazetsu';
 import { KENSEI_Q } from '../heroes/kenseiQ';
 import { TAKAYO_ROBOT_E_CD, TAKAYO_ROBOT_MOVE_MULT } from '../heroes/takayo';
+import { DENRAI_E } from '../heroes/denrai';
 
 export interface DuelActorView {
   x: number;
@@ -36,6 +37,7 @@ export interface DuelUpdateContext {
   arenaRight: number;
   player: DuelActorView;
   playerHeroId: CharacterId;
+  playerHidden?: boolean;
   playerCastingUlt: boolean;
   playerAttackingHeavy: boolean;
   ai: DuelActorView;
@@ -588,6 +590,12 @@ export class DuelAiController {
       }
     }
 
+    if (ctx.playerHidden) {
+      ctx.setAiPosition(ai.x, ai.y, 0, ai.vy, ai.facing);
+      this.render(ctx);
+      return;
+    }
+
     const dx = player.x - ai.x;
     const dist = Math.abs(dx);
     const dirToPlayer: 1 | -1 = dx >= 0 ? 1 : -1;
@@ -668,7 +676,8 @@ export class DuelAiController {
 
     const desiredRange = isRangedHero ? 360 : this.opponentId === 'gnyx' ? 220 : 94;
     const moveSpd = hero.stats.moveSpeed * DUEL_BOT_BALANCE.moveSpeed * (this.alkoneRageTimer > 0 ? 1.18 : 0.94) *
-      (this.newHeroes.isTakayoRobot() ? TAKAYO_ROBOT_MOVE_MULT : 1);
+      (this.newHeroes.isTakayoRobot() ? TAKAYO_ROBOT_MOVE_MULT : 1) *
+      (this.denraiStealthTimer > 0 ? DENRAI_E.moveMultiplier : 1);
 
     if (isRangedHero) {
       if (dist < 190) {
@@ -925,7 +934,7 @@ export class DuelAiController {
     if (this.denraiCoin.active) {
       const dc = this.denraiCoin;
       dc.timer += dt;
-      dc.vy += 420 * dt;
+      dc.vy += DENRAI_E.coinGravity * dt;
       dc.y += dc.vy * dt;
       if (!dc.shot && dc.timer >= 0.42) {
         dc.shot = true;
@@ -958,7 +967,7 @@ export class DuelAiController {
           trail: [],
         });
         dc.active = false;
-      } else if (dc.y >= ctx.groundY) {
+      } else if (dc.timer >= DENRAI_E.coinLifetime || dc.y >= ctx.groundY) {
         dc.active = false;
       }
     }
@@ -1330,7 +1339,7 @@ export class DuelAiController {
       }
       case 'denrai': {
         this.setStatus('E: TUNG XU & TÀNG HÌNH!', 1.4);
-        this.denraiStealthTimer = 1.6;
+        this.denraiStealthTimer = DENRAI_E.stealthSeconds;
         this.denraiGlintTimer = 0.9;
         ctx.setAiState('denraiTossCoin', 0.38);
         ctx.setAiPosition(ai.x, ai.y, -dir * 320, -150, dir);
@@ -1338,7 +1347,7 @@ export class DuelAiController {
           active: true,
           x: ai.x + dir * 95,
           y: ai.y - 72,
-          vy: -260,
+          vy: -DENRAI_E.coinLaunchSpeed,
           timer: 0,
           shot: false,
           ricochetBeam: null,
