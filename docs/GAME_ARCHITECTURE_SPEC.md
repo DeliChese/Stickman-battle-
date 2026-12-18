@@ -134,7 +134,7 @@ Quản lý tại `src/game/features/relicsAndSave.ts`:
 - `souls`, `emeralds`, `bestWave`, `bestExpeditionAct`, `highestStyleRank`
 - `campaignProgress`: tiến độ mở khóa Map 1–5 và số Stage cao nhất mỗi Map (`0..10`)
 - `inventory`: số lượng trang bị & ngọc sở hữu
-- `heroLoadouts`: bộ trang bị & ngọc riêng từng tướng
+- `heroLoadouts` lưu bộ trang bị và ngọc riêng từng tướng. Mỗi bản sao trong kho chỉ có thể lắp cho một tướng. Kho Tướng chỉ hiện bản còn dùng được cho tướng đang chọn. Khi save cũ gán vượt số bản trong kho, game giữ bộ đồ của tướng đang chọn trước rồi giữ các lượt gán còn đủ bản theo thứ tự lưu. Số lượng đồ và ngọc trong kho được giữ nguyên.
 - `heroLevels`, `heroCopies`, `heroShards`: cấp độ `1..5`, số bản sao dư, số mảnh từng tướng (`40` mảnh = `1` tướng)
 - `heroGachaPity`, `emeraldGachaPity`, `gachaPity`: bộ đếm Pity Chiêu Mộ Tướng, Gacha Ngọc Lục Bảo và Đúc Cổ Vật
 - `shopRotation`: danh sách xoay vòng cửa hàng

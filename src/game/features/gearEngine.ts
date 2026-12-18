@@ -551,30 +551,48 @@ export function getRuneSalvageValue(runeId: string): number {
   return rune ? Math.max(15, Math.round(rune.buyCost * SALVAGE_REFUND_RATE)) : 0;
 }
 
-export function getEquippedIdsAcrossLoadouts(
-  heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>
-): { gearIds: Set<string>; runeIds: Set<string> } {
-  const gearIds = new Set<string>();
-  const runeIds = new Set<string>();
-  for (const loadout of Object.values(heroLoadouts)) {
-    if (!loadout) continue;
+export function getEquippedCountsAcrossLoadouts(
+  heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>,
+  exceptHero?: CharacterId,
+): { gear: Map<string, number>; runes: Map<string, number> } {
+  const gear = new Map<string, number>();
+  const runes = new Map<string, number>();
+  for (const [heroId, loadout] of Object.entries(heroLoadouts)) {
+    if (!loadout || heroId === exceptHero) continue;
     for (const slot of GEAR_SLOTS) {
       const id = loadout.slots[slot];
-      if (id) gearIds.add(id);
+      if (id) gear.set(id, (gear.get(id) ?? 0) + 1);
     }
     for (const color of RUNE_COLORS) {
       const id = loadout.runes[color];
-      if (id) runeIds.add(id);
+      if (id) runes.set(id, (runes.get(id) ?? 0) + 1);
     }
   }
-  return { gearIds, runeIds };
+  return { gear, runes };
+}
+
+export function getInventoryForHero(
+  inventory: InventoryState,
+  heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>,
+  heroId: CharacterId,
+): InventoryState {
+  const equipped = getEquippedCountsAcrossLoadouts(heroLoadouts, heroId);
+  const available: InventoryState = { gear: { ...inventory.gear }, runes: { ...inventory.runes } };
+  for (const kind of ['gear', 'runes'] as const) {
+    for (const [id, count] of equipped[kind]) {
+      const remaining = (available[kind][id] ?? 0) - count;
+      if (remaining > 0) available[kind][id] = remaining;
+      else delete available[kind][id];
+    }
+  }
+  return available;
 }
 
 export function bulkSalvageExtraLowRarity(
   inventory: InventoryState,
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>
 ): { nextInventory: InventoryState; soulsGained: number; itemsSalvaged: number } {
-  const { gearIds: equippedGear, runeIds: equippedRunes } = getEquippedIdsAcrossLoadouts(heroLoadouts);
+  const equipped = getEquippedCountsAcrossLoadouts(heroLoadouts);
   const nextInventory: InventoryState = {
     gear: { ...inventory.gear },
     runes: { ...inventory.runes },
@@ -587,8 +605,7 @@ export function bulkSalvageExtraLowRarity(
     if (!def || count <= 0) continue;
     const isLow = def.rarity === 'common' || def.rarity === 'rare';
     if (!isLow) continue;
-    // Keep at least 1 copy if equipped or if we only own 1 (salvage duplicates first, or unequipped common/rare)
-    const minKeep = equippedGear.has(id) ? 1 : 0;
+    const minKeep = equipped.gear.get(id) ?? 0;
     const salvageable = Math.max(0, count - minKeep);
     if (salvageable > 0) {
       nextInventory.gear[id] = count - salvageable;
@@ -603,7 +620,7 @@ export function bulkSalvageExtraLowRarity(
     if (!def || count <= 0) continue;
     const isLow = def.rarity === 'common' || def.rarity === 'rare';
     if (!isLow) continue;
-    const minKeep = equippedRunes.has(id) ? 1 : 0;
+    const minKeep = equipped.runes.get(id) ?? 0;
     const salvageable = Math.max(0, count - minKeep);
     if (salvageable > 0) {
       nextInventory.runes[id] = count - salvageable;

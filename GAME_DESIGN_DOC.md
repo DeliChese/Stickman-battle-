@@ -305,6 +305,7 @@ Nội tại ẩn của Sơn Lâm không liệt kê trên thẻ tướng. **Moutt
 * **Hệ Thống Cổ Vật Roguelike (10 Relics) & Lưu Tiến Trình Tự Động (`src/game/features/relicsAndSave.ts`):**
   * Sau Wave 1, 3, 5… (Survival) hoặc sau mỗi Boss (Boss Rush), game tạm dừng mở bảng **Chọn 1 trong 3 Cổ Vật** (*Huyết Ấn Cổ, Bóng Ma Đêm, Lôi Mạch Sấm, Lưỡi Đoạt Mệnh, Hàn Băng Hạch, Lò Phản Ứng, Thiết Bích Cổ, Nanh Chiến Thần, Bình Độc Dược, Cổ Văn Phá Giáp*).
   * Tự động lưu (`localStorage`) Souls, Hòm Đồ (`inventory`), Bộ Đồ theo từng tướng (`heroLoadouts`), Tiến Trình Chiến Dịch (`campaignProgress`), Pity Gacha, Kệ Shop, tướng đang chọn, đấu trường yêu thích, Best Wave và Best Boss Rush (kèm nút Reset Save ở Lobby).
+  * Mỗi bản trang bị hoặc viên ngọc chỉ được lắp cho một tướng. Tướng chưa có bộ đồ bắt đầu với các ô trống. Tháo đồ trả bản đó về kho dùng chung. Phân giải chỉ dùng số bản chưa được lắp.
 * **Hệ Thống Chí Mạng Thực (Real CRIT) & Đòn Air Plunge Mở Rộng:**
   * Mỗi đòn đánh đều roll trực tiếp theo `critRate` và `critDamage` gốc của từng tướng + cộng dồn từ Cổ Vật, nổ flare ánh sáng vàng từ asset (`public/vfx/impact_flare.jpg`) và chữ `CRIT!`.
   * Bổ sung chiêu **Air Plunge** (đánh trên không nối đòn 2 bổ thẳng xuống đất gây sóng chấn động) cho **Alkone**, **Juraen** và **Mujinkafu** (cùng với Ronin & Kazetsu).

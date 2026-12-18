@@ -39,7 +39,7 @@ import { StickmanGameEngine } from './game/engine';
 import { RELIC_CATALOG } from './game/features/relicsAndSave';
 import { INITIAL_HUD } from './game/features/hudDefaults';
 import { GEAR_BY_ID } from './game/features/gearCatalog';
-import { computeHeroStatsWithLoadout } from './game/features/gearEngine';
+import { computeHeroStatsWithLoadout, getInventoryForHero } from './game/features/gearEngine';
 import { RARITY_META } from './game/features/gearTypes';
 import {
   MAX_HERO_LEVEL,
@@ -601,11 +601,12 @@ export default function App() {
       {/* ==================== NEW 3-COLUMN ARMORY OVERLAY (LIVE STAGE + PREVIEW DIFF) ==================== */}
       {hud.phase === 'lobby' && armoryOpen && (
         <ArmoryOverlay
+          key={hud.characterId}
           characterId={hud.characterId}
           souls={hud.souls}
           emeralds={hud.emeralds}
           activeLoadout={hud.activeLoadout}
-          inventory={hud.inventory}
+          inventory={getInventoryForHero(hud.inventory, hud.heroLoadouts, hud.characterId)}
           heroLevels={hud.heroLevels}
           heroCopies={hud.heroCopies}
           heroShards={hud.heroShards}

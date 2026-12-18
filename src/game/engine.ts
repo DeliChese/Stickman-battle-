@@ -36,7 +36,8 @@ import {
   generateBossLoadout,
   generateDuelAiLoadout,
   generateShopRotation,
-  getEquippedIdsAcrossLoadouts,
+  getEquippedCountsAcrossLoadouts,
+  getInventoryForHero,
   getGearSalvageValue,
   getRuneSalvageValue,
   performGachaPulls,
@@ -731,16 +732,13 @@ export class StickmanGameEngine {
   // --- Public Lobby & UI Controls ---
 
   public getHeroLoadout(id: CharacterId = this.characterId): HeroLoadout {
-    const existing = this.heroLoadouts[id];
-    if (existing) return sanitizeLoadoutForInventory(existing, this.inventory);
-    return sanitizeLoadoutForInventory(cloneLoadout(null), this.inventory);
+    return sanitizeLoadoutForInventory(this.heroLoadouts[id] ?? EMPTY_LOADOUT, this.inventory);
   }
 
   public getPvpLoadout(id: CharacterId): PvpLoadout | null {
     if (!isHeroOwned(id, this.heroLevels, this.heroCopies)) return null;
-    const equipped = this.heroLoadouts[id] ?? EMPTY_LOADOUT;
     return {
-      ...sanitizeLoadoutForInventory(equipped, this.inventory),
+      ...this.getHeroLoadout(id),
       heroLevel: getHeroLevel(id, this.heroLevels),
     };
   }
@@ -2566,7 +2564,8 @@ export class StickmanGameEngine {
   }
 
   public applyHeroLoadout(characterId: CharacterId, nextLoadout: HeroLoadout): void {
-    const clean = sanitizeLoadoutForInventory(nextLoadout, this.inventory);
+    const available = getInventoryForHero(this.inventory, this.heroLoadouts, characterId);
+    const clean = sanitizeLoadoutForInventory(nextLoadout, available);
     this.heroLoadouts = {
       ...this.heroLoadouts,
       [characterId]: clean,
@@ -2802,8 +2801,7 @@ export class StickmanGameEngine {
   public salvageGear(itemId: string, qty = 1): number {
     const owned = this.inventory.gear[itemId] ?? 0;
     if (owned <= 0) return 0;
-    const { gearIds: equippedGear } = getEquippedIdsAcrossLoadouts(this.heroLoadouts);
-    const minKeep = equippedGear.has(itemId) ? 1 : 0;
+    const minKeep = getEquippedCountsAcrossLoadouts(this.heroLoadouts).gear.get(itemId) ?? 0;
     const maxSalvage = Math.max(0, owned - minKeep);
     const actual = Math.min(Math.max(1, qty), maxSalvage);
     if (actual <= 0) return 0;
@@ -2822,8 +2820,7 @@ export class StickmanGameEngine {
   public salvageRune(runeId: string, qty = 1): number {
     const owned = this.inventory.runes[runeId] ?? 0;
     if (owned <= 0) return 0;
-    const { runeIds: equippedRunes } = getEquippedIdsAcrossLoadouts(this.heroLoadouts);
-    const minKeep = equippedRunes.has(runeId) ? 1 : 0;
+    const minKeep = getEquippedCountsAcrossLoadouts(this.heroLoadouts).runes.get(runeId) ?? 0;
     const maxSalvage = Math.max(0, owned - minKeep);
     const actual = Math.min(Math.max(1, qty), maxSalvage);
     if (actual <= 0) return 0;

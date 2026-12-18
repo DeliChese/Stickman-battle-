@@ -3,8 +3,76 @@ import test from 'node:test';
 import { StickmanGameEngine } from '../src/game/engine.ts';
 import { CHARACTER_DEFINITIONS } from '../src/game/classes.ts';
 import { EMPTY_LOADOUT, STARTER_LOADOUT } from '../src/game/features/gearCatalog.ts';
-import { computeHeroStatsWithLoadout } from '../src/game/features/gearEngine.ts';
+import { computeHeroStatsWithLoadout, getInventoryForHero } from '../src/game/features/gearEngine.ts';
+import { createDefaultSave, loadSaveData } from '../src/game/features/relicsAndSave.ts';
+import { sound } from '../src/game/audio.ts';
 import { LocalPvpClient } from '../src/game/features/localPvpClient.ts';
+
+test('PvE, Armory inventory and PvP reserve each gear and rune copy to one hero', (t) => {
+  t.mock.method(sound, 'playUiClick', () => {});
+  t.mock.method(sound, 'setBgmScene', () => {});
+  const engine = new StickmanGameEngine({}, () => {}, true);
+  engine.heroLevels.achiko = 1;
+  const { weapon } = STARTER_LOADOUT.slots;
+  const { crimson } = STARTER_LOADOUT.runes;
+  const gear = { slots: { ...EMPTY_LOADOUT.slots, weapon }, runes: { ...EMPTY_LOADOUT.runes, crimson } };
+  const available = (hero) => getInventoryForHero(engine.inventory, engine.heroLoadouts, hero);
+  assert.deepEqual(engine.getHeroLoadout('achiko'), EMPTY_LOADOUT);
+  assert.equal(available('achiko').gear[weapon], undefined);
+  assert.equal(available('achiko').runes[crimson], undefined);
+  assert.equal(available('kazetsu').gear[weapon], 1);
+  engine.applyHeroLoadout('achiko', gear);
+  assert.deepEqual(engine.getPvpLoadout('achiko'), { ...EMPTY_LOADOUT, heroLevel: 1 });
+  assert.deepEqual(engine.getHeroLoadout('kazetsu'), STARTER_LOADOUT);
+  engine.mode = 'training';
+  engine.startGame();
+  engine.selectCharacter('achiko');
+  assert.equal(engine.player.maxHp, computeHeroStatsWithLoadout('achiko', EMPTY_LOADOUT, 1).maxHp);
+
+  engine.inventory.gear[weapon] = 2;
+  engine.inventory.runes[crimson] = 2;
+  assert.equal(available('achiko').gear[weapon], 1);
+  engine.applyHeroLoadout('achiko', gear);
+  assert.deepEqual(engine.getPvpLoadout('achiko'), { ...gear, heroLevel: 1 });
+  assert.equal(engine.stats.effectiveAtk, computeHeroStatsWithLoadout('achiko', gear, 1).effectiveAtk);
+  assert.equal(engine.salvageGear(weapon), 0);
+  assert.equal(engine.salvageRune(crimson), 0);
+  engine.bulkSalvageExtras();
+  assert.equal(engine.inventory.gear[weapon], 2);
+  assert.equal(engine.inventory.runes[crimson], 2);
+  engine.applyHeroLoadout('achiko', EMPTY_LOADOUT);
+  assert.ok(engine.salvageGear(weapon) > 0);
+  assert.ok(engine.salvageRune(crimson) > 0);
+  assert.equal(engine.getPvpLoadout('kazetsu').slots.weapon, weapon);
+});
+
+test('old save overbooking preserves the selected build, valid duplicates and the inventory', (t) => {
+  const saved = createDefaultSave();
+  saved.selectedCharacter = 'achiko';
+  saved.heroLevels.achiko = 1;
+  saved.heroLoadouts.achiko = STARTER_LOADOUT;
+  const { weapon } = STARTER_LOADOUT.slots;
+  const { crimson } = STARTER_LOADOUT.runes;
+  saved.inventory.gear[weapon] = 2;
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { localStorage: { getItem: () => JSON.stringify(saved) } },
+  });
+  t.after(() => {
+    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);
+    else delete globalThis.window;
+  });
+
+  const migrated = loadSaveData();
+  assert.deepEqual(migrated.inventory, saved.inventory);
+  assert.deepEqual(migrated.heroLoadouts.achiko, STARTER_LOADOUT);
+  assert.equal(migrated.heroLoadouts.kazetsu.slots.weapon, weapon);
+  assert.equal(migrated.heroLoadouts.kazetsu.runes.crimson, null);
+  assert.equal(migrated.inventory.runes[crimson], 1);
+  saved.heroLoadouts = migrated.heroLoadouts;
+  assert.deepEqual(loadSaveData().heroLoadouts, migrated.heroLoadouts);
+});
 
 test('PvP uses equipped inventory only for owned heroes', () => {
   const engine = new StickmanGameEngine({}, () => {}, true);

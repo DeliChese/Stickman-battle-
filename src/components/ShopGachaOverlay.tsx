@@ -50,7 +50,7 @@ import {
   GACHA_TEN_COST,
   LEGENDARY_PITY_THRESHOLD,
   SHOP_REFRESH_COST,
-  getEquippedIdsAcrossLoadouts,
+  getEquippedCountsAcrossLoadouts,
   getGearSalvageValue,
   getRuneSalvageValue,
 } from '../game/features/gearEngine';
@@ -212,8 +212,8 @@ export function ShopGachaOverlay({
     }
   };
 
-  const equippedSets = useMemo(
-    () => getEquippedIdsAcrossLoadouts(heroLoadouts),
+  const equippedCounts = useMemo(
+    () => getEquippedCountsAcrossLoadouts(heroLoadouts),
     [heroLoadouts]
   );
 
@@ -1117,8 +1117,8 @@ export function ShopGachaOverlay({
             <div className="shop-cards-grid">
               {salvageGearEntries.map(({ item, count }) => {
                 const rarity = RARITY_META[item.rarity];
-                const isEquipped = equippedSets.gearIds.has(item.id);
-                const salvageable = Math.max(0, count - (isEquipped ? 1 : 0));
+                const equipped = equippedCounts.gear.get(item.id) ?? 0;
+                const salvageable = Math.max(0, count - equipped);
                 const refund = getGearSalvageValue(item.id);
                 return (
                   <div
@@ -1131,9 +1131,9 @@ export function ShopGachaOverlay({
                         <span className="font-display" style={{ fontSize: 10, color: rarity.color, fontWeight: 700 }}>
                           {rarity.labelVi.toUpperCase()} • x{count}
                         </span>
-                        {isEquipped && (
+                        {equipped > 0 && (
                           <span className="font-display" style={{ fontSize: 9.5, color: '#fde047' }}>
-                            ĐANG MẶC (GIỮ 1)
+                            ĐANG MẶC (GIỮ {equipped})
                           </span>
                         )}
                       </div>
@@ -1165,8 +1165,8 @@ export function ShopGachaOverlay({
               {salvageRuneEntries.map(({ rune, count }) => {
                 const rarity = RARITY_META[rune.rarity];
                 const cMeta = RUNE_COLOR_META[rune.color];
-                const isEquipped = equippedSets.runeIds.has(rune.id);
-                const salvageable = Math.max(0, count - (isEquipped ? 1 : 0));
+                const equipped = equippedCounts.runes.get(rune.id) ?? 0;
+                const salvageable = Math.max(0, count - equipped);
                 const refund = getRuneSalvageValue(rune.id);
                 return (
                   <div
@@ -1179,9 +1179,9 @@ export function ShopGachaOverlay({
                         <span className="font-display" style={{ fontSize: 10, color: cMeta.color, fontWeight: 700 }}>
                           NGỌC {cMeta.shortVi.toUpperCase()} • x{count}
                         </span>
-                        {isEquipped && (
+                        {equipped > 0 && (
                           <span className="font-display" style={{ fontSize: 9.5, color: '#fde047' }}>
-                            ĐANG MẶC (GIỮ 1)
+                            ĐANG MẶC (GIỮ {equipped})
                           </span>
                         )}
                       </div>

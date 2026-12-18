@@ -24,6 +24,7 @@ import {
 import {
   DEFAULT_GACHA_PITY,
   generateShopRotation,
+  getInventoryForHero,
   sanitizeLoadoutForInventory,
 } from './gearEngine';
 import {
@@ -322,17 +323,20 @@ export function loadSaveData(): PersistentSaveData {
       ? rawSelected
       : STARTER_HERO_ID;
 
-    const rawLoadouts = parsed.heroLoadouts ?? {};
+    const rawLoadouts = { ...(parsed.heroLoadouts ?? fallback.heroLoadouts) };
+    const legacyLoadouts = rawLoadouts as typeof rawLoadouts & { nakage?: HeroLoadout };
+    rawLoadouts.nagozae ??= legacyLoadouts.nakage;
+    delete legacyLoadouts.nakage;
     const heroLoadouts: Partial<Record<CharacterId, HeroLoadout>> = {};
-    for (const [heroId, loadout] of Object.entries(rawLoadouts)) {
+    // Resolve overbooked copies in older saves, preserving the selected hero's build first.
+    const heroIds = new Set([selectedCharacter, ...Object.keys(rawLoadouts) as CharacterId[]]);
+    for (const heroId of heroIds) {
+      const loadout = rawLoadouts[heroId];
       if (!loadout || typeof loadout !== 'object') continue;
-      heroLoadouts[heroId as CharacterId] = sanitizeLoadoutForInventory(
-        cloneLoadout(loadout as HeroLoadout),
-        inventory
+      heroLoadouts[heroId] = sanitizeLoadoutForInventory(
+        loadout,
+        getInventoryForHero(inventory, heroLoadouts, heroId)
       );
-    }
-    if (!heroLoadouts[selectedCharacter]) {
-      heroLoadouts[selectedCharacter] = sanitizeLoadoutForInventory(cloneLoadout(null), inventory);
     }
 
     const gachaPity: GachaPityState = {
