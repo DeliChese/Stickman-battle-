@@ -13,11 +13,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import emeraldIcon from '../assets/images/emerald.webp';
 import { CHARACTER_DEFINITIONS, CHARACTER_LIST } from '../game/classes';
 import {
   DEDICATED_EMERALD_DROPS,
   EMERALD_GACHA_SINGLE_COST,
   EMERALD_GACHA_TEN_COST,
+  EMERALD_PITY_MIN_AMOUNT,
   EMERALD_RARE_PITY_THRESHOLD,
   EmeraldGachaPullResult,
   GENERAL_GACHA_EMERALD_DROPS,
@@ -277,7 +279,9 @@ export function ShopGachaOverlay({
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span className="souls-pill font-display">✦ {souls} SOULS</span>
-            <span className="emerald-pill font-display">◆ {emeralds} NGỌC</span>
+            <span className="emerald-pill font-display">
+              <img src={emeraldIcon} alt="" width={16} height={16} /> {emeralds} NGỌC
+            </span>
             <button className="util-btn armory-highlight" onClick={onOpenArmory}>
               <Gem size={13} /> Kho Tướng
             </button>
@@ -305,7 +309,7 @@ export function ShopGachaOverlay({
             className={`shop-tab-btn emerald-tab ${tab === 'emerald' ? 'active' : ''}`}
             onClick={() => setTab('emerald')}
           >
-            <Gem size={14} /> Gacha Ngọc Lục Bảo
+            <img src={emeraldIcon} alt="" width={16} height={16} /> Gacha Ngọc Lục Bảo
           </button>
           <button
             className={`shop-tab-btn ${tab === 'gacha' ? 'active' : ''}`}
@@ -504,7 +508,7 @@ export function ShopGachaOverlay({
                         key={`emerald-${idx}`}
                         className="hero-pull-chip emerald font-display"
                       >
-                        <Gem size={13} color="#34d399" />
+                        <img src={emeraldIcon} alt="" width={14} height={14} />
                         <span style={{ color: '#34d399', fontWeight: 700 }}>
                           +{res.emeraldAmount ?? 0} Ngọc Lục Bảo
                         </span>
@@ -561,10 +565,9 @@ export function ShopGachaOverlay({
                   })}
                 </div>
 
-                {/* Pity >= 8 Emeralds every 20 pulls */}
                 <div className="pity-row" style={{ marginTop: 12 }}>
                   <div className="pity-row-top font-display">
-                    <span style={{ color: '#34d399' }}>Bảo đảm ≥ 8 Ngọc Lục Bảo</span>
+                    <span style={{ color: '#34d399' }}>Bảo đảm ≥ {EMERALD_PITY_MIN_AMOUNT} Ngọc Lục Bảo</span>
                     <span style={{ color: '#a7f3d0' }}>
                       {emeraldGachaPity.pullsSinceRare}/{EMERALD_RARE_PITY_THRESHOLD} (còn{' '}
                       {Math.max(1, EMERALD_RARE_PITY_THRESHOLD - emeraldGachaPity.pullsSinceRare)})
@@ -586,7 +589,7 @@ export function ShopGachaOverlay({
                   disabled={souls < EMERALD_GACHA_SINGLE_COST}
                   onClick={() => handleRollEmerald(1)}
                 >
-                  <Gem size={16} />
+                  <img src={emeraldIcon} alt="" width={20} height={20} />
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 800 }}>QUAY NGỌC ×1</div>
                     <div style={{ fontSize: 11, opacity: 0.9 }}>✦ {EMERALD_GACHA_SINGLE_COST} SOULS</div>
@@ -625,10 +628,10 @@ export function ShopGachaOverlay({
                         className="hero-pull-chip emerald font-display"
                         style={{
                           borderColor: rMeta.color,
-                          boxShadow: res.amount >= 8 ? `0 0 14px ${rMeta.glow}` : undefined,
+                          boxShadow: res.amount >= EMERALD_PITY_MIN_AMOUNT ? `0 0 14px ${rMeta.glow}` : undefined,
                         }}
                       >
-                        <Gem size={14} color={rMeta.color} />
+                        <img src={emeraldIcon} alt="" width={16} height={16} />
                         <span style={{ color: rMeta.color, fontWeight: 800 }}>
                           +{res.amount} Ngọc
                         </span>

@@ -123,7 +123,7 @@ Camera trong trận dùng `defaultGameplayZoom`, tức chia zoom cho 1.15 để 
   - **16% Tướng Nguyên Con** (`SS 0.15%`, `S+ 0.45%`, `S 1.2%`, `A+ 2.2%`, `A 3.5%`, `B 4.0%`, `C 4.5%`; Pity `25` lượt `≥ S`, `70` lượt `S+/SS`).
   - **64% Mảnh Tướng (`1–5` mảnh/lượt theo hạng, số mảnh càng nhiều tỷ lệ càng thấp):** cộng dồn theo từng tướng & màu hạng; đủ **`40` mảnh ghép `1` tướng** (mở khóa hoặc `+1` bản sao nâng cấp).
   - **20% Ngọc Lục Bảo** (`3 / 6 / 12 / 25 / 50 ◆`).
-- **Gacha Ngọc Lục Bảo Riêng (`160 Souls ×1` / `1,440 Souls ×10`):** Mức rơi hiếm hơn (`1 / 2 / 4 / 8 / 15 / 35 ◆`), Pity `≥ 8 ◆` mỗi `20` lượt.
+- **Gacha Ngọc Lục Bảo Riêng** có giá `160 Souls ×1` hoặc `1,440 Souls ×10`. Phần thưởng lần lượt là `1 / 3 / 4 / 9 / 17 / 40 ◆`. Sau 19 lượt liên tiếp dưới 9 ngọc, lượt thứ 20 bảo đảm ít nhất 9 ngọc.
 - **Kinh Tế Siết Chặt (`×1.5`):** Mua trực tiếp hạng `B → S` (`B: 1,800`, `A: 3,900`, `A+: 7,200`, `S: 12,750`; `S+/SS` chỉ qua Gacha / 40 Mảnh); giá Đồ/Ngọc `×1.5`, Đúc Cổ Vật `180/1,620`, Đổi Kệ `135`, Phân giải hoàn `30%`, thu nhập Souls trong trận giảm ~45% và đã bỏ nút test `+300 Souls`.
 
 ---

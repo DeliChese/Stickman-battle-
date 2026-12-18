@@ -296,6 +296,7 @@ Nội tại ẩn của Sơn Lâm không liệt kê trên thẻ tướng. **Moutt
     * Tài khoản mới nhận sẵn **400 Souls + bộ đồ Thường cơ bản** (save cũ tự động migrate an toàn & hoàn Souls).
     * **Cửa Hàng Cố Định** (Đồ Bảo Đảm Thường → Sử Thi) + **Kệ Hiếm Xoay Vòng** (4 món, làm mới tốn `90 Souls`).
     * **Gacha Đúc Cổ Vật:** Rút `x1` (`120 Souls`) / `x10` (`1080 Souls`, giảm 10%) kèm thanh **Pity bảo đảm**: đạt `10` lần chắc chắn ≥ Sử Thi, đạt `30` lần chắc chắn Huyền Thoại hoặc Thần Thoại.
+    * **Gacha Ngọc Lục Bảo** có giá `160 Souls ×1` hoặc `1,440 Souls ×10`. Mỗi lượt cho `1, 3, 4, 9, 17` hoặc `40` ngọc. Sau 19 lượt liên tiếp dưới 9 ngọc, lượt thứ 20 bảo đảm ít nhất 9 ngọc. Hình viên ngọc xuất hiện trong Cửa Hàng và khi lật thẻ thưởng.
     * **Phân Giải (Salvage):** Hoàn `45%` Souls cho đồ/ngọc thừa (tự động bảo vệ đồ đang mặc trên tướng).
   * **UI Solo Hero Showcase 52% + Sơ Đồ Lắp Đồ Quanh Nhân Vật & Kho Đồ Grid (`src/components/ArmoryOverlay.tsx`):**
     * **Cột Trái 52% (`engine.setShowcaseMode(true)`):** Mở rộng sân khấu nhân vật sống (ẩn hoàn toàn Hình Nhân Lobby) với **đèn chiếu Spotlight đổi màu theo tướng (`accentHex`)**, **Sơ Đồ Đường Line `[+]` (4 ô Trang Bị + 3 ô Ngọc) bố trí trực tiếp bao quanh nhân vật**, mũi tên `<` `>` chuyển tướng, nút vuông **`⊞`** góc trên trái mở bộ lọc Vai Trò & chọn nhanh 17 tướng, cùng dãy Test chiêu (`Đánh · E · Q`).

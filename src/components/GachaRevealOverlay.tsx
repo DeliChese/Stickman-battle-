@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, FastForward, Gem, Layers, Sparkles } from 'lucide-react';
+import emeraldIcon from '../assets/images/emerald.webp';
 import { sound } from '../game/audio';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
 import { GEAR_BY_ID, RUNE_BY_ID } from '../game/features/gearCatalog';
@@ -69,7 +70,7 @@ function describeEmerald(amount: number, rarity: EmeraldGachaPullResult['rarity'
     rank: meta.labelVi,
     color: meta.color,
     impact: amount >= 25 ? 2 : amount >= 8 ? 1 : 0,
-    icon: <Gem />,
+    icon: <img className="gacha-emerald-art" src={emeraldIcon} alt="" />,
     badge: pity ? 'Bảo đảm' : undefined,
   };
 }
