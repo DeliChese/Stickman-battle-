@@ -10,7 +10,6 @@ export const SHARDS_PER_HERO = 40;
  * Calculated purely from Hero base stats + Hero Level 1..5 (excludes Gear & Runes).
  */
 export const TIER_POWER_CAP_TARGET: Record<HeroTier, number> = {
-  C: 780,
   B: 840,
   A: 900,
   'A+': 935,
@@ -23,7 +22,6 @@ export const TIER_POWER_CAP_TARGET: Record<HeroTier, number> = {
  * Tier Lv.1 baseline power target so progression from Lv.1 -> Lv.5 feels steep and authentic.
  */
 const TIER_POWER_BASE_TARGET: Record<HeroTier, number> = {
-  C: 455,
   B: 478,
   A: 500,
   'A+': 515,
@@ -37,7 +35,6 @@ const TIER_POWER_BASE_TARGET: Record<HeroTier, number> = {
  * Each step also consumes 1 spare duplicate copy.
  */
 export const TIER_EMERALD_UPGRADE_COSTS: Record<HeroTier, [number, number, number, number]> = {
-  C: [12, 22, 36, 55],
   B: [18, 32, 52, 80],
   A: [26, 46, 74, 115],
   'A+': [36, 64, 102, 155],
@@ -50,7 +47,6 @@ export const TIER_EMERALD_UPGRADE_COSTS: Record<HeroTier, [number, number, numbe
  * Base tier scale multiplier applied to each hero's custom stat growth curve from Lv.1 to Lv.5.
  */
 const TIER_GROWTH_SCALAR: Record<HeroTier, number> = {
-  C: 1.0,
   B: 1.16,
   A: 1.36,
   'A+': 1.54,
@@ -958,7 +954,7 @@ export function getHeroProgressionProfile(heroId: CharacterId): HeroProgressionP
   const exact = HERO_PROGRESSION_REGISTRY[heroId];
   if (exact) return exact;
   const def = CHARACTER_DEFINITIONS[heroId];
-  return createFallbackProfile(def?.role ?? 'fighter', def?.tier ?? 'C');
+  return createFallbackProfile(def?.role ?? 'fighter', def?.tier ?? 'B');
 }
 
 export function clampHeroLevel(level: number | undefined): number {
@@ -1040,14 +1036,14 @@ export function getHeroLevelBonuses(
 /**
  * Computes Hero Overall Power Rating (Current / MaxCap) strictly from
  * Hero base identity + Hero Level 1..5 (ZERO Gear or Runes included!).
- * Produces authentic per-hero variation around tier ceilings (C ~780 .. SS ~1100).
+ * Produces authentic per-hero variation around tier ceilings (B ~840 .. SS ~1100).
  */
 export function computeHeroPowerRating(
   heroId: CharacterId,
   levelInput: number
 ): HeroPowerRating {
   const def = CHARACTER_DEFINITIONS[heroId];
-  const tier: HeroTier = def?.tier ?? 'C';
+  const tier: HeroTier = def?.tier ?? 'B';
   const profile = getHeroProgressionProfile(heroId);
   const level = clampHeroLevel(levelInput);
 
@@ -1086,8 +1082,8 @@ export function getHeroUpgradeCost(
 ): HeroUpgradeCost | null {
   const currentLevel = clampHeroLevel(currentLevelInput);
   if (currentLevel >= MAX_HERO_LEVEL) return null;
-  const tier: HeroTier = CHARACTER_DEFINITIONS[heroId]?.tier ?? 'C';
-  const table = TIER_EMERALD_UPGRADE_COSTS[tier] ?? TIER_EMERALD_UPGRADE_COSTS.C;
+  const tier: HeroTier = CHARACTER_DEFINITIONS[heroId]?.tier ?? 'B';
+  const table = TIER_EMERALD_UPGRADE_COSTS[tier] ?? TIER_EMERALD_UPGRADE_COSTS.B;
   const stepIndex = Math.max(0, Math.min(3, currentLevel - 1));
   return {
     nextLevel: currentLevel + 1,

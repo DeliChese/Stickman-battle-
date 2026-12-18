@@ -13,7 +13,7 @@ import {
 
 export interface HeroTierMeta {
   tier: HeroTier;
-  rankOrder: number; // Higher = rarer (SS = 7 .. C = 1)
+  rankOrder: number; // Higher = rarer
   color: string;
   secondaryColor: string;
   glow: string;
@@ -30,12 +30,12 @@ export interface HeroTierMeta {
   hasCinematicSlot: boolean;
 }
 
-export const HERO_TIER_ORDER: HeroTier[] = ['SS', 'S+', 'S', 'A+', 'A', 'B', 'C'];
+export const HERO_TIER_ORDER: HeroTier[] = ['SS', 'S+', 'S', 'A+', 'A', 'B'];
 
 /**
  * General Hero Gacha total = 100.0%:
- * - Full Heroes: 16.0% (0.15 + 0.45 + 1.20 + 2.20 + 3.50 + 4.00 + 4.50)
- * - Hero Shards (1-5): 64.0% (1.40 + 2.80 + 5.80 + 9.50 + 12.50 + 15.00 + 17.00)
+ * - Full Heroes: 16.0% (0.15 + 0.45 + 1.20 + 2.20 + 3.50 + 8.50)
+ * - Hero Shards (1-5): 64.0% (1.40 + 2.80 + 5.80 + 9.50 + 12.50 + 32.00)
  * - Emeralds: 20.0% (11.0 + 5.5 + 2.5 + 0.8 + 0.2)
  */
 export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
@@ -117,24 +117,10 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(74, 222, 128, 0.32)',
     bgGradient: 'linear-gradient(135deg, #15803d 0%, #22c55e 100%)',
     borderColor: '#86efac',
-    fullHeroDropRatePct: 4.0,
-    shardDropRatePct: 15.0,
+    fullHeroDropRatePct: 8.5,
+    shardDropRatePct: 32.0,
     shardQtyWeights: [30, 28, 21, 13, 8],
     overflowSouls: 110,
-    hasCinematicSlot: false,
-  },
-  C: {
-    tier: 'C',
-    rankOrder: 1,
-    color: '#94a3b8',
-    secondaryColor: '#e2e8f0',
-    glow: 'rgba(148, 163, 184, 0.25)',
-    bgGradient: 'linear-gradient(135deg, #334155 0%, #64748b 100%)',
-    borderColor: '#cbd5e1',
-    fullHeroDropRatePct: 4.5,
-    shardDropRatePct: 17.0,
-    shardQtyWeights: [26, 27, 22, 15, 10],
-    overflowSouls: 80,
     hasCinematicSlot: false,
   },
 };
@@ -192,7 +178,7 @@ export const DEFAULT_EMERALD_GACHA_PITY: EmeraldGachaPityState = {
 
 /**
  * Direct purchase prices in Souls for tiers B -> S (x1.5 hardened economy).
- * S+ and SS are Gacha / 40-Shard Fusion ONLY (null). C (Kazetsu) is unlocked by default.
+ * S+ and SS are Gacha / 40-Shard Fusion ONLY (null). Kazetsu is unlocked by default.
  */
 export const HERO_DIRECT_BUY_PRICES: Partial<Record<HeroTier, number>> = {
   B: 1800,
@@ -209,9 +195,9 @@ export function isHeroOwned(
   heroId: CharacterId,
   heroLevels?: Partial<Record<CharacterId, number>>,
   heroCopies?: Partial<Record<CharacterId, number>>,
-  tier?: HeroTier
+  _tier?: HeroTier
 ): boolean {
-  if (heroId === STARTER_HERO_ID || tier === 'C') return true;
+  if (heroId === STARTER_HERO_ID) return true;
   if ((heroLevels?.[heroId] ?? 0) >= 1) return true;
   if ((heroCopies?.[heroId] ?? 0) > 0) return true;
   return false;
@@ -251,7 +237,7 @@ function pickWeightedTierBy(
   selector: (meta: HeroTierMeta) => number
 ): HeroTier {
   const validTiers = allowedTiers.filter((t) => playable.some((h) => h.tier === t));
-  if (validTiers.length === 0) return 'C';
+  if (validTiers.length === 0) return 'B';
 
   const totalWeight = validTiers.reduce((acc, t) => acc + selector(HERO_TIER_META[t]), 0);
   let r = Math.random() * totalWeight;

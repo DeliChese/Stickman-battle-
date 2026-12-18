@@ -97,7 +97,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 > Chi tiết bảng đòn `AttackSpec`, công thức và danh sách combo nằm trong đặc tả Đợt 1; dưới đây là chuẩn thiết kế chính thức để triển khai vào `types.ts`, `classes.ts`, `attacks.ts` và module riêng `src/game/heroes/<id>.ts`.
 
-### 6. KAZETSU — *Phong Lưu Kiếm Khách* (Sát Thủ • Độ khó 2/7 ★ • Sức mạnh 3/5 • Cơ động 4/5 • ✅ Đã Triển Khai)
+### 6. KAZETSU — *Phong Lưu Kiếm Khách* (Sát Thủ • Hạng B • Miễn phí • Độ khó 2/7 ★ • Sức mạnh 3/5 • Cơ động 4/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Viền lục gió nhạt (`#bef264`), băng đô dài bay theo hướng chạy (dựng ngược khi đầy Gió), katana mảnh (`wind_katana`) + vỏ tre.
 * **Chỉ số chuẩn:** `150 HP` • `2 Giáp / 6 Giáp Phép` *(giáp mỏng đúng chất Sát Thủ)* • `moveSpeed 405` • `damageMult 1.00` • `attackSpeedMult 1.10` • `dodgeSpeedMult 1.12` • `energyGainMult 1.10`.
 * **Nội tại (*Phong Lực* — 0..100 Gió):** Chạy (+10/s), trên không (+14/s), Né (+15), đánh trúng (+6), dùng E (+25); đứng yên >1.5s tụt -12/s. Từ `≥50 Gió`: +8% tốc chạy. Đạt `100 Gió` (*Phong Khai*, giữ tối đa 6s): đòn đánh thường kế tiếp bắn thêm **Lốc Xoáy** xuyên địch (`26 ST`, tầm `300px`, hất tung `0.4s`).

@@ -90,11 +90,11 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
    - Đấu LAN qua WebSocket, dự phòng bằng BroadcastChannel cho hai tab. Chỉ số RTT đo thời gian gửi ping và nhận pong từ relay WebSocket mỗi 1,4 giây, bao gồm cả thời gian chờ trình duyệt xử lý. Độ trễ từ thao tác đến khi đối thủ nhìn thấy còn phụ thuộc máy đối thủ và nhịp truyền trạng thái.
 
 ### D. Tiến Cấp 5 Bậc, Ngọc Lục Bảo, Gacha Mảnh (1–5) & Kinh Tế (`heroProgression.ts`, `heroTierSystem.ts`, `gearEngine.ts`)
-- **Quyền sở hữu Tướng:** Người chơi mới chỉ mở khóa mặc định **Kazetsu (hạng `C`, Cấp 1/5)** và trang bị khởi đầu (`180 Souls`, `0 Ngọc Lục Bảo`); 17 tướng còn lại khóa trong Chiêu Mộ, Ghép Mảnh & Cửa Hàng.
+- **Quyền sở hữu Tướng:** Người chơi mới mở khóa miễn phí **Kazetsu (hạng `B`, Cấp 1/5)** và trang bị khởi đầu (`180 Souls`, `0 Ngọc Lục Bảo`); các tướng còn lại khóa trong Chiêu Mộ, Ghép Mảnh & Cửa Hàng. Hạng tướng từ `B` đến `SS`; Style Rank là thang riêng.
 - **Tiến Cấp 5 Bậc & Sức Mạnh Tổng Thể (`heroProgression.ts`):**
   - Mọi tướng định nghĩa bắt buộc trong `HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfile>` (kèm fallback runtime theo Role/Tier) gồm đường cong tăng trưởng riêng và 4 mốc nội tại riêng ở Cấp `2 → 5`.
   - **Sức Mạnh Tổng Thể (`Hiện tại / Trần`)** chỉ tính từ **Tướng + Cấp 1–5** (không cộng Đồ & Ngọc), dao động riêng từng tướng quanh trần hạng: `C ~780`, `B ~840`, `A ~900`, `A+ ~935`, `S ~980`, `S+ ~1005`, `SS ~1100`.
-  - Nâng mỗi cấp tiêu hao **`1` Bản sao trùng + Ngọc Lục Bảo** tăng dần theo hạng (`C: 12..55 ◆` → `SS: 90..390 ◆`), xem trước trực tiếp tăng/giảm chỉ số & Sức Mạnh ngay trong Armory.
+  - Nâng mỗi cấp tiêu hao **`1` Bản sao trùng + Ngọc Lục Bảo** tăng dần theo hạng (`B: 18..80 ◆` → `SS: 90..390 ◆`), xem trước trực tiếp tăng/giảm chỉ số & Sức Mạnh ngay trong Armory.
 - **Chiêu Mộ Chung (`220 Souls ×1` / `1,980 Souls ×10`, Tổng `100%`):**
   - **16% Tướng Nguyên Con** (`SS 0.15%`, `S+ 0.45%`, `S 1.2%`, `A+ 2.2%`, `A 3.5%`, `B 4.0%`, `C 4.5%`; Pity `25` lượt `≥ S`, `70` lượt `S+/SS`).
   - **64% Mảnh Tướng (`1–5` mảnh/lượt theo hạng, số mảnh càng nhiều tỷ lệ càng thấp):** cộng dồn theo từng tướng & màu hạng; đủ **`40` mảnh ghép `1` tướng** (mở khóa hoặc `+1` bản sao nâng cấp).

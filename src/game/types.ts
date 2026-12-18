@@ -35,7 +35,7 @@ export type CharacterId =
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
 
-export type HeroTier = 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B' | 'C';
+export type HeroTier = 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B';
 
 export interface HeroGachaPityState {
   pullsSinceS: number;
