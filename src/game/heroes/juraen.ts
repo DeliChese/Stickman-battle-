@@ -4,13 +4,24 @@ import { Vec2 } from '../types';
 export const JURAEN_BASE_ATK = 25;
 export const JURAEN_E_SLAM_BASE_DMG = 150;
 export const JURAEN_E_STUN_SEC = 1.6;
-export const JURAEN_E_VISION_MULT = 1.30;
+export const JURAEN_E_VISION_MULT = 1.50;
+export const JURAEN_E_HOOK_RANGE = 550;
 export const JURAEN_E_ATTACK_SPEED_MULT = 1.25;
 export const JURAEN_E_ATTACK_SPEED_SECONDS = 5;
 export const JURAEN_Q_RANGE_PX = 1180; // ~23.6m (much longer than ChinD 10m!)
-export const JURAEN_Q_RADAR_SPEED = 4.9; // Faster sweep than ChinD!
+export const JURAEN_Q_RADAR_SPEED = 4.9 * 0.9;
 export const JURAEN_Q_SPEAR_SPEED = 2200;
 export const JURAEN_SPEAR_PICKUP_RADIUS = 82;
+export const JURAEN_SPEAR_RECALL_DELAY = 2;
+export const JURAEN_CANNON_RANGE_MULT = 1.15;
+const CANNON_ARMOR_PEN_BONUS = 0.15;
+const SPEAR_FALL_SECONDS = 0.32;
+const SPEAR_FALL_HEIGHT = 380;
+const SPRINT_DURATION = 3;
+const SPRINT_COOLDOWN = 9;
+const SPRINT_MOVE_MULT = 1.30;
+const CHAIN_HIT_WINDOW = 0.75;
+const CHAIN_HIT_RESIST_CHANCE = 0.25;
 const Q_ORIGIN_OFFSET_X = 24;
 
 export interface JuraenEnemyTarget {
@@ -28,6 +39,7 @@ export interface JuraenEnemyTarget {
 }
 
 export interface JuraenUpdateContext {
+  hideEPreview?: boolean;
   playerX: number;
   playerY: number;
   playerFacing: 1 | -1;
@@ -205,6 +217,11 @@ export class JuraenController {
   private aimQFacing: 1 | -1 = 1;
   private thrownSpear: ThrownSpearState | null = null;
   private stuckSpear: StuckSpearState | null = null;
+  private spearPickupTime = 0;
+  private spearFallTime: number | null = null;
+  public sprintTimer = 0;
+  public sprintCooldown = 0;
+  private chainHitTimer = 0;
 
   // Target Marks (3.0s duration per enemy)
   private targetMarks = new Map<number, number>();
@@ -254,6 +271,11 @@ export class JuraenController {
     this.radarPhase = 0;
     this.thrownSpear = null;
     this.stuckSpear = null;
+    this.spearPickupTime = 0;
+    this.spearFallTime = null;
+    this.sprintTimer = 0;
+    this.sprintCooldown = 0;
+    this.chainHitTimer = 0;
     this.targetMarks.clear();
     this.enemyPosCache.clear();
     this.bullets = [];
@@ -262,6 +284,23 @@ export class JuraenController {
     this.hook.active = false;
     this.gfx.clear();
     this.markGfx.clear();
+  }
+
+  public startSprint(): boolean {
+    if (this.sprintCooldown > 0) return false;
+    this.sprintTimer = SPRINT_DURATION;
+    this.sprintCooldown = SPRINT_COOLDOWN;
+    return true;
+  }
+
+  public getMoveSpeedMult(): number {
+    return this.sprintTimer > 0 ? SPRINT_MOVE_MULT : 1;
+  }
+
+  public resistsChainHit(random: () => number): boolean {
+    const repeated = this.chainHitTimer > 0;
+    this.chainHitTimer = CHAIN_HIT_WINDOW;
+    return repeated && random() < CHAIN_HIT_RESIST_CHANCE;
   }
 
   public isHighPressure(): boolean {
@@ -444,7 +483,7 @@ export class JuraenController {
       vx: dx * speed,
       vy: dy * speed,
       traveled: 0,
-      maxDist: hasAmmo ? 700 : 450,
+      maxDist: (hasAmmo ? 700 : 450) * JURAEN_CANNON_RANGE_MULT,
       baseDmg,
       maxHits: hasAmmo ? 2 : 1,
       hitIds: new Set(),
@@ -460,7 +499,6 @@ export class JuraenController {
 
   /** Step 1 of Lance E: Enter Pin-Position Aiming mode (click anywhere on the map to launch parabolic dive!) */
   public startELeapAim(
-    playerX: number,
     mouseX: number,
     arenaLeft: number,
     arenaRight: number
@@ -468,7 +506,7 @@ export class JuraenController {
     if (!this.hasLance || this.form !== 'lance' || this.leap.active || this.aimingQ) return false;
     this.aimingE = true;
     this.aimETimer = 4.5;
-    this.aimEPreviewX = Math.max(arenaLeft + 65, Math.min(arenaRight - 65, mouseX || playerX + 260));
+    this.aimEPreviewX = Math.max(arenaLeft + 65, Math.min(arenaRight - 65, mouseX));
     return true;
   }
 
@@ -510,7 +548,7 @@ export class JuraenController {
     return { facing, duration };
   }
 
-  /** E in Cannon Form: Fire Hook Chain up to 450px (9m) -> pull Juraen into enemy for 40 DMG (50% Armor Pen), switch to melee & refund +1 Ammo! */
+  /** Cannon E pulls Juraen to the target, switches to melee and refunds one round. */
   public triggerEHook(
     playerX: number,
     playerY: number,
@@ -519,7 +557,7 @@ export class JuraenController {
     playDash: () => void
   ): { hitTarget: boolean } {
     let best: JuraenEnemyTarget | null = null;
-    let bestDist = 450;
+    let bestDist = JURAEN_E_HOOK_RANGE;
     for (const e of enemies) {
       if (e.state === 'death') continue;
       const dx = (e.x - playerX) * facing;
@@ -534,7 +572,7 @@ export class JuraenController {
       phase: best ? 'extend' : 'missRetract',
       startX: playerX,
       startY: playerY - 48,
-      tipX: best ? best.x : playerX + facing * 360,
+      tipX: best ? best.x : playerX + facing * JURAEN_E_HOOK_RANGE,
       tipY: best ? best.y - 48 : playerY - 48,
       targetEnemyId: best ? best.id : null,
       facing,
@@ -548,7 +586,7 @@ export class JuraenController {
   /** Q — Start High-Speed Long-Range Radar Spear Aim (requires Lance in hand!) */
   public startQAim(facing: 1 | -1): boolean {
     if (!this.hasLance || this.leap.active || this.hook.active || this.aimingQ) return false;
-    this.aimingE = false;
+    this.cancelELeapAim();
     this.form = 'lance';
     this.aimingQ = true;
     this.aimQTimer = this.aimQMaxTime;
@@ -557,7 +595,12 @@ export class JuraenController {
     return true;
   }
 
-  /** Q — Fire Spear along exact locked radar angle (loses lance until picked up!) */
+  public cancelQAim(): void {
+    this.aimingQ = false;
+    this.aimQTimer = 0;
+  }
+
+  /** Q — Fire Spear along the locked radar angle. */
   public fireQSpear(
     playerX: number,
     playerY: number,
@@ -566,10 +609,10 @@ export class JuraenController {
     pushEvent: (label: string) => void,
     facing = this.aimQFacing
   ): 1 | -1 {
-    this.aimingQ = false;
-    this.aimQTimer = 0;
+    this.cancelQAim();
     this.hasLance = false; // Disarms Juraen — must fight with Dagger or [R] Cannon until picked up!
     this.stuckSpear = null;
+    this.spearFallTime = null;
 
     const worldAngle = this.getQRadarWorldAngle(facing);
     const originX = playerX + facing * Q_ORIGIN_OFFSET_X;
@@ -605,6 +648,10 @@ export class JuraenController {
         this.targetMarks.delete(e.id);
       }
     }
+
+    this.sprintTimer = Math.max(0, this.sprintTimer - ctx.rawDt);
+    this.sprintCooldown = Math.max(0, this.sprintCooldown - ctx.rawDt);
+    this.chainHitTimer = Math.max(0, this.chainHitTimer - ctx.rawDt);
 
     // Timers & passive heat cooling
     if (this.transformCooldown > 0) this.transformCooldown = Math.max(0, this.transformCooldown - dt);
@@ -666,7 +713,7 @@ export class JuraenController {
       let remove = b.traveled >= b.maxDist || b.y >= ctx.groundY + 4;
 
       for (const e of ctx.enemies) {
-        if (e.state === 'death' || b.hitIds.has(e.id)) continue;
+        if (e.state === 'death' || b.hitIds.has(e.id) || (e.invincibleTimer ?? 0) > 0) continue;
         if (Math.abs(e.x - b.x) <= 44 && Math.abs(e.y - 48 - b.y) <= 58) {
           b.hitIds.add(e.id);
           let dmg = Math.round(b.baseDmg * ctx.damageMult);
@@ -684,7 +731,7 @@ export class JuraenController {
           ctx.dealDirectDamage(
             e.id,
             dmg,
-            b.isVentWeak ? 0 : 0.15,
+            (b.isVentWeak ? 0 : 0.15) + CANNON_ARMOR_PEN_BONUS,
             Math.sign(b.vx) * (b.isCrit ? 220 : 120),
             -40,
             b.isCrit || Boolean(tag),
@@ -886,6 +933,7 @@ export class JuraenController {
           angle: hitGround ? sp.angle : Math.sign(sp.vx) >= 0 ? 0.55 : Math.PI - 0.55,
         };
         this.thrownSpear = null;
+        this.spearPickupTime = JURAEN_SPEAR_RECALL_DELAY;
         ctx.spawnAuraRing(plantX, ctx.groundY - 12, 0x2dd4bf, 88);
         ctx.spawnFloatingText(plantX, ctx.groundY - 76, 'GIÁO ĐÃ CẮM — CHẠY LẠI NHẶT!', 0xfef08a, 15);
       }
@@ -904,6 +952,20 @@ export class JuraenController {
         ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 116, 'NHẶT LẠI XÍCH THƯƠNG! (+1 ĐẠN)', 0x2dd4bf, 18);
         ctx.playDash();
         ctx.pushEvent('ĐÃ NHẶT LẠI XÍCH THƯƠNG!');
+      } else {
+        this.spearPickupTime -= ctx.rawDt;
+        if (this.spearPickupTime <= 0) {
+          this.stuckSpear = null;
+          this.spearFallTime = 0;
+        }
+      }
+    } else if (this.spearFallTime !== null) {
+      this.spearFallTime += ctx.rawDt;
+      if (this.spearFallTime >= SPEAR_FALL_SECONDS) {
+        this.spearFallTime = null;
+        this.hasLance = true;
+        ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 48, 0xfef08a, 76);
+        ctx.pushEvent('XÍCH THƯƠNG ĐÃ TRỞ VỀ!');
       }
     }
 
@@ -953,7 +1015,7 @@ export class JuraenController {
     }
 
     // 2. Render Pin-Position E Ground Reticle + Parabolic Arc Preview!
-    if (this.aimingE) {
+    if (this.aimingE && !ctx.hideEPreview) {
       const tx = this.aimEPreviewX;
       const ty = ctx.leapSurfaceY?.(tx, ctx.playerY) ?? ctx.groundY;
       const dist = Math.abs(tx - ctx.playerX);
@@ -1118,6 +1180,19 @@ export class JuraenController {
         sp.x + ux * 10 - nx * 11, sp.y + uy * 10 - ny * 11,
       ];
       g.poly(headPoly).fill({ color: 0xfef08a, alpha: 0.95 });
+    }
+
+    if (this.spearFallTime !== null) {
+      const t = Math.min(1, this.spearFallTime / SPEAR_FALL_SECONDS);
+      const x = ctx.playerX + ctx.playerFacing * 18;
+      const tipY = ctx.playerY - 45 - SPEAR_FALL_HEIGHT * (1 - t * t);
+      g.moveTo(x, tipY - 165).lineTo(x, tipY).stroke({
+        width: 11, color: 0x2dd4bf, alpha: 0.38, cap: 'round',
+      });
+      g.moveTo(x, tipY - 104).lineTo(x, tipY - 16).stroke({
+        width: 4.5, color: 0xffffff, alpha: 0.96, cap: 'round',
+      });
+      g.poly([x - 9, tipY - 23, x + 9, tipY - 23, x, tipY]).fill({ color: 0xfef08a, alpha: 0.98 });
     }
 
     // 8. Render Planted Stuck Spear on Ground + Glowing Pickup Beacon + Direction Indicator!

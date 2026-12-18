@@ -104,7 +104,9 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nội tại (*Phong Lực* — 0..100 Gió):** Chạy (+10/s), trên không (+14/s), Né (+15), đánh trúng (+6), dùng E (+25); đứng yên >1.5s tụt -12/s. Từ `≥50 Gió`: +8% tốc chạy. Đạt `100 Gió` (*Phong Khai*, giữ tối đa 6s): đòn đánh thường kế tiếp bắn thêm **Lốc Xoáy** xuyên địch (`26 ST`, tầm `300px`, hất tung `0.4s`).
 * **Đánh thường (`Click/J`):** Combo 4 đòn kiếm gió (`14 → 16 → 18 [đánh 2 phía] → 30 [nặng, phá giáp]`), có `Chạy+Click` (*Phong Tiến*) và 2 đòn trên không (*Phi Yến* → *Lạc Phong Đạp*) — **không có chiêu chém sau như Ronin**.
 * **E (*Ngự Phong Bộ* — Hồi 5.0s):** Lướt `220px` (ngang trên đất hoặc chéo lên 45° trên không, 1 lần/nhảy), `0.18s` đầu miễn nhiễm, cuối đường nổ sóng đẩy `18 ST`. Lướt xuyên đòn/đạn địch (*Thuận Phong*) hoàn **40% CD E + 20 Gió**.
-* **Q (*Cuồng Phong Cửu Thiên* — Hồi 14.4s):** Bật bão lớn (`285px`, tiêu Gió mở rộng tối đa `+30%`) tại vị trí trỏ chuột, cuốn quái thường và chém `8 × 22 ST` (giảm 30% ST nhận), nhát cuối hất văng + choáng `0.5s`, nhận **+15% tốc chạy trong 5s**. Lốc gió choáng `0.2s`; refresh xoáy/nhát giữa `0.25s`. Boss miễn cuốn và choáng, chuyển thành slow 25% trước kháng CC PvE.
+* **Q (*Cuồng Phong Cửu Thiên* — Hồi 14.4s):** Tạo bão tại con trỏ (`285px`, tiêu Gió mở rộng tối đa `+30%`). Bão gây `6 ST` mỗi 0,45 giây trong pha đầu, sau đó Kazetsu quay quanh tâm bão và chém 8 nhát, mỗi nhát `22 ST`. Mỗi mục tiêu có tối thiểu 0,15 giây giữa hai lần nhận sát thương từ bão, kể cả lúc chuyển pha. Kazetsu giảm 30% sát thương nhận trong pha chém, nhát cuối hất văng và choáng 0,5 giây, sau chiêu tăng 15% tốc chạy trong 5 giây.
+  * **PvE** cuốn quái thường và làm mới choáng 0,25 giây khi còn trong xoáy. Boss chịu làm chậm 25% trước kháng khống chế PvE.
+  * **PvP LAN** kiểm tra vị trí đối thủ ở mỗi nhịp sát thương, áp dụng choáng ở các nhịp trúng và giữ cơ chế né cùng giảm dần khống chế PvP.
 
 ### 7. G-NYX — *Chủ Nhân Con Rối* (Triệu Hồi • Hạng S • Độ khó 4/7 ★ • Sức mạnh 3/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Viền hồng cánh sen (`#d946ef`), 10 sợi chỉ phát sáng (`puppet_strings`) nối từ tay tới **Hình Nhân** lơ lửng độc lập (`80 HP`, `6 Giáp`, ST bằng `60%` G-Nyx, vỡ hồi sau `6s` và +2s CD E).
@@ -117,15 +119,16 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 ### 8. JURAEN — *Hiệp Sĩ Xích Thương* (Đa Năng / Hybrid • Độ khó 6/7 ★ • Sức mạnh 5/5 • Cơ động 4/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Viền xanh ngọc đậm (`#14b8a6`) pha vàng đồng (`#facc15`), giáp vai lệch và mũ giáp kín mặt. Dạng Thương dùng cán dài, thân mảnh và mũi giáo hẹp. Khi phi mất giáo, Juraen rút dao găm hoặc đổi sang Pháo bằng `[R]` trong lúc chờ nhặt lại.
 * **Chỉ số chuẩn:** `160 HP` • `25 ATK Lai` • `12 Giáp / 8 Giáp Phép` • `20% CRIT / 160% ST CRIT` • `moveSpeed 360` • `damageMult 1.02` • `reachMult 1.05` • `attackSpeedMult 1.00`.
-* **Nội tại (*Song Tài Nguyên Cận–Xa, Mất Giáo & `[R]` Đổi Dạng*):** Quản lý song song **Đạn Áp Suất (0–4)**, **Nhiệt Lưỡi (0–100)** và **trạng thái cầm Giáo**. Đánh Thương gắn **Dấu Mục Tiêu (3s)**, +12 Nhiệt/đòn, cứ 3 đòn nạp `+1 Đạn`. Bắn Pháo tốn 1 Đạn, xả `-18 Nhiệt`, kích nổ Dấu **+60% ST**. Khi phi mất giáo ở chiêu Q, dạng cận chiến tự đổi sang **Dao Găm** tầm gần cho tới khi chạy lại gần cây giáo đang cắm dưới đất để tự nhặt lại (hoặc bấm `[R]` bắn Pháo).
-* **Đánh thường (`Click/J`):** *Có Giáo:* combo 3 đòn thương (`18 → 22 → 34 [xuyên 40% giáp]`) + Air Plunge *Thiên Giáng Thương* (`40 ST`). *Mất Giáo:* combo **Dao Găm** 2 đòn nhanh tầm gần (`12 → 16 ST`). *Dạng Pháo:* bắn tia áp suất `700px` (`24 ST`, xuyên 1 địch).
+* **Nội tại (*Song Tài Nguyên Cận–Xa & `[R]` Đổi Dạng*):** Quản lý **Đạn Áp Suất (0–4)**, **Nhiệt Lưỡi (0–100)** và trạng thái cầm giáo. Đánh Thương gắn **Dấu Mục Tiêu (3 giây)**, +12 Nhiệt/đòn, cứ 3 đòn nạp `+1 Đạn`. Bắn Pháo tốn 1 Đạn, xả `-18 Nhiệt` và kích nổ Dấu **+60% ST**. Juraen có 25% cơ hội kháng gián đoạn do đòn trúng trong vòng 0,75 giây kể từ đòn trước.
+* **Đánh thường (`Click/J`):** Ba đòn thương mặt đất và đòn thương trên không có tầm ngang tăng 8%. Khi mất giáo, dạng Thương dùng Dao Găm. Pháo Áp Suất bắn xa `805px` và xuyên 30% giáp. Tia xả khi hết đạn bắn xa `517,5px` và xuyên 15% giáp.
+* **F (*Tăng Tốc*):** Tăng 30% tốc chạy trong 3 giây. Hồi 9 giây kể từ khi kích hoạt.
 * **E (*Thương Chấn / Móc Xích* — hồi 6,6 giây):**
-  * *Dạng Thương:* Bấm `E` để mở rộng 30% tầm nhìn. Bấm đánh hoặc `E` lần nữa để bật theo vòng cung và bổ giáo vào điểm ngắm. Cú bổ gây 150 sát thương cơ bản, hất văng và choáng 1,6 giây. Sau khi đáp, Juraen tăng 25% tốc đánh trong 5 giây. Boss chịu làm chậm 25% trong 2,5 giây.
-  * *Dạng Pháo:* Phóng dây móc kéo Juraen lao vào địch (`450px`), đâm xuyên 50% giáp & hoàn `+1 Đạn`.
-* **Q (*Phi Giáo Đoạt Mệnh* — Hồi 10s):** Yêu cầu đang cầm giáo. Mở **Radar xoay tốc độ cao (nhanh hơn ChinD)** tầm siêu xa **`1180px` (~23.6m)**, bấm `Q`/`Click` để phi giáo theo góc khóa:
-  * **Trúng Thân:** Sát thương chỉ tăng **+15% so với ATK gốc** (`~29 ST × dmgMult`).
+  * *Dạng Thương:* Bấm `E` để mở rộng 50% tầm nhìn và vừa di chuyển vừa ngắm. Bấm Đánh hoặc `E` lần nữa để bổ giáo vào điểm ngắm. Bấm Đỡ hoặc Né để hủy ngắm. Đối thủ trong PvP LAN không thấy đường ngắm hay dấu báo điểm đáp. Cú bổ gây 150 sát thương cơ bản, hất văng và choáng 1,6 giây. Sau khi đáp, Juraen tăng 25% tốc đánh trong 5 giây. Boss chịu làm chậm 25% trong 2,5 giây.
+  * *Dạng Pháo:* Phóng dây móc kéo Juraen lao vào địch trong `550px`, đâm xuyên 50% giáp và hoàn `+1 Đạn`.
+* **Q (*Phi Giáo Đoạt Mệnh* — Hồi 12 giây):** Cần có giáo và đủ năng lượng. Radar quét chậm hơn 10% với tầm `1180px` (23,6m). Bấm Đánh để phi hoặc bấm Q lần nữa để hủy. Hết 2,6 giây ngắm, Juraen tự phi. Năng lượng và hồi chiêu được tính lúc phi giáo.
+  * **Trúng Thân:** Gây sát thương bằng 130% ATK gốc trước các hệ số.
   * **TRÚNG ĐẦU (HEADSHOT):** **Kết liễu ngay lập tức dù địch nhiều HP!**
-  * **Mất Giáo:** Giáo bay xong sẽ cắm xuống sàn với cột sáng định vị; chạy lại gần trong `82px` để tự động nhặt lại (+1 Đạn). Trong lúc chưa nhặt chỉ có thể đánh bằng **Dao Găm** hoặc bấm `[R]` sang **Pháo**.
+  * **Mất Giáo:** Giáo cắm xuống sàn trong 2 giây. Có thể chạy vào bán kính `82px` để nhặt và nhận 1 đạn. Hết thời gian, giáo rơi từ trên trời về Juraen. Trong lúc chờ có thể dùng Dao Găm hoặc đổi sang Pháo.
 
 ### 9. MUJINKAFU — *Vô Ảnh Kiếm Tôn* (Sát Thủ • Độ khó 7/7 ★ • Sức mạnh 5/5 • Cơ động 5/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Lõi đen tro, viền trắng tinh (`#f8fafc`), ruy-băng trán dài, chỉ thấy **vỏ kiếm rỗng (`invisible_blade`)** — lưỡi kiếm ẩn hoàn toàn, chỉ lóe vệt sáng `0.08s` lúc chém.

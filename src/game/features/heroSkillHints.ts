@@ -27,6 +27,8 @@ export interface HeroSkillHintSource extends HeroStatusPillSource {
   chindNearbyPetals: number;
   chindGrabCooldown: number;
   juraenTransformCooldown: number;
+  juraenSprintTimer: number;
+  juraenSprintCooldown: number;
 }
 
 const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }> = {
@@ -239,7 +241,7 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
     case 'mujinkafu':
       return s.mujinkafuDrawingQ ? `${s.mujinkafuDrawTimer}s DRAW` : 'VOID SLASH';
     case 'juraen':
-      return s.juraenAimingQ ? 'PHI NGAY!' : s.juraenHasLance ? 'PHI GIÁO' : 'NHẶT GIÁO';
+      return s.juraenAimingQ ? 'HỦY NGẮM' : s.juraenHasLance ? 'PHI GIÁO' : 'CHỜ GIÁO';
     case 'gnyx':
       return s.gnyxStageTimer > 0 ? `${s.gnyxStageTimer}s STAGE` : 'STAGE Q';
     case 'kazetsu':
@@ -339,6 +341,19 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
           iconColor: s.juraenForm === 'cannon' ? '#facc15' : '#14b8a6',
           highlight: s.juraenForm === 'cannon' ? 'ready-ult' : '',
           overlayText: s.juraenTransformCooldown > 0 ? `${s.juraenTransformCooldown}` : undefined,
+        },
+        {
+          id: 'juraen.sprint',
+          keyLabel: 'F',
+          action: 'skillF',
+          label: 'TĂNG TỐC',
+          title: 'Tăng 30% tốc chạy trong 3 giây. Hồi 9 giây.',
+          icon: 'flame',
+          iconColor: '#2dd4bf',
+          highlight: s.juraenSprintTimer > 0 ? 'ready-ult' : '',
+          overlayText: s.juraenSprintTimer > 0
+            ? `${s.juraenSprintTimer}s`
+            : s.juraenSprintCooldown > 0 ? `${s.juraenSprintCooldown}s` : undefined,
         },
       ];
 

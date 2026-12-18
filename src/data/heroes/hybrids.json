@@ -19,10 +19,10 @@
     },
     "description": "Hiệp sĩ biến hình Thương ↔ Pháo [R], bổ nhào ghim vị trí và phi giáo ngắm đầu kết liễu.",
     "skills": {
-      "passive": "[R] đổi Thương/Pháo: Thương gắn Dấu & nạp Đạn; Pháo nổ Dấu +60% ST. Mất giáo chuyển Dao Găm tới khi nhặt lại.",
-      "basic": "Thương: 3 đòn xuyên 40% giáp. Mất giáo: Dao Găm nhanh. Pháo: Tia áp suất 14m.",
-      "skillE": "Thương Chấn / Móc Xích (6,6 giây) — Dạng Thương mở rộng 30% tầm nhìn để ghim điểm đáp. Bổ giáo gây 150 ST cơ bản và choáng 1,6 giây. Sau khi đáp tăng 25% tốc đánh trong 5 giây. Dạng Pháo kéo lao vào và hoàn 1 Đạn.",
-      "skillQ": "Phi Giáo (12s) — Radar xoay nhanh tầm 23m: trúng đầu kết liễu ngay, rơi giáo phải chạy nhặt lại."
+      "passive": "[R] đổi Thương/Pháo. [F] tăng 30% tốc chạy trong 3 giây, hồi 9 giây. Có 25% cơ hội kháng gián đoạn khi trúng đòn liên tiếp.",
+      "basic": "Đòn Thương đánh xa thêm 8% và gắn Dấu. Pháo Áp Suất bắn xa 16,1m, xuyên 30% giáp và kích nổ Dấu. Mất giáo thì dùng Dao Găm.",
+      "skillE": "Thương Chấn / Móc Xích (6,6 giây) — Dạng Thương vừa di chuyển vừa ngắm với tầm nhìn +50%. Bấm E hoặc Đánh để bổ, Đỡ hoặc Né để hủy. Đối thủ PvP không thấy báo trước. Dạng Pháo móc xa 11m và hoàn 1 Đạn khi trúng.",
+      "skillQ": "Phi Giáo (12 giây) — Radar tầm 23,6m. Bấm Đánh để phi, Q để hủy ngắm. Trúng đầu kết liễu. Sau 2 giây trên đất, giáo tự rơi từ trời về Juraen nếu chưa được nhặt."
     },
     "accentHex": "#14b8a6",
     "palette": {

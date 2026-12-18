@@ -1,7 +1,30 @@
 import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
+import type { BonePose } from '../types';
 
 export const KAZETSU_CC = Object.freeze({ gustStun: 0.2, vortexRefresh: 0.25, slashStun: 0.25, finalStun: 0.5 });
+export const KAZETSU_Q_HIT_COOLDOWN = 0.15;
+export const KAZETSU_Q_PULL_INTERVAL = 0.45;
+const KAZETSU_Q_PULL_DURATION = 1.9;
+const KAZETSU_Q_SLASH_COUNT = 8;
+const KAZETSU_Q_RECOVERY = 0.14;
+const STORM_TIME_EPSILON = 1e-6;
+
+function stormSpinAngle(seconds: number): number {
+  return seconds * Math.PI / KAZETSU_Q_HIT_COOLDOWN;
+}
+
+export function rotateKazetsuStormPose(pose: BonePose, seconds: number): BonePose {
+  const angle = stormSpinAngle(seconds);
+  return {
+    ...pose,
+    torso: pose.torso + angle,
+    upperArmL: pose.upperArmL - angle,
+    upperArmR: pose.upperArmR - angle,
+    upperLegL: pose.upperLegL - angle,
+    upperLegR: pose.upperLegR - angle,
+  };
+}
 
 export interface KazetsuEnemyTarget {
   id: number;
@@ -33,6 +56,7 @@ export interface KazetsuPlayerRef {
 }
 
 export interface KazetsuUpdateContext {
+  pvp?: boolean;
   player: KazetsuPlayerRef;
   enemies: KazetsuEnemyTarget[];
   groundY: number;
@@ -48,10 +72,12 @@ export interface KazetsuUpdateContext {
     knockbackX: number,
     knockbackY: number,
     stunSec: number,
-    heavy: boolean
+    heavy: boolean,
+    source?: 'storm'
   ) => void;
   trapEnemyInVortex: (enemyId: number, x: number, y: number, facing: 1 | -1, stunSec: number) => void;
-  performStormSlashPose: (x: number, y: number, facing: 1 | -1, slashIndex: number) => void;
+  moveStormSpinner: (x: number, y: number, spinTime: number) => void;
+  spawnStormSlash: (x: number, y: number, isFinal: boolean) => void;
   endStormSlashPose: (x: number, groundY: number) => void;
   reduceSkillECooldown: (amountSec: number) => void;
   addShake: (amount: number) => void;
@@ -82,12 +108,11 @@ interface WindStormState {
   radius: number;
   phase: 'pull' | 'slash';
   elapsed: number;
-  timer: number;
-  tickAcc: number;
-  slashesRemaining: number;
+  nextBeatAt: number;
+  spinStartAt: number;
   slashIndex: number;
-  slashTimer: number;
   trappedIds: Set<number>;
+  nextHitAt: Map<number, number>;
   slashArcs: Array<{ x: number; y: number; angle: number; life: number }>;
 }
 
@@ -109,12 +134,11 @@ export class KazetsuController {
     radius: 220,
     phase: 'pull',
     elapsed: 0,
-    timer: 0,
-    tickAcc: 0,
-    slashesRemaining: 0,
+    nextBeatAt: 0,
+    spinStartAt: 0,
     slashIndex: 0,
-    slashTimer: 0,
     trappedIds: new Set(),
+    nextHitAt: new Map(),
     slashArcs: [],
   };
 
@@ -132,6 +156,7 @@ export class KazetsuController {
     this.cyclones = [];
     this.storm.active = false;
     this.storm.trappedIds.clear();
+    this.storm.nextHitAt.clear();
     this.storm.slashArcs = [];
     this.gfx.clear();
   }
@@ -228,7 +253,7 @@ export class KazetsuController {
     return true;
   }
 
-  /** Q — Cuồng Phong Cửu Thiên: cast at ANY cursor X position (no range limit), bigger tornado, spins caught enemies dizzy, then 6 slashes + 15% speed boost! */
+  /** Cuồng Phong Cửu Thiên forms at the cursor, then Kazetsu spins through eight slashes. */
   public startStormQ(
     targetX: number,
     groundY: number,
@@ -251,12 +276,11 @@ export class KazetsuController {
       radius,
       phase: 'pull',
       elapsed: 0,
-      timer: 1.9,
-      tickAcc: 0,
-      slashesRemaining: 8,
+      nextBeatAt: KAZETSU_Q_PULL_INTERVAL,
+      spinStartAt: 0,
       slashIndex: 0,
-      slashTimer: 0,
       trappedIds: new Set(),
+      nextHitAt: new Map(),
       slashArcs: [],
     };
     return { stormX, radius, bonusPct };
@@ -336,124 +360,7 @@ export class KazetsuController {
 
     // 4. Update Q — Cuồng Phong Cửu Thiên
     if (this.storm.active) {
-      this.storm.elapsed += dt;
-      const liftProgress = Math.min(1, this.storm.elapsed / 0.25);
-
-      // Immediately catch & spin ANY enemy inside the tornado dizzy and immobile in mid-air!
-      for (const e of ctx.enemies) {
-        if (e.state === 'death') {
-          this.storm.trappedIds.delete(e.id);
-          continue;
-        }
-        const inStorm = this.storm.trappedIds.has(e.id) || Math.abs(e.x - this.storm.x) <= this.storm.radius;
-        if (inStorm) {
-          const newlyCaught = !this.storm.trappedIds.has(e.id);
-          this.storm.trappedIds.add(e.id);
-          const spinPhase = this.storm.elapsed * 11.5 + e.id * 1.9;
-          const orbitR = Math.min(72, this.storm.radius * 0.3) * (0.65 + 0.35 * Math.sin(spinPhase * 0.5));
-          const targetX = Math.max(
-            ctx.arenaLeft + 56,
-            Math.min(ctx.arenaRight - 56, this.storm.x + Math.cos(spinPhase) * orbitR)
-          );
-          const baseLift = 86 + (e.id % 3) * 20;
-          const targetY = ctx.groundY - liftProgress * baseLift - Math.sin(spinPhase * 0.85) * 18;
-          const spinFacing: 1 | -1 = Math.cos(spinPhase) >= 0 ? 1 : -1;
-          ctx.trapEnemyInVortex(e.id, targetX, targetY, spinFacing, KAZETSU_CC.vortexRefresh);
-          if (newlyCaught) {
-            ctx.spawnFloatingText(targetX, targetY - 88, 'CHÓNG MẶT!', 0xfef08a, 16);
-          }
-        }
-      }
-
-      if (this.storm.phase === 'pull') {
-        this.storm.timer -= dt;
-        this.storm.tickAcc += dt;
-
-        // Tick 6 DMG every 0.45s while spinning dizzy
-        if (this.storm.tickAcc >= 0.45) {
-          this.storm.tickAcc -= 0.45;
-          const tickDmg = Math.max(1, Math.round(6 * ctx.damageMult));
-          for (const id of this.storm.trappedIds) {
-            ctx.dealDirectDamage(id, tickDmg, 0, 0, KAZETSU_CC.vortexRefresh, false);
-          }
-          ctx.addShake(4.5);
-        }
-
-        // Transition to 6-slash aerial frenzy!
-        if (this.storm.timer <= 0) {
-          this.storm.phase = 'slash';
-          this.storm.slashesRemaining = 8;
-          this.storm.slashIndex = 0;
-          this.storm.slashTimer = 0;
-          ctx.spawnAuraRing(this.storm.x, ctx.groundY - 96, 0xbef264, this.storm.radius * 0.9);
-          ctx.playDash();
-        }
-      } else {
-        // Slash phase: Kazetsu rapidly dashes side-to-side through the vortex executing 6 visible slashes!
-        this.storm.slashTimer -= dt;
-        if (this.storm.slashTimer <= 0 && this.storm.slashesRemaining > 0) {
-          const isFinal = this.storm.slashesRemaining === 1;
-          const idx = this.storm.slashIndex;
-          this.storm.slashIndex++;
-          this.storm.slashesRemaining--;
-          this.storm.slashTimer = 0.15;
-
-          // Position Kazetsu alternating left/right around the eye of the storm, slashing inward!
-          const side: 1 | -1 = idx % 2 === 0 ? -1 : 1;
-          const slashX = Math.max(
-            ctx.arenaLeft + 70,
-            Math.min(ctx.arenaRight - 70, this.storm.x + side * (isFinal ? 18 : 78))
-          );
-          const slashY = ctx.groundY - (isFinal ? 68 : 94 + (idx % 3) * 14);
-          const slashFacing: 1 | -1 = side < 0 ? 1 : -1;
-
-          ctx.performStormSlashPose(slashX, slashY, slashFacing, idx);
-
-          const angle = -2.1 + idx * 0.92 + (battleRandom() - 0.5) * 0.25;
-          this.storm.slashArcs.push({
-            x: this.storm.x + (battleRandom() - 0.5) * 56,
-            y: ctx.groundY - 96 + (battleRandom() - 0.5) * 34,
-            angle,
-            life: 0.26,
-          });
-
-          const slashDmg = Math.round(22 * ctx.damageMult);
-          const caught = Array.from(this.storm.trappedIds);
-          if (isFinal) {
-            // Release vortex trap right before final blow so enemies fly outward dizzy!
-            this.storm.trappedIds.clear();
-          }
-
-          for (const e of ctx.enemies) {
-            if (e.state === 'death') continue;
-            if (caught.includes(e.id) || Math.abs(e.x - this.storm.x) <= this.storm.radius * 1.06) {
-              const pushDir = e.x >= this.storm.x ? 1 : -1;
-              const kbX = isFinal ? pushDir * 600 : 0;
-              const kbY = isFinal ? -280 : 0;
-              const stun = isFinal ? KAZETSU_CC.finalStun : KAZETSU_CC.slashStun;
-              ctx.dealDirectDamage(e.id, slashDmg, kbX, kbY, stun, isFinal);
-            }
-          }
-
-          ctx.playSlash(isFinal);
-          if (isFinal) {
-            ctx.playBurst();
-            ctx.spawnAuraRing(this.storm.x, ctx.groundY - 76, 0xf7fee7, this.storm.radius * 1.2);
-            ctx.addShake(22);
-          } else {
-            ctx.addShake(9);
-          }
-        }
-
-        if (this.storm.slashesRemaining <= 0 && this.storm.slashTimer <= -0.14) {
-          this.storm.active = false;
-          this.storm.trappedIds.clear();
-          this.postQSpeedTimer = 5.0; // +15% Move Speed for 5s after finishing Q slashes!
-          ctx.endStormSlashPose(this.storm.x, ctx.groundY);
-          ctx.spawnFloatingText(this.storm.x, ctx.groundY - 115, '+15% TỐC CHẠY (5s)!', 0xbef264, 18);
-          ctx.pushEvent('HẬU PHONG — TĂNG 15% TỐC CHẠY TRONG 5 GIÂY!');
-        }
-      }
+      this.updateStorm(dt, ctx);
     }
 
     for (let i = this.storm.slashArcs.length - 1; i >= 0; i--) {
@@ -464,6 +371,104 @@ export class KazetsuController {
     }
 
     this.render(ctx.clock);
+  }
+
+  private updateStorm(dt: number, ctx: KazetsuUpdateContext): void {
+    const storm = this.storm;
+    storm.elapsed += dt;
+    const now = storm.elapsed + STORM_TIME_EPSILON;
+    const liveTargets = ctx.enemies.filter((enemy) => {
+      if (enemy.hp > 0 && enemy.state !== 'death') return true;
+      storm.trappedIds.delete(enemy.id);
+      return false;
+    });
+    // PvP opponents are controlled by their own simulation and only react on a confirmed hit.
+    if (ctx.pvp !== true && storm.slashIndex < KAZETSU_Q_SLASH_COUNT) {
+      const liftProgress = Math.min(1, storm.elapsed / 0.25);
+      for (const enemy of liveTargets) {
+        const caught = storm.trappedIds.has(enemy.id);
+        if (!caught && Math.abs(enemy.x - storm.x) > storm.radius) continue;
+        storm.trappedIds.add(enemy.id);
+        const angle = storm.elapsed * 11.5 + enemy.id * 1.9;
+        const orbit = Math.min(72, storm.radius * 0.3) * (0.65 + 0.35 * Math.sin(angle * 0.5));
+        const x = Math.max(ctx.arenaLeft + 56, Math.min(ctx.arenaRight - 56, storm.x + Math.cos(angle) * orbit));
+        const y = ctx.groundY - liftProgress * (86 + (enemy.id % 3) * 20) - Math.sin(angle * 0.85) * 18;
+        ctx.trapEnemyInVortex(enemy.id, x, y, Math.cos(angle) >= 0 ? 1 : -1, KAZETSU_CC.vortexRefresh);
+        if (!caught) ctx.spawnFloatingText(x, y - 88, 'CHÓNG MẶT!', 0xfef08a, 16);
+      }
+    }
+
+    if (storm.phase === 'pull') {
+      if (now >= storm.nextBeatAt && storm.nextBeatAt <= KAZETSU_Q_PULL_DURATION) {
+        this.damageStormTargets(ctx, liveTargets, 6, storm.radius, KAZETSU_CC.vortexRefresh, false);
+        storm.nextBeatAt = storm.elapsed + KAZETSU_Q_PULL_INTERVAL;
+        ctx.addShake(4.5);
+      }
+      if (now >= KAZETSU_Q_PULL_DURATION) {
+        storm.phase = 'slash';
+        const lastPulseAt = storm.nextBeatAt - KAZETSU_Q_PULL_INTERVAL;
+        storm.spinStartAt = Math.max(storm.elapsed, lastPulseAt + KAZETSU_Q_HIT_COOLDOWN);
+        storm.nextBeatAt = storm.spinStartAt;
+        ctx.spawnAuraRing(storm.x, ctx.groundY - 96, 0xbef264, storm.radius * 0.9);
+        ctx.playDash();
+      }
+      return;
+    }
+
+    if (now < storm.spinStartAt) return;
+    if (storm.slashIndex === KAZETSU_Q_SLASH_COUNT) {
+      if (now < storm.nextBeatAt) return;
+      storm.active = false;
+      storm.trappedIds.clear();
+      storm.nextHitAt.clear();
+      this.postQSpeedTimer = 5;
+      ctx.endStormSlashPose(storm.x, ctx.groundY);
+      ctx.spawnFloatingText(storm.x, ctx.groundY - 115, '+15% TỐC CHẠY (5s)!', 0xbef264, 18);
+      ctx.pushEvent('HẬU PHONG — TĂNG 15% TỐC CHẠY TRONG 5 GIÂY!');
+      return;
+    }
+
+    const spinTime = Math.max(0, storm.elapsed - storm.spinStartAt);
+    const angle = stormSpinAngle(spinTime);
+    const x = Math.max(ctx.arenaLeft + 70, Math.min(ctx.arenaRight - 70, storm.x - 78 * Math.cos(angle)));
+    const y = ctx.groundY - 110 + 28 * Math.sin(angle);
+    ctx.moveStormSpinner(x, y, spinTime);
+    if (now < storm.nextBeatAt) return;
+
+    storm.slashIndex++;
+    const isFinal = storm.slashIndex === KAZETSU_Q_SLASH_COUNT;
+    storm.nextBeatAt = storm.elapsed + KAZETSU_Q_HIT_COOLDOWN + (isFinal ? KAZETSU_Q_RECOVERY : 0);
+    ctx.spawnStormSlash(x, y, isFinal);
+    storm.slashArcs.push({
+      x: x + (battleRandom() - 0.5) * 32,
+      y: y - 48 + (battleRandom() - 0.5) * 20,
+      angle: angle + Math.PI / 3,
+      life: 0.26,
+    });
+    this.damageStormTargets(ctx, liveTargets, 22, storm.radius * 1.06,
+      isFinal ? KAZETSU_CC.finalStun : KAZETSU_CC.slashStun, isFinal);
+    ctx.playSlash(isFinal);
+    if (isFinal) {
+      storm.trappedIds.clear();
+      ctx.playBurst();
+      ctx.spawnAuraRing(storm.x, ctx.groundY - 76, 0xf7fee7, storm.radius * 1.2);
+    }
+    ctx.addShake(isFinal ? 22 : 9);
+  }
+
+  private damageStormTargets(
+    ctx: KazetsuUpdateContext, targets: KazetsuEnemyTarget[], baseDamage: number,
+    radius: number, stun: number, isFinal: boolean,
+  ): void {
+    const storm = this.storm;
+    const damage = Math.max(1, Math.round(baseDamage * ctx.damageMult));
+    for (const enemy of targets) {
+      if (!storm.trappedIds.has(enemy.id) && Math.abs(enemy.x - storm.x) > radius) continue;
+      if (storm.elapsed + STORM_TIME_EPSILON < (storm.nextHitAt.get(enemy.id) ?? 0)) continue;
+      storm.nextHitAt.set(enemy.id, storm.elapsed + KAZETSU_Q_HIT_COOLDOWN);
+      const push = enemy.x >= storm.x ? 600 : -600;
+      ctx.dealDirectDamage(enemy.id, damage, isFinal ? push : 0, isFinal ? -280 : 0, stun, isFinal, 'storm');
+    }
   }
 
   private render(clock: number): void {

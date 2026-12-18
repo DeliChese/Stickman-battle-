@@ -169,7 +169,7 @@ import {
   RenderableTriangleDagger,
   VfxManager,
 } from './vfx';
-import { KazetsuController } from './heroes/kazetsu';
+import { KazetsuController, KAZETSU_Q_HIT_COOLDOWN, rotateKazetsuStormPose } from './heroes/kazetsu';
 import { GNyxController } from './heroes/gnyx';
 import { JuraenController, JURAEN_E_VISION_MULT } from './heroes/juraen';
 import { PVP_TUNING, SHARED_SKILL_KITS, SkillEnv, castRoninSkillE } from './heroes/sharedSkills';
@@ -2287,7 +2287,7 @@ export class StickmanGameEngine {
     this.virtualMoveY = y;
   }
 
-  private computeAimWorldFromVector(dx?: number, dy?: number, reach = 340): Vec2 {
+  private computeAimWorldFromVector(dx?: number, dy?: number, reach = this.juraenAimReach()): Vec2 {
     if (!this.player) return { x: ARENA_CENTER_X, y: this.arena.groundY - 50 };
     const mag = dx !== undefined && dy !== undefined ? Math.hypot(dx, dy) : 0;
     if (mag > 0.14 && dx !== undefined && dy !== undefined) {
@@ -2377,7 +2377,7 @@ export class StickmanGameEngine {
       this.trySonLamAction('aodawa', 'e', this.computeAimWorldFromVector(aimDx, aimDy, this.aodawaLeapRange()));
       return;
     }
-    const worldPt = this.computeAimWorldFromVector(aimDx, aimDy);
+    const worldPt = this.computeAimWorldFromVector(aimDx, aimDy, this.juraenAimReach(true));
     this.syncMouseScreenFromWorld(worldPt);
     if (this.characterId === 'gnyx') {
       this.gnyx.beginHoldE(this.skillECooldown, this.phase);
@@ -2484,7 +2484,9 @@ export class StickmanGameEngine {
   public virtualSkillF(): void {
     if (this.captureDuel({ kind: 'f' })) return;
     if (this.phase !== 'playing' || this.paused) return;
+    if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
     if (this.characterId === 'chind') this.toggleChindPetalRecall();
+    else if (this.characterId === 'juraen') this.tryJuraenSprint();
   }
 
   public startMatchWithMode(mode: GameMode, arenaTheme?: ArenaThemeId): void {
@@ -2897,6 +2899,7 @@ export class StickmanGameEngine {
   }
 
   public triggerGrabThrowFromUi(): void {
+    if (this.captureJuraenHudKey('KeyR')) return;
     if (this.phase !== 'playing' || this.paused) return;
     if (this.characterId === 'moutte') this.selectMoutteSpirit();
     else if (this.characterId === 'chind') this.tryChindGrabThrow();
@@ -2924,29 +2927,35 @@ export class StickmanGameEngine {
     }
   }
 
-  public triggerPetalRecallFromUi(): void {
-    if (this.phase !== 'playing' || this.paused) return;
-    this.toggleChindPetalRecall();
-  }
-
   public triggerSkillEFromUi(): void {
+    if (this.captureJuraenHudKey('KeyE')) return;
     if (this.phase === 'playing' && !this.paused) this.trySkillE();
   }
 
   public triggerSkillQFromUi(): void {
+    if (this.captureJuraenHudKey('KeyQ')) return;
     if (this.phase === 'playing' && !this.paused) this.trySkillQ();
   }
 
   public triggerDodgeFromUi(): void {
+    if (this.captureJuraenHudKey('ShiftLeft')) return;
     if (this.phase === 'playing' && !this.paused) this.tryDodge();
   }
 
   public triggerDeflectFromUi(): void {
+    if (this.captureJuraenHudKey('KeyK')) return;
     if (this.phase === 'playing' && !this.paused) this.tryDeflect();
   }
 
   public triggerAttackFromUi(): void {
+    if (this.captureJuraenHudKey('KeyJ')) return;
     if (this.phase === 'playing' && !this.paused) this.tryPlayerAttack();
+  }
+
+  private captureJuraenHudKey(code: string): boolean {
+    if (this.characterId !== 'juraen' || !this.captureDuel({ kind: 'key', code, down: true })) return false;
+    this.captureDuel({ kind: 'key', code, down: false });
+    return true;
   }
 
   private recomputePlayerStats(healBonus: boolean): void {
@@ -3671,7 +3680,7 @@ export class StickmanGameEngine {
       onRoundEndSynced: (_p1R, _p2R, _rn, banner, winnerSlot) => {
         sound.stopAllSkillAudio(0.1);
         this.juraen.cancelELeapAim();
-        this.juraen.aimingQ = false;
+        this.juraen.cancelQAim();
         this.mujinkafu.drawingQ = false;
         this.zhiming.drawingQ = false;
         this.chindAimTimer = 0;
@@ -4047,22 +4056,28 @@ export class StickmanGameEngine {
 
     const aodawaImpact = rival?.stance === 'aodawa' ? hit.aodawaImpact : undefined;
     const effStun = piercing ? ACHIKO_Q.stun : this.pvpSync.scalePvpStun(hit.stunSec);
+    const resistsFlinch = this.characterId === 'juraen' && p.hp > 0 && hit.dmg > 0 &&
+      this.juraen.resistsChainHit(battleRandom);
     if (aodawaImpact && p.hp > 0) {
       this.applyAodawaImpact(p, aodawaImpact, hit.dir);
-    } else if (effStun > 0 && p.hp > 0) {
+    } else if (effStun > 0 && p.hp > 0 && !resistsFlinch) {
       p.currentAttack = null;
       p.state = 'stunned';
       p.stateTime = 0;
       p.stunTimer = Math.max(p.stunTimer, effStun);
       if (this.characterId === 'juraen') {
         this.juraen.cancelELeapAim();
-        this.juraen.aimingQ = false;
+        this.juraen.cancelQAim();
       }
-    } else if (hit.heavy && p.hp > 0) {
+    } else if (hit.heavy && p.hp > 0 && !resistsFlinch) {
       p.currentAttack = null;
       p.state = 'hit';
       p.stateTime = 0;
       p.stateDuration = 0.28;
+      if (this.characterId === 'juraen') {
+        this.juraen.cancelELeapAim();
+        this.juraen.cancelQAim();
+      }
     }
   }
 
@@ -4098,7 +4113,8 @@ export class StickmanGameEngine {
     this.aimTakayoRocketPose(f, rawTargetPose, meta.takayoRocketAngle);
     const targetPose = applyOrganicMotion(rawTargetPose, f.vx, f.vy, 0, f.facing);
     f.pose = lerpPose(f.pose, targetPose, 1 - Math.exp(-22 * dt));
-    f.joints = computeSkeleton(f.x, f.y, f.facing, f.pose, f.scale, {
+    const pose = f.state === 'kazetsuStormSlash' ? rotateKazetsuStormPose(f.pose, f.stateTime) : f.pose;
+    f.joints = computeSkeleton(f.x, f.y, f.facing, pose, f.scale, {
       hasDualKatanas: f.hasDualKatanas,
       hasSingleDagger: f.hasSingleDagger || chindSwordDrawn,
       hasLongsword: f.hasLongsword,
@@ -4999,7 +5015,7 @@ export class StickmanGameEngine {
         );
       }
     } else if (code === 'KeyF') {
-      if (this.characterId === 'chind') this.toggleChindPetalRecall();
+      this.virtualSkillF();
     } else if (code === 'KeyX') {
       this.tryFinisher();
     } else if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') {
@@ -5193,6 +5209,7 @@ export class StickmanGameEngine {
       f.state === 'getup' ||
       f.state === 'death' ||
       f.state === 'stunned' ||
+      f.state === 'kazetsuStormSlash' ||
       f.state === 'impaled' ||
       f.state === 'skillE' ||
       f.state === 'airSkillE' ||
@@ -5467,6 +5484,11 @@ export class StickmanGameEngine {
   /** Universal High-Skill Active Deflect (K / C / RMB): 0.24s Golden Perfect Window + 0.24s Guard Hold. */
   private tryDeflect(): void {
     const p = this.player;
+    if (p.state === 'kazetsuStormSlash') return;
+    if (this.characterId === 'juraen' && this.juraen.aimingE) {
+      this.juraen.cancelELeapAim();
+      return;
+    }
     if (this.characterId === 'moutte' && this.sonLam.performing) return;
     if (
       p.state === 'death' ||
@@ -5524,6 +5546,7 @@ export class StickmanGameEngine {
 
   private tryDodge(): void {
     const p = this.player;
+    if (p.state === 'kazetsuStormSlash') return;
     if (this.characterId === 'moutte' && this.sonLam.performing) return;
     // If Ronin is currently hovering in Q (7s Manual Aim) -> pressing Q again ALSO launches 15 swords straight at cursor!
     if (this.characterId === 'ronin' && this.roninAimingQTimer > 0 && !this.roninQSwordsFired) {
@@ -6238,21 +6261,7 @@ export class StickmanGameEngine {
 
       // Pressing Click while E Pin-Aim is active -> LAUNCH PARABOLIC LEAP SLAM TO CLICKED X!
       if (this.juraen.aimingE) {
-        const pinX = clickWorld ? clickWorld.x : this.hasMousePos ? this.getMouseWorldPos().x : p.x + p.facing * 320;
-        const res = this.juraen.confirmELeap(
-          p.x,
-          p.y,
-          pinX,
-          this.arena.arenaLeft,
-          this.arena.arenaRight,
-          () => sound.playJuraenHookBlast(),
-          (label) => this.pushEvent('juraen', label)
-        );
-        p.invincibleTimer = res.duration;
-        if (this.phase === 'playing') {
-          this.skillECooldown = CHARACTER_DEFINITIONS.juraen.stats.baseCdE * this.getEffectiveCooldownMult();
-        }
-        this.beginAttack(p, { ...PLAYER_ATTACKS.juraenLeapDive, duration: res.duration + 0.08 }, res.facing);
+        this.confirmJuraenLeap(clickWorld?.x);
         return;
       }
 
@@ -6795,6 +6804,7 @@ export class StickmanGameEngine {
       return;
     }
     const p = this.player;
+    if (p.state === 'kazetsuStormSlash') return;
     // If Ronin is currently hovering in Q (7s Manual Aim) -> pressing Q again ALSO launches 15 swords straight at cursor!
     if (this.characterId === 'ronin' && this.roninAimingQTimer > 0 && !this.roninQSwordsFired) {
       const mw = this.hasMousePos ? this.getMouseWorldPos() : { x: p.x + p.facing * 420, y: this.arena.groundY - 40 };
@@ -6828,21 +6838,7 @@ export class StickmanGameEngine {
 
     // If Juraen is already pinning his E Parabolic Leap -> pressing E again confirms at cursor X!
     if (this.characterId === 'juraen' && this.juraen.aimingE) {
-      const pinX = this.hasMousePos ? this.getMouseWorldPos().x : p.x + p.facing * 320;
-      const res = this.juraen.confirmELeap(
-        p.x,
-        p.y,
-        pinX,
-        this.arena.arenaLeft,
-        this.arena.arenaRight,
-        () => sound.playDash(true),
-        (label) => this.pushEvent('juraen', label)
-      );
-      p.invincibleTimer = res.duration;
-      if (this.phase === 'playing') {
-        this.skillECooldown = CHARACTER_DEFINITIONS.juraen.stats.baseCdE * this.getEffectiveCooldownMult();
-      }
-      this.beginAttack(p, { ...PLAYER_ATTACKS.juraenLeapDive, duration: res.duration + 0.08 }, res.facing);
+      this.confirmJuraenLeap();
       return;
     }
 
@@ -6860,16 +6856,13 @@ export class StickmanGameEngine {
 
     // Juraen Lance E Pin-Aim enters aiming BEFORE starting CD (and requires Lance in hand!)
     if (this.characterId === 'juraen' && this.juraen.form === 'lance') {
-      if (this.juraen.isBusy()) return;
+      if (this.juraen.isBusy() || p.currentAttack || this.isPlayerActionLocked(p)) return;
       if (!this.juraen.hasLance) {
         this.vfx.spawnFloatingText(p.x, p.y - 114, 'MẤT GIÁO! CHẠY NHẶT HOẶC [R] SANG PHÁO!', 0xfb923c, 16);
         return;
       }
-      const mouseX = this.hasMousePos ? this.getMouseWorldPos().x : p.x + p.facing * 320;
-      if (this.juraen.startELeapAim(p.x, mouseX, this.arena.arenaLeft, this.arena.arenaRight)) {
-        this.beginAttack(p, PLAYER_ATTACKS.juraenLeapAim);
-        this.vfx.spawnFloatingText(p.x, p.y - 118, 'CLICK CHUỘT GHIM VỊ TRÍ BỔ NHÀO!', 0xfef08a, 17);
-      }
+      const mouseX = this.hasMousePos ? this.getMouseWorldPos().x : p.x + p.facing * 360;
+      this.juraen.startELeapAim(mouseX, this.arena.arenaLeft, this.arena.arenaRight);
       return;
     }
 
@@ -7131,6 +7124,7 @@ export class StickmanGameEngine {
       return;
     }
     const p = this.player;
+    if (this.characterId === 'kazetsu' && this.kazetsu.isStormActive()) return;
     if (this.characterId === 'kensei') {
       const action = kenseiQAction(p.state, Boolean(p.currentAttack), this.attackCooldown,
         this.kensei.isParryActive() || this.kensei.isWhiffVulnerable(), this.kensei.domainTimer > 0);
@@ -7181,14 +7175,28 @@ export class StickmanGameEngine {
       return;
     }
 
-    // If Juraen is already aiming Q Spear Radar -> pressing Q again locks & fires!
-    if (this.characterId === 'juraen' && this.juraen.aimingQ) {
-      this.fireJuraenAimedSpear(() => sound.playJuraenSpearQ());
-      return;
-    }
-
-    if (this.characterId === 'juraen' && !this.juraen.hasLance) {
-      this.vfx.spawnFloatingText(p.x, p.y - 114, 'NHẶT GIÁO TRƯỚC KHI DÙNG Q!', 0xfb923c, 17);
+    if (this.characterId === 'juraen') {
+      if (this.juraen.aimingQ) {
+        this.juraen.cancelQAim();
+        if (p.state === 'juraenAimQ') {
+          p.currentAttack = null;
+          p.state = this.isFighterGrounded(p) ? 'idle' : 'fall';
+        }
+        return;
+      }
+      if (!this.juraen.hasLance) {
+        this.vfx.spawnFloatingText(p.x, p.y - 114, 'ĐANG CHỜ GIÁO TRỞ VỀ!', 0xfb923c, 17);
+        return;
+      }
+      if (this.phase === 'playing' && (this.energy < this.maxEnergy || this.skillQCooldown > 0 ||
+        this.isPlayerActionLocked(p))) return;
+      const facing = this.getRadarAimFacing(p);
+      if (this.juraen.startQAim(facing)) {
+        this.beginAttack(p, PLAYER_ATTACKS.juraenAimQ, facing);
+        sound.playJuraenTransform();
+        this.vfx.spawnAuraRing(p.x, p.y - 52, 0x14b8a6, 120);
+        this.pushEvent('juraen', 'PHI GIÁO RADAR · BẤM ĐÁNH ĐỂ PHI · Q ĐỂ HỦY');
+      }
       return;
     }
 
@@ -7323,18 +7331,6 @@ export class StickmanGameEngine {
       return;
     }
 
-    if (this.characterId === 'juraen') {
-      // JURAEN Q: Phi Giáo Đoạt Mệnh — Fast Long-Range Radar Aim (Headshot = Instant Kill, loses lance!)
-      const facing = this.getRadarAimFacing(p);
-      if (this.juraen.startQAim(facing)) {
-        this.beginAttack(p, PLAYER_ATTACKS.juraenAimQ, facing);
-        sound.playJuraenTransform();
-        this.vfx.spawnAuraRing(p.x, p.y - 52, 0x14b8a6, 120);
-        this.pushEvent('juraen', 'PHI GIÁO RADAR — BẤM Q / CLICK ĐỂ PHI (TRÚNG ĐẦU = TẤT SÁT!)');
-      }
-      return;
-    }
-
     if (this.characterId === 'gnyx') {
       // G-NYX Q: Sân Khấu Rối Ma — Bind up to 8 enemies (4s), 45% damage link, Lead Actor Puppet (100% DMG, unbreakable)!
       p.invincibleTimer = 0.65;
@@ -7363,7 +7359,7 @@ export class StickmanGameEngine {
     }
 
     if (this.characterId === 'kazetsu') {
-      // KAZETSU Q: Cuồng Phong Cửu Thiên — Cast directly at CURSOR X (unlimited range!), larger tornado, spins enemies dizzy + 6 slashes + 15% speed boost!
+      // Cuồng Phong Cửu Thiên forms at the cursor.
       const targetX =
         this.phase === 'playing' && this.hasMousePos
           ? this.getMouseWorldPos().x
@@ -8964,23 +8960,25 @@ export class StickmanGameEngine {
               this.player.vx = duelKb.vx;
               this.player.vy = Math.min(this.player.vy, duelKb.vy);
             }
-            if (!robot && stunSec && stunSec > 0 && this.player.hp > 0) {
+            const resistsFlinch = this.characterId === 'juraen' && this.player.hp > 0 &&
+              this.juraen.resistsChainHit(battleRandom);
+            if (!robot && stunSec && stunSec > 0 && this.player.hp > 0 && !resistsFlinch) {
               this.player.currentAttack = null;
               this.player.state = 'stunned';
               this.player.stateTime = 0;
               this.player.stunTimer = Math.max(this.player.stunTimer, stunSec);
               if (this.characterId === 'juraen') {
                 this.juraen.cancelELeapAim();
-                this.juraen.aimingQ = false;
+                this.juraen.cancelQAim();
               }
-            } else if (!robot && heavy && this.player.hp > 0) {
+            } else if (!robot && heavy && this.player.hp > 0 && !resistsFlinch) {
               this.player.currentAttack = null;
               this.player.state = 'hit';
               this.player.stateTime = 0;
               this.player.stateDuration = 0.32;
               if (this.characterId === 'juraen') {
                 this.juraen.cancelELeapAim();
-                this.juraen.aimingQ = false;
+                this.juraen.cancelQAim();
               }
             }
             this.shakeIntensity = Math.max(this.shakeIntensity, heavy ? 14 : 7);
@@ -9021,8 +9019,11 @@ export class StickmanGameEngine {
     }
 
     if (this.characterId === 'juraen' && this.player) {
+      if (this.juraen.aimingE && this.isPlayerActionLocked(this.player)) this.juraen.cancelELeapAim();
+      if (this.juraen.aimingQ && this.player.state !== 'juraenAimQ') this.juraen.cancelQAim();
       const juraenMaxE = 5.5 * this.getEffectiveCooldownMult();
       this.juraen.update(dt, {
+        hideEPreview: this.mode === 'pvp_local' && this.secondary,
         playerX: this.player.x,
         playerY: this.player.y,
         playerFacing: this.player.facing,
@@ -9120,11 +9121,7 @@ export class StickmanGameEngine {
           this.vfx.spawnImpactFlareAsset(x, y - 8, this.player.palette.slashCore, 0.48 * this.stats.vfxScale);
           this.vfx.spawnDust(x, y, facing, 14);
         },
-        finishAimQFire: (facing) => {
-          if (this.player.state === 'juraenAimQ') {
-            this.beginAttack(this.player, PLAYER_ATTACKS.juraenThrowQ, facing);
-          }
-        },
+        finishAimQFire: (facing) => this.finishJuraenSpearThrow(facing),
         setSkillECooldown: (cd) => {
           this.skillECooldown = cd;
         },
@@ -9146,10 +9143,6 @@ export class StickmanGameEngine {
         playDash: () => sound.playJuraenHookBlast(),
         playBurst: () => sound.playJuraenSpearQ(),
       });
-      if (!this.juraen.aimingE && this.player.state === 'juraenLeapAim') {
-        this.player.currentAttack = null;
-        this.player.state = 'idle';
-      }
     }
 
     if (this.characterId === 'gnyx' && this.player) {
@@ -9225,15 +9218,12 @@ export class StickmanGameEngine {
         playDash: () => sound.playGNyxPuppetYank(),
         playBurst: () => sound.playGNyxStageQ(),
       });
-      if (!this.juraen.aimingE && this.player.state === 'juraenLeapAim') {
-        this.player.currentAttack = null;
-        this.player.state = 'idle';
-      }
     }
 
     if (this.characterId === 'kazetsu' && this.player) {
       const kazetsuSkillEMax = 5.0 * this.getEffectiveCooldownMult();
       this.kazetsu.update(dt, {
+        pvp: this.mode === 'pvp_local',
         player: {
           x: this.player.x,
           y: this.player.y,
@@ -9272,10 +9262,23 @@ export class StickmanGameEngine {
         vfxScale: this.stats.vfxScale,
         skillEMaxCd: kazetsuSkillEMax,
         clock: this.clock,
-        dealDirectDamage: (enemyId, rawDmg, kbX, kbY, stunSec, heavy) => {
+        dealDirectDamage: (enemyId, rawDmg, kbX, kbY, stunSec, heavy, source) => {
           const target = this.enemies.find((en) => en.id === enemyId && en.state !== 'death');
           if (!target) return;
           const dmg = Math.max(1, rawDmg);
+          this.combo++;
+          this.comboTimer = 2.6;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          if (source === 'storm' && this.mode === 'pvp_local') {
+            // Send the timed hit directly so continuous vortex control cannot enter the HP-delta path.
+            this.pvpSync.sendHit({
+              dmg, heavy, isCrit: false, isPhysical: true,
+              dir: target.x >= this.player.x ? 1 : -1,
+              kbX, kbY, stunSec, slowSec: 0, burnDps: 0, burnSec: 0, poisonSec: 0,
+              atkDebuffSec: 0, physVulnSec: 0, combatWeakenSec: 0,
+            });
+            return;
+          }
           target.hp = Math.max(target.isDummy ? 1 : 0, target.hp - dmg);
           target.flashTimer = 0.1;
           if (!target.isDummy) {
@@ -9291,9 +9294,6 @@ export class StickmanGameEngine {
           }
           this.vfx.spawnImpact(target.x, target.y - 48, this.player.facing, this.player.palette, heavy, this.stats.vfxScale);
           this.vfx.spawnFloatingText(target.x, target.y - 84, `${dmg}`, heavy ? 0xfef08a : 0xd9f99d, heavy ? 22 : 16);
-          this.combo++;
-          this.comboTimer = 2.6;
-          this.maxCombo = Math.max(this.maxCombo, this.combo);
           if (target.hp <= 0 && !target.isDummy) {
             this.handleEnemyKilled(this.player, target, (Math.sign(kbX) || this.player.facing) as 1 | -1);
           }
@@ -9316,31 +9316,34 @@ export class StickmanGameEngine {
           target.state = 'stunned';
           target.stunTimer = Math.max(target.stunTimer, stunSec);
         },
-        performStormSlashPose: (x, y, facing, slashIndex) => {
-          this.vfx.spawnAfterimage(this.player.joints, this.player.palette.outline, this.player.scale);
+        moveStormSpinner: (x, y, spinTime) => {
           this.player.x = x;
           this.player.y = y;
           this.player.vx = 0;
           this.player.vy = 0;
-          this.player.facing = facing;
           this.player.currentAttack = null;
           this.player.state = 'kazetsuStormSlash';
-          this.player.stateTime = 0;
-          this.player.stateDuration = 0.16;
+          this.player.stateTime = spinTime;
+          this.player.stateDuration = KAZETSU_Q_HIT_COOLDOWN * 2;
+        },
+        spawnStormSlash: (x, y, isFinal) => {
           this.player.invincibleTimer = Math.max(this.player.invincibleTimer, 0.22);
+          this.vfx.spawnAfterimage(this.player.joints, this.player.palette.outline, this.player.scale);
+          const facing = this.player.facing;
           this.vfx.spawnSlash(
             x + facing * 34,
             y - 48,
             facing,
             122 * this.stats.vfxScale,
-            slashIndex % 2 === 0 ? -1.6 : 1.4,
-            slashIndex % 2 === 0 ? 1.2 : -1.5,
+            -1.6,
+            1.2,
             this.player.palette,
-            slashIndex === 5 ? 'ultimate' : 'arc',
+            isFinal ? 'ultimate' : 'arc',
             this.stats.vfxScale
           );
         },
         endStormSlashPose: (x, groundY) => {
+          if (this.player.state !== 'kazetsuStormSlash') return;
           this.player.x = Math.max(this.arena.arenaLeft + 60, Math.min(this.arena.arenaRight - 60, x));
           this.player.y = groundY;
           this.player.vx = 0;
@@ -9373,8 +9376,6 @@ export class StickmanGameEngine {
           sound.playKazetsuTyphoon();
         },
       });
-      // Sync enemy positions & slow timers modified by Q pull
-      // (already synced directly on target via dealDirectDamage; pull updates handled below)
     }
 
     if (this.characterId === 'takayo' && this.player) {
@@ -11174,6 +11175,7 @@ export class StickmanGameEngine {
         const tfuneonMove = this.characterId === 'tfuneon' ? this.tfuneon.getMoveSpeedMult() : 1.0;
         const huyiyangMove = this.characterId === 'huyiyang' ? this.huyiyang.getMoveSpeedMult() : 1.0;
         const denraiMove = this.isDenraiStealthed(f) ? DENRAI_E.moveMultiplier : 1;
+        const juraenMove = this.characterId === 'juraen' ? this.juraen.getMoveSpeedMult() : 1;
         const speed =
           (onGround ? this.stats.moveSpeed : this.stats.moveSpeed * 0.92) *
           rageSlow *
@@ -11182,7 +11184,7 @@ export class StickmanGameEngine {
           zhimingMove *
           roninSpeedBoost *
           tfuneonMove *
-          huyiyangMove * denraiMove * this.aodawaMoveMultiplier(f) *
+          huyiyangMove * denraiMove * juraenMove * this.aodawaMoveMultiplier(f) *
           (this.terrain.natural.active('headwind') ? NATURAL_HAZARDS.moveMultiplier : 1);
         f.vx += (move * speed - f.vx) * Math.min(1, dt * (onGround ? 18 : 10));
         // Denrai Backstep Focus: Stepping back away from nearest enemy (>= 0.22s) activates 11s +30% Vision & Shield-Piercing Shots!
@@ -11609,7 +11611,8 @@ export class StickmanGameEngine {
         ? 25
         : 15;
     f.pose = lerpPose(f.pose, targetPose, 1 - Math.exp(-blendRate * dt));
-    f.joints = computeSkeleton(f.x, f.y, f.facing, f.pose, f.scale, {
+    const pose = f.state === 'kazetsuStormSlash' ? rotateKazetsuStormPose(f.pose, f.stateTime) : f.pose;
+    f.joints = computeSkeleton(f.x, f.y, f.facing, pose, f.scale, {
       hasDualKatanas: f.hasDualKatanas,
       hasSingleDagger: f.hasSingleDagger || chindSwordDrawn,
       hasLongsword: f.hasLongsword,
@@ -12650,7 +12653,8 @@ export class StickmanGameEngine {
     }
 
     // Active Hitbox Check
-    if (f.stateTime >= activeStart && f.stateTime <= activeEnd && (!isSonLamAction(spec.state) || spec.rangeX > 0)) {
+    const pvpStormWindup = this.mode === 'pvp_local' && spec.state === 'kazetsuSkillQ';
+    if (!pvpStormWindup && f.stateTime >= activeStart && f.stateTime <= activeEnd && (!isSonLamAction(spec.state) || spec.rangeX > 0)) {
       const targets = f.isPlayer ? this.enemies : [this.player];
       const hitCenterX = f.x + f.facing * spec.offsetX;
       const hitCenterY = f.y - 48 * f.scale;
@@ -13541,7 +13545,9 @@ export class StickmanGameEngine {
       battleRandom() < (target.isBoss || target.archetype === 'shield' || target.archetype === 'berserker' ? 0.88 : 0.75));
 
     const robot = this.isTakayoRobot(target);
-    const canFlinch = !robot && spec.state !== 'denraiHighNoon';
+    const resistsJuraenChainHit = target.isPlayer && this.characterId === 'juraen' && target.hp > 0 &&
+      this.juraen.resistsChainHit(battleRandom);
+    const canFlinch = !robot && spec.state !== 'denraiHighNoon' && !resistsJuraenChainHit;
     if (!enemyResistsFlinch && canFlinch) {
       target.currentAttack = null;
       target.pendingEnemyAttack = null;
@@ -13660,7 +13666,7 @@ export class StickmanGameEngine {
       sound.stopAllSkillAudio(0.09);
       if (this.characterId === 'juraen') {
         this.juraen.cancelELeapAim();
-        this.juraen.aimingQ = false;
+        this.juraen.cancelQAim();
       }
       if (this.characterId === 'chind' && this.chindAimTimer > 0) {
         this.chindAimTimer = 0;
@@ -13780,7 +13786,7 @@ export class StickmanGameEngine {
     sound.stopAllSkillAudio(0.1);
     // Immediately clear any slow-mo aim/draw locks so round transition never stalls!
     this.juraen.cancelELeapAim();
-    this.juraen.aimingQ = false;
+    this.juraen.cancelQAim();
     this.mujinkafu.drawingQ = false;
     this.chindAimTimer = 0;
     this.targetCamTilt = 0;
@@ -14585,6 +14591,34 @@ export class StickmanGameEngine {
     }
   }
 
+  private juraenAimReach(enteringE = false): number {
+    return this.characterId === 'juraen' && this.juraen.form === 'lance' && (enteringE || this.juraen.aimingE)
+      ? 340 * JURAEN_E_VISION_MULT : 340;
+  }
+
+  private tryJuraenSprint(): void {
+    const p = this.player;
+    if (!p || this.isPlayerActionLocked(p) || this.juraen.isBusy() || !this.juraen.startSprint()) return;
+    this.vfx.spawnAuraRing(p.x, p.y - 30, 0x2dd4bf, 60);
+    sound.playDash(false);
+  }
+
+  private confirmJuraenLeap(targetX?: number): void {
+    const p = this.player;
+    if (this.isPlayerActionLocked(p)) return;
+    const pinX = targetX ?? (this.hasMousePos ? this.getMouseWorldPos().x : p.x + p.facing * 360);
+    const res = this.juraen.confirmELeap(
+      p.x, p.y, pinX, this.arena.arenaLeft, this.arena.arenaRight,
+      () => sound.playJuraenHookBlast(),
+      (label) => this.pushEvent('juraen', label),
+    );
+    p.invincibleTimer = res.duration;
+    if (this.phase === 'playing') {
+      this.skillECooldown = CHARACTER_DEFINITIONS.juraen.stats.baseCdE * this.getEffectiveCooldownMult();
+    }
+    this.beginAttack(p, { ...PLAYER_ATTACKS.juraenLeapDive, duration: res.duration + 0.08 }, res.facing);
+  }
+
   private tryJuraenTransform(): void {
     if (!this.player) return;
     if (
@@ -14609,7 +14643,16 @@ export class StickmanGameEngine {
       (x, y, c, r) => this.vfx.spawnAuraRing(x, y, c, r),
       (label) => this.pushEvent('juraen', label)
     );
-    this.beginAttack(p, PLAYER_ATTACKS.juraenThrowQ, facing);
+    this.finishJuraenSpearThrow(facing);
+  }
+
+  private finishJuraenSpearThrow(facing: 1 | -1): void {
+    if (this.phase === 'playing') {
+      this.energy = 0;
+      this.skillQCooldown = CHARACTER_DEFINITIONS.juraen.stats.baseCdQ * this.getEffectiveCooldownMult();
+      this.applySkillHpCost();
+    }
+    this.beginAttack(this.player, PLAYER_ATTACKS.juraenThrowQ, facing);
   }
 
   private fireJuraenCannonBasic(isAir: boolean, aimTarget?: Vec2): void {
@@ -15713,6 +15756,8 @@ export class StickmanGameEngine {
       juraenOverheatTimer: Number(this.juraen.overheatTimer.toFixed(1)),
       juraenLeapAttackSpeedTimer: Math.ceil(this.juraen.leapAttackSpeedTimer * 10) / 10,
       juraenTransformCooldown: Number(this.juraen.transformCooldown.toFixed(1)),
+      juraenSprintTimer: Math.ceil(this.juraen.sprintTimer * 10) / 10,
+      juraenSprintCooldown: Math.ceil(this.juraen.sprintCooldown * 10) / 10,
       mujinkafuMana: Math.round(this.mujinkafu.mana),
       mujinkafuMaxMana: this.mujinkafu.maxMana,
       mujinkafuTotalMarks: this.mujinkafu.getTotalMarks(),

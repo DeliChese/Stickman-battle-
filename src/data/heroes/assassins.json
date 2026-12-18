@@ -147,7 +147,7 @@
       "passive": "Phong Lực (0–100): Di chuyển/Né tích Gió (≥50: +8% tốc chạy). Đầy 100 đòn kế phóng Lốc Xoáy hất tung.",
       "basic": "Combo 4 nhát kiếm gió nhanh mượt (Hit 3 quét 2 phía, Hit 4 phá giáp).",
       "skillE": "Ngự Phong Bộ (6s) — Lướt 4.4m miễn nhiễm 0.18s. Lướt xuyên đòn/đạn hoàn 40% CD & +20 Gió.",
-      "skillQ": "Cuồng Phong (14.4s) — Gọi bão tại vị trí chuột cuốn địch xoay tròn, chém 8 nhát & +15% tốc chạy (5s)."
+      "skillQ": "Cuồng Phong (14,4 giây) — Gọi bão tại con trỏ, gây sát thương mỗi 0,45 giây rồi xoay chém 8 nhát cách nhau ít nhất 0,15 giây. Nhát cuối hất văng. Sau chiêu, tăng 15% tốc chạy trong 5 giây."
     },
     "accentHex": "#bef264",
     "palette": {

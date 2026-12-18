@@ -1286,7 +1286,7 @@ export default function App() {
                     className={`skill-card ${btn.highlight}`}
                     onClick={() =>
                       btn.action === 'skillF'
-                        ? engineRef.current?.triggerPetalRecallFromUi()
+                        ? engineRef.current?.virtualSkillF()
                         : engineRef.current?.triggerGrabThrowFromUi()
                     }
                     title={btn.title}
