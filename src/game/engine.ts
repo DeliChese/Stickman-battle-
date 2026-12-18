@@ -14659,7 +14659,7 @@ export class StickmanGameEngine {
   private tryMujinkafuSheathe(): void {
     if (!this.player) return;
     if (this.mujinkafu.triggerSheatheR(this.buildMujinkafuCtx())) {
-      if (this.player.state !== 'mujinkafuUltSheathe') {
+      if (!this.mujinkafu.drawingQ && this.player.state !== 'mujinkafuUltSheathe') {
         this.beginAttack(this.player, PLAYER_ATTACKS.mujinkafuSheathe);
       }
     }
@@ -14722,7 +14722,7 @@ export class StickmanGameEngine {
         const target = this.enemies.find((en) => en.id === enemyId && en.state !== 'death');
         if (!target || target.hp <= 0 || this.isTakayoRobot(target)) return;
         if (target.isBoss) {
-          target.slowTimer = Math.max(target.slowTimer, bossSlowSec);
+          target.bossControlSlowTimer = Math.max(target.bossControlSlowTimer ?? 0, bossSlowSec);
         } else if (!target.isDummy) {
           target.stunTimer = Math.max(target.stunTimer, stunSec);
           target.state = 'stunned';

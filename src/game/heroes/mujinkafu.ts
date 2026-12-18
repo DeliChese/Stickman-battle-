@@ -64,7 +64,7 @@ interface VoidAfterimage {
   active: boolean;
   x: number;
   y: number;
-  timer: number; // 2.5s
+  timer: number;
 }
 
 interface VoidDashState {
@@ -96,6 +96,9 @@ const MAX_Q_STROKES = 9;
 export const DRAWN_ULTIMATE_RANGE_MULT = 1.4;
 const MAX_Q_TOTAL_LEN = 2900 * DRAWN_ULTIMATE_RANGE_MULT;
 export const MUJINKAFU_Q_DRAW_DURATION = 3.7; // Extended +1.5s from 2.2s -> 3.7s!
+const VOID_AFTERIMAGE_DURATION = 4.5;
+const Q_STROKE_DAMAGE = 22;
+const Q_STROKE_CONTROL_SECONDS = 1;
 const BOSS_MARK_SCALE = 0.7;
 export const MUJINKAFU_BASIC_MANA_COST = 14;
 export const MUJINKAFU_DASH_MANA_COST = 18;
@@ -161,6 +164,7 @@ export class MujinkafuController {
   private totalDrawnLength = 0;
   public intersections: Vec2[] = [];
   private isMouseDrawing = false;
+  private qFinishRequested = false;
 
   // Transient crisp slash & sheathe flash lines + Q directional stroke replay!
   private slashLines: SlashLineVfx[] = [];
@@ -192,6 +196,7 @@ export class MujinkafuController {
     this.totalDrawnLength = 0;
     this.intersections = [];
     this.isMouseDrawing = false;
+    this.qFinishRequested = false;
     this.slashLines = [];
     this.replayStrokes = [];
     this.replayTimer = 0;
@@ -291,8 +296,9 @@ export class MujinkafuController {
   /** [R] Tra Kiếm: detonate ALL hidden slash marks simultaneously! */
   public triggerSheatheR(ctx: MujinkafuUpdateContext): boolean {
     if (this.drawingQ) {
-      // Pressing R during Q immediately finishes drawing & detonates Vô Hình Trảm!
-      this.finalizeQ(ctx);
+      // Resolve after the PvP tick has recorded the defender's starting HP.
+      this.qFinishRequested = true;
+      this.endDrawStroke();
       return true;
     }
     const total = this.getTotalMarks();
@@ -362,7 +368,7 @@ export class MujinkafuController {
     return true;
   }
 
-  /** Skill E (1st press): Dash 300px toward cursor (0.2s i-frame, places 1 mark on passed enemies), leave Afterimage Blade (2.5s)! */
+  /** Skill E (1st press): Dash toward the cursor and leave an Afterimage Blade. */
   public startVoidStepE(
     playerX: number,
     groundY: number,
@@ -374,7 +380,7 @@ export class MujinkafuController {
   ): void {
     const dir: 1 | -1 = mouseX >= playerX ? 1 : -1;
     const endX = Math.max(arenaLeft + 65, Math.min(arenaRight - 65, playerX + dir * 300));
-    this.afterimage = { active: true, x: playerX, y: groundY, timer: 2.5 };
+    this.afterimage = { active: true, x: playerX, y: groundY, timer: VOID_AFTERIMAGE_DURATION };
     this.voidDash = {
       active: true,
       startX: playerX,
@@ -386,10 +392,10 @@ export class MujinkafuController {
       hitIds: new Set(),
     };
     playDash();
-    pushEvent('HƯ KHÔNG BỘ — BẤM E LẦN 2 TRONG 2.5s ĐỂ CẮT VỀ ẢNH KIẾM!');
+    pushEvent(`HƯ KHÔNG BỘ — BẤM E LẦN 2 TRONG ${VOID_AFTERIMAGE_DURATION}s ĐỂ CẮT VỀ ẢNH KIẾM!`);
   }
 
-  /** Skill E (2nd press within 2.5s): Blink back to Afterimage Blade cutting a crisp line (12 DMG + 2 Marks on all enemies along line)! */
+  /** Skill E (2nd press): Blink back to the Afterimage Blade and cut along the return path. */
   public triggerVoidReturnE(ctx: MujinkafuUpdateContext): boolean {
     if (!this.afterimage.active) return false;
     const fromX = ctx.playerX;
@@ -437,6 +443,7 @@ export class MujinkafuController {
   /** Start Q — VÔ HÌNH TRẢM (3.7s real-time freehand monochrome drawing!) */
   public startUltQ(pushEvent: (label: string) => void): void {
     this.drawingQ = true;
+    this.qFinishRequested = false;
     this.drawTimer = MUJINKAFU_Q_DRAW_DURATION;
     this.strokes = [];
     this.activeStrokeIndex = -1;
@@ -449,7 +456,7 @@ export class MujinkafuController {
 
   /** Freehand Q Drawing Mouse Handlers */
   public beginDrawStroke(worldPos: Vec2): void {
-    if (!this.drawingQ) return;
+    if (!this.drawingQ || this.qFinishRequested) return;
     if (this.strokes.length >= MAX_Q_STROKES || this.totalDrawnLength >= MAX_Q_TOTAL_LEN) return;
     this.isMouseDrawing = true;
     this.strokes.push([{ x: worldPos.x, y: worldPos.y }]);
@@ -511,11 +518,12 @@ export class MujinkafuController {
 
   /** End Q Draw Phase -> Mujinkafu sheathes blade ("CLICK"):
    *  - Enemy has >= 1 intersection on hitbox -> EXPLOSIVE BURST DMG (Q marks + existing normal marks + intersection bonus)!
-   *  - Enemy only touched by normal stroke lines (0 intersections) -> STUN 1.0s ONLY (no explosive burst)!
+   *  - Enemy only touched by normal stroke lines takes a direct hit and crowd control.
    */
   public finalizeQ(ctx: MujinkafuUpdateContext): void {
     if (!this.drawingQ) return;
     this.drawingQ = false;
+    this.qFinishRequested = false;
     this.isMouseDrawing = false;
     this.drawTimer = 0;
     this.recomputeIntersections();
@@ -529,7 +537,7 @@ export class MujinkafuController {
     this.replayLastPlayedStroke = -1;
 
     let explodedAny = false;
-    let stunnedAny = false;
+    let strokeHitAny = false;
 
     for (const e of ctx.enemies) {
       if (e.state === 'death') continue;
@@ -569,7 +577,7 @@ export class MujinkafuController {
 
         const qMarks = Math.min(12, Math.max(2, passCount + k));
         const nTotal = Math.min(12, nNormal + qMarks);
-        const baseSum = nNormal * 14 + qMarks * 22;
+        const baseSum = nNormal * 14 + qMarks * Q_STROKE_DAMAGE;
         const stackMult = 1 + Math.min(0.5, 0.1 * Math.max(0, nTotal - 1));
         const intersectMult = 1 + Math.min(0.75, 0.25 * k);
         const bossMult = e.isBoss ? BOSS_MARK_SCALE : 1.0;
@@ -600,10 +608,11 @@ export class MujinkafuController {
           `VÔ HÌNH TRẢM! (${k} GIAO ĐIỂM)`
         );
       } else if (passCount >= 1) {
-        // ONLY NORMAL STROKE HIT (0 intersections) -> STUN 1.0s ONLY, NO EXPLOSIVE DAMAGE!
-        stunnedAny = true;
+        strokeHitAny = true;
+        const damage = Math.round(Q_STROKE_DAMAGE * ctx.damageMult);
+        ctx.dealDirectDamage(e.id, damage, 0, 0, 0, 0, false, 'VÔ HÌNH TRẢM!');
         ctx.spawnAuraRing(e.x, e.y - 48, 0x94a3b8, 74);
-        ctx.stunOrSlowEnemy(e.id, 1.0, 1.0, 'VỆT THƯỜNG — CHOÁNG 1s!');
+        ctx.stunOrSlowEnemy(e.id, Q_STROKE_CONTROL_SECONDS, Q_STROKE_CONTROL_SECONDS, 'VỆT CHÉM!');
       }
     }
 
@@ -616,8 +625,8 @@ export class MujinkafuController {
     ctx.triggerScreenFlash(0xffffff, explodedAny ? 0.42 : 0.14);
     if (explodedAny) {
       ctx.pushEvent('VÔ HÌNH TRẢM — GIAO ĐIỂM BÙNG NỔ!');
-    } else if (stunnedAny) {
-      ctx.pushEvent('VÔ HÌNH TRẢM — KHÔNG CÓ GIAO ĐIỂM, CHỈ CHOÁNG 1 GIÂY!');
+    } else if (strokeHitAny) {
+      ctx.pushEvent('VÔ HÌNH TRẢM — VỆT CHÉM TRÚNG ĐÍCH!');
     } else {
       ctx.pushEvent('VÔ HÌNH TRẢM — TRƯỢT MỤC TIÊU!');
     }
@@ -644,7 +653,7 @@ export class MujinkafuController {
     // 1. Update Q Real-Time 3.7s Freehand Drawing Countdown!
     if (this.drawingQ) {
       this.drawTimer -= rawDt;
-      if (this.drawTimer <= 0) {
+      if (this.qFinishRequested || this.drawTimer <= 0) {
         this.finalizeQ(ctx);
       }
     }
@@ -693,7 +702,7 @@ export class MujinkafuController {
       }
     }
 
-    // 4. Update E Afterimage Blade (2.5s) -> if unused, expire +1s CD E!
+    // 4. Update E Afterimage Blade -> if unused, expire +1s CD E!
     if (this.afterimage.active && !this.drawingQ) {
       this.afterimage.timer -= dt;
       if (this.afterimage.timer <= 0) {
@@ -810,7 +819,7 @@ export class MujinkafuController {
     }
 
     // 5. Render Exploding Directional Slash Replay along EXACT user-drawn strokes!
-    if (!ctx.hideQPath && this.replayTimer > 0 && this.replayStrokes.length > 0) {
+    if (this.replayTimer > 0 && this.replayStrokes.length > 0) {
       const progress = 1 - this.replayTimer / this.replayDuration;
       const totalStrokes = this.replayStrokes.length;
       const fadeOut = Math.min(1, this.replayTimer / 0.16);
