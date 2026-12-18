@@ -1462,7 +1462,7 @@ export class VfxManager {
     });
   }
 
-  public update(dt: number): void {
+  public update(dt: number, draw = true): void {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life += dt;
@@ -1548,7 +1548,7 @@ export class VfxManager {
       l.text.alpha = t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1;
     }
 
-    this.render();
+    if (draw) this.render();
   }
 
   private render(): void {

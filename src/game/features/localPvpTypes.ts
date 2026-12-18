@@ -4,6 +4,8 @@ import { HeroLoadout } from './gearTypes';
 export type PvpSlot = 'p1' | 'p2';
 export type PvpRoomPhase = 'waiting' | 'draft' | 'reveal' | 'playing';
 export type PvpTransportKind = 'ws' | 'broadcast' | 'disconnected';
+// Only the selected build travels with the pick. Never import it into inventory.
+export type PvpLoadout = HeroLoadout & { heroLevel?: number };
 
 export interface PvpOpenRoomInfo {
   roomId: string;
@@ -50,12 +52,12 @@ export interface PvpMatchStartPayload {
   p1: {
     name: string;
     heroId: CharacterId;
-    loadout: HeroLoadout | null;
+    loadout: PvpLoadout | null;
   };
   p2: {
     name: string;
     heroId: CharacterId;
-    loadout: HeroLoadout | null;
+    loadout: PvpLoadout | null;
   };
 }
 

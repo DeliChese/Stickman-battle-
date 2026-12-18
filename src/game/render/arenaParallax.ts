@@ -158,7 +158,7 @@ export class ArenaParallaxBackdrop {
     }
   }
 
-  public update(dt: number, cameraX: number, clock: number): void {
+  public update(dt: number, cameraX: number, clock: number, halfWidth: number): void {
     const offsetFromCenter = cameraX - ARENA_CENTER_X;
 
     // Sky & atmospheric veil strips stay centered on camera
@@ -171,7 +171,7 @@ export class ArenaParallaxBackdrop {
     this.midContainer.x = cameraX - offsetFromCenter * 0.32;
     this.nearContainer.x = cameraX - offsetFromCenter * 0.58;
 
-    this.updateDynamicDetails(dt, clock);
+    this.updateDynamicDetails(dt, clock, cameraX - this.nearContainer.x, halfWidth);
   }
 
   // ==================== SHARED GRADIENT & SHAPE HELPERS ====================
@@ -932,7 +932,7 @@ export class ArenaParallaxBackdrop {
 
   // ==================== DYNAMIC PER-FRAME ANIMATIONS (LIGHTWEIGHT) ====================
 
-  private updateDynamicDetails(dt: number, clock: number): void {
+  private updateDynamicDetails(dt: number, clock: number, nearCenter: number, halfWidth: number): void {
     this.farDynamicGfx.clear();
     this.midDynamicGfx.clear();
     this.nearDynamicGfx.clear();
@@ -1018,6 +1018,7 @@ export class ArenaParallaxBackdrop {
       const windFreq = this.themeId === 'thunder_citadel' ? 4.2 : 2.2;
 
       for (const tuft of this.tufts) {
+        if (Math.abs(tuft.x - nearCenter) > halfWidth + 40) continue;
         const sway = Math.sin(clock * windFreq + tuft.phase) * windStrength + windStrength * 0.35;
         for (let b = 0; b < tuft.blades; b++) {
           const ratio = (b / Math.max(1, tuft.blades - 1)) - 0.5;
@@ -1044,6 +1045,7 @@ export class ArenaParallaxBackdrop {
         if (w.x > 3300) {
           w.x = -3300 - w.length;
         }
+        if (w.x > nearCenter + halfWidth || w.x + w.length < nearCenter - halfWidth) continue;
         const wave = Math.sin(clock * 2.6 + w.phase) * w.amp;
         ng.moveTo(w.x, w.y)
           .quadraticCurveTo(w.x + w.length * 0.5, w.y - wave, w.x + w.length, w.y + wave * 0.4)

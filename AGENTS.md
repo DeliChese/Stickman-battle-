@@ -14,6 +14,7 @@ Tài liệu này là quy ước chung cho mọi phiên phát triển trên dự 
 | `src/game/types.ts` | Toàn bộ kiểu dữ liệu: `CharacterId`, `EnemyArchetype`, `HeroRole`, `WeaponStyle`, `FighterState`, `HudSnapshot`. |
 | `src/game/classes.ts` | Định nghĩa chỉ số & mô tả 17 tướng (`CHARACTER_DEFINITIONS`, `CHARACTER_LIST`), bộ lọc role (`HERO_ROLE_FILTERS`). |
 | `src/game/attacks.ts` + `attacks/enemyAttacks.ts` | Thông số khung hình (`AttackSpec`) cho đòn đánh người chơi & chiêu riêng kẻ địch/Boss. |
+| `src/game/features/frameTiming.ts` | Bước mô phỏng cố định 1/60 giây, đo thời gian khung hình và điều chỉnh độ phân giải canvas khi đấu LAN. |
 | `src/game/engine.ts` | Vòng lặp game chính, vật lý, combat, trạng thái. **Cảnh báo:** mọi tướng mới hoặc tính năng lớn PHẢI tách logic sang module riêng (`src/game/heroes/<id>.ts`, `src/game/features/<name>.ts`) và chỉ gọi hook gọn từ `engine.ts`. |
 | `src/game/rig.ts` + `rig/enemyPoses.ts` | Tư thế khung xương (`BonePose`, `SkeletonJoints`) cho người chơi & tư thế riêng 8 quái / 5 Boss. |
 | `src/game/fighterRenderer.ts` + `render/enemyVisuals.ts` | Vẽ stickman silhouette neon, phụ kiện, vũ khí theo `WeaponStyle` & phụ kiện riêng từng kẻ địch/Boss. |

@@ -135,6 +135,8 @@ export class LocalPvpSyncController {
     this.roundKoSent = false;
     this.hostPendingNextRound = false;
     this.remoteTarget = null;
+    this.sendAcc = 0;
+    this.lastSentState = 'idle';
     this.lastRemoteSeq = -1;
     this.lastAppliedHpSeq = -1;
     this.remoteAnimLockTimer = 0;
@@ -218,8 +220,15 @@ export class LocalPvpSyncController {
     }
   }
 
-  public maybeSendLocalState(
-    dt: number,
+  // Coalesce catch-up ticks before building the expensive visual payload.
+  // Discrete action, hit and VFX events still leave immediately.
+  public shouldSendLocalState(dt: number, state: FighterState, draw: boolean): boolean {
+    if (!this.active || !this.callbacks) return false;
+    this.sendAcc += dt;
+    return draw && (state !== this.lastSentState || this.sendAcc >= STATE_SEND_INTERVAL_SEC);
+  }
+
+  public sendLocalState(
     player: Fighter,
     shield: number,
     energy: number,
@@ -229,10 +238,6 @@ export class LocalPvpSyncController {
     domainColor?: number
   ): void {
     if (!this.active || !this.callbacks) return;
-    this.sendAcc += dt;
-    const stateChanged = player.state !== this.lastSentState;
-    if (!stateChanged && this.sendAcc < STATE_SEND_INTERVAL_SEC) return;
-
     this.sendAcc = 0;
     this.lastSentState = player.state;
     this.seq++;

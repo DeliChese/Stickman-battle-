@@ -6,6 +6,7 @@ import type {
   ShopRotationState,
 } from './features/gearTypes';
 import type { BestiaryProgressData } from './features/bestiaryCatalog';
+import type { FrameStats } from './features/frameTiming';
 
 export interface Vec2 {
   x: number;
@@ -753,6 +754,7 @@ export interface HudSnapshot {
   campaignVictory: CampaignVictorySummary | null;
   bestiaryProgress: BestiaryProgressData;
   fps: number;
+  frameStats: FrameStats;
   showRig: boolean;
   muted: boolean;
   bgmMuted: boolean;

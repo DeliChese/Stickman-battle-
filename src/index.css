@@ -944,7 +944,35 @@ body,
   pointer-events: auto;
 }
 
+.frame-monitor {
+  position: relative;
+  z-index: 1;
+}
+
+.frame-stats {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 164px;
+  padding: 8px 10px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: rgba(10, 12, 24, 0.94);
+  color: #cbd5e1;
+  font: 12px/1.6 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.frame-stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .fps-badge {
+  cursor: pointer;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 700;
   color: #94a3b8;
@@ -3278,11 +3306,28 @@ body,
 }
 
 .pvp-reveal-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 22px 18px;
   border-radius: 16px;
   border: 2px solid #38bdf8;
   background: rgba(10, 12, 24, 0.94);
   text-align: center;
+}
+
+.pvp-portrait {
+  height: clamp(92px, 30dvh, 236px);
+  background: radial-gradient(closest-side, color-mix(in srgb, currentColor 22%, transparent), transparent);
+}
+
+.pvp-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pvp-reveal-card.red img {
+  transform: scaleX(-1);
 }
 
 .pvp-reveal-side {
@@ -3941,7 +3986,7 @@ body,
   }
 
   .pvp-reveal-cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 8px;
   }
 
@@ -3950,6 +3995,15 @@ body,
   }
 }
 
+
+@media (max-height: 520px), (max-width: 650px) {
+  .pvp-reveal-stage { gap: 8px; }
+  .pvp-reveal-card { padding: 8px 4px; }
+  .pvp-reveal-player { font-size: 13px; }
+  .pvp-reveal-hero { font-size: clamp(14px, 3vw, 22px); margin-top: 0; }
+  .pvp-reveal-sub { font-size: 10px; }
+  .pvp-portrait { height: min(30dvh, 36vw); }
+}
 
 /* ==================== DEDICATED MOBILE LANDSCAPE GAME LOBBY ==================== */
 .m-lobby-shell {

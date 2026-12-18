@@ -23,7 +23,7 @@ import {
   MAX_DIFFICULTY_STARS,
 } from '../game/classes';
 import { computeHeroStatsWithLoadout } from '../game/features/gearEngine';
-import { HeroLoadout } from '../game/features/gearTypes';
+import type { PvpLoadout } from '../game/features/localPvpTypes';
 import { localPvpClient } from '../game/features/localPvpClient';
 import {
   PvpNetworkInfo,
@@ -41,7 +41,7 @@ interface PvpLocalModalProps {
   defaultHeroId: CharacterId;
   defaultArenaTheme: ArenaThemeId;
   initialJoinRoomId?: string;
-  getLoadoutForHero: (heroId: CharacterId) => HeroLoadout | null;
+  getLoadoutForHero: (heroId: CharacterId) => PvpLoadout | null;
   onClearError: () => void;
   onClose: () => void;
 }
@@ -120,7 +120,10 @@ export function PvpLocalModal({
 
   const selectedDef = CHARACTER_DEFINITIONS[draftHeroId];
   const selectedStats = useMemo(
-    () => computeHeroStatsWithLoadout(draftHeroId, getLoadoutForHero(draftHeroId)),
+    () => {
+      const build = getLoadoutForHero(draftHeroId);
+      return computeHeroStatsWithLoadout(draftHeroId, build, build?.heroLevel);
+    },
     [draftHeroId, getLoadoutForHero]
   );
 
@@ -235,6 +238,9 @@ export function PvpLocalModal({
             >
               <div className="pvp-reveal-side font-display">BẠN • {room.mySlot.toUpperCase()}</div>
               <div className="pvp-reveal-player font-display">{room.me.name}</div>
+              <div className="pvp-portrait" style={{ color: myHero.accentHex }}>
+                <img src={`/assets/pvp-portraits/${myHero.id}.png`} alt={myHero.name} />
+              </div>
               <div className="pvp-reveal-hero font-display" style={{ color: myHero.accentHex }}>
                 {myHero.name}
               </div>
@@ -254,6 +260,9 @@ export function PvpLocalModal({
                 ĐỐI THỦ • {room.mySlot === 'p1' ? 'P2' : 'P1'}
               </div>
               <div className="pvp-reveal-player font-display">{room.opponent.name}</div>
+              <div className="pvp-portrait" style={{ color: oppHero.accentHex }}>
+                <img src={`/assets/pvp-portraits/${oppHero.id}.png`} alt={oppHero.name} />
+              </div>
               <div className="pvp-reveal-hero font-display" style={{ color: oppHero.accentHex }}>
                 {oppHero.name}
               </div>

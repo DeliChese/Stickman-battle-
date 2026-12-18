@@ -35,10 +35,11 @@ export class LocalPvpVfxRenderer {
     }
   }
 
-  public update(dt: number, clock: number, groundY: number): void {
+  public update(dt: number, clock: number, groundY: number, draw: boolean): void {
     if (this.emptyGraceTimer > 0) {
       this.emptyGraceTimer = Math.max(0, this.emptyGraceTimer - dt);
     }
+    if (!draw) return;
     const g = this.g;
     g.clear();
     if (this.liveFx.length === 0) return;

@@ -26,6 +26,13 @@ StickmanGameEngine (src/game/engine.ts)
    └── Audio: src/game/audio.ts (Hybrid file + Web Audio API synth)
 ```
 
+### Nhịp mô phỏng và hiển thị
+- `src/game/features/frameTiming.ts` tích lũy `ticker.elapsedMS` trước khi Pixi giới hạn thời gian. Mỗi bước mô phỏng dài 1/60 giây. Engine giữ phần dư, chạy tối đa 15 bước mỗi lần gọi và giới hạn thời gian tồn đọng ở 1 giây khi tab bị treo. Hitstop và hiệu ứng làm chậm vẫn áp dụng trong từng bước.
+- Pixi vẽ tối đa 60 khung hình/giây. Khung hình không có bước mới được bỏ qua. Các bước chạy bù dùng chung lần vẽ cuối và bỏ qua phần lớn thao tác dựng hình trung gian.
+- Trong trận LAN, hai khoảng đo liên tiếp có thời gian khung hình trung bình trên 23 ms sẽ giảm độ phân giải canvas. Mức thấp nhất thông thường là 0,9× và có thể xuống 0,6× khi vượt 40 ms. Sau 10 khoảng liên tiếp dưới 17,5 ms, độ phân giải tăng dần. Khi rời trận, game khôi phục độ phân giải ban đầu. HUD và tọa độ thế giới giữ nguyên.
+- Bấm FPS trên HUD để xem trung bình và phân vị 95 của thời gian giữa các lần vẽ trong khoảng một giây gần nhất. JS heap là ước lượng bộ nhớ JavaScript đang dùng (MiB). Trình duyệt thiếu API sẽ hiển thị N/A. Các số đo chỉ nằm trong bộ nhớ phiên chơi.
+- Chạy `node --test tests/frameTiming.test.mjs` với Node.js 24 trở lên để kiểm tra nhịp mô phỏng, khung hình chậm và điều chỉnh độ phân giải.
+
 ### Quy Ước Bắt Buộc Để Tránh Phình `engine.ts`
 - `src/game/engine.ts` chỉ đóng vai trò **nhạc trưởng (orchestrator)** điều phối vòng lặp `update(dt)` và gọi sang các module con.
 - Mọi tính năng mới PHẢI đặt tại `src/game/features/<name>.ts`, mọi tướng mới tại `src/game/heroes/<id>.ts`, mọi UI mới tại `src/components/<Name>.tsx`.
@@ -80,7 +87,7 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
    - Survival: Quái leo thang dần qua đủ 8 chủng; mỗi 3 Wave gặp 1 Boss trong vòng xoay 5 Boss; chọn Cổ Vật (Relic) ở mốc Wave.
    - Boss Rush: Chinh phục liên tiếp 5 Boss tăng cấp sức mạnh & trang bị.
 4. **LAN / Local Realtime PvP (`localPvpClient.ts`, `server/pvpRelayPlugin.mjs`) & Phòng Tập (`Training`):**
-   - Đấu LAN/2-Tab qua WebSocket/BroadcastChannel độ trễ ~1–3ms (chế độ 1v1 Hero Duel AI đã được gỡ khỏi Battle Hub để tập trung chất lượng PvE).
+   - Đấu LAN qua WebSocket, dự phòng bằng BroadcastChannel cho hai tab. Chỉ số RTT đo thời gian gửi ping và nhận pong từ relay WebSocket mỗi 1,4 giây, bao gồm cả thời gian chờ trình duyệt xử lý. Độ trễ từ thao tác đến khi đối thủ nhìn thấy còn phụ thuộc máy đối thủ và nhịp truyền trạng thái.
 
 ### D. Tiến Cấp 5 Bậc, Ngọc Lục Bảo, Gacha Mảnh (1–5) & Kinh Tế (`heroProgression.ts`, `heroTierSystem.ts`, `gearEngine.ts`)
 - **Quyền sở hữu Tướng:** Người chơi mới chỉ mở khóa mặc định **Kazetsu (hạng `C`, Cấp 1/5)** và trang bị khởi đầu (`180 Souls`, `0 Ngọc Lục Bảo`); 17 tướng còn lại khóa trong Chiêu Mộ, Ghép Mảnh & Cửa Hàng.

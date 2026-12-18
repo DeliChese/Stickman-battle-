@@ -1,4 +1,5 @@
 import { HudSnapshot } from '../types';
+import { INITIAL_FRAME_STATS } from './frameTiming';
 import {
   STARTER_LOADOUT,
   STARTER_SOULS,
@@ -155,7 +156,8 @@ export const INITIAL_HUD: HudSnapshot = {
   campaignProgress: createDefaultCampaignProgress(),
   campaignVictory: null,
   bestiaryProgress: {},
-  fps: 60,
+  fps: INITIAL_FRAME_STATS.fps,
+  frameStats: INITIAL_FRAME_STATS,
   showRig: false,
   muted: false,
   bgmMuted: false,

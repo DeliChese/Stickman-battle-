@@ -1107,7 +1107,21 @@ export default function App() {
 
             {/* Right: Utility Pills (Compact Native Icons on Mobile, Full Bar on PC) */}
             <div className="utility-bar">
-              <span className="fps-badge font-display">{hud.fps} FPS</span>
+              <details className="frame-monitor">
+                <summary className="fps-badge font-display" title="Thông số hiệu năng">
+                  {hud.fps || '–'} FPS
+                </summary>
+                <div className="frame-stats">
+                  <div>Khung hình <b>{hud.frameStats.meanMs.toFixed(1)} ms</b></div>
+                  <div>P95 <b>{hud.frameStats.p95Ms.toFixed(1)} ms</b></div>
+                  <div>JS heap <b>{hud.frameStats.heapMiB == null ? 'N/A' : `${hud.frameStats.heapMiB} MiB`}</b></div>
+                  <div>Canvas <b>{hud.frameStats.resolution.toFixed(2)}×</b></div>
+                  {hud.mode === 'pvp_local' && (
+                    <div>RTT relay <b>{pvpTransport === 'ws' && hud.pvpLocalPingMs > 0
+                      ? `${hud.pvpLocalPingMs} ms` : 'N/A'}</b></div>
+                  )}
+                </div>
+              </details>
               {isMobileDevice ? (
                 <>
                   <button
@@ -1793,7 +1807,9 @@ export default function App() {
         defaultHeroId={hud.characterId}
         defaultArenaTheme={hud.arenaTheme}
         initialJoinRoomId={initialRoomCode}
-        getLoadoutForHero={(heroId) => engineRef.current?.getHeroLoadout(heroId) ?? null}
+        getLoadoutForHero={(heroId) => engineRef.current
+          ? { ...engineRef.current.getHeroLoadout(heroId), heroLevel: hud.heroLevels[heroId] ?? 1 }
+          : null}
         onClearError={() => setPvpError(null)}
         onClose={() => setPvpModalOpen(false)}
       />

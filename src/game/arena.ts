@@ -233,8 +233,15 @@ export class ArenaScene {
     }
   }
 
-  public update(dt: number, cameraX: number, clock: number): void {
-    this.parallax.update(dt, cameraX, clock);
+  private pendingBackdropTime = 0;
+
+  public update(dt: number, cameraX: number, clock: number, draw = true, halfWidth = Infinity): void {
+    // Decorative motion can integrate the whole frame in one pass.
+    this.pendingBackdropTime += dt;
+    if (!draw) return;
+    dt = this.pendingBackdropTime;
+    this.pendingBackdropTime = 0;
+    this.parallax.update(dt, cameraX, clock, halfWidth);
 
     const g = this.emberLayer;
     g.clear();
@@ -274,6 +281,7 @@ export class ArenaScene {
         }
       }
 
+      if (Math.abs(e.x - cameraX) > halfWidth + 20) continue;
       const col = this.theme.emberColors[e.colorIdx];
       const twinkle = 0.45 + 0.55 * Math.sin(clock * 5 + e.phase);
       if (isPetal) {

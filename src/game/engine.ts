@@ -1,4 +1,5 @@
 import { Application, Container, Graphics } from 'pixi.js';
+import { FrameClock, FrameMonitor, STEP_SECONDS } from './features/frameTiming';
 import 'pixi.js/prepare';
 import { ArenaScene, PIXELS_PER_METER } from './arena';
 import { AttackSpec, ENEMY_ATTACKS, PLAYER_ATTACKS } from './attacks';
@@ -338,6 +339,7 @@ export class StickmanGameEngine {
   private prevMujinkafuDrawingQ = false;
   private pvpPingMs = 0;
   private pvpMatchPayload: PvpMatchStartPayload | null = null;
+  private prePvpSelection: { character: CharacterId; arena: ArenaThemeId } | null = null;
   private lastRemotePvpState: FighterState = 'idle';
   private lastRemotePvpStateTime = 0;
   private readonly isMobileDevice =
@@ -485,8 +487,8 @@ export class StickmanGameEngine {
   private showRig = false;
   private clock = 0;
   private hudThrottle = 0;
-  private fpsSamples: number[] = [];
-  private currentFps = 60;
+  private readonly frameClock = new FrameClock();
+  private readonly frameMonitor = new FrameMonitor();
   private eventSeq = 0;
   private lastEvent: HudSnapshot['lastEvent'] = null;
 
@@ -635,11 +637,31 @@ export class StickmanGameEngine {
     app.canvas.addEventListener('contextmenu', this.boundContextMenu);
     window.addEventListener('resize', this.boundResize);
 
+    const preferredResolution = app.renderer.resolution;
+    let sinceDrawMs = 0;
+    // Pixi's deltaMS is capped. Use real elapsed time, and submit only one
+    // scene after catch-up (no duplicate GPU work on high-refresh screens).
+    app.ticker.remove(app.render, app);
     app.ticker.add((ticker) => {
-      const safeMs = Number.isFinite(ticker.deltaMS) ? ticker.deltaMS : 16.67;
-      const rawDt = Math.max(0.001, Math.min(0.05, safeMs / 1000));
+      const elapsedMs = ticker.elapsedMS;
+      if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return;
+      sinceDrawMs += elapsedMs;
+      const steps = this.frameClock.advance(elapsedMs);
+      if (!steps) return;
+      const resolution = app.renderer.resolution;
+      const sampled = this.frameMonitor.record(sinceDrawMs, resolution);
+      sinceDrawMs = 0;
+      const adaptive = this.mode === 'pvp_local' && this.phase === 'playing';
+      const target = sampled || !adaptive
+        ? this.frameMonitor.nextResolution(resolution, preferredResolution, adaptive)
+        : resolution;
+      if (target !== resolution) {
+        app.renderer.resize(this.hostEl.clientWidth, this.hostEl.clientHeight, target);
+      }
       try {
-        this.step(rawDt);
+        for (let i = 0; i < steps; i++) {
+          this.step(STEP_SECONDS, i === steps - 1);
+        }
       } catch (err) {
         console.error('[StickmanBattle] Recovered from frame error:', err);
         this.hitstopTimer = 0;
@@ -651,6 +673,7 @@ export class StickmanGameEngine {
           if (!Number.isFinite(this.player.vy)) this.player.vy = 0;
         }
       }
+      if (!this.destroyed) app.render();
     });
 
     this.emitHud(true);
@@ -856,8 +879,8 @@ export class StickmanGameEngine {
         runeIds: [...this.shopRotation.runeIds],
         refreshCount: this.shopRotation.refreshCount,
       },
-      selectedCharacter: this.characterId,
-      selectedArena: this.arenaTheme,
+      selectedCharacter: this.prePvpSelection?.character ?? this.characterId,
+      selectedArena: this.prePvpSelection?.arena ?? this.arenaTheme,
       bestWave: this.bestWave,
       bestBossKills: this.bestBossKills,
       bestExpeditionAct: this.bestExpeditionAct,
@@ -2052,6 +2075,7 @@ export class StickmanGameEngine {
 
   public startLocalPvpMatch(payload: PvpMatchStartPayload): void {
     sound.stopAllSkillAudio(0.06);
+    this.prePvpSelection ??= { character: this.characterId, arena: this.arenaTheme };
     this.pvpMatchPayload = payload;
     this.mode = 'pvp_local';
     this.arenaTheme = payload.arenaTheme;
@@ -2060,11 +2084,6 @@ export class StickmanGameEngine {
     const opp = payload.mySlot === 'p1' ? payload.p2 : payload.p1;
     this.characterId = me.heroId;
     this.duelOpponentId = opp.heroId;
-    this.stats = computeHeroStatsWithLoadout(
-      this.characterId,
-      this.getHeroLoadout(this.characterId),
-      getHeroLevel(this.characterId, this.heroLevels)
-    );
     this.pvpSync.startMatch(payload);
     this.phase = 'playing';
     this.paused = false;
@@ -2080,6 +2099,12 @@ export class StickmanGameEngine {
     this.pvpVfx.clear();
     this.pvpBridge.clear();
     this.pvpMatchPayload = null;
+    if (this.prePvpSelection) {
+      this.characterId = this.prePvpSelection.character;
+      this.arenaTheme = this.prePvpSelection.arena;
+      this.arena.setTheme(this.arenaTheme);
+      this.prePvpSelection = null;
+    }
     if (this.mode === 'pvp_local') {
       this.mode = 'survival';
     }
@@ -3431,6 +3456,16 @@ export class StickmanGameEngine {
     const char = CHARACTER_DEFINITIONS[me.heroId];
     const oppDef = CHARACTER_DEFINITIONS[opp.heroId];
 
+    this.terrain.clear();
+    this.arena.setFlatFloorVisible(true);
+    this.activeModifier = null;
+    this.vfx.clear();
+    this.keys.clear();
+    this.leftMouseDown = false;
+    this.virtualMoveX = this.virtualMoveY = 0;
+    this.virtualAimActive = false;
+    this.virtualAimWorld = null;
+    this.hasMousePos = false;
     this.clearFighters();
     this.clearProjectiles();
     this.hazards.clear();
@@ -3475,15 +3510,11 @@ export class StickmanGameEngine {
     this.activeRelics = [];
     this.relicMods = computeRelicModifiers([]);
 
-    this.stats = computeHeroStatsWithLoadout(
-      this.characterId,
-      this.getHeroLoadout(this.characterId),
-      getHeroLevel(this.characterId, this.heroLevels)
-    );
+    this.stats = computeHeroStatsWithLoadout(me.heroId, me.loadout, me.loadout?.heroLevel);
     const myStartX = isP1 ? ARENA_CENTER_X - 280 : ARENA_CENTER_X + 280;
     const oppStartX = isP1 ? ARENA_CENTER_X + 280 : ARENA_CENTER_X - 280;
     const myHp = Math.round(this.stats.maxHp * 3.2);
-    const oppStats = computeHeroStatsWithLoadout(opp.heroId, opp.loadout);
+    const oppStats = computeHeroStatsWithLoadout(opp.heroId, opp.loadout, opp.loadout?.heroLevel);
     const oppHp = Math.round(oppStats.maxHp * 3.2);
 
     this.chronos.reset(myStartX, this.arena.groundY, myHp);
@@ -3728,7 +3759,7 @@ export class StickmanGameEngine {
     }
   }
 
-  private updateRemotePvpVisuals(f: Fighter, dt: number): void {
+  private updateRemotePvpVisuals(f: Fighter, dt: number, draw: boolean): void {
     f.animClock += dt;
     f.flashTimer = Math.max(0, f.flashTimer - dt);
 
@@ -3798,6 +3829,7 @@ export class StickmanGameEngine {
       }
     }
 
+    if (!draw && this.hitstopTimer <= 0) return;
     f.renderer.render(
       f.joints,
       f.x,
@@ -6985,13 +7017,7 @@ export class StickmanGameEngine {
 
   // --- Main Step ---
 
-  private step(rawDt: number): void {
-    this.fpsSamples.push(1 / Math.max(0.001, rawDt));
-    if (this.fpsSamples.length > 20) this.fpsSamples.shift();
-    this.currentFps = Math.round(
-      this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length
-    );
-
+  private step(rawDt: number, draw: boolean): void {
     if (this.paused && this.mode !== 'pvp_local') {
       this.renderScreenFlash(0);
       return;
@@ -7275,11 +7301,11 @@ export class StickmanGameEngine {
 
     // Update Fighters (Chronos Q Time Stop freezes regular enemies & slows Boss by 85%!)
     const chronosTimeStopped = this.characterId === 'chronos' && this.chronos.isTimeStopped();
-    this.updateFighter(this.player, dt);
+    this.updateFighter(this.player, dt, draw);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (this.mode === 'pvp_local' && this.phase === 'playing') {
-        this.updateRemotePvpVisuals(e, rawDt);
+        this.updateRemotePvpVisuals(e, rawDt, draw);
         continue;
       }
       const eDt = chronosTimeStopped ? (e.isBoss || e.archetype === 'duelist' ? dt * 0.15 : 0) : dt;
@@ -7287,11 +7313,11 @@ export class StickmanGameEngine {
         this.updateEnemyAI(e, eDt);
       }
       if (eDt > 0) {
-        this.updateFighter(e, eDt);
+        this.updateFighter(e, eDt, draw);
       } else {
         // Frozen in Chronos Q Time Stop — keep exact pose & position while redrawing HP/flash!
         e.flashTimer = Math.max(0, e.flashTimer - dt);
-        this.updateFighter(e, 0);
+        this.updateFighter(e, 0, draw);
       }
 
       // Keep Lobby/Training dummies immortal & fresh
@@ -7632,6 +7658,8 @@ export class StickmanGameEngine {
       }
     }
 
+    // Hitstop can make this the last visible combat pose in a catch-up batch.
+    const drawWorld = draw || this.hitstopTimer > 0;
     // High Noon lock-on reticles during Phase 1 of Denrai Q
     const lockOns: RenderableLockOn[] = [];
     if (this.player.state === 'denraiHighNoon') {
@@ -7751,7 +7779,7 @@ export class StickmanGameEngine {
         : null;
 
     // Render VFX & Dynamic World Projectiles
-    this.vfx.renderWorldEntities(
+    if (drawWorld) this.vfx.renderWorldEntities(
       this.flyingSwords.map(
         (sw): RenderableSword => ({
           x: sw.x,
@@ -8628,8 +8656,6 @@ export class StickmanGameEngine {
         }
       }
 
-      const liveFx = this.collectLocalPvpLiveFx();
-
       // Detect deferred Q launches (ZhiMing drawn dragon release & Mujinkafu drawn slash release)
       // and send exact curve/strokes immediately to the opponent's REAL hero controller!
       if (this.characterId === 'zhiming') {
@@ -8682,18 +8708,20 @@ export class StickmanGameEngine {
         this.prevMujinkafuDrawingQ = nowDraw;
       }
 
-      this.pvpSync.maybeSendLocalState(
-        rawDt,
-        this.player,
-        this.playerShield,
-        this.energy,
-        this.buildLocalPvpVisualMeta(),
-        this.pvpBridge.isModularHero(this.characterId)
-          ? liveFx.fx.filter((it) => it.k === 'drawPath')
-          : liveFx.fx,
-        liveFx.domainSlow,
-        liveFx.domainColor
-      );
+      if (this.pvpSync.shouldSendLocalState(rawDt, this.player.state, draw)) {
+        const liveFx = this.collectLocalPvpLiveFx();
+        this.pvpSync.sendLocalState(
+          this.player,
+          this.playerShield,
+          this.energy,
+          this.buildLocalPvpVisualMeta(),
+          this.pvpBridge.isModularHero(this.characterId)
+            ? liveFx.fx.filter((it) => it.k === 'drawPath')
+            : liveFx.fx,
+          liveFx.domainSlow,
+          liveFx.domainColor
+        );
+      }
       this.pvpSync.tickTimers(rawDt);
 
       // Step the opponent's REAL hero controller at full 60fps!
@@ -8718,7 +8746,7 @@ export class StickmanGameEngine {
       }
 
       this.pvpVfx.setLiveFx(this.pvpSync.remoteLiveFx);
-      this.pvpVfx.update(rawDt, this.clock, this.arena.groundY);
+      this.pvpVfx.update(rawDt, this.clock, this.arena.groundY, draw);
 
       if (this.pvpSync.matchWinnerSlot && this.pvpSync.roundTransitionTimer <= 0) {
         this.vfx.mirrorEnabled = false;
@@ -8728,14 +8756,19 @@ export class StickmanGameEngine {
       }
     }
 
-    this.vfx.update(dt);
+    this.vfx.update(dt, draw || this.hitstopTimer > 0);
     this.updateCamera(rawDt);
-    this.arena.update(dt, this.camX, this.clock);
+    // Allow for tilt and shake. The off-centre lobby preview uses the full backdrop.
+    const screen = this.app?.screen;
+    const halfWidth = screen && this.phase === 'playing'
+      ? (screen.width / 2 + screen.height * Math.abs(Math.sin(this.world.rotation)) + 80) / this.world.scale.x
+      : Infinity;
+    this.arena.update(dt, this.camX, this.clock, draw, halfWidth);
     this.renderScreenFlash(rawDt);
 
     this.hudThrottle += rawDt;
     const hudInterval = this.isMobileDevice || this.mode === 'pvp_local' ? 0.08 : 0.05;
-    if (this.hudThrottle >= hudInterval) {
+    if (draw && this.hudThrottle >= hudInterval) {
       this.hudThrottle = 0;
       this.emitHud(false);
     }
@@ -10063,7 +10096,7 @@ export class StickmanGameEngine {
     }
   }
 
-  private updateFighter(f: Fighter, dt: number): void {
+  private updateFighter(f: Fighter, dt: number, draw: boolean): void {
     // Sanitize against NaN/Infinity poisoning
     if (!Number.isFinite(f.x)) f.x = ARENA_CENTER_X;
     if (!Number.isFinite(f.y)) f.y = this.arena.groundY;
@@ -10702,6 +10735,7 @@ export class StickmanGameEngine {
       );
     }
 
+    if (!draw && this.hitstopTimer <= 0) return;
     const energyAura =
       f.state === 'skillQ' || f.state === 'airSkillQ'
         ? 1
@@ -14707,7 +14741,8 @@ export class StickmanGameEngine {
       campaignProgress: this.campaignProgress,
       campaignVictory: this.campaignVictory,
       bestiaryProgress: this.bestiaryProgress,
-      fps: this.currentFps,
+      fps: this.frameMonitor.stats.fps,
+      frameStats: this.frameMonitor.stats,
       showRig: this.showRig,
       muted: sound.muted,
       bgmMuted: sound.bgmMuted,
