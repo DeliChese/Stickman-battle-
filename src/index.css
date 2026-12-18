@@ -75,10 +75,11 @@ body,
 }
 
 .lobby-logo {
-  font-size: 26px;
+  font-size: clamp(24px, 2.2vw, 34px);
   font-weight: 700;
   font-style: italic;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
   background: linear-gradient(180deg, #ffffff 10%, #fed7aa 50%, #f97316 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -7745,30 +7746,44 @@ body,
 .emerald-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   padding: 5px 11px;
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.14);
   border: 1px solid rgba(52, 211, 153, 0.5);
   color: #6ee7b7;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
+.emerald-pill img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
 .arm-emerald-readout {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
+  gap: 6px;
+  padding: 6px 11px;
   border-radius: 8px;
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(52, 211, 153, 0.45);
   color: #6ee7b7;
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+.arm-emerald-readout img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: 0 0 auto;
 }
 
 .shop-tab-btn.emerald-tab.active {

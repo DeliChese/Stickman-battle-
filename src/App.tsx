@@ -63,6 +63,7 @@ import { STAGES_PER_MAP } from './game/features/campaignMode';
 import { HudSnapshot, SkillExtraIcon } from './game/types';
 import { TierBadge } from './components/TierBadge';
 import { Minimap } from './components/Minimap';
+import emeraldIcon from './assets/images/emerald.webp';
 
 const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
   shield: Shield,
@@ -376,8 +377,8 @@ export default function App() {
               <span className="souls-pill font-display" style={{ padding: '4px 10px', fontSize: 12 }}>
                 ✦ {hud.souls} SOULS
               </span>
-              <span className="emerald-pill font-display" style={{ padding: '4px 10px', fontSize: 12 }}>
-                ◆ {hud.emeralds} NGỌC
+              <span className="emerald-pill font-display">
+                <img src={emeraldIcon} alt="" /> {hud.emeralds} NGỌC
               </span>
             </div>
 

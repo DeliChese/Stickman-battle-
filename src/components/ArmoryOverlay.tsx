@@ -75,6 +75,7 @@ import {
 } from '../game/features/heroProgression';
 import { GearGlyph } from './GearIcon';
 import { TierBadge } from './TierBadge';
+import emeraldIcon from '../assets/images/emerald.webp';
 
 interface ArmoryOverlayProps {
   characterId: CharacterId;
@@ -1469,7 +1470,9 @@ export function ArmoryOverlay({
 
           <div className="arm-header-actions">
             <span className="arm-souls-readout font-display">✦ {souls}</span>
-            <span className="arm-emerald-readout font-display">◆ {emeralds}</span>
+            <span className="arm-emerald-readout font-display">
+              <img src={emeraldIcon} alt="" /> {emeralds}
+            </span>
             <button
               type="button"
               className={`arm-action-btn font-display ${inventoryOpen ? 'active' : ''}`}
