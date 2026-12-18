@@ -38,7 +38,9 @@ import {
 import { StickmanGameEngine } from './game/engine';
 import { RELIC_CATALOG } from './game/features/relicsAndSave';
 import { INITIAL_HUD } from './game/features/hudDefaults';
+import { GEAR_BY_ID } from './game/features/gearCatalog';
 import { computeHeroStatsWithLoadout } from './game/features/gearEngine';
+import { RARITY_META } from './game/features/gearTypes';
 import {
   MAX_HERO_LEVEL,
   computeHeroPowerRating,
@@ -185,6 +187,9 @@ export default function App() {
       },
       onRoomUpdate: (room) => {
         setPvpRoom(room);
+        if (room?.phase === 'waiting' && room.opponent) {
+          engineRef.current?.markLocalPvpReturnedToRoom();
+        }
         if (room && (room.phase === 'draft' || room.phase === 'reveal')) {
           setArmoryOpen(false);
           setShopOpen(false);
@@ -208,10 +213,26 @@ export default function App() {
       },
     });
     localPvpClient.connect();
+    const leaveOnPageHide = () => localPvpClient.leaveRoom();
+    window.addEventListener('pagehide', leaveOnPageHide);
     return () => {
+      window.removeEventListener('pagehide', leaveOnPageHide);
       localPvpClient.disconnect();
     };
   }, []);
+
+  const waitInPvpRoom = () => {
+    engineRef.current?.returnToLobby();
+    localPvpClient.waitInRoom();
+    setPvpModalOpen(true);
+  };
+
+  const leavePvpRoom = () => {
+    localPvpClient.leaveRoom();
+    engineRef.current?.returnToLobby();
+    setPvpError(null);
+    setPvpModalOpen(false);
+  };
 
   useEffect(() => {
     if (hud.phase !== 'lobby') {
@@ -319,6 +340,8 @@ export default function App() {
   );
 
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
+  const pvpReward = hud.pvpLocalMatchReward;
+  const pvpRewardGear = pvpReward ? GEAR_BY_ID[pvpReward.gearId] : null;
   const isDenrai = hud.characterId === 'denrai' || hud.characterId === 'veldris';
   const isAether = hud.characterId === 'aether';
   const { skillHint } = hud;
@@ -1505,7 +1528,25 @@ export default function App() {
       })()}
 
       {/* ==================== PAUSE MODAL (ESC) ==================== */}
-      {hud.phase === 'playing' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && (
+      {hud.phase === 'playing' && hud.mode === 'pvp_local' && hud.paused && (
+        <div className="center-overlay">
+          <div className="armory-modal" style={{ maxWidth: 460 }}>
+            <div className="armory-title font-display">PVP TẠM DỪNG</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
+              <button className="cta-btn" onClick={() => engineRef.current?.setPaused(false)}>
+                <Play size={17} fill="currentColor" /> TIẾP TỤC [ESC]
+              </button>
+              <button className="util-btn" onClick={waitInPvpRoom}>
+                <Users size={16} /> VỀ PHÒNG CHỜ
+              </button>
+              <button className="util-btn" onClick={leavePvpRoom}>
+                <Home size={16} /> RỜI PHÒNG
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {hud.phase === 'playing' && hud.mode !== 'pvp_local' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && (
         <div className="center-overlay">
           <div className="armory-modal" style={{ maxWidth: 460 }}>
             <div className="armory-header">
@@ -1578,12 +1619,19 @@ export default function App() {
                 : undefined
             }
           >
-            {hud.mode === 'duel' || hud.mode === 'pvp_local'
+            {hud.mode === 'pvp_local' && !hud.duelWinner
+              ? 'TRẬN GIÁN ĐOẠN'
+              : hud.mode === 'pvp_local'
+              ? hud.duelWinner === 'player' ? 'CHIẾN THẮNG' : 'THẤT BẠI'
+              : hud.mode === 'duel'
               ? hud.duelWinner === 'player'
                 ? 'VICTORY!'
                 : 'DEFEATED'
               : 'DEFEATED'}
           </h1>
+          {hud.mode === 'pvp_local' && hud.pvpLocalDisconnected && (
+            <p role="status">{pvpError ?? 'Đối thủ đã về phòng chờ.'}</p>
+          )}
           <div className="stats-row font-display">
             {hud.mode === 'duel' || hud.mode === 'pvp_local' ? (
               <>
@@ -1639,30 +1687,42 @@ export default function App() {
               </>
             )}
           </div>
+          {hud.mode === 'pvp_local' && pvpReward && pvpRewardGear && (
+            <div className="stats-row font-display" aria-label="Thưởng thắng PvP" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+              <div className="stat-card">
+                <div className="stat-value">+{pvpReward.souls.toLocaleString('vi-VN')}</div>
+                <div className="stat-label">SOULS</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-value" style={{ color: '#4ade80' }}>+{pvpReward.emeralds}</div>
+                <div className="stat-label">NGỌC LỤC BẢO</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-value" style={{ color: RARITY_META[pvpRewardGear.rarity].color, fontSize: 19 }}>
+                  {pvpRewardGear.name}
+                </div>
+                <div className="stat-label">TRANG BỊ • {RARITY_META[pvpRewardGear.rarity].labelVi}</div>
+              </div>
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
             {hud.mode === 'pvp_local' ? (
               <>
-                <button className="cta-btn" onClick={() => localPvpClient.requestRematch()}>
+                <button className="cta-btn" disabled={!pvpRoom?.opponent} onClick={() => localPvpClient.requestRematch()}>
                   <RotateCcw size={19} /> TÁI ĐẤU NGAY
                 </button>
                 <button
                   className="util-btn active"
                   style={{ padding: '12px 20px', fontSize: 14 }}
-                  onClick={() => {
-                    engineRef.current?.returnToLobby();
-                    localPvpClient.requestRedraft();
-                    setPvpModalOpen(true);
-                  }}
+                  disabled={!pvpRoom}
+                  onClick={waitInPvpRoom}
                 >
-                  <Swords size={16} /> CHỌN LẠI TƯỚNG (DRAFT)
+                  <Users size={16} /> VỀ PHÒNG CHỜ
                 </button>
                 <button
                   className="util-btn"
                   style={{ padding: '12px 20px', fontSize: 14 }}
-                  onClick={() => {
-                    localPvpClient.leaveRoom();
-                    engineRef.current?.returnToLobby();
-                  }}
+                  onClick={leavePvpRoom}
                 >
                   <Home size={16} /> RỜI PHÒNG
                 </button>

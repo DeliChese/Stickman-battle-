@@ -27,6 +27,14 @@ const DRAFT_SECONDS = 25;
  *    - Works across Phone + PC, 2 Phones, 2 PCs on the same Wi-Fi, or 2 browser tabs!
  * 2. Fallback: BroadcastChannel for same-browser 2-tab static builds when /ws/pvp is unavailable.
  */
+interface BroadcastRoomPlayer {
+  id: string;
+  name: string;
+  heroId: CharacterId;
+  loadout: PvpLoadout | null;
+  locked: boolean;
+}
+
 export class LocalPvpClient {
   private ws: WebSocket | null = null;
   private bc: BroadcastChannel | null = null;
@@ -48,8 +56,8 @@ export class LocalPvpClient {
     draftSecondsLeft: number;
     draftTimer: number | null;
     revealTimer: number | null;
-    p1: { id: string; name: string; heroId: CharacterId; loadout: PvpLoadout | null; locked: boolean } | null;
-    p2: { id: string; name: string; heroId: CharacterId; loadout: PvpLoadout | null; locked: boolean } | null;
+    p1: BroadcastRoomPlayer | null;
+    p2: BroadcastRoomPlayer | null;
   } | null = null;
   private bcMyRoomId: string | null = null;
   private bcMySlot: PvpSlot | null = null;
@@ -123,6 +131,11 @@ export class LocalPvpClient {
         }
         this.transport = 'disconnected';
         this.listeners.onConnectionChange?.('disconnected', this.pingMs);
+        if (this.room && !this.closedByUser) {
+          this.listeners.onPeerLeft?.('Đã mất kết nối với phòng PvP.');
+          this.room = null;
+          this.listeners.onRoomUpdate?.(null);
+        }
         if (!this.closedByUser) {
           this.reconnectTimer = window.setTimeout(() => this.connect(), 1500);
         }
@@ -151,6 +164,7 @@ export class LocalPvpClient {
       }
       this.ws = null;
     }
+    if (this.bc && this.bcMyRoomId) this.bcLeaveRoom();
     this.teardownBroadcastFallback();
     this.room = null;
     this.transport = 'disconnected';
@@ -250,6 +264,14 @@ export class LocalPvpClient {
     }
   }
 
+  public waitInRoom(): void {
+    if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: 'wait_in_room' }));
+    } else if (this.transport === 'broadcast') {
+      this.bcSendToHost({ type: 'wait_in_room' });
+    }
+  }
+
   public sendCombatPacket(packet: DuelWire): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(packet));
@@ -309,11 +331,30 @@ export class LocalPvpClient {
       this.listeners.onPeerLeft?.(String(msg.message ?? 'Đối thủ đã rời phòng.'));
       return;
     }
+    const broadcastRoomId = this.bcMyRoomId;
+    if (type === 'room_promoted' && this.bcMySlot === 'p2' && broadcastRoomId && msg.roomId === broadcastRoomId) {
+      this.bcHostRoom = {
+        id: broadcastRoomId,
+        phase: 'waiting',
+        arenaTheme: msg.arenaTheme as ArenaThemeId,
+        bestOf: msg.bestOf as 1 | 3 | 5,
+        draftSecondsLeft: DRAFT_SECONDS,
+        draftTimer: null,
+        revealTimer: null,
+        p1: msg.player as BroadcastRoomPlayer,
+        p2: null,
+      };
+      this.bcMySlot = 'p1';
+      this.listeners.onPeerLeft?.('Chủ phòng đã rời. Bạn đang giữ phòng và chờ người chơi mới.');
+      this.bcBroadcastHostRoom();
+      return;
+    }
     if (type === 'match_start') {
+      if (msg.roomId !== this.room?.roomId) return;
       this.listeners.onMatchStart?.(msg as unknown as PvpMatchStartPayload);
       return;
     }
-    if (type === 'pvp_input' || type === 'pvp_frame') {
+    if (type === 'pvp_input' || type === 'pvp_frame' || type === 'pvp_pause') {
       this.listeners.onCombatPacket?.(msg as unknown as DuelWire);
     }
   }
@@ -368,7 +409,8 @@ export class LocalPvpClient {
         return;
       }
 
-      if (data.kind === 'to_host' && this.bcHostRoom && data.roomId === this.bcHostRoom.id) {
+      if (data.kind === 'to_host' && this.bcHostRoom && data.roomId === this.bcHostRoom.id &&
+        data.from === this.bcHostRoom.p2?.id) {
         this.bcHandleHostAction('p2', data.payload);
       }
     };
@@ -440,7 +482,13 @@ export class LocalPvpClient {
           from: this.bcClientId,
           kind: 'to_guest',
           targetId: this.bcHostRoom.p2.id,
-          payload: { type: 'peer_left', message: 'Chủ phòng đã rời phòng.' },
+          payload: {
+            type: 'room_promoted',
+            roomId: this.bcHostRoom.id,
+            arenaTheme: this.bcHostRoom.arenaTheme,
+            bestOf: this.bcHostRoom.bestOf,
+            player: { ...this.bcHostRoom.p2, locked: false },
+          },
         });
       }
       this.bcHostRoom = null;
@@ -583,10 +631,14 @@ export class LocalPvpClient {
       if (payload.loadout !== undefined) player.loadout = payload.loadout as PvpLoadout | null;
       player.locked = true;
       this.bcCheckReveal();
-    } else if (payload.type === 'request_redraft') {
+    } else if (payload.type === 'request_redraft' && r.p1 && r.p2) {
       this.bcStartDraft();
-    } else if (payload.type === 'request_rematch' && r.p1 && r.p2) {
+    } else if (payload.type === 'wait_in_room' && r.phase === 'playing') {
+      r.phase = 'waiting';
+      this.bcBroadcastHostRoom();
+    } else if (payload.type === 'request_rematch' && r.p1 && r.p2 && (r.phase === 'playing' || r.phase === 'waiting')) {
       r.phase = 'playing';
+      this.bcBroadcastHostRoom();
       const base = {
         type: 'match_start',
         matchId: this.bcClientId + '-' + performance.now(),

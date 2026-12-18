@@ -109,6 +109,8 @@ Camera trong trận dùng `defaultGameplayZoom`, tức chia zoom cho 1.15 để 
    - Boss Rush: Chinh phục liên tiếp 5 Boss tăng cấp sức mạnh & trang bị.
 4. **LAN / Local Realtime PvP (`localPvpClient.ts`, `server/pvpRelayPlugin.mjs`) & Phòng Tập (`Training`):**
    - Gói chọn tướng PvP LAN gửi cấp và bộ trang bị/ngọc đã lắp cho tướng sở hữu, hoặc `null` cho tướng dùng thử cấp 1. Cả WebSocket và BroadcastChannel thay thế bộ đồ cũ khi nhận `null`. Màn chọn, hai phía mô phỏng và bảng soi đồ dùng chung phép tính chỉ số từ bộ đồ, với HP tối đa lấy trực tiếp từ kết quả.
+   - Khi có kết quả chung cuộc, engine chính của người thắng gọi `localPvpRewards.ts` một lần cho trận, cộng Souls, Ngọc Lục Bảo và trang bị vào kho, lưu tiến trình và chuyển phần thưởng qua `HudSnapshot`. Lượt tái đấu có mã trận mới.
+   - `localPvpDuel.ts` áp kết quả chung cuộc cho P2 trước bước giảm bộ đếm của cùng tick để cả hai mở màn kết quả ở tick cuối. P1 xác nhận yêu cầu pause từ hai phía và dừng phát tick cho đến khi tiếp tục. Sau trận, cả hai có thể giữ mã phòng bằng cách về phòng chờ. WebSocket và BroadcastChannel đều chuyển quyền chủ phòng cho người còn lại khi P1 rời.
    - Đấu LAN qua WebSocket, dự phòng bằng BroadcastChannel cho hai tab. Chỉ số RTT đo thời gian gửi ping và nhận pong từ relay WebSocket mỗi 1,4 giây, bao gồm cả thời gian chờ trình duyệt xử lý. Độ trễ từ thao tác đến khi đối thủ nhìn thấy còn phụ thuộc máy đối thủ và nhịp truyền trạng thái.
 
 ### D. Tiến Cấp 5 Bậc, Ngọc Lục Bảo, Gacha Mảnh (1–5) & Kinh Tế (`heroProgression.ts`, `heroTierSystem.ts`, `gearEngine.ts`)

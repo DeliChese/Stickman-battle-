@@ -97,6 +97,7 @@ export const INITIAL_HUD: HudSnapshot = {
   pvpLocalPlayerName: null,
   pvpLocalOpponentName: null,
   pvpLocalBestOf: 3,
+  pvpLocalMatchReward: null,
   pvpLocalCountdown: 0,
   pvpLocalPingMs: 0,
   pvpLocalDisconnected: false,

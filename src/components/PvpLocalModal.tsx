@@ -523,7 +523,7 @@ export function PvpLocalModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {transportBadge}
             <button className="util-btn" onClick={handleLeaveOrClose}>
-              <X size={15} /> Đóng
+              <X size={15} /> {room ? 'Rời phòng' : 'Đóng'}
             </button>
           </div>
         </div>
@@ -535,7 +535,6 @@ export function PvpLocalModal({
           </div>
         )}
 
-        {/* Waiting Room View (Host created a Room ID and waits for opponent) */}
         {room && room.phase === 'waiting' ? (
           <div className="pvp-waiting-box">
             <div className="pvp-waiting-code-block">
@@ -562,20 +561,21 @@ export function PvpLocalModal({
 
             <div className="pvp-waiting-slots">
               <div className="pvp-slot-card ready">
-                <div className="pvp-slot-badge font-display">P1 • CHỦ PHÒNG</div>
+                <div className="pvp-slot-badge font-display">{room.mySlot.toUpperCase()} • BẠN</div>
                 <div className="pvp-slot-name font-display">{room.me?.name ?? playerName}</div>
-                <div className="pvp-slot-sub">Sẵn sàng chọn tướng ẩn</div>
+                <div className="pvp-slot-sub">Đang ở phòng chờ</div>
               </div>
               <div className="pvp-slot-vs font-display">VS</div>
-              <div className="pvp-slot-card waiting">
-                <div className="pvp-slot-badge font-display">P2 • ĐỐI THỦ</div>
-                <div className="pvp-slot-name font-display">Đang chờ vào phòng...</div>
-                <div className="pvp-slot-sub">Nhập mã <strong>{room.roomId}</strong> để ghép ngay</div>
+              <div className={`pvp-slot-card ${room.opponent ? 'ready' : 'waiting'}`}>
+                <div className="pvp-slot-badge font-display">{room.mySlot === 'p1' ? 'P2' : 'P1'} • ĐỐI THỦ</div>
+                <div className="pvp-slot-name font-display">{room.opponent?.name ?? 'Đang chờ vào phòng...'}</div>
+                <div className="pvp-slot-sub">
+                  {room.opponent ? 'Đã kết nối' : <>Nhập mã <strong>{room.roomId}</strong> để ghép ngay</>}
+                </div>
               </div>
             </div>
 
-            {/* Host quick settings */}
-            <div className="pvp-host-settings">
+            {room.mySlot === 'p1' && <div className="pvp-host-settings">
               <div>
                 <div className="pvp-field-label font-display">THỂ THỨC</div>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -610,13 +610,18 @@ export function PvpLocalModal({
                   ))}
                 </div>
               </div>
-            </div>
+            </div>}
 
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 6 }}>
-              <button className="util-btn" onClick={() => localPvpClient.leaveRoom()}>
-                Hủy Phòng
-              </button>
-            </div>
+            {room.opponent && (
+              <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <button className="util-btn active" onClick={() => localPvpClient.requestRematch()}>
+                  <RefreshCw size={15} /> Tái đấu
+                </button>
+                <button className="util-btn" onClick={() => localPvpClient.requestRedraft()}>
+                  <Swords size={15} /> Chọn lại tướng
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           /* Entry Hub: Custom Name + Create Room / Join Room by ID */

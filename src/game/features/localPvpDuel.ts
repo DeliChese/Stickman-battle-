@@ -52,7 +52,8 @@ interface Tick {
 }
 export type DuelWire =
   | { type: 'pvp_input'; match: string; seq: number; round: number; control: DuelControl }
-  | { type: 'pvp_frame'; match: string; ticks: Tick[] };
+  | { type: 'pvp_frame'; match: string; ticks: Tick[] }
+  | { type: 'pvp_pause'; match: string; paused: boolean };
 
 // Both screens step the same two real hero controllers in P1, P2 order.
 // Only P1 orders the controls, accepts collisions and issues round results.
@@ -66,6 +67,7 @@ export class LocalPvpDuel {
   private inputSeq = 0;
   private seed = 0;
   private current?: Tick;
+  public paused = false;
   public applying = false;
   private readonly sides: Record<PvpSlot, DuelSide>;
   constructor(
@@ -87,6 +89,9 @@ export class LocalPvpDuel {
 
   capture(control: DuelControl): boolean {
     if (this.applying || !valid(control)) return false;
+    const release = (control.kind === 'key' && !control.down) ||
+      (control.kind === 'pointer' && control.op === 'release') || control.kind === 'eUp';
+    if (this.paused && !release) return true;
     if (this.local === 'p1') this.enqueue('p1', control);
     else this.send({ type: 'pvp_input', match: this.match, seq: ++this.inputSeq,
       round: this.sides.p2.sync.roundNumber, control });
@@ -95,6 +100,12 @@ export class LocalPvpDuel {
 
   receive(packet: DuelWire) {
     if (packet.match !== this.match) return;
+    if (packet.type === 'pvp_pause') {
+      if (typeof packet.paused !== 'boolean') return;
+      if (this.local === 'p1') this.requestPause(packet.paused);
+      else this.paused = packet.paused;
+      return;
+    }
     if (packet.type === 'pvp_input' && this.local === 'p1') {
       if (packet.round !== this.sides.p1.sync.roundNumber || !Number.isSafeInteger(packet.seq) ||
           packet.seq <= this.inputSeq || !valid(packet.control)) return;
@@ -107,6 +118,22 @@ export class LocalPvpDuel {
         this.incoming.push(t);
       }
     }
+  }
+
+  requestPause(paused: boolean) {
+    if (this.finished() || (paused && this.sides.p1.sync.matchWinnerSlot)) return;
+    if (this.local === 'p1') {
+      if (this.paused === paused) return;
+      this.paused = paused;
+    }
+    this.send({ type: 'pvp_pause', match: this.match, paused });
+  }
+
+  settlePendingMatchEnd(): void {
+    const verdict = this.incoming.find((tick) => tick.verdict?.action === 'match_end')?.verdict;
+    if (!verdict) return;
+    this.sides.p1.sync.handlePacket(verdict);
+    this.sides.p2.sync.handlePacket(verdict);
   }
 
   // The legacy combat packets are now internal messages between fighters.
@@ -137,6 +164,7 @@ export class LocalPvpDuel {
 
   advance(steps: number) {
     if (this.local === 'p1') {
+      if (this.paused || steps <= 0 || this.finished()) return;
       for (let i = 0; i < steps; i++) {
         const t: Tick = { id: ++this.tick, controls: this.pending, hits: [] };
         this.pending = [];
@@ -187,11 +215,16 @@ export class LocalPvpDuel {
         if (p1.fighter().hp <= 0) p1.sync.notifyLocalPlayerKo();
         else if (p2.fighter().hp <= 0) p2.sync.notifyLocalPlayerKo();
       }
+      const verdict = this.local === 'p2' ? t.verdict : undefined;
+      if (verdict?.action === 'match_end') {
+        p1.sync.handlePacket(verdict);
+        p2.sync.handlePacket(verdict);
+      }
       p2.sync.tickTimers(1 / 60);
       p1.sync.tickTimers(1 / 60);
-      if (this.local === 'p2' && t.verdict) {
-        p1.sync.handlePacket(t.verdict);
-        p2.sync.handlePacket(t.verdict);
+      if (verdict && verdict.action !== 'match_end') {
+        p1.sync.handlePacket(verdict);
+        p2.sync.handlePacket(verdict);
       }
       if (t.states) {
         p1.correct(t.states[0]);

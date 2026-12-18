@@ -134,6 +134,7 @@ import {
 } from './features/combatFeel';
 import { DuelAiController } from './features/duelAi';
 import { LocalPvpSyncController } from './features/localPvpSync';
+import { rollPvpWinReward, type PvpMatchReward } from './features/localPvpRewards';
 import { LocalPvpDuel, type DuelControl, type DuelSide, type DuelWire } from './features/localPvpDuel';
 import { LocalPvpVfxRenderer } from './features/localPvpVfx';
 import { PvpHeroBridge } from './features/pvpHeroBridge';
@@ -146,6 +147,7 @@ import {
   PvpLoadout,
   PvpMatchStartPayload,
   PVP_SLOT_COLORS,
+  PvpSlot,
   PvpVfxPacket,
 } from './features/localPvpTypes';
 import {
@@ -372,6 +374,7 @@ export class StickmanGameEngine {
   private prevMujinkafuDrawingQ = false;
   private pvpPingMs = 0;
   private pvpMatchPayload: PvpMatchStartPayload | null = null;
+  private pvpMatchReward: PvpMatchReward | null = null;
   private prePvpSelection: { character: CharacterId; arena: ArenaThemeId } | null = null;
   private lastRemotePvpState: FighterState = 'idle';
   private lastRemotePvpStateTime = 0;
@@ -2129,6 +2132,7 @@ export class StickmanGameEngine {
     this.releaseDuel();
     sound.stopAllSkillAudio(0.06);
     this.prePvpSelection ??= { character: this.characterId, arena: this.arenaTheme };
+    if (this.pvpMatchPayload?.matchId !== payload.matchId) this.pvpMatchReward = null;
     this.pvpMatchPayload = payload;
     this.mode = 'pvp_local';
     this.arenaTheme = payload.arenaTheme;
@@ -2140,6 +2144,8 @@ export class StickmanGameEngine {
     this.pvpSync.startMatch(payload);
     this.phase = 'playing';
     this.paused = false;
+    this.pendingRelicChoices = null;
+    this.campaignVictory = null;
     this.startLocalPvpRound(1);
     if (!this.secondary) {
       const peer = this.otherSide = new StickmanGameEngine(this.hostEl, () => {}, true);
@@ -2228,6 +2234,7 @@ export class StickmanGameEngine {
     this.pvpVfx.clear();
     this.pvpBridge.clear();
     this.pvpMatchPayload = null;
+    this.pvpMatchReward = null;
     if (this.prePvpSelection) {
       this.characterId = this.prePvpSelection.character;
       this.arenaTheme = this.prePvpSelection.arena;
@@ -2244,7 +2251,11 @@ export class StickmanGameEngine {
   }
 
   public handleLocalPvpPacket(packet: DuelWire): void {
-    if (this.phase === 'playing' && !this.pvpSync.disconnected) this.duelSession?.receive(packet);
+    const session = this.duelSession;
+    if (!session || this.phase !== 'playing' || this.pvpSync.disconnected) return;
+    const wasPaused = session.paused;
+    session.receive(packet);
+    if (session.paused !== wasPaused) this.emitHud(true);
   }
 
   public setLocalPvpPing(pingMs: number): void {
@@ -2253,11 +2264,19 @@ export class StickmanGameEngine {
 
   public markLocalPvpDisconnected(message: string): void {
     if (!this.pvpSync.active) return;
+    this.duelSession?.settlePendingMatchEnd();
     this.pvpSync.disconnected = true;
+    this.phase = 'gameover';
     this.pvpSync.roundBanner = message;
     this.pvpSync.roundBannerTimer = 4.0;
     this.pushEvent('ko', message);
     this.emitHud(true);
+  }
+
+  public markLocalPvpReturnedToRoom(): void {
+    if (this.phase === 'playing' && this.pvpSync.active) {
+      this.markLocalPvpDisconnected('Đối thủ đã về phòng chờ.');
+    }
   }
 
   // --- Mobile AOV (Liên Quân Mobile) Virtual Controls API ---
@@ -2523,6 +2542,12 @@ export class StickmanGameEngine {
   }
 
   public setPaused(p: boolean): void {
+    if (this.mode === 'pvp_local') {
+      if (this.phase !== 'playing' || !this.duelSession) return;
+      this.duelSession.requestPause(p);
+      this.emitHud(true);
+      return;
+    }
     if (!p && ((this.pendingRelicChoices && this.pendingRelicChoices.length > 0) || this.campaignVictory)) {
       return;
     }
@@ -2533,8 +2558,8 @@ export class StickmanGameEngine {
     this.virtualAimActive = false;
     this.virtualAimWorld = null;
     this.leftMouseDown = false;
-    if (p && this.mode !== 'pvp_local') sound.stopAllSkillAudio(0.08);
-    if (this.mode !== 'pvp_local') sound.setBgmPaused(p);
+    if (p) sound.stopAllSkillAudio(0.08);
+    sound.setBgmPaused(p);
     this.emitHud(true);
   }
 
@@ -3656,16 +3681,25 @@ export class StickmanGameEngine {
         this.shakeIntensity = Math.max(this.shakeIntensity, 20);
         sound.playUltimateBlast();
         this.pushEvent('ko', banner);
-        if (!this.secondary && winnerSlot && winnerSlot === this.pvpSync.mySlot) {
-          this.souls += 150;
-          this.persistSave();
-        }
+        this.grantLocalPvpWinReward(winnerSlot);
         this.emitHud(true);
       },
       onNextRoundSynced: (nextRound) => {
         this.startLocalPvpRound(nextRound);
       },
     });
+  }
+
+  private grantLocalPvpWinReward(winnerSlot: PvpSlot | null): void {
+    const match = this.pvpMatchPayload;
+    if (!match || this.secondary || winnerSlot !== match.mySlot || this.pvpMatchReward) return;
+
+    const reward = rollPvpWinReward(match.bestOf);
+    this.pvpMatchReward = reward;
+    this.souls += reward.souls;
+    this.emeralds += reward.emeralds;
+    this.inventory.gear[reward.gearId] = (this.inventory.gear[reward.gearId] ?? 0) + 1;
+    this.persistSave();
   }
 
   private startLocalPvpRound(roundNumber: number): void {
@@ -4871,6 +4905,12 @@ export class StickmanGameEngine {
     if (e.repeat) return;
     if (code === 'KeyM') { this.toggleMinimap(); return; }
     if (code === 'KeyN') { this.toggleMute(); return; }
+    if (code === 'Escape' && this.mode === 'pvp_local' && this.phase === 'playing' && this.duelSession &&
+      !this.duelSession.applying &&
+      (this.duelSession.paused || (!this.isAodawaPlacing() && !this.huyiyang.chargeStanceActive))) {
+      this.setPaused(!this.duelSession.paused);
+      return;
+    }
     if (this.captureDuel({ kind: 'key', code, down: true })) return;
     this.keys.add(code);
 
@@ -15696,7 +15736,7 @@ export class StickmanGameEngine {
     this.onHudUpdate({
       minimap: this.buildMinimap(),
       phase: this.phase,
-      paused: this.paused,
+      paused: this.mode === 'pvp_local' ? this.duelSession?.paused ?? false : this.paused,
       mode: this.mode,
       trainingDummyMode: this.trainingDummyMode,
       characterId: this.characterId,
@@ -15794,6 +15834,7 @@ export class StickmanGameEngine {
       pvpLocalPlayerName: this.mode === 'pvp_local' && this.pvpSync.active ? this.pvpSync.myName : null,
       pvpLocalOpponentName: this.mode === 'pvp_local' && this.pvpSync.active ? this.pvpSync.opponentName : null,
       pvpLocalBestOf: this.pvpSync.bestOf,
+      pvpLocalMatchReward: this.pvpMatchReward,
       pvpLocalCountdown:
         this.mode === 'pvp_local' && this.pvpSync.roundCountdownTimer > 0
           ? Math.ceil(this.pvpSync.roundCountdownTimer)

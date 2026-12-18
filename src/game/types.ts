@@ -7,6 +7,7 @@ import type {
 } from './features/gearTypes';
 import type { BestiaryProgressData } from './features/bestiaryCatalog';
 import type { FrameStats } from './features/frameTiming';
+import type { PvpMatchReward } from './features/localPvpRewards';
 
 export interface Vec2 {
   x: number;
@@ -728,6 +729,7 @@ export interface HudSnapshot {
   pvpLocalPlayerName: string | null;
   pvpLocalOpponentName: string | null;
   pvpLocalBestOf: 1 | 3 | 5;
+  pvpLocalMatchReward: PvpMatchReward | null;
   pvpLocalCountdown: number;
   pvpLocalPingMs: number;
   pvpLocalDisconnected: boolean;

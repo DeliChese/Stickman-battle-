@@ -544,11 +544,20 @@ class PvpRoomHub {
         return;
       }
 
+      case 'wait_in_room': {
+        const room = this.rooms.get(client.roomId);
+        if (!room || room.phase !== 'playing') return;
+        room.phase = 'waiting';
+        this._broadcastRoom(room);
+        return;
+      }
+
       case 'request_rematch': {
         if (!client.roomId) return;
         const room = this.rooms.get(client.roomId);
-        if (!room || !room.p1 || !room.p2) return;
+        if (!room || !room.p1 || !room.p2 || !['playing', 'waiting'].includes(room.phase)) return;
         room.phase = 'playing';
+        this._broadcastRoom(room);
         const startPayload = {
           type: 'match_start',
           matchId: crypto.randomUUID(),
@@ -572,9 +581,10 @@ class PvpRoomHub {
       }
 
       case 'pvp_input':
-      case 'pvp_frame': {
+      case 'pvp_frame':
+      case 'pvp_pause': {
         const room = this.rooms.get(client.roomId);
-        const sender = msg.type === 'pvp_frame' ? 'p1' : 'p2';
+        const sender = msg.type === 'pvp_pause' ? client.slot : msg.type === 'pvp_frame' ? 'p1' : 'p2';
         if (room?.phase !== 'playing' || room[sender]?.client !== client) return;
         const peer = this._getPeerClient(client);
         if (peer && peer.open) {
