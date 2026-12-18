@@ -247,16 +247,10 @@ export class SonLamController {
         return;
       case 'achikoSkillE': {
         const hawk = this.spirits[0];
-        if (!hawk?.hp) return;
+        const path = this.previewHawkPath(ctx);
+        if (!hawk || !path) return;
         ctx.recoil(-p.facing * 300);
-        const marked = ctx.targets.filter((target) => this.marks.has(target.id) && distance(torso(target), aim) < 145)
-          .sort((a, b) => distance(torso(a), aim) - distance(torso(b), aim))[0];
-        const destination = marked ? torso(marked) : aim;
-        const angle = achikoAim(hawk, destination, p.facing);
-        const range = Math.min(ACHIKO_E.range, Math.max(185, distance(hawk, destination) + 72));
-        const x = ctx.clampX(hawk.x + Math.cos(angle) * range);
-        const y = bounded(hawk.y + Math.sin(angle) * range, p.y - 550, ctx.surfaceY(x) - 16);
-        hawk.order = { point: { x, y }, power: ACHIKO_E.power, skill: true, sweepHits: new Set() };
+        hawk.order = { point: path.end, power: ACHIKO_E.power, skill: true, sweepHits: new Set() };
         return;
       }
       case 'achikoSkillQ':
@@ -264,6 +258,20 @@ export class SonLamController {
         this.fire('piercingArrow', aim, ctx);
         ctx.cue(torso(p), 114, 'THIÊN KHÔNG LIỆP');
     }
+  }
+
+  previewHawkPath(ctx: SonLamContext): Extract<SonLamFx, { end: Vec2 }> | undefined {
+    const hawk = this.spirits[0];
+    if (!hawk?.hp) return;
+    const aim = this.aim;
+    const marked = ctx.targets.filter((target) => this.marks.has(target.id) && distance(torso(target), aim) < 145)
+      .sort((a, b) => distance(torso(a), aim) - distance(torso(b), aim))[0];
+    const destination = marked ? torso(marked) : aim;
+    const angle = achikoAim(hawk, destination, ctx.player.facing);
+    const range = Math.min(ACHIKO_E.range, Math.max(185, distance(hawk, destination) + 72));
+    const x = ctx.clampX(hawk.x + Math.cos(angle) * range);
+    const y = bounded(hawk.y + Math.sin(angle) * range, ctx.player.y - 550, ctx.surfaceY(x) - 16);
+    return { shape: 'aim', x: hawk.x, y: hawk.y, end: { x, y } };
   }
 
   plantAodawaColumn(x: number, index: number, held = false): void {

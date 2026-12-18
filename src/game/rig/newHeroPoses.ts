@@ -286,16 +286,16 @@ export function evaluateNewHeroActionPose(
       };
     }
     case 'oceanorAttack2': {
-      // Extended piercing trident thrust!
+      const thrust = smoothstep(Math.min(1, norm / 0.43)) * (1 - 0.65 * smoothstep(Math.max(0, (norm - 0.63) / 0.37)));
       return {
         hipY: 6,
-        hipX: 14,
-        torso: 0.28,
+        hipX: 14 * thrust,
+        torso: 0.1 + 0.18 * thrust,
         head: -0.1,
         upperArmL: 0.95,
         lowerArmL: 0.35,
-        upperArmR: 1.48,
-        lowerArmR: 0.08,
+        upperArmR: 0.66 + 0.82 * thrust,
+        lowerArmR: 0.38 - 0.3 * thrust,
         upperLegL: -0.64,
         lowerLegL: -0.32,
         upperLegR: 0.68,
@@ -324,6 +324,7 @@ export function evaluateNewHeroActionPose(
       };
     }
     case 'oceanorAir1': {
+      const sweep = smoothstep(Math.min(1, norm / 0.64));
       return {
         hipY: -2,
         hipX: 8,
@@ -331,8 +332,8 @@ export function evaluateNewHeroActionPose(
         head: -0.06,
         upperArmL: 0.5,
         lowerArmL: 0.45,
-        upperArmR: 1.15,
-        lowerArmR: 0.22,
+        upperArmR: 0.48 + 1.32 * sweep,
+        lowerArmR: 0.42 - 0.28 * sweep,
         upperLegL: -0.4,
         lowerLegL: -0.65,
         upperLegR: 0.48,

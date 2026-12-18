@@ -145,7 +145,7 @@
     "skills": {
       "passive": "Tên trúng gắn Dấu Săn lên mục tiêu thật trong 5 giây, kể cả khi mục tiêu đổi chỗ.",
       "basic": "Bắn tên theo hướng ngắm. Chọn góc để ưng và cung tấn công từ hai phía.",
-      "skillE": "Ưng Truy — ưng lao tới điểm ngắm hoặc bám hướng Dấu Săn, đánh mọi địch nó bay qua và gây rỉ máu nhẹ trong 3 giây.",
+      "skillE": "Ưng Truy — Hiện đường bay trước khi thả ưng tới điểm ngắm hoặc bám hướng Dấu Săn. Tầm tối đa 13 m. Ưng đánh mọi địch trên đường bay và gây rỉ máu trong 3 giây.",
       "skillQ": "Thiên Không Liệp — mở tầm nhìn 40%. Bấm đánh hoặc Q lần nữa để phóng một đại tiễn thẳng theo góc ngắm, xuyên giáp và vật cản, choáng 2 giây. Sau khi bắn, tăng 45% tốc bắn và 10% hút máu trong 5 giây."
     },
     "accentHex": "#f8d270",

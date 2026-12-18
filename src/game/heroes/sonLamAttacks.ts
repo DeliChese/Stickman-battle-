@@ -53,7 +53,7 @@ export const SON_LAM_ATTACKS = {
   moutteSkillE: attack('moutteSkillE', 0.34, 0.12),
   moutteSkillQ: attack('moutteSkillQ', 0.59, 0.22, { heavy: true }),
   achikoShot: attack('achikoShot', 0.37, 0.16, { recoveryCooldown: 0.12 }),
-  achikoSkillE: attack('achikoSkillE', 0.42, 0.1),
+  achikoSkillE: attack('achikoSkillE', 0.42, 0.24),
   achikoAimQ: attack('achikoAimQ', ACHIKO_Q.aimSeconds, ACHIKO_Q.aimSeconds, { heavy: true }),
   achikoSkillQ: attack('achikoSkillQ', 0.44, 0.075, { heavy: true }),
 } satisfies Record<string, AttackSpec>;

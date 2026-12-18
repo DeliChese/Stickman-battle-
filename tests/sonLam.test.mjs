@@ -229,6 +229,19 @@ test('Ưng Truy crosses multiple targets and applies a single bleed to each', ()
   assert.deepEqual(hits.map(({ id, bleed }) => [id, bleed?.seconds]), [[1, 3], [2, 3]]);
 });
 
+test('Achiko previews the same 650px hawk path that E uses on release', () => {
+  const controller = new SonLamController();
+  const { context, hits } = fixture([{ id: 1, x: 675, y: 497, isBoss: false, invincibleTimer: 0 }]);
+  controller.update('achiko', 0, context);
+  controller.prepare({ x: 975, y: 449 });
+  const path = controller.previewHawkPath(context);
+  assert.deepEqual(path, { shape: 'aim', x: 55, y: 449, end: { x: 705, y: 449 } });
+  assert.equal(controller.visuals('achiko', context.targets).some((effect) => effect.shape === 'hawkDive'), false);
+  controller.activate('achikoSkillE', context);
+  for (let i = 0; i < 40; i++) controller.update('achiko', 1 / 60, context);
+  assert.deepEqual(hits.map(({ id }) => id), [1]);
+});
+
 test('The third arrow on the same Hunt Mark triggers a bonus and starts a new sequence', () => {
   const controller = new SonLamController();
   const target = { id: 1, x: 240, y: 560, isBoss: false, invincibleTimer: 0 };

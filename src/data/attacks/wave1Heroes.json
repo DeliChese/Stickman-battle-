@@ -249,9 +249,9 @@
     "cancelAfter": 0.22,
     "recoveryCooldown": 0.32,
     "damage": 19,
-    "rangeX": 136,
+    "rangeX": 149.6,
     "rangeY": 88,
-    "offsetX": 66,
+    "offsetX": 72.6,
     "lungeSpeed": 190,
     "knockbackX": 135,
     "knockbackY": -35,
@@ -262,7 +262,7 @@
     "slashStyle": "rightDraw",
     "slashStartAngle": -1.1,
     "slashEndAngle": 0.85,
-    "slashRadius": 104
+    "slashRadius": 114.4
   },
   "oceanorAttack2": {
     "state": "oceanorAttack2",
@@ -273,9 +273,9 @@
     "cancelAfter": 0.24,
     "recoveryCooldown": 0.34,
     "damage": 24,
-    "rangeX": 158,
+    "rangeX": 173.8,
     "rangeY": 82,
-    "offsetX": 78,
+    "offsetX": 85.8,
     "lungeSpeed": 290,
     "knockbackX": 190,
     "knockbackY": -45,
@@ -286,7 +286,7 @@
     "slashStyle": "pierce",
     "slashStartAngle": -0.22,
     "slashEndAngle": 0.22,
-    "slashRadius": 122
+    "slashRadius": 134.2
   },
   "oceanorAttack3": {
     "state": "oceanorAttack3",
@@ -296,9 +296,9 @@
     "cancelAfter": 0.34,
     "recoveryCooldown": 0.42,
     "damage": 32,
-    "rangeX": 162,
+    "rangeX": 178.2,
     "rangeY": 104,
-    "offsetX": 74,
+    "offsetX": 81.4,
     "lungeSpeed": 220,
     "knockbackX": 270,
     "knockbackY": -135,
@@ -309,7 +309,7 @@
     "slashStyle": "xFinisher",
     "slashStartAngle": -1.45,
     "slashEndAngle": 1.25,
-    "slashRadius": 126
+    "slashRadius": 138.6
   },
   "oceanorAir1": {
     "state": "oceanorAir1",
@@ -319,9 +319,9 @@
     "cancelAfter": 0.24,
     "recoveryCooldown": 0.28,
     "damage": 23,
-    "rangeX": 144,
+    "rangeX": 158.4,
     "rangeY": 96,
-    "offsetX": 60,
+    "offsetX": 66.0,
     "lungeSpeed": 180,
     "knockbackX": 175,
     "knockbackY": -65,
@@ -334,7 +334,7 @@
     "slashStyle": "airDive",
     "slashStartAngle": -0.8,
     "slashEndAngle": 0.9,
-    "slashRadius": 112
+    "slashRadius": 123.2
   },
   "oceanorSkillE": {
     "state": "oceanorSkillE",

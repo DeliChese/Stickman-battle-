@@ -1,6 +1,6 @@
 import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
-import { Vec2 } from '../types';
+import type { SkeletonJoints, Vec2 } from '../types';
 
 export const OCEANOR_BASE_ATK = 30;
 export const OCEANOR_SHARK_OUTBOUND_MULT = 2.5; // 250% baseAtk Guaranteed CRIT!
@@ -9,6 +9,16 @@ export const OCEANOR_SKEWER_BASE_DMG = 100; // Giant Trident Skewer: 100 ATK + 1
 export const OCEANOR_SKEWER_BONUS_CRIT = 0.15;
 export const OCEANOR_E_BEAM_RANGE = 850;
 export const OCEANOR_E_STUN_SEC = 1.2;
+const SHARK_SCALE = 1.45;
+const SHARK_SPEED = 1480;
+const SHARK_BITE_RADIUS = 116;
+
+export function oceanorTridentTip({ handR, elbowR }: SkeletonJoints, scale: number): Vec2 {
+  const dx = handR.x - elbowR.x;
+  const dy = handR.y - elbowR.y;
+  const length = Math.hypot(dx, dy) || 1;
+  return { x: handR.x + dx * 82 * scale / length, y: handR.y + dy * 82 * scale / length };
+}
 
 export interface OceanorEnemyTarget {
   id: number;
@@ -18,6 +28,8 @@ export interface OceanorEnemyTarget {
   maxHp: number;
   isBoss: boolean;
   isDummy: boolean;
+  invincibleTimer?: number;
+  resistsCarry?: boolean;
   state: string;
 }
 
@@ -71,16 +83,15 @@ interface OceanBeamVfx {
 
 interface GreatWhiteSharkState {
   active: boolean;
-  phase: 'outbound' | 'turn' | 'returning';
+  phase: 'outbound' | 'returning';
   x: number;
   y: number;
   facing: 1 | -1;
-  traveled: number;
-  maxRange: number;
-  turnTimer: number;
+  huntTime: number;
+  outboundMinTime: number;
   hitIdsOutbound: Set<number>;
   hitIdsReturn: Set<number>;
-  draggedIds: number[]; // Up to 1-3 enemies dragged back to Oceanor!
+  draggedIds: number[];
   jawOpen: number;
   wake: Vec2[];
 }
@@ -137,9 +148,8 @@ export class OceanorController {
     x: 0,
     y: 0,
     facing: 1,
-    traveled: 0,
-    maxRange: 940,
-    turnTimer: 0,
+    huntTime: 0,
+    outboundMinTime: 0,
     hitIdsOutbound: new Set(),
     hitIdsReturn: new Set(),
     draggedIds: [],
@@ -252,7 +262,7 @@ export class OceanorController {
     const dx = ctx.mouseWorld.x - ox;
     const dy = ctx.mouseWorld.y - oy;
     let angle = Math.atan2(dy, dx);
-    if (Math.abs(dx) < 12) angle = ctx.playerFacing === 1 ? 0 : Math.PI;
+    if (Math.abs(ctx.mouseWorld.x - ctx.playerX) < 48) angle = ctx.playerFacing === 1 ? 0 : Math.PI;
     const maxPitch = 0.48;
     if (Math.cos(angle) >= 0) {
       angle = Math.max(-maxPitch, Math.min(maxPitch, angle));
@@ -287,7 +297,7 @@ export class OceanorController {
     let hitAny = false;
     for (const e of ctx.enemies) {
       if (e.state === 'death') continue;
-      const dist = pointToSegDist(e.x, e.y - 48, ox, oy, ex, ey);
+      const dist = pointToSegDist(e.x, e.y - 48, ctx.playerX, oy, ex, ey);
       if (dist <= 68) {
         hitAny = true;
         const isSoaked = (this.soakedEnemies.get(e.id) ?? 0) > 0;
@@ -329,9 +339,8 @@ export class OceanorController {
       x: ctx.playerX + facing * 36,
       y: ctx.groundY - 48,
       facing,
-      traveled: 0,
-      maxRange: 940,
-      turnTimer: 0,
+      huntTime: Math.max(6, (ctx.arenaRight - ctx.arenaLeft) * 3 / SHARK_SPEED),
+      outboundMinTime: 1.2,
       hitIdsOutbound: new Set(),
       hitIdsReturn: new Set(),
       draggedIds: [],
@@ -342,7 +351,7 @@ export class OceanorController {
     ctx.spawnAuraRing(ctx.playerX + facing * 45, ctx.groundY - 40, 0xecfeff, 185);
     ctx.addShake(20);
     ctx.playSharkRoar();
-    ctx.pushEvent('Q: CÁ MẬP TRẮNG 250% → KÉO 1-3 ĐỊCH → ĐINH BA KHỔNG LỒ ĐÂM XIÊN!');
+    ctx.pushEvent('Q · CÁ MẬP TRẮNG SĂN MỒI!');
   }
 
   private startGiantTridentSkewer(ctx: OceanorUpdateContext, facing: 1 | -1, pulledIds: number[]): void {
@@ -350,7 +359,7 @@ export class OceanorController {
     const targets = [...pulledIds];
     if (targets.length < 3) {
       for (const e of ctx.enemies) {
-        if (e.state === 'death' || targets.includes(e.id)) continue;
+        if (e.state === 'death' || targets.includes(e.id) || (e.invincibleTimer ?? 0) > 0) continue;
         if (Math.abs(e.x - (ctx.playerX + facing * 110)) <= 170) {
           targets.push(e.id);
           if (targets.length >= 3) break;
@@ -411,91 +420,67 @@ export class OceanorController {
       s.wake.push({ x: s.x, y: s.y + 18 });
       if (s.wake.length > 14) s.wake.shift();
 
-      if (s.phase === 'outbound') {
-        const speed = 1340;
-        const step = speed * dt;
-        s.x += s.facing * step;
-        s.y = ctx.groundY - 52 + Math.sin(ctx.clock * 14) * 10;
-        s.traveled += step;
+      s.huntTime -= dt;
+      s.outboundMinTime -= dt;
+      const alive = ctx.enemies.filter((enemy) => enemy.hp > 0 && enemy.state !== 'death');
+      if (s.phase === 'outbound' && (s.huntTime <= 0 ||
+        (s.outboundMinTime <= 0 && alive.length > 0 && alive.every((enemy) => s.hitIdsOutbound.has(enemy.id))))) {
+        s.phase = 'returning';
+        ctx.playSharkRoar();
+      }
 
-        // Phase 1: Bite enemies for GUARANTEED CRIT = 250% baseAtk!
-        const biteDmg = Math.round(OCEANOR_BASE_ATK * OCEANOR_SHARK_OUTBOUND_MULT * ctx.damageMult);
-        for (const e of ctx.enemies) {
-          if (e.state === 'death' || s.hitIdsOutbound.has(e.id)) continue;
-          if (Math.abs(e.x - s.x) <= 100 && Math.abs(e.y - 46 - s.y) <= 95) {
-            s.hitIdsOutbound.add(e.id);
-            this.soakedEnemies.set(e.id, 5.0);
-            ctx.dealOceanDamage(
-              e.id,
-              biteDmg,
-              s.facing * 240,
-              -145,
-              e.isBoss ? 0 : 0.45,
-              true,
-              true,
-              'CÁ MẬP CRIT 250%!'
-            );
-            ctx.addShake(16);
-            ctx.playSplash();
-            ctx.spawnAuraRing(e.x, e.y - 48, 0xfef08a, 130);
+      const returning = s.phase === 'returning';
+      const hitIds = returning ? s.hitIdsReturn : s.hitIdsOutbound;
+      let prey: OceanorEnemyTarget | undefined;
+      let nearest = Infinity;
+      if (s.huntTime > 0) {
+        for (const enemy of alive) {
+          if (hitIds.has(enemy.id)) continue;
+          const dist = Math.hypot(enemy.x - s.x, enemy.y - 46 - s.y);
+          if (dist < nearest) {
+            nearest = dist;
+            prey = enemy;
           }
         }
+      }
+      const edge = s.facing === 1 ? ctx.arenaRight - 55 : ctx.arenaLeft + 55;
+      const destinationX = prey?.x ?? (returning ? ctx.playerX : edge);
+      const destinationY = prey ? prey.y - 46 : returning ? ctx.playerY - 46 : ctx.groundY - 52;
+      const prevX = s.x;
+      const prevY = s.y;
+      const dx = destinationX - s.x;
+      const dy = destinationY - s.y;
+      const distance = Math.hypot(dx, dy);
+      const advance = Math.min(1, SHARK_SPEED * dt / Math.max(1, distance));
+      s.x += dx * advance;
+      s.y += dy * advance;
+      if (Math.abs(dx) > 1) s.facing = dx > 0 ? 1 : -1;
 
-        const hitWall = s.x <= ctx.arenaLeft + 90 || s.x >= ctx.arenaRight - 90;
-        if (s.traveled >= s.maxRange || hitWall) {
-          s.phase = 'turn';
-          s.turnTimer = 0.18;
-          this.whirlpools.push({ x: s.x, y: ctx.groundY - 8, life: 0.45, maxLife: 0.45, radius: 145 });
-          ctx.playSplash();
-        }
-      } else if (s.phase === 'turn') {
-        s.turnTimer -= dt;
-        s.y = ctx.groundY - 52 - Math.sin((1 - Math.max(0, s.turnTimer / 0.18)) * Math.PI) * 75;
-        if (s.turnTimer <= 0) {
-          s.phase = 'returning';
-          s.facing = ctx.playerX >= s.x ? 1 : -1;
-          ctx.playSharkRoar();
-          ctx.spawnFloatingText(s.x, s.y - 82, 'QUAY VỀ KÉO 1-3 ĐỊCH!', 0x67e8f9, 19);
-        }
-      } else {
-        // Phase 2: Returning straight to Oceanor -> Bites 150% baseAtk & DRAGS 1-3 enemies back!
-        const dxToPlayer = ctx.playerX - s.x;
-        s.facing = dxToPlayer >= 0 ? 1 : -1;
-        const speed = 1360;
-        const step = Math.min(Math.abs(dxToPlayer), speed * dt);
-        s.x += s.facing * step;
-        s.y = ctx.groundY - 52 + Math.sin(ctx.clock * 16) * 10;
+      const multiplier = returning ? OCEANOR_SHARK_RETURN_MULT : OCEANOR_SHARK_OUTBOUND_MULT;
+      const damage = Math.round(OCEANOR_BASE_ATK * multiplier * ctx.damageMult);
+      for (const enemy of alive) {
+        if (hitIds.has(enemy.id) || (enemy.invincibleTimer ?? 0) > 0) continue;
+        if (pointToSegDist(enemy.x, enemy.y - 46, prevX, prevY, s.x, s.y) > SHARK_BITE_RADIUS) continue;
+        hitIds.add(enemy.id);
+        this.soakedEnemies.set(enemy.id, 5);
+        ctx.dealOceanDamage(enemy.id, damage, s.facing * (returning ? 120 : 240), returning ? -60 : -145,
+          enemy.isBoss ? 0 : returning ? 0.6 : 0.45, true, !returning);
+        if (returning && !enemy.isBoss && !enemy.resistsCarry) s.draggedIds.push(enemy.id);
+        ctx.addShake(returning ? 12 : 16);
+        ctx.playSplash();
+      }
 
-        const returnDmg = Math.round(OCEANOR_BASE_ATK * OCEANOR_SHARK_RETURN_MULT * ctx.damageMult);
-        for (const e of ctx.enemies) {
-          if (e.state === 'death') continue;
-          if (!s.hitIdsReturn.has(e.id) && Math.abs(e.x - s.x) <= 104 && Math.abs(e.y - 46 - s.y) <= 95) {
-            s.hitIdsReturn.add(e.id);
-            this.soakedEnemies.set(e.id, 5.0);
-            ctx.dealOceanDamage(e.id, returnDmg, s.facing * 120, -60, e.isBoss ? 0 : 0.6, true, false, 'KÉO VỀ 150%!');
-            if (!e.isBoss && s.draggedIds.length < 3) {
-              s.draggedIds.push(e.id);
-            }
-            ctx.addShake(12);
-            ctx.playSplash();
-          }
-        }
+      for (const [index, id] of s.draggedIds.entries()) {
+        const offset = Math.min(index * 12, 60);
+        ctx.moveEnemyTo(id, s.x + s.facing * (32 - offset), s.y + 35, 'impaled');
+      }
 
-        // Pull all dragged 1-3 enemies right in the shark's jaws!
-        for (let k = 0; k < s.draggedIds.length; k++) {
-          const id = s.draggedIds[k];
-          ctx.moveEnemyTo(id, s.x + s.facing * (28 + k * 20), ctx.groundY - 12, 'impaled');
-        }
-
-        if (Math.abs(ctx.playerX - s.x) <= 64) {
-          const skewerFacing: 1 | -1 = s.facing === 1 ? -1 : 1; // Face where enemies arrived!
-          const pulled = [...s.draggedIds];
-          s.active = false;
-          this.whirlpools.push({ x: ctx.playerX, y: ctx.groundY - 8, life: 0.5, maxLife: 0.5, radius: 165 });
-          ctx.spawnAuraRing(ctx.playerX, ctx.groundY - 26, 0x22d3ee, 150);
-          ctx.playSplash();
-          this.startGiantTridentSkewer(ctx, skewerFacing, pulled);
-        }
+      if (!returning && !prey && s.outboundMinTime <= 0 && Math.abs(s.x - edge) < 1) s.phase = 'returning';
+      if (returning && !prey && (distance <= 64 || s.huntTime < -5)) {
+        s.active = false;
+        ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 26, 0x22d3ee, 150);
+        ctx.playSplash();
+        this.startGiantTridentSkewer(ctx, s.facing, s.draggedIds);
       }
     }
 
@@ -556,7 +541,7 @@ export class OceanorController {
         const arcY = ctx.groundY - Math.sin(t * Math.PI) * 145;
         for (let k = 0; k < sk.skeweredIds.length; k++) {
           const en = ctx.enemies.find((e) => e.id === sk.skeweredIds[k] && e.state !== 'death');
-          if (en && !en.isBoss) {
+          if (en && !en.isBoss && t < 1) {
             ctx.moveEnemyTo(en.id, curX + (k - 1) * 26, arcY, 'thrown');
           }
         }
@@ -574,7 +559,7 @@ export class OceanorController {
           const shocked: OceanorEnemyTarget[] = [];
           for (const e of ctx.enemies) {
             if (e.state === 'death') continue;
-            if (Math.abs(e.x - impactX) <= shockRadius) {
+            if ((sk.skeweredIds.includes(e.id) && !e.isBoss) || Math.abs(e.x - impactX) <= shockRadius) {
               shocked.push(e);
               const dir = e.x >= impactX ? 1 : -1;
               ctx.dealOceanDamage(
@@ -784,7 +769,7 @@ export class OceanorController {
       const sy = s.y;
       const jaw = s.jawOpen * 16;
 
-      g.ellipse(sx, sy, 102, 46).fill({ color: isCritPass ? 0x06b6d4 : 0x0284c7, alpha: 0.28 });
+      g.ellipse(sx, sy, 102 * SHARK_SCALE, 46 * SHARK_SCALE).fill({ color: isCritPass ? 0x06b6d4 : 0x0284c7, alpha: 0.28 });
       g.poly([
         sx - dir * 106, sy - 28,
         sx - dir * 76, sy - 4,
@@ -798,18 +783,21 @@ export class OceanorController {
         sx + dir * 36, sy - 30,
         sx + dir * 4, sy - 70,
         sx - dir * 24, sy - 24,
-      ])
+      ].map((value, index) => {
+        const center = index % 2 === 0 ? sx : sy;
+        return center + (value - center) * SHARK_SCALE;
+      }))
         .fill({ color: 0xe2f8ff, alpha: 0.9 })
         .stroke({ width: 3.8, color: isCritPass ? 0xfef08a : 0x67e8f9, alpha: 0.98 });
 
       for (let t = 0; t < 4; t++) {
-        const tx = sx + dir * (48 + t * 9);
+        const tx = sx + dir * (48 + t * 9) * SHARK_SCALE;
         g.moveTo(tx, sy - 2)
           .lineTo(tx + dir * 3, sy + 7)
           .lineTo(tx + dir * 6, sy - 2)
           .stroke({ width: 2, color: 0xffffff, alpha: 0.95 });
       }
-      g.circle(sx + dir * 56, sy - 14, 5.5).fill({ color: isCritPass ? 0xfef08a : 0x22d3ee, alpha: 1 });
+      g.circle(sx + dir * 56 * SHARK_SCALE, sy - 14 * SHARK_SCALE, 5.5 * SHARK_SCALE).fill({ color: isCritPass ? 0xfef08a : 0x22d3ee, alpha: 1 });
     }
   }
 }

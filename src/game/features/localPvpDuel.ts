@@ -34,6 +34,8 @@ export interface DuelCheckpoint {
   denraiStealthed: boolean;
 }
 export interface DuelSide {
+  oceanorCarry?: () => OceanorCarry | undefined;
+  receiveOceanorCarry?: (carry: OceanorCarry) => void;
   sync: LocalPvpSyncController;
   fighter: () => Fighter;
   read: () => DuelCheckpoint;
@@ -44,10 +46,13 @@ export interface DuelSide {
   finish: () => void;
 }
 
+export interface OceanorCarry { x: number; y: number }
+
 interface Tick {
   id: number;
   controls: [PvpSlot, DuelControl][];
   hits: [PvpSlot, PvpHitPacket][];
+  oceanorCarries?: [PvpSlot, OceanorCarry][];
   verdict?: PvpRoundSyncPacket;
   states?: [DuelCheckpoint, DuelCheckpoint];
 }
@@ -211,6 +216,15 @@ export class LocalPvpDuel {
       p2.step(draw);
       for (const [from, hit] of t.hits) {
         this.sides[from === 'p1' ? 'p2' : 'p1'].sync.handlePacket(hit);
+      }
+      if (this.local === 'p1') {
+        for (const slot of ['p1', 'p2'] as const) {
+          const carry = this.sides[slot].oceanorCarry?.();
+          if (carry) (t.oceanorCarries ??= []).push([slot, carry]);
+        }
+      }
+      for (const [from, carry] of t.oceanorCarries ?? []) {
+        this.sides[from === 'p1' ? 'p2' : 'p1'].receiveOceanorCarry?.(carry);
       }
       if (this.local === 'p1') {
         if (p1.fighter().hp <= 0) p1.sync.notifyLocalPlayerKo();

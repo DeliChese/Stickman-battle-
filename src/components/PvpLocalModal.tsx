@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { TierBadge } from './TierBadge';
 import {
   Check,
   Copy,
@@ -239,7 +240,7 @@ export function PvpLocalModal({
                 <img src={`/assets/pvp-portraits/${myHero.id}.png`} alt={myHero.name} />
               </div>
               <div className="pvp-reveal-hero font-display" style={{ color: myHero.accentHex }}>
-                {myHero.name}
+                {myHero.name} <TierBadge tier={myHero.tier} size="xs" />
               </div>
               <div className="pvp-reveal-sub">{myHero.titleVi} • {myHero.roleLabelVi}</div>
             </div>
@@ -261,7 +262,7 @@ export function PvpLocalModal({
                 <img src={`/assets/pvp-portraits/${oppHero.id}.png`} alt={oppHero.name} />
               </div>
               <div className="pvp-reveal-hero font-display" style={{ color: oppHero.accentHex }}>
-                {oppHero.name}
+                {oppHero.name} <TierBadge tier={oppHero.tier} size="xs" />
               </div>
               <div className="pvp-reveal-sub">{oppHero.titleVi} • {oppHero.roleLabelVi}</div>
             </div>
@@ -326,7 +327,7 @@ export function PvpLocalModal({
                 }}
               >
                 <div className="pvp-hero-role font-display" style={{ color: selectedDef.accentHex }}>
-                  {selectedDef.roleLabelVi}
+                  {selectedDef.roleLabelVi} <TierBadge tier={selectedDef.tier} size="xs" />
                 </div>
                 <div className="pvp-hero-big-name font-display" style={{ color: selectedDef.accentHex }}>
                   {selectedDef.name}
@@ -422,7 +423,7 @@ export function PvpLocalModal({
                         style={{ background: hero.accentHex, boxShadow: `0 0 8px ${hero.accentHex}` }}
                       />
                       <span className="pvp-champ-name font-display" style={{ color: isSel ? hero.accentHex : '#f8fafc' }}>
-                        {hero.name}
+                        {hero.name} <TierBadge tier={hero.tier} size="xs" />
                       </span>
                       <span className="pvp-champ-role">
                         {hero.roleLabelVi} • {hero.difficultyStars}★

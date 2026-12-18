@@ -82,9 +82,9 @@
     "description": "Hải vương cầm Đinh Ba phóng tia sét đẩy lùi và gọi Cá Mập Trắng kéo địch đâm xiên.",
     "skills": {
       "passive": "Thủy Ấn: Đòn đánh làm ướt địch (5s, +15% ST từ E); Hit 3 tạo xoáy nước.",
-      "basic": "Combo 3 đòn Đinh Ba tầm dài (quét rộng, đâm xuyên, đập sóng).",
+      "basic": "Combo 3 đòn Đinh Ba tầm xa thêm 10%, có vệt vụt theo mũi đinh ba.",
       "skillE": "Lôi Hải (7.2s) — Bắn tia sét xuyên xa gây Choáng 1.2s (Boss chậm 25%) & đẩy lùi mạnh.",
-      "skillQ": "Cá Mập Trắng (14.4s) — Lượt đi cắn 250% ATK, lượt về kéo 1–3 địch đâm xiên Đinh Ba khổng lồ & ném nổ sét."
+      "skillQ": "Cá Mập Trắng (14,4 giây) — Săn mục tiêu trên toàn đấu trường. Lượt đi cắn 250% ATK, lượt về cắn và kéo các mục tiêu có thể bị kéo để đâm xiên, rồi ném nổ sét."
     },
     "accentHex": "#06b6d4",
     "palette": {

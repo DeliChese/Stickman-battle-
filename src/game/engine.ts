@@ -207,7 +207,7 @@ import {
 } from './engineTypes';
 import { spawnWaveEnemies } from './features/waveSpawner';
 import { TakayoController, TAKAYO_ROBOT_BONUS_ARMOR, TAKAYO_ROBOT_BONUS_MAGIC_ARMOR, TAKAYO_ROBOT_E_CD, TAKAYO_ROCKET_PUNCH } from './heroes/takayo';
-import { OceanorController } from './heroes/oceanor';
+import { OceanorController, oceanorTridentTip } from './heroes/oceanor';
 import { HuyiyangController } from './heroes/huyiyang';
 import { KENSEI_BASIC_COOLDOWN, KenseiController } from './heroes/kensei';
 import { ChronosController } from './heroes/chronos';
@@ -223,7 +223,7 @@ import {
 } from './heroes/aodawa';
 import { isSonLam, isSonLamAction, sonLamAttack, type SonLamAction, type SonLamId } from './heroes/sonLamAttacks';
 import { drawSonLamEffect } from './render/sonLamEffects';
-import { ACHIKO_Q } from './heroes/achiko';
+import { ACHIKO_E, ACHIKO_Q } from './heroes/achiko';
 import { ChinDMarksController } from './heroes/chindMarks';
 import {
   ExplosiveProp,
@@ -339,6 +339,7 @@ export class StickmanGameEngine {
   private readonly mujinkafu = new MujinkafuController();
   private readonly takayo = new TakayoController();
   private readonly oceanor = new OceanorController();
+  private oceanorCarry?: Vec2;
   private readonly huyiyang = new HuyiyangController();
   private readonly cinematicMotion = new CinematicMotionController();
   private denraiAimAngle = 0;
@@ -2215,7 +2216,23 @@ export class StickmanGameEngine {
         this.pvpSync.opponentShield = shield;
       },
       input: c => this.replayDuelControl(c),
-      step: draw => this.step(STEP_SECONDS, draw),
+      step: draw => {
+        this.oceanorCarry = undefined;
+        this.step(STEP_SECONDS, draw);
+      },
+      oceanorCarry: () => this.oceanorCarry,
+      receiveOceanorCarry: ({ x, y }) => {
+        const p = this.player;
+        if (p.hp <= 0 || p.invincibleTimer > 0 || this.isTakayoRobot(p)) return;
+        p.x = x;
+        p.y = y;
+        p.vx = p.vy = 0;
+        p.currentAttack = null;
+        p.state = 'impaled';
+        p.stateTime = 0;
+        p.impaleTimer = 0.25;
+        this.terrain.clearFighterStanding(String(p.id));
+      },
       finish: () => {
         if (this.pvpSync.matchWinnerSlot && this.pvpSync.roundTransitionTimer <= 0) {
           this.phase = 'gameover';
@@ -2377,7 +2394,8 @@ export class StickmanGameEngine {
       this.trySonLamAction('aodawa', 'e', this.computeAimWorldFromVector(aimDx, aimDy, this.aodawaLeapRange()));
       return;
     }
-    const worldPt = this.computeAimWorldFromVector(aimDx, aimDy, this.juraenAimReach(true));
+    const reach = this.characterId === 'achiko' ? ACHIKO_E.range : this.juraenAimReach(true);
+    const worldPt = this.computeAimWorldFromVector(aimDx, aimDy, reach);
     this.syncMouseScreenFromWorld(worldPt);
     if (this.characterId === 'gnyx') {
       this.gnyx.beginHoldE(this.skillECooldown, this.phase);
@@ -2899,7 +2917,7 @@ export class StickmanGameEngine {
   }
 
   public triggerGrabThrowFromUi(): void {
-    if (this.captureJuraenHudKey('KeyR')) return;
+    if (this.captureDuelHudKey('KeyR')) return;
     if (this.phase !== 'playing' || this.paused) return;
     if (this.characterId === 'moutte') this.selectMoutteSpirit();
     else if (this.characterId === 'chind') this.tryChindGrabThrow();
@@ -2928,32 +2946,33 @@ export class StickmanGameEngine {
   }
 
   public triggerSkillEFromUi(): void {
-    if (this.captureJuraenHudKey('KeyE')) return;
+    if (this.captureDuelHudKey('KeyE')) return;
     if (this.phase === 'playing' && !this.paused) this.trySkillE();
   }
 
   public triggerSkillQFromUi(): void {
-    if (this.captureJuraenHudKey('KeyQ')) return;
+    if (this.captureDuelHudKey('KeyQ')) return;
     if (this.phase === 'playing' && !this.paused) this.trySkillQ();
   }
 
   public triggerDodgeFromUi(): void {
-    if (this.captureJuraenHudKey('ShiftLeft')) return;
+    if (this.captureDuelHudKey('ShiftLeft')) return;
     if (this.phase === 'playing' && !this.paused) this.tryDodge();
   }
 
   public triggerDeflectFromUi(): void {
-    if (this.captureJuraenHudKey('KeyK')) return;
+    if (this.captureDuelHudKey('KeyK')) return;
     if (this.phase === 'playing' && !this.paused) this.tryDeflect();
   }
 
   public triggerAttackFromUi(): void {
-    if (this.captureJuraenHudKey('KeyJ')) return;
+    if (this.captureDuelHudKey('KeyJ')) return;
     if (this.phase === 'playing' && !this.paused) this.tryPlayerAttack();
   }
 
-  private captureJuraenHudKey(code: string): boolean {
-    if (this.characterId !== 'juraen' || !this.captureDuel({ kind: 'key', code, down: true })) return false;
+  private captureDuelHudKey(code: string): boolean {
+    if (this.characterId !== 'juraen' && this.characterId !== 'oceanor') return false;
+    if (!this.captureDuel({ kind: 'key', code, down: true })) return false;
     this.captureDuel({ kind: 'key', code, down: false });
     return true;
   }
@@ -4135,8 +4154,9 @@ export class StickmanGameEngine {
       f.state !== 'knockback' &&
       f.state !== 'death';
 
-    if ((isAttacking || f.state === 'dodge') && f.joints.bladeVisibleR) {
-      f.bladeTrailR.push({ x: f.joints.bladeTipR.x, y: f.joints.bladeTipR.y });
+    const tridentSwing = f.state.startsWith('oceanorAttack') || f.state === 'oceanorAir1';
+    if (tridentSwing || ((isAttacking || f.state === 'dodge') && f.joints.bladeVisibleR)) {
+      f.bladeTrailR.push(tridentSwing ? oceanorTridentTip(f.joints, f.scale) : { ...f.joints.bladeTipR });
       if (f.bladeTrailR.length > 10) f.bladeTrailR.shift();
     } else if (f.bladeTrailR.length > 0) {
       f.bladeTrailR.shift();
@@ -5484,7 +5504,7 @@ export class StickmanGameEngine {
   /** Universal High-Skill Active Deflect (K / C / RMB): 0.24s Golden Perfect Window + 0.24s Guard Hold. */
   private tryDeflect(): void {
     const p = this.player;
-    if (p.state === 'kazetsuStormSlash') return;
+    if (p.state === 'kazetsuStormSlash' || (this.mode === 'pvp_local' && p.state === 'impaled')) return;
     if (this.characterId === 'juraen' && this.juraen.aimingE) {
       this.juraen.cancelELeapAim();
       return;
@@ -5546,7 +5566,7 @@ export class StickmanGameEngine {
 
   private tryDodge(): void {
     const p = this.player;
-    if (p.state === 'kazetsuStormSlash') return;
+    if (p.state === 'kazetsuStormSlash' || (this.mode === 'pvp_local' && p.state === 'impaled')) return;
     if (this.characterId === 'moutte' && this.sonLam.performing) return;
     // If Ronin is currently hovering in Q (7s Manual Aim) -> pressing Q again ALSO launches 15 swords straight at cursor!
     if (this.characterId === 'ronin' && this.roninAimingQTimer > 0 && !this.roninQSwordsFired) {
@@ -6078,6 +6098,11 @@ export class StickmanGameEngine {
         this.player.invincibleTimer = Math.max(this.player.invincibleTimer, dt * 2);
       }
       if (draw || this.characterId === 'aodawa') renderEffects(this.sonLam.visuals(this.characterId, ctx.targets));
+      const attack = this.player.currentAttack;
+      if (draw && attack?.state === 'achikoSkillE' && this.player.stateTime < attack.activeStart / this.player.attackSpeedScale) {
+        const path = this.sonLam.previewHawkPath(ctx);
+        if (path) drawSonLamEffect(this.sonLamGraphics, path, this.clock);
+      }
     }
     if (this.mode === 'pvp_local' && this.enemies[0]?.stance === 'aodawa') {
       const received = new Set<AodawaRidge>();
@@ -6799,6 +6824,7 @@ export class StickmanGameEngine {
   }
 
   private trySkillE(): void {
+    if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
     if (isSonLam(this.characterId)) {
       this.trySonLamAction(this.characterId, 'e');
       return;
@@ -6884,8 +6910,8 @@ export class StickmanGameEngine {
     if (this.characterId === 'oceanor') {
       const mw = this.phase === 'playing' && this.hasMousePos ? this.getMouseWorldPos() : { x: p.x + p.facing * 420, y: p.y - 48 };
       if (Math.abs(mw.x - p.x) > 12) p.facing = mw.x >= p.x ? 1 : -1;
+      this.beginAttack(p, PLAYER_ATTACKS.oceanorSkillE, p.facing);
       this.oceanor.fireOceanLightningE(this.buildOceanorCtx(mw));
-      this.beginAttack(p, PLAYER_ATTACKS.oceanorSkillE);
       return;
     }
 
@@ -7119,6 +7145,7 @@ export class StickmanGameEngine {
   }
 
   private trySkillQ(): void {
+    if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
     if (isSonLam(this.characterId)) {
       this.trySonLamAction(this.characterId, 'q');
       return;
@@ -11624,8 +11651,9 @@ export class StickmanGameEngine {
     this.updateScarf(f, dt);
 
     const emitTrail = Boolean(f.currentAttack) || f.state === 'dodge' || f.state === 'kazetsuStormSlash';
-    if (emitTrail && f.joints.bladeVisibleR) {
-      f.bladeTrailR.push({ x: f.joints.bladeTipR.x, y: f.joints.bladeTipR.y });
+    const tridentSwing = f.state.startsWith('oceanorAttack') || f.state === 'oceanorAir1';
+    if (tridentSwing || (emitTrail && f.joints.bladeVisibleR)) {
+      f.bladeTrailR.push(tridentSwing ? oceanorTridentTip(f.joints, f.scale) : { ...f.joints.bladeTipR });
       if (f.bladeTrailR.length > 10) f.bladeTrailR.shift();
     } else if (f.bladeTrailR.length > 0) {
       f.bladeTrailR.shift();
@@ -15111,7 +15139,7 @@ export class StickmanGameEngine {
       playerX: p.x,
       playerY: p.y,
       playerFacing: p.facing,
-      tridentTip: { x: p.joints.handR.x + p.facing * 44, y: p.joints.handR.y - 6 },
+      tridentTip: { x: p.x + p.facing * 18 * p.scale, y: p.y - 48 * p.scale },
       mouseWorld,
       enemies: this.enemies.map((e) => ({
         id: e.id,
@@ -15121,6 +15149,8 @@ export class StickmanGameEngine {
         maxHp: e.maxHp,
         isBoss: e.isBoss,
         isDummy: e.isDummy,
+        invincibleTimer: e.invincibleTimer,
+        resistsCarry: this.isTakayoRobot(e),
         state: e.state,
       })),
       groundY: this.arena.groundY,
@@ -15141,13 +15171,30 @@ export class StickmanGameEngine {
         forceCrit: boolean,
         tag?: string
       ) => {
+        if (this.mode === 'pvp_local') {
+          this.pvpSync.sendHit({
+            dmg: rawDmg, heavy, isCrit: forceCrit, isPhysical: true,
+            dir: (Math.sign(kbX) || p.facing) as 1 | -1,
+            kbX, kbY, stunSec, slowSec: 0, burnDps: 0, burnSec: 0,
+            poisonSec: 0, atkDebuffSec: 0, physVulnSec: 0, combatWeakenSec: 0,
+          });
+          return;
+        }
         this.applyNewHeroDirectDamage(enemyId, rawDmg, kbX, kbY, stunSec, heavy, { forceCrit, tag });
       },
       moveEnemyTo: (enemyId: number, x: number, y: number, state?: 'impaled' | 'thrown' | 'stunned') => {
         const en = this.enemies.find((e) => e.id === enemyId && e.state !== 'death' && !e.isBoss);
-        if (!en) return;
-        en.x = Math.max(this.arena.arenaLeft + 55, Math.min(this.arena.arenaRight - 55, x));
-        en.y = Math.min(this.arena.groundY, Math.max(MIN_AIR_Y + 25, y));
+        if (!en || en.hp <= 0 || en.invincibleTimer > 0 || this.isTakayoRobot(en)) return;
+        const point = {
+          x: Math.max(this.arena.arenaLeft + 55, Math.min(this.arena.arenaRight - 55, x)),
+          y: Math.min(this.arena.groundY, Math.max(MIN_AIR_Y + 25, y)),
+        };
+        if (this.mode === 'pvp_local') {
+          this.oceanorCarry = point;
+          return;
+        }
+        en.x = point.x;
+        en.y = point.y;
         en.vx = 0;
         en.vy = 0;
         en.currentAttack = null;

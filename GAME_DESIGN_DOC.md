@@ -66,7 +66,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **E (*Blazing Pierce / Meteor Dive*):** Lướt xuyên trên mặt đất hoặc lao chéo nổ cột lửa từ trên không.
 * **Q (*Vạn Kiếm Quy Tông* — CD 9.6s):** Nhảy cao hơn (+22% lực nhảy) triệu hồi **vòng tròn 15 thanh kiếm bay**, hất tay chỉ thẳng về hướng kẻ địch phóng liên hoàn gây choáng nhẹ → đáp đất tạo sóng chấn động **choáng 5m trong 2s** + **20% kháng sát thương trong 3s**.
 
-### 2. ALKONE — *Huyết Đao Hành Giả* (Sát Thủ • Độ khó 5/7 ★ • Sức mạnh 4/5 • Cơ động 5/5)
+### 2. ALKONE — *Huyết Đao Hành Giả* (Sát Thủ • Hạng SS • Độ khó 5/7 ★ • Sức mạnh 4/5 • Cơ động 5/5)
 * **Nhận diện:** Lõi tối viền đỏ hồng, **khăn quàng mùa đông vật lý dây**, dáng đứng **Contrapposto** khoanh tay trái, tay phải **tung hứng 1 con dao xoay cao trên đầu**. Chỉ số: **+10 Giáp**, **-10% HP** (`135 HP`), tốc độ đánh thường chậm hơn nhẹ và có **thời gian hồi 3 giây sau mỗi 5 đòn đánh thường**.
 * **Nội tại & `[R]` Tốc Biến Phi Đao:** Bấm **`R`** để tốc biến ngay đến vị trí phi đao đang lơ lửng! Hạ gục kẻ địch trong lúc bật `Q` Huyết Nộ lập tức **RESET hồi chiêu E**.
 * **E (*Tam Giác Ngược ▽*):** Vung tay ném 1 phi đao; trúng địch **choáng 1s**, tốc biến châm 1 nhát và bung **3 phi đao lơ lửng hình tam giác ngược cao (5s)** kèm tăng độ cao nhảy. Nhảy chạm dao hoặc bấm `R` tốc biến tới dao rồi `Click/J` chích cực thốn; nhặt đủ 3 dao nổ X-Cross + **giảm 15% hồi chiêu E**.
@@ -153,7 +153,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Chỉ số chuẩn:** `162 HP` • `30 baseAtk (Lai)` • `10 Giáp / 18 Giáp Phép` • `moveSpeed 374` • `CD E 7.2s / CD Q 14.4s`.
 * **Nội tại (*Thủy Ấn & Xoáy Triều*):** Đòn đánh làm ướt địch (*Thủy Ấn 5s*); đòn 3 gọi **Xoáy Nước** gây sát thương phụ & hồi năng lượng; địch dính *Thủy Ấn* trúng `E` chịu thêm **+15% ST**.
 * **E (*Đinh Ba Lôi Hải* — CD 7.2s):** Giơ Đinh Ba bắn **Tia Sét Đại Dương** cực mạnh xuyên xa, gây **Choáng 1.2s** (Boss: làm chậm 25%) & **Đẩy lùi cực mạnh**.
-* **Q (*CÁ MẬP TRẮNG & ĐINH BA KHỔNG LỒ* — CD 14.4s):** Lượt đi Cá Mập Trắng lao cắn gây **ST Chí Mạng `250% baseAtk`**; lượt về cắn **`150% baseAtk`** đồng thời **kéo `1–3` kẻ địch** về trước mặt Oceanor → **phóng đại Đinh Ba đâm xiên qua (`100 ATK` + `+15%` tỷ lệ CRIT)** rồi **gỡ ra ném vào đám địch gây ngã & sét giật nhẹ diện rộng** (trên Boss miễn kéo/ném: kích hoạt thêm **Sóng Thủy Lôi Xung Kích** nổ sét diện rộng ngay tại vị trí Boss!).
+* **Q (*Cá Mập Trắng & Đinh Ba Khổng Lồ* — hồi 14,4 giây):** Cá mập lớn hơn 45%, chủ động đuổi mục tiêu trên toàn đấu trường theo cả chiều ngang và độ cao. Lượt đi cắn chí mạng 250% ATK gốc. Lượt về cắn 150% ATK gốc và kéo mọi mục tiêu đủ điều kiện về xuyên qua Oceanor, kể cả đối thủ PvP. Đinh ba đâm xiên rồi ném mục tiêu, tạo sét diện rộng. Boss miễn kéo và ném, chịu Sóng Thủy Lôi Xung Kích.
 
 ### 12. HUYIYANG — *Bạo Pháo Hoa Đăng* (Xạ Thủ • Độ khó 4/7 ★ • Sức mạnh 5/5 • Cơ động 4/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Tông đỏ chu sa + vàng đèn lồng (`#ef4444` / `#facc15`), nón chóp truyền thống, bọc pháo đỏ bên hông và quả pháo đang cháy ngòi trên tay.
@@ -240,7 +240,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 | **FUTUGO** | Pháp sư | B | 3★ | 230 HP, 27 ATK, damageMult 1.12, tốc đánh 1.06. Hạt 98% ATK; E 110 độ bền/5s (CD 5.6s). Q ba đợt ×90% ATK, bán kính 145px; nổ 48% ATK/hạt (Boss ×0.7), slow 1.1s, CD 12s. |
 | **AODAWA** | Đấu sĩ | S | 7★ | Giáp thân, giáp chân và mũ đá. Combo chém → quật → chọc. Đòn chọc hoặc E trúng địch tích tối đa ba tầng Thế Sơn. E Thạch Trấn nhảy đập, Q Địa Mạch Phá nâng nền và tiêu Thế Sơn để tăng sát thương. |
 | **MOUTTE** | Triệu hồi | S+ | 6★ | E Mặt Nạ Chế Giễu chọn một kẻ địch trong 18 m, giảm sát thương, tốc độ chạy và tốc đánh 10% ở cấp 1, thêm 2 điểm phần trăm mỗi cấp, trong 8 giây. Hồi cơ bản 15 giây. Q Sân Khấu Hề Điên chọn một địch trong 22 m. Hề liên tục thả bóng và ném kẹo trong 10 giây, lần lượt gây 115% và 155% ATK. Moutte ngồi xem và miễn đòn đánh trực tiếp trong thời gian diễn. Hồi cơ bản 25 giây. |
-| **ACHIKO** | Hybrid xạ thủ · triệu hồi | SS | 6★ | Mũi tên vật lý đặt Dấu Săn trong 5 giây. E cho ưng gây sát thương một lần lên mỗi địch nó bay qua và rỉ máu trong 3 giây. Q mở góc nhìn thêm 40% và cho ngắm tối đa 2,4 giây. Bấm đánh hoặc Q lần nữa để thả một đại tiễn bay thẳng xuyên giáp và vật cản. Trúng địch thường gây choáng 2 giây. Boss chịu làm chậm theo luật chung. Sau khi bắn, Achiko tăng 45% tốc bắn và thêm 10% hút máu trong 5 giây. |
+| **ACHIKO** | Hybrid xạ thủ · triệu hồi | SS | 6★ | Mũi tên vật lý đặt Dấu Săn trong 5 giây. E hiện trước đường bay của ưng, tầm tối đa 13 m. Ưng gây sát thương một lần lên mỗi địch nó bay qua và rỉ máu trong 3 giây. Q mở góc nhìn thêm 40% và cho ngắm tối đa 2,4 giây. Bấm đánh hoặc Q lần nữa để thả một đại tiễn bay thẳng xuyên giáp và vật cản. Trúng địch thường gây choáng 2 giây. Boss chịu làm chậm theo luật chung. Sau khi bắn, Achiko tăng 45% tốc bắn và thêm 10% hút máu trong 5 giây. |
 
 Bộ chiêu và thông số gốc dùng chung trong PvE và PvP. Bụi gai cản cầu phép thông thường và các viên đạn như đạn lục DENRAI hoặc đạn súng trường TFUNEON. Dấu Săn đi theo nhân vật thật nếu NAGOZAE hoán đổi vị trí.
 

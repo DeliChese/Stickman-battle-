@@ -14,7 +14,7 @@ export const ACHIKO_Q = {
 } as const;
 
 export const ACHIKO_E = {
-  range: 520,
+  range: 650,
   speed: 1140,
   radius: 58,
   power: 1.9,

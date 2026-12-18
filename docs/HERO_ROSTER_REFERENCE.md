@@ -9,7 +9,7 @@
 | # | ID | Tên | Danh Hiệu | Role | Sao ★ | HP | Base ATK | Loại ST | Giáp / GP | Tốc Chạy | Tốc Đánh | CD E / Q (s) | Vũ Khí (`weaponStyle`) |
 | :-: | :--- | :--- | :--- | :--- | :-: | :-: | :-: | :--- | :-: | :-: | :-: | :-: | :--- |
 | 1 | `ronin` | **RONIN** | Lãng Khách Trường Kiếm | Đấu Sĩ · S+ | 3★ | 280 | 38 | Vật lý | 32 / 20 | 364 | 1.04x | 5.4 / 9.6 | `longsword` |
-| 2 | `alkone` | **ALKONE** | Huyết Đao Hành Giả | Sát Thủ | 5★ | 205 | 31 | Vật lý | 10 / 12 | 315 | 1.04x | 7.2 / 9.6 | `throwing_daggers` |
+| 2 | `alkone` | **ALKONE** | Huyết Đao Hành Giả | Sát Thủ · SS | 5★ | 205 | 31 | Vật lý | 10 / 12 | 315 | 1.04x | 7.2 / 9.6 | `throwing_daggers` |
 | 3 | `denrai` | **DENRAI** | Xạ Thủ Cao Bồi | Xạ Thủ | 5★ | 210 | 25 | Vật lý | 0 / 8 | 385 | 1.05x | 6.2 / 9.6 | `revolver` |
 | 4 | `chind` | **CHIND** | Xích Ảnh Dị Sát | Sát Thủ | 7★ | 225 | 34 | Vật lý | 0 / 10 | 405 | 0.88x | 7.8 / 9.6 | `chain_spear` |
 | 5 | `aether` | **AETHER** | Lôi Tinh Pháp Sư | Pháp Sư | 3★ | 205 | 29 | Phép | 5 / 25 | 355 | 0.96x | 12.0 / 20.4 | `magic_staff` |
@@ -31,7 +31,7 @@
 | 21 | `moutte` | **MOUTTE** | Người Giữ Song Linh | Triệu Hồi · S+ | 6★ | 215 | 35 | Phép | 7 / 16 | 362 | 1.02x | 15 / 25 | `twin_totem` |
 | 22 | `achiko` | **ACHIKO** | Ưng Thủ Vân Lâm | Đa Năng · SS | 6★ | 201 | 34 | Vật lý | 6 / 10 | 392 | 1.04x | 5.6 / 16.0 | `hawk_bow` |
 
-**ACHIKO:** Tên thường là đạn bay có thân, lông và đầu mũi. Ưng Truy đánh dọc đường bay, rỉ máu 3 nhịp trong 3 giây. Thiên Không Liệp mở góc nhìn 40%, cho ngắm trong 2,4 giây và phóng một đại tiễn có tầm 120 m. Đại tiễn xuyên giáp, khiên và vật cản, gây choáng 2 giây lên mục tiêu thường. Sau khi bắn, Achiko nhận +45% tốc bắn và +10% hút máu trong 5 giây.
+**ACHIKO:** Tên thường là đạn bay có thân, lông và đầu mũi. Ưng Truy hiện đường bay trước khi thả ưng, tầm tối đa 13 m (+25%). Ưng đánh dọc đường bay, gây rỉ máu 3 nhịp trong 3 giây. Thiên Không Liệp mở góc nhìn 40%, cho ngắm trong 2,4 giây và phóng một đại tiễn có tầm 120 m. Đại tiễn xuyên giáp, khiên và vật cản, gây choáng 2 giây lên mục tiêu thường. Sau khi bắn, Achiko nhận +45% tốc bắn và +10% hút máu trong 5 giây.
 
 ---
 
@@ -69,7 +69,7 @@
 8. **JURAEN (6★):** Quản lý Đạn (0–4) và Nhiệt (0–100), `[R]` đổi Thương ↔ Pháo. `[F]` tăng 30% tốc chạy trong 3 giây, hồi 9 giây. Đòn Thương xa thêm 8%. Pháo bắn xa 16,1m, xuyên 30% giáp. E cho vừa di chuyển vừa ngắm với tầm nhìn +50% và ẩn dấu ngắm với đối thủ PvP LAN. E dạng Pháo móc xa 11m. Q ngắm radar tầm 23,6m với tốc quét giảm 10%, bấm Đánh để phi hoặc Q để hủy. Giáo tự rơi về sau 2 giây chờ nhặt. Khi trúng đòn liên tiếp trong vòng 0,75 giây, Juraen có 25% cơ hội kháng gián đoạn.
 9. **MUJINKAFU (7★)** có sát thương đánh thường tăng 10%. Đánh thường tốn 14 Mana Kiếm Khí và gắn Vết Trảm Ẩn. Bấm `[R]` Tra Kiếm kích nổ (Nhất Thiểm +25% ST). E để lại Ảnh Kiếm trong 4,5 giây. Q vẽ tối đa 9 nét trong 3,7 giây ở PvE hoặc 2,4 giây ở PvP, tăng 40% tầm nhìn và giới hạn chiều dài nét. Nét thường gây sát thương lên địch trên đường, giao điểm kích nổ. Cả hai người chơi PvP LAN thấy đường chém khi tra kiếm.
 10. **TAKAYO:** Hit 3 Uppercut hất tung. E Vật Ngã giảm 20% ATK địch 10s. Q biến hình Robot Đại Cỡ 10 giây. Robot có +85 giáp, +45 giáp phép, +8% tốc chạy và chỉ nhận sát thương trực tiếp. Hai tay đấm luân phiên, đáp đất gây địa chấn và E đổi thành Đấm Tên Lửa theo chuột, choáng 1,35 giây.
-11. **OCEANOR:** Thủy Ấn tăng +15% ST cho E Tia Sét Đại Dương. Q Cá Mập Trắng cắn 250% baseAtk lượt đi, kéo 1–3 địch lượt về rồi phóng đại Đinh Ba đâm xiên & ném nổ sét.
+11. **OCEANOR:** Đòn đánh thường xa thêm 10%, có vệt vụt theo mũi đinh ba. Thủy Ấn tăng sát thương E Tia Sét Đại Dương. Q Cá Mập Trắng lớn hơn 45%, săn mục tiêu toàn đấu trường và kéo mọi mục tiêu đủ điều kiện xuyên qua Oceanor, kể cả đối thủ PvP, rồi đâm xiên và ném nổ sét.
 12. **HUYIYANG:** **Ném tự do 100% không định vị/không khóa mục tiêu.** Pháo Đỏ parabol AoE (mỗi 3 quả tung Tam Liên Pháo, 4 tầng Ngòi Nổ kích Nổ Dây Chuyền). E Tràng Pháo 6 tiếng. Q Long Pháo: nhấn `Q` vào thế căn lực (di chuyển chậm 55%, nhấn `RMB`/`Esc`/`Shift` hủy không mất NL/CD), giữ Chuột trái tụ lực rồi thả để ném lên trời (Mưa Pháo Hoa) hoặc ném ngang (Công Phá điểm va chạm) kèm animation rig quăng pháo 3 pha & GSAP camera zoom nhẹ.
 13. **KENSEI (6★):** Đòn thường có hồi 1,5 giây. E Tuyệt Phản Parry `0.24s` chặn 100% mọi ST, phản Sóng Chân Không & RESET ngay CD E. Q không hồi chiêu/tốn NL hoặc HP: mở Kiếm Vực 4.5s, nới Parry lên `0.40s` + Ảo Ảnh Phản Kiếm; bấm Q trong miền đánh thường theo nhịp 1.5s, không refresh miền hay cấp bất tử. [Bảng delta cân bằng](BALANCE_UPDATE_2026-12.md).
 14. **CHRONOS:** Bóng Thời Gian lưu vị trí & HP của 3.5s trước. E tua ngược về bóng & hồi 70% HP đã mất. Q Đóng Băng Thời Gian 3.5s tích toàn bộ ST nổ dồn 1 lần (+25%).
