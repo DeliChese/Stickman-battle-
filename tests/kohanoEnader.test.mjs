@@ -42,15 +42,20 @@ test('Enader has SS rank, 260 base HP, and 0.25 gacha weight (4x rarer than stan
   assert.ok(Math.abs(enaderPicks / samples - expectedShare) < 0.02);
 });
 
-test('Enader E spawns 10 NPCs at 150 HP, keeps city until all 10 die, and gates Q sniper', () => {
+test('Enader E spawns 10 NPCs at 90 HP with no stealth, gates Q sniper (17s CD, -10% dmg, no zoom)', () => {
   const ctrl = new EnaderController();
   assert.equal(ctrl.canActivateSniper(), false);
+  assert.equal(ENADER_CONFIG.npcMaxHp, 90);
+  assert.equal(ENADER_CONFIG.sniperCooldown, 17.0);
+  assert.equal(ENADER_CONFIG.sniperDamageMult, 2.655);
+  assert.equal(ENADER_CONFIG.sniperVisionZoomMult, 1.0);
+  assert.equal(CHARACTER_DEFINITIONS.enader.stats.baseCdQ, 17);
 
   ctrl.activateCityIllusion(2500, 560, 5000);
   assert.equal(ctrl.cityActive, true);
   assert.equal(ctrl.npcs.length, 10);
-  assert.ok(ctrl.npcs.every((npc) => npc.maxHp === ENADER_CONFIG.npcMaxHp && npc.hp === 150));
-  assert.equal(ctrl.stealthTimer, 5.0);
+  assert.ok(ctrl.npcs.every((npc) => npc.maxHp === ENADER_CONFIG.npcMaxHp && npc.hp === 90));
+  assert.equal(ctrl.stealthTimer, 0);
   assert.equal(ctrl.canActivateSniper(), true);
 
   assert.equal(ctrl.activateSniper(), true);
@@ -62,7 +67,7 @@ test('Enader E spawns 10 NPCs at 150 HP, keeps city until all 10 die, and gates 
     npc.y = 560;
   });
   for (let i = 0; i < 9; i++) {
-    const res = ctrl.interceptDamageNear(2500, 516, 150, 120);
+    const res = ctrl.interceptDamageNear(2500, 516, 90, 120);
     assert.equal(res.intercepted, true);
     assert.equal(res.npcKilled, true);
     assert.equal(res.cityEnded, false);
@@ -71,14 +76,12 @@ test('Enader E spawns 10 NPCs at 150 HP, keeps city until all 10 die, and gates 
   assert.equal(ctrl.npcs.length, 1);
 
   // Killing the 10th NPC ends both city illusion and sniper mode
-  const last = ctrl.interceptDamageNear(2500, 516, 150, 120);
+  const last = ctrl.interceptDamageNear(2500, 516, 90, 120);
   assert.equal(last.cityEnded, true);
   assert.equal(ctrl.cityActive, false);
   assert.equal(ctrl.sniperActive, false);
   assert.equal(ctrl.cityCooldownPending, true);
 
-  // When no NPCs are nearby, Enader takes damage normally even while stealth timer > 0
-  ctrl.stealthTimer = 3;
   const unblocked = ctrl.interceptDamageNear(2500, 516, 50, 120);
   assert.equal(unblocked.intercepted, false);
 });
@@ -110,4 +113,38 @@ test('Kohano has S+ rank, clone count 5-7, bossMarkScale 0.7 choke slam, escape 
   assert.ok(firstBlink !== null && firstBlink.x > 1000);
   assert.equal(ctrl.blinkCooldown, KOHANO_CONFIG.fBlinkCooldown);
   assert.equal(ctrl.triggerBlink(1000, 560, 1, { x: 1400, y: 560 }, 5000), null);
+
+  assert.equal(KOHANO_CONFIG.qCloneHp, 40);
+  // Clones attacking summoned units (negative IDs) deal hits without starting a choke session
+  ctrl.beginUlt(1000, 560, 1, () => 0.5);
+  assert.ok(ctrl.clones.length >= 5);
+  ctrl.clones.forEach((c) => {
+    c.x = 1000;
+    c.attackCooldown = 0;
+  });
+  let hitSummonId = 0;
+  ctrl.update(
+    0.05,
+    1000,
+    560,
+    560,
+    30,
+    false,
+    [{ id: -1001, name: 'NPC', x: 1000, y: 560, hp: 90, isBoss: false, isDummy: false, isRemoteHuman: false }],
+    {
+      onCloneHit: (id) => {
+        hitSummonId = id;
+      },
+      onChokeResolve: () => {},
+      onSpawnText: () => {},
+      onSpawnRing: () => {},
+      onShake: () => {},
+    },
+    false
+  );
+  assert.equal(hitSummonId, -1001);
+  assert.equal(ctrl.choke, null);
+
+  const chind = CHARACTER_DEFINITIONS.chind;
+  assert.ok(chind.stats.energyGainMult < 0.7);
 });

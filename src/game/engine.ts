@@ -260,7 +260,7 @@ import { NagozaeController } from './heroes/nagozae';
 import { ZhiMingController, ZHIMING_Q_DRAW_DURATION } from './heroes/zhiming';
 import { TFuneonController } from './heroes/tfuneon';
 import { VeldrisController, VeldrisUpdateContext } from './heroes/veldris';
-import { KohanoController, KOHANO_CONFIG } from './heroes/kohano';
+import { KohanoController, KOHANO_CONFIG, type KohanoTargetView } from './heroes/kohano';
 import { EnaderController, ENADER_CONFIG } from './heroes/enader';
 import { boxHitsHead, segmentDistance, segmentHitsHead } from './features/hurtboxes';
 import { SonLamController, type SonLamContext, type SonLamHit, type SonLamShotPath } from './heroes/sonLam';
@@ -428,6 +428,7 @@ export class StickmanGameEngine {
   private readonly pvpSync = new LocalPvpSyncController();
   private duelSession?: LocalPvpDuel;
   private otherSide?: StickmanGameEngine;
+  private duelPartner?: StickmanGameEngine;
   private duelAim?: Vec2;
   private sharedScreen?: { width: number; height: number };
   private readonly pvpVfx = new LocalPvpVfxRenderer();
@@ -2552,6 +2553,8 @@ export class StickmanGameEngine {
       }
       const first = host ? this : peer;
       const second = host ? peer : this;
+      this.duelPartner = peer;
+      peer.duelPartner = this;
       this.duelSession = peer.duelSession = new LocalPvpDuel(payload.mySlot, payload.matchId,
         first.duelSide(), second.duelSide(), packet => localPvpClient.sendCombatPacket(packet));
     }
@@ -2566,6 +2569,8 @@ export class StickmanGameEngine {
     const peer = this.otherSide;
     if (!peer) return;
     this.otherSide = undefined;
+    this.duelPartner = undefined;
+    peer.duelPartner = undefined;
     peer.duelSession = undefined;
     peer.cinematicMotion.reset();
     peer.vfx.clear();
@@ -3487,7 +3492,7 @@ export class StickmanGameEngine {
           15
         );
         if (hitNpc.cityEnded) {
-          if (!this.pvpSync?.opponentMeta?.enaderCityActive) this.arena.setOverrideScene(null);
+          if (!this.hasAnyEnaderCityActive()) this.arena.setOverrideScene(null);
           this.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.getEffectiveCooldownMult();
           this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ TAN VỠ — E HỒI 10s');
         }
@@ -3951,7 +3956,7 @@ export class StickmanGameEngine {
     );
     const char = CHARACTER_DEFINITIONS[this.characterId];
 
-    this.energy = this.mode === 'duel' || this.mode === 'pvp_local' ? 50 : 100;
+    this.energy = this.characterId === 'chind' ? 80 : this.mode === 'duel' || this.mode === 'pvp_local' ? 50 : 100;
     this.attackCooldown = 0;
     this.skillECooldown = 0;
     this.skillQCooldown = 0;
@@ -4139,7 +4144,7 @@ export class StickmanGameEngine {
     this.alkoneBloodRageTimer = 0;
     this.denraiStealthTimer = 0;
     this.paused = false;
-    this.energy = 50;
+    this.energy = this.characterId === 'chind' ? 80 : 50;
     this.skillECooldown = 0;
     this.skillQCooldown = 0;
     this.dodgeCooldown = 0;
@@ -4398,7 +4403,7 @@ export class StickmanGameEngine {
     this.denraiStealthTimer = 0;
     this.denraiAmmo = this.denraiMaxAmmo;
     this.denraiReloadTimer = 0;
-    this.energy = 50;
+    this.energy = this.characterId === 'chind' ? 80 : 50;
     this.skillECooldown = 0;
     this.skillQCooldown = 0;
     this.dodgeCooldown = 0;
@@ -4520,7 +4525,6 @@ export class StickmanGameEngine {
     else if (this.chronos.isTimeStopped()) statusTag = 'THỜI KHÔNG';
     else if (this.denraiStealthTimer > 0) statusTag = 'TÀNG HÌNH';
     else if (this.enader.sniperActive) statusTag = 'SNIPER';
-    else if (this.enader.stealthTimer > 0) statusTag = 'TÀNG HÌNH';
     else if (this.enader.cityActive) statusTag = 'ẢO ẢNH THÀNH PHỐ';
     else if (this.kohano.lastSilencedTimer > 0) statusTag = 'CÂM LẶNG Q';
     else if (this.kohano.ultTimer > 0) statusTag = 'BẮT LẺ';
@@ -4543,13 +4547,32 @@ export class StickmanGameEngine {
       kenseiDomain: this.characterId === 'kensei' && this.kensei.isDomainActive(),
       zhimingDrunk: this.characterId === 'zhiming' && this.zhiming.isDrunk(),
       enaderCityActive: this.characterId === 'enader' && this.enader.cityActive,
-      enaderStealth: this.characterId === 'enader' && this.enader.stealthTimer > 0,
+      enaderStealth: false,
       enaderSniper: this.characterId === 'enader' && this.enader.sniperActive,
       enaderAimAngle: this.characterId === 'enader' ? Number(this.enaderAimAngle.toFixed(3)) : undefined,
       kohanoUlt: this.characterId === 'kohano' && this.kohano.ultTimer > 0,
       kohanoSilence: this.characterId === 'kohano' && this.kohano.lastSilencedTimer > 0,
       statusTag,
     };
+  }
+
+  private hasAnyEnaderCityActive(): boolean {
+    return (
+      this.enader.cityActive ||
+      Boolean(this.duelPartner?.enader.cityActive) ||
+      Boolean(this.pvpSync?.opponentMeta?.enaderCityActive)
+    );
+  }
+
+  private hasActivePvpDecoys(): boolean {
+    const p = this.duelPartner;
+    const meta = this.pvpSync?.opponentMeta;
+    return (
+      this.kohano.clones.length > 0 ||
+      this.enader.cityActive ||
+      Boolean(p && (p.kohano.clones.length > 0 || p.enader.cityActive)) ||
+      Boolean(meta?.enaderCityActive || meta?.kohanoUlt)
+    );
   }
 
   private clearPvpDecoys(): void {
@@ -5042,10 +5065,10 @@ export class StickmanGameEngine {
       }
     );
 
-    // Enader vulnerable stealth: nearly invisible to rival, still 100% hittable!
-    f.renderer.container.alpha = f.stance === 'enader' && meta.enaderStealth ? 0.08 : 1;
+    // Enader has no stealth (only Denrai can go invisible)
+    f.renderer.container.alpha = 1;
     // Force opponent screen into Enader's City Illusion whenever either player has it active!
-    const cityOverride = this.enader.cityActive || Boolean(meta.enaderCityActive) ? 'enader_city' : null;
+    const cityOverride = this.hasAnyEnaderCityActive() ? 'enader_city' : null;
     this.arena.setOverrideScene(cityOverride);
     // Sync remote Enader 10 NPCs & Kohano 5-7 clones as full articulated hero rigs!
     this.syncPvpDecoys(this.pvpSync.remoteLiveFx);
@@ -7978,7 +8001,7 @@ export class StickmanGameEngine {
       this.arena.setOverrideScene('enader_city');
       this.beginAttack(p, PLAYER_ATTACKS.enaderCityE);
       this.vfx.spawnAuraRing(p.x, p.y - 44, 0x06b6d4, 220);
-      this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ: 10 NPC (150 HP) · TÀNG HÌNH 5s (VẪN BỊ TRÚNG ĐÒN)');
+      this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ: 10 NPC (90 HP)');
       return;
     }
 
@@ -10790,7 +10813,7 @@ export class StickmanGameEngine {
         }
         if (bleed.timer <= 0) this.kohanoBleedTargets.delete(eid);
       }
-      const kohanoTargets = this.targetableEnemies().map((e) => ({
+      const kohanoTargets: KohanoTargetView[] = this.targetableEnemies().map((e) => ({
         id: e.id,
         name: e.archetype ?? 'Enemy',
         x: e.x,
@@ -10800,6 +10823,32 @@ export class StickmanGameEngine {
         isDummy: e.isDummy,
         isRemoteHuman: false,
       }));
+      if (this.duelPartner) {
+        for (const npc of this.duelPartner.enader.npcs) {
+          kohanoTargets.push({
+            id: -1000 - npc.id,
+            name: 'NPC',
+            x: npc.x,
+            y: npc.y,
+            hp: npc.hp,
+            isBoss: false,
+            isDummy: false,
+            isRemoteHuman: false,
+          });
+        }
+        for (const clone of this.duelPartner.kohano.clones) {
+          kohanoTargets.push({
+            id: -20000 - clone.id,
+            name: 'Clone',
+            x: clone.x,
+            y: clone.y,
+            hp: clone.hp,
+            isBoss: false,
+            isDummy: false,
+            isRemoteHuman: false,
+          });
+        }
+      }
       this.kohano.update(
         dt,
         this.player.x,
@@ -10810,6 +10859,26 @@ export class StickmanGameEngine {
         kohanoTargets,
         {
           onCloneHit: (targetId, dmg, isGrabTrigger) => {
+            if (targetId <= -20000 && this.duelPartner) {
+              const res = this.duelPartner.kohano.damageCloneById(-20000 - targetId, dmg);
+              if (res.hit) {
+                this.vfx.spawnAuraRing(res.x, res.y - 44, 0x60a5fa, 24);
+                this.vfx.spawnFloatingText(res.x, res.y - 82, res.killed ? 'PHÂN THÂN VỠ!' : `-${Math.round(dmg)}`, 0x60a5fa, 14);
+              }
+              return;
+            }
+            if (targetId <= -1000 && this.duelPartner) {
+              const res = this.duelPartner.enader.damageNpcById(-1000 - targetId, dmg);
+              if (res.hit) {
+                this.vfx.spawnAuraRing(res.npcX, res.npcY - 44, 0x22d3ee, 24);
+                this.vfx.spawnFloatingText(res.npcX, res.npcY - 82, res.killed ? 'NPC HẠ!' : `-${Math.round(dmg)}`, 0x22d3ee, 14);
+                if (res.cityEnded) {
+                  this.duelPartner.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.duelPartner.getEffectiveCooldownMult();
+                  this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ TAN VỠ — E HỒI 10s');
+                }
+              }
+              return;
+            }
             const en = this.enemies.find((e) => e.id === targetId && e.state !== 'death');
             if (!en || !this.player) return;
             this.applyDirectDamage(this.player, en, dmg, isGrabTrigger, true);
@@ -10841,6 +10910,26 @@ export class StickmanGameEngine {
         },
         draw
       );
+      // Allow active enemy and rival melee swings to damage Kohano clones
+      if (this.kohano.clones.length > 0) {
+        const attackers: Fighter[] = [...this.enemies];
+        if (this.duelPartner?.player) attackers.push(this.duelPartner.player);
+        for (const en of attackers) {
+          if (
+            en.state === 'death' ||
+            !en.currentAttack ||
+            en.stateTime < en.currentAttack.activeStart ||
+            en.stateTime > en.currentAttack.activeEnd
+          ) continue;
+          this.kohano.damageClonesAt(
+            en.x + en.facing * 52,
+            en.y - 44,
+            74,
+            68,
+            Math.max(12, Math.round(en.currentAttack.damage * dt * 2.6))
+          );
+        }
+      }
     }
     if (this.characterId === 'enader' && this.player) {
       const mw =
@@ -10858,22 +10947,46 @@ export class StickmanGameEngine {
         if (b.trail.length > 7) b.trail.shift();
         const traveled = Math.hypot(b.x - b.originX, b.y - b.originY);
         let hitEnemy = false;
-        for (const en of this.targetableEnemies()) {
-          if (en.state === 'death') continue;
-          if (Math.abs(en.x - b.x) <= 32 && Math.abs(en.y - 46 - b.y) <= 58) {
-            this.applyDirectDamage(this.player, en, b.damage, b.isCrit, false);
+        if (this.duelPartner) {
+          const npcHit = this.duelPartner.enader.damageNpcsInBox(b.x, b.y, 32, 58, b.damage);
+          if (npcHit.hit > 0) {
             this.vfx.spawnAuraRing(b.x, b.y, 0x22d3ee, 24);
             hitEnemy = true;
-            break;
+            if (npcHit.cityEnded) {
+              this.duelPartner.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.duelPartner.getEffectiveCooldownMult();
+              this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ TAN VỠ — E HỒI 10s');
+            }
+          } else {
+            for (const clone of this.duelPartner.kohano.clones) {
+              if (Math.abs(clone.x - b.x) <= 32 && Math.abs(clone.y - 44 - b.y) <= 58) {
+                this.duelPartner.kohano.damageCloneById(clone.id, b.damage);
+                this.vfx.spawnAuraRing(b.x, b.y, 0x60a5fa, 24);
+                hitEnemy = true;
+                break;
+              }
+            }
+          }
+        }
+        if (!hitEnemy) {
+          for (const en of this.targetableEnemies()) {
+            if (en.state === 'death') continue;
+            if (Math.abs(en.x - b.x) <= 32 && Math.abs(en.y - 46 - b.y) <= 58) {
+              this.applyDirectDamage(this.player, en, b.damage, b.isCrit, false);
+              this.vfx.spawnAuraRing(b.x, b.y, 0x22d3ee, 24);
+              hitEnemy = true;
+              break;
+            }
           }
         }
         if (hitEnemy || b.life <= 0 || traveled >= ENADER_CONFIG.pistolRangePx) {
           this.enader.bullets.splice(i, 1);
         }
       }
-      // Allow active enemy attacks to damage nearby 150 HP civilian NPCs
+      // Allow active enemy and rival attacks to damage nearby 90 HP civilian NPCs
       if (this.enader.cityActive) {
-        for (const en of this.enemies) {
+        const attackers: Fighter[] = [...this.enemies];
+        if (this.duelPartner?.player) attackers.push(this.duelPartner.player);
+        for (const en of attackers) {
           if (
             en.state === 'death' ||
             !en.currentAttack ||
@@ -10888,7 +11001,7 @@ export class StickmanGameEngine {
             Math.max(12, Math.round(en.currentAttack.damage * dt * 2.6))
           );
           if (npcRes.cityEnded) {
-            if (!this.pvpSync?.opponentMeta?.enaderCityActive) this.arena.setOverrideScene(null);
+            if (!this.hasAnyEnaderCityActive()) this.arena.setOverrideScene(null);
             this.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.getEffectiveCooldownMult();
             this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ TAN VỠ — E HỒI 10s');
           }
@@ -10910,6 +11023,38 @@ export class StickmanGameEngine {
             Math.round(this.stats.baseAtk * ENADER_CONFIG.sniperDamageMult * this.getEffectiveDamageMult())
           );
           let hitCount = 0;
+          if (this.duelPartner) {
+            for (let i = this.duelPartner.enader.npcs.length - 1; i >= 0; i--) {
+              const npc = this.duelPartner.enader.npcs[i];
+              const d = segmentDistance(
+                { x: npc.x, y: npc.y - 44 },
+                { x: line.x1, y: line.y1 },
+                { x: line.x2, y: line.y2 }
+              );
+              if (d <= 54) {
+                const res = this.duelPartner.enader.damageNpcById(npc.id, sniperDmg);
+                this.vfx.spawnAuraRing(npc.x, npc.y - 44, 0x22d3ee, 64);
+                hitCount++;
+                if (res.cityEnded) {
+                  this.duelPartner.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.duelPartner.getEffectiveCooldownMult();
+                  this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ TAN VỠ — E HỒI 10s');
+                }
+              }
+            }
+            for (let i = this.duelPartner.kohano.clones.length - 1; i >= 0; i--) {
+              const clone = this.duelPartner.kohano.clones[i];
+              const d = segmentDistance(
+                { x: clone.x, y: clone.y - 44 },
+                { x: line.x1, y: line.y1 },
+                { x: line.x2, y: line.y2 }
+              );
+              if (d <= 54) {
+                this.duelPartner.kohano.damageCloneById(clone.id, sniperDmg);
+                this.vfx.spawnAuraRing(clone.x, clone.y - 44, 0x60a5fa, 64);
+                hitCount++;
+              }
+            }
+          }
           for (const en of this.targetableEnemies()) {
             if (en.state === 'death') continue;
             const d = segmentDistance(
@@ -10933,7 +11078,7 @@ export class StickmanGameEngine {
       );
       if (this.enader.cityCooldownPending) {
         this.enader.cityCooldownPending = false;
-        if (!this.pvpSync?.opponentMeta?.enaderCityActive) this.arena.setOverrideScene(null);
+        if (!this.hasAnyEnaderCityActive()) this.arena.setOverrideScene(null);
         this.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.getEffectiveCooldownMult();
       }
     }
@@ -11051,12 +11196,18 @@ export class StickmanGameEngine {
     this.vfx.update(dt, draw || this.hitstopTimer > 0);
     if (draw && this.pvpPlayerMarker) {
       const head = this.player.joints.head;
-      this.pvpPlayerMarker.visible = !this.isDenraiHiddenFromViewer(this.player);
+      this.pvpPlayerMarker.visible = !this.hasActivePvpDecoys() && !this.isDenraiHiddenFromViewer(this.player);
       this.pvpPlayerMarker.position.set(head.x + (this.pvpMatchPayload?.mySlot === 'p1' ? -25 : 25), head.y - 28 * this.player.scale);
     }
     if (this.secondary) {
       this.renderScreenFlash(rawDt);
       return;
+    }
+    if (this.mode === 'pvp_local') {
+      const targetScene = this.hasAnyEnaderCityActive() ? 'enader_city' : null;
+      if (this.arena.getOverrideScene() !== targetScene) {
+        this.arena.setOverrideScene(targetScene);
+      }
     }
     this.updateCamera(rawDt);
     // Allow for tilt and shake. The off-centre lobby preview uses the full backdrop.
@@ -12723,7 +12874,7 @@ export class StickmanGameEngine {
         const juraenMove = this.characterId === 'juraen' ? this.juraen.getMoveSpeedMult() : 1;
         const kenseiMove = this.characterId === 'kensei' && this.kensei.isDomainActive() ? KENSEI_DOMAIN_RUN_SPEED : 1;
         const kohanoMove = this.characterId === 'kohano' && this.kohano.ultTimer > 0 ? 1 + KOHANO_CONFIG.qMoveSpeedBonus : 1;
-        const enaderMove = this.characterId === 'enader' && this.enader.stealthTimer > 0 ? 1 + ENADER_CONFIG.stealthSpeedBonus : 1;
+        const enaderMove = 1;
         const speed =
           (onGround ? this.stats.moveSpeed : this.stats.moveSpeed * 0.92) *
           rageSlow *
@@ -13209,9 +13360,7 @@ export class StickmanGameEngine {
     if (f.stance === 'denrai' && (f.isPlayer || this.mode === 'duel')) {
       f.renderer.container.visible = !this.isDenraiHiddenFromViewer(f);
     }
-    if (f.stance === 'enader' && f.isPlayer) {
-      f.renderer.container.alpha = this.enader.stealthTimer > 0 ? 0.24 : 1;
-    } else if (f.isPlayer && f.renderer.container.alpha !== 1) {
+    if (f.isPlayer && f.renderer.container.alpha !== 1) {
       f.renderer.container.alpha = 1;
     }
     if (draw || this.hitstopTimer > 0) {
@@ -16129,9 +16278,6 @@ export class StickmanGameEngine {
         }
         if (this.characterId === 'takayo' && this.takayo.hasVisionBoost() && this.aetherStormTimer <= 0) {
           effectiveTargetZoom = Math.min(effectiveTargetZoom, 0.82); // +20% Wider Vision!
-        }
-        if (this.characterId === 'enader' && this.enader.sniperActive) {
-          effectiveTargetZoom = Math.min(effectiveTargetZoom, 1 / ENADER_CONFIG.sniperVisionZoomMult);
         }
       }
     }

@@ -28,7 +28,7 @@ export const KOHANO_CONFIG = {
   qCcResistBonus: 0.2,
   qCloneCountMin: 5,
   qCloneCountMax: 7,
-  qCloneHp: 58,
+  qCloneHp: 40,
   qCloneSpeed: 350,
   qCloneDamageFactor: 0.34,
   qChokeMaxDuration: 3.4,
@@ -329,6 +329,20 @@ export class KohanoController {
     return killed;
   }
 
+  /** Damages a specific clone by id (used by rival clones/summons in PvP). */
+  public damageCloneById(cloneId: number, damage: number): { hit: boolean; killed: boolean; x: number; y: number } {
+    const idx = this.clones.findIndex((c) => c.id === cloneId);
+    if (idx < 0) return { hit: false, killed: false, x: 0, y: 0 };
+    const c = this.clones[idx];
+    c.hp -= damage;
+    let killed = false;
+    if (c.hp <= 0) {
+      this.clones.splice(idx, 1);
+      killed = true;
+    }
+    return { hit: true, killed, x: c.x, y: c.y };
+  }
+
   public update(
     dt: number,
     ownerX: number,
@@ -443,7 +457,7 @@ export class KohanoController {
         if (!this.choke && c.attackCooldown <= 0) {
           c.attackCooldown = 0.65;
           const cloneDmg = Math.max(6, Math.round(baseAtk * KOHANO_CONFIG.qCloneDamageFactor));
-          if (target.isBoss) {
+          if (target.isBoss || target.id < 0) {
             callbacks.onCloneHit(target.id, cloneDmg, true);
           } else {
             callbacks.onCloneHit(target.id, cloneDmg, true);

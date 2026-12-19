@@ -759,10 +759,21 @@ export function renderWave2HeroVisuals(
       .fill({ color: 0x93c5fd, alpha: 0.96 * alphaMult });
 
     // Dark-navy styled hair cap inside head top (breaks pure black head interior!)
-    bd.arc(hx, hy - 1.2 * scale, 10.6 * scale, Math.PI * 0.96, Math.PI * 2.04)
-      .fill({ color: 0x1e3a8a, alpha: 0.98 * alphaMult });
-    gl.arc(hx + facing * 1.5 * scale, hy - 2.0 * scale, 8.6 * scale, Math.PI * 1.15, Math.PI * 1.78)
-      .stroke({ width: 2.0 * scale, color: 0x60a5fa, alpha: 0.72 * alphaMult, cap: 'round' });
+    {
+      const a0 = Math.PI * 0.96;
+      const a1 = Math.PI * 2.04;
+      const rHair = 10.6 * scale;
+      bd.moveTo(hx + Math.cos(a0) * rHair, hy - 1.2 * scale + Math.sin(a0) * rHair)
+        .arc(hx, hy - 1.2 * scale, rHair, a0, a1)
+        .fill({ color: 0x1e3a8a, alpha: 0.98 * alphaMult });
+      const h0 = Math.PI * 1.15;
+      const h1 = Math.PI * 1.78;
+      const rHi = 8.6 * scale;
+      const hiCx = hx + facing * 1.5 * scale;
+      gl.moveTo(hiCx + Math.cos(h0) * rHi, hy - 2.0 * scale + Math.sin(h0) * rHi)
+        .arc(hiCx, hy - 2.0 * scale, rHi, h0, h1)
+        .stroke({ width: 2.0 * scale, color: 0x60a5fa, alpha: 0.72 * alphaMult, cap: 'round' });
+    }
 
     // White pleated cloth face mask covering lower face
     const mx = hx - 4.5 * scale + facing * 3.8 * scale;
@@ -788,10 +799,19 @@ export function renderWave2HeroVisuals(
 
     // Sculpted Over-Ear Headphones with pulsing Cobalt LED Ring
     const hpPulse = 0.78 + Math.sin(clock * 6) * 0.22;
-    bd.arc(hx, hy - 1.5 * scale, 12.8 * scale, Math.PI * 1.06, Math.PI * 1.94)
-      .stroke({ width: 4.0 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
-    gl.arc(hx, hy - 1.5 * scale, 12.8 * scale, Math.PI * 1.16, Math.PI * 1.84)
-      .stroke({ width: 1.6 * scale, color: 0x60a5fa, alpha: 0.92 * hpPulse * alphaMult, cap: 'round' });
+    {
+      const b0 = Math.PI * 1.06;
+      const b1 = Math.PI * 1.94;
+      const rBand = 12.8 * scale;
+      bd.moveTo(hx + Math.cos(b0) * rBand, hy - 1.5 * scale + Math.sin(b0) * rBand)
+        .arc(hx, hy - 1.5 * scale, rBand, b0, b1)
+        .stroke({ width: 4.0 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
+      const g0 = Math.PI * 1.16;
+      const g1 = Math.PI * 1.84;
+      gl.moveTo(hx + Math.cos(g0) * rBand, hy - 1.5 * scale + Math.sin(g0) * rBand)
+        .arc(hx, hy - 1.5 * scale, rBand, g0, g1)
+        .stroke({ width: 1.6 * scale, color: 0x60a5fa, alpha: 0.92 * hpPulse * alphaMult, cap: 'round' });
+    }
     bd.roundRect(hx - 4.8 * scale - facing * 5.2 * scale, hy - 5.0 * scale, 8.8 * scale, 11.4 * scale, 3.2 * scale)
       .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
     bd.roundRect(hx - 4.8 * scale - facing * 5.2 * scale, hy - 5.0 * scale, 8.8 * scale, 11.4 * scale, 3.2 * scale)
@@ -958,10 +978,21 @@ export function renderWave2HeroVisuals(
     }
 
     // Head: crisp slate-cyan tactical hair/helmet cap (no flat black sphere!)
-    bd.arc(hx, hy - 1.0 * scale, 10.6 * scale, Math.PI * 0.98, Math.PI * 2.02)
-      .fill({ color: 0x155e75, alpha: 0.99 * alphaMult });
-    gl.arc(hx + facing * 1.2 * scale, hy - 2.0 * scale, 8.6 * scale, Math.PI * 1.15, Math.PI * 1.85)
-      .stroke({ width: 2.0 * scale, color: 0x67e8f9, alpha: 0.82 * alphaMult, cap: 'round' });
+    {
+      const a0 = Math.PI * 0.98;
+      const a1 = Math.PI * 2.02;
+      const rCap = 10.6 * scale;
+      bd.moveTo(hx + Math.cos(a0) * rCap, hy - 1.0 * scale + Math.sin(a0) * rCap)
+        .arc(hx, hy - 1.0 * scale, rCap, a0, a1)
+        .fill({ color: 0x155e75, alpha: 0.99 * alphaMult });
+      const h0 = Math.PI * 1.15;
+      const h1 = Math.PI * 1.85;
+      const rHi = 8.6 * scale;
+      const hiCx = hx + facing * 1.2 * scale;
+      gl.moveTo(hiCx + Math.cos(h0) * rHi, hy - 2.0 * scale + Math.sin(h0) * rHi)
+        .arc(hiCx, hy - 2.0 * scale, rHi, h0, h1)
+        .stroke({ width: 2.0 * scale, color: 0x67e8f9, alpha: 0.82 * alphaMult, cap: 'round' });
+    }
 
     if (!sniper) {
       // Sleek black tactical sunglasses with specular cyan visor glint

@@ -1106,25 +1106,11 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           kind: 'stack',
           label: 'ẢO ẢNH THÀNH PHỐ',
           value: `${s.enaderNpcAlive ?? 0}/${s.enaderNpcTotal ?? 10} NPC`,
-          detail: '· 150 HP',
+          detail: '· 90 HP',
           tone: 'empowered',
           cssClass: 'aberration',
           icon: 'shield',
           priority: 200,
-        });
-      }
-      if ((s.enaderStealthTimer ?? 0) > 0) {
-        pills.push({
-          id: 'enader.stealth',
-          characterId: 'enader',
-          kind: 'timer',
-          label: 'TÀNG HÌNH',
-          value: `(${s.enaderStealthTimer}s)`,
-          detail: '· VẪN TRÚNG ĐÒN',
-          tone: 'default',
-          cssClass: 'resist',
-          icon: 'sparkle',
-          priority: 201,
         });
       }
       if (s.enaderSniperActive) {

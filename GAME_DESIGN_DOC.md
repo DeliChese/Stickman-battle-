@@ -244,8 +244,8 @@ Ba tướng có 50% cơ hội giữ thế khi trúng đòn hoặc chiêu gây kh
 * **Nhận diện (`tactical_pistol`):** Tông Xanh Lơ (`#06b6d4` / `#22d3ee`), HP gốc `260`, balo, kính đen, áo đặc nhiệm. Trong dạng `Q` bỏ balo, đổi kính sang Scouter 1 mắt và súng lục thành súng tỉa ray.
 * **Gacha hiếm đặc biệt:** Giữ nguyên tỷ lệ bể `SS`, nhưng `gachaWeight = 0.25` (hiếm hơn `4×` so với tướng `SS` thường ở cả roll nguyên tướng lẫn mảnh).
 * **LMB (*Súng Lục Tác Chiến*):** `8` viên đạn, tầm `25m` (`1250px`), nhịp `0.15s`/viên, nạp `2.0s`.
-* **E (*Ảo Ảnh Thành Phố* — CD 10s sau khi tan):** Ép nền trận đấu hiện tại sang khung cảnh thành phố đêm xanh lơ, sinh **`10` NPC thường dân (`150 HP`/NPC)** tự di chuyển chắn sát thương/chiêu thức. Enader tàn hình + tăng tốc chạy `5s` nhưng **vẫn có thể trúng đòn như bình thường**. Ảo ảnh chỉ tan khi cả `10` NPC bị hạ.
-* **Q (*Scouter Sniper* — 100 NL • CD 15s • Yêu cầu bật E):** Mở rộng tầm nhìn bản đồ, chiếu laser đỏ báo hướng, bắn đạn xuyên toàn bản đồ không thể né mỗi `2.0s` để lại vệt trắng dài.
+* **E (*Ảo Ảnh Thành Phố* — CD 10s sau khi tan):** Ép nền trận đấu hiện tại sang khung cảnh thành phố đêm xanh lơ (đồng bộ cả 2 người chơi PvP), sinh **`10` NPC thường dân (`90 HP`/NPC)** tự di chuyển chắn sát thương/chiêu thức (không tàng hình). Ẩn nhãn `P1`/`P2` trên đầu cả hai khi NPC hoặc phân thân đang hiện diện. Ảo ảnh chỉ tan khi cả `10` NPC bị hạ.
+* **Q (*Scouter Sniper* — 100 NL • CD 17s • Yêu cầu bật E):** Chiếu laser đỏ báo hướng, bắn đạn xuyên toàn bản đồ không thể né mỗi `2.0s` (giảm `10%` sát thương) để lại vệt trắng dài, không tăng tầm nhìn camera.
 
 ### Tướng Dự Kiến Đợt Tiếp Theo (Backlog Thiết Kế)
 * **IGNIS** (*Hỏa Ngục Pháo Thủ* • Pháp Sư • 4★): Cầu lửa parabol + Rocket Jump phản lực + kích nổ lõi dung nham.

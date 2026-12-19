@@ -14,16 +14,16 @@ export const ENADER_CONFIG = {
   pistolReloadSeconds: 2.0,
   pistolBulletSpeed: 1750,
   npcCount: 10,
-  npcMaxHp: 150, // User-confirmed sustainable 150 HP per NPC (1,500 total)
+  npcMaxHp: 90, // Lowered NPC HP so summons can be cleared reliably
   npcSpeed: 175,
-  stealthDuration: 5.0, // Vulnerable stealth: invisible + speed boost, still hittable!
-  stealthSpeedBonus: 0.32,
+  stealthDuration: 0, // No stealth (only Denrai can go invisible)
+  stealthSpeedBonus: 0,
   cityCooldownAfterEnd: 10.0,
-  sniperCooldown: 15.0,
+  sniperCooldown: 17.0, // +2s cooldown (was 15.0s)
   sniperFireInterval: 2.0,
   sniperLaserTelegraph: 0.28,
-  sniperDamageMult: 2.95,
-  sniperVisionZoomMult: 1.55,
+  sniperDamageMult: 2.655, // -10% damage per shot (was 2.95)
+  sniperVisionZoomMult: 1.0, // No extra camera zoom-out
 } as const;
 
 export interface EnaderCityNpc {
@@ -84,12 +84,11 @@ const NPC_PANTS = [0x0f172a, 0x1e293b, 0x334155, 0x1e3a5f];
 /**
  * Modular controller for Enader (SS Marksman, extra-rare gachaWeight 0.25):
  * - 8-bullet pistol (25m, 0.15s interval, 2.0s reload)
- * - E: City Illusion backdrop takeover + 10 roaming civilian NPCs (150 HP each) that body-block
- *      projectiles & skills; Enader gains 5s stealth (invisible + speed boost, still hittable!).
- *      Ends only when all 10 NPCs are defeated.
- * - Q: Scouter Sniper mode (100 Energy, 15s CD, requires City Illusion active):
+ * - E: City Illusion backdrop takeover + 10 roaming civilian NPCs (90 HP each) that body-block
+ *      projectiles & skills; ends only when all 10 NPCs are defeated. No stealth.
+ * - Q: Scouter Sniper mode (100 Energy, 17s CD, requires City Illusion active):
  *      sheds backpack, switches shades -> Scouter, pistol -> global un-dodgeable rail sniper
- *      with red laser telegraph, map-wide vision, 2.0s interval, and white vapor bullet trail.
+ *      with red laser telegraph, 2.0s interval, and white vapor bullet trail.
  */
 export class EnaderController {
   public readonly container = new Container();
@@ -213,7 +212,7 @@ export class EnaderController {
     this.groundY = groundY;
     this.cityActive = true;
     this.cityCooldownPending = false;
-    this.stealthTimer = ENADER_CONFIG.stealthDuration;
+    this.stealthTimer = 0;
     this.npcs = [];
     const span = Math.min(1800, arenaWidth - 260);
     const startX = Math.max(130, Math.min(arenaWidth - 130 - span, ownerX - span * 0.5));
@@ -333,6 +332,28 @@ export class EnaderController {
     }
     const cityEnded = killed > 0 && this.npcs.length === 0 ? this.endCityIllusion() : false;
     return { hit, killed, cityEnded };
+  }
+
+  /** Damages a specific NPC by id (used by clones/summons in PvP). */
+  public damageNpcById(
+    npcId: number,
+    damage: number
+  ): { hit: boolean; killed: boolean; cityEnded: boolean; npcX: number; npcY: number } {
+    const idx = this.npcs.findIndex((n) => n.id === npcId);
+    if (idx < 0) return { hit: false, killed: false, cityEnded: false, npcX: 0, npcY: 0 };
+    const npc = this.npcs[idx];
+    npc.hp -= damage;
+    npc.flashTimer = 0.14;
+    let killed = false;
+    let cityEnded = false;
+    if (npc.hp <= 0) {
+      this.npcs.splice(idx, 1);
+      killed = true;
+      if (this.npcs.length === 0) {
+        cityEnded = this.endCityIllusion();
+      }
+    }
+    return { hit: true, killed, cityEnded, npcX: npc.x, npcY: npc.y };
   }
 
   public endCityIllusion(): boolean {

@@ -752,13 +752,25 @@ export class FighterRenderer {
       const capMain = rage ? 0xbe123c : 0x881337;
       const capLight = rage ? 0xfb7185 : 0xe11d48;
       // Rounded dome crown sitting firmly on head
-      bd.arc(hx, hy - 1.2 * scale, headR + 1.4 * scale, Math.PI * 0.94, Math.PI * 2.06)
+      const cA0 = Math.PI * 0.94;
+      const cA1 = Math.PI * 2.06;
+      const capR = headR + 1.4 * scale;
+      const capCy = hy - 1.2 * scale;
+      bd.moveTo(hx + Math.cos(cA0) * capR, capCy + Math.sin(cA0) * capR)
+        .arc(hx, capCy, capR, cA0, cA1)
         .fill({ color: capMain, alpha: 0.99 * alphaMult });
       // Side panel shading highlight for crisp 3D volume
-      gl.arc(hx - facing * 1.8 * scale, hy - 2.6 * scale, headR * 0.86, Math.PI * 1.15, Math.PI * 1.85)
+      const hA0 = Math.PI * 1.15;
+      const hA1 = Math.PI * 1.85;
+      const hiCx = hx - facing * 1.8 * scale;
+      const hiCy = hy - 2.6 * scale;
+      const hiR = headR * 0.86;
+      gl.moveTo(hiCx + Math.cos(hA0) * hiR, hiCy + Math.sin(hA0) * hiR)
+        .arc(hiCx, hiCy, hiR, hA0, hA1)
         .stroke({ width: 2.0 * scale, color: capLight, alpha: 0.88 * alphaMult, cap: 'round' });
       // Crown outline + top button
-      bd.arc(hx, hy - 1.2 * scale, headR + 1.4 * scale, Math.PI * 0.94, Math.PI * 2.06)
+      bd.moveTo(hx + Math.cos(cA0) * capR, capCy + Math.sin(cA0) * capR)
+        .arc(hx, capCy, capR, cA0, cA1)
         .stroke({ width: 1.4 * scale, color: 0x0f070c, alpha: 0.95 * alphaMult });
       bd.circle(hx, hy - headR - 2.2 * scale, 2.0 * scale)
         .fill({ color: 0xf43f5e, alpha: 0.98 * alphaMult });
@@ -781,7 +793,11 @@ export class FighterRenderer {
         .lineTo(bx1, by1 - 0.2 * scale)
         .stroke({ width: 1.9 * scale, color: rage ? 0xfecdd3 : 0xf43f5e, alpha: 0.95 * alphaMult, cap: 'round' });
       // Small glowing crimson snapback arch accent at front
-      gl.arc(hx + facing * 3.8 * scale, hy - 3.2 * scale, 2.8 * scale, Math.PI, Math.PI * 2)
+      const snapCx = hx + facing * 3.8 * scale;
+      const snapCy = hy - 3.2 * scale;
+      const snapR = 2.8 * scale;
+      gl.moveTo(snapCx - snapR, snapCy)
+        .arc(snapCx, snapCy, snapR, Math.PI, Math.PI * 2)
         .stroke({ width: 1.3 * scale, color: 0xfda4af, alpha: 0.88 * alphaMult });
     }
 

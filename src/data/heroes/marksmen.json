@@ -204,12 +204,12 @@
       "power": 9,
       "mobility": 7
     },
-    "description": "Xạ thủ đặc nhiệm cực hiếm (tỷ lệ SS ×0.25). Ép toàn bộ bản đồ thành ảo ảnh thành phố với 10 NPC 150 HP chắn đạn, tàng hình 5s và mở khóa súng tỉa Scouter tầm toàn bản đồ.",
+    "description": "Xạ thủ đặc nhiệm cực hiếm (tỷ lệ SS ×0.25). Ép toàn bộ bản đồ thành ảo ảnh thành phố với 10 NPC 90 HP chắn đạn và mở khóa súng tỉa Scouter tầm toàn bản đồ.",
     "skills": {
       "passive": "8 viên súng lục tầm 25m (0.15s/viên, nạp lại 2.0s). HP cơ bản cao vượt trội (260 HP).",
       "basic": "Súng Lục Đặc Nhiệm — Bắn 8 viên theo hướng chuột tầm 25m (0.15s giữa mỗi viên, nạp đạn 2s).",
-      "skillE": "Ảo Ảnh Thành Phố (10s sau khi tan) — Ép bản đồ thành cảnh thành phố với 10 NPC (150 HP mỗi người) tự di chuyển chắn sát thương/chiêu thức. Enader tàn hình + tăng tốc chạy 5s (vẫn có thể trúng đòn). Tồn tại tới khi mọi NPC bị hạ.",
-      "skillQ": "Súng Tỉa Scouter (15s · Cần Ảo Ảnh [E] & 100 NL) — Cởi balo, bật kính Scouter 1 mắt, rút súng tỉa toàn bản đồ với tầm nhìn cực đại và tia laser đỏ. Mỗi phát 2s để lại vệt trắng không thể né, duy trì đến khi Ảo Ảnh tan."
+      "skillE": "Ảo Ảnh Thành Phố (10s sau khi tan) — Ép bản đồ thành cảnh thành phố với 10 NPC (90 HP mỗi người) tự di chuyển chắn sát thương/chiêu thức. Tồn tại tới khi mọi NPC bị hạ.",
+      "skillQ": "Súng Tỉa Scouter (17s · Cần Ảo Ảnh [E] & 100 NL) — Cởi balo, bật kính Scouter 1 mắt, rút súng tỉa toàn bản đồ với tia laser đỏ. Mỗi phát 2s (-10% ST) để lại vệt trắng không thể né, duy trì đến khi Ảo Ảnh tan."
     },
     "accentHex": "#06b6d4",
     "palette": {
@@ -233,7 +233,7 @@
       "critRate": 0.25,
       "critDamage": 1.82,
       "baseCdE": 10,
-      "baseCdQ": 15,
+      "baseCdQ": 17,
       "armor": 8,
       "magicArmor": 12,
       "moveSpeed": 400,

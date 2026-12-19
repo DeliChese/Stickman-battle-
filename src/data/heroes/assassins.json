@@ -121,7 +121,7 @@
       "bladeCurvature": 0.5,
       "vfxScale": 1.12,
       "dodgeSpeedMult": 1.22,
-      "energyGainMult": 1.02
+      "energyGainMult": 0.62
     }
   },
   "kazetsu": {
