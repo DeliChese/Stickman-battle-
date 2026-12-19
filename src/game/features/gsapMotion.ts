@@ -2,12 +2,11 @@ import gsap from 'gsap';
 import { Container } from 'pixi.js';
 
 /**
- * GSAP Motion Controller — strictly scoped to Cinematic Camera Zoom, VFX polish, and UI.
+ * GSAP motion for cinematic framing, VFX, and UI.
  * Never drives physics, hitboxes, or fixed-dt cooldown loops.
  */
 export class CinematicMotionController {
   public readonly cameraState = {
-    zoomBonus: 0,
     focusWeight: 0,
     flashAlpha: 0,
     flashColor: 0xfef08a,
@@ -16,10 +15,9 @@ export class CinematicMotionController {
   private activeTimeline: gsap.core.Timeline | null = null;
   private chargeTween: gsap.core.Tween | null = null;
 
-  /** Subtle zoom tightening while Huyiyang charges Q power (0..1). */
+  /** Keeps Huyiyang in view while charging Q. */
   public setChargeFocus(power: number): void {
     const clamped = Math.max(0, Math.min(1, power));
-    const targetZoom = 0.03 + clamped * 0.065;
     const targetFocus = 0.25 + clamped * 0.35;
     if (this.activeTimeline) {
       this.activeTimeline.kill();
@@ -27,7 +25,6 @@ export class CinematicMotionController {
     }
     this.chargeTween?.kill();
     this.chargeTween = gsap.to(this.cameraState, {
-      zoomBonus: targetZoom,
       focusWeight: targetFocus,
       duration: 0.14,
       ease: 'power2.out',
@@ -44,7 +41,6 @@ export class CinematicMotionController {
       this.activeTimeline = null;
     }
     gsap.to(this.cameraState, {
-      zoomBonus: 0,
       focusWeight: 0,
       flashAlpha: 0,
       duration: 0.22,
@@ -53,14 +49,9 @@ export class CinematicMotionController {
     });
   }
 
-  /**
-   * Gentle cinematic zoom onto Huyiyang during the Q Dragon Firework throw animation,
-   * stronger when hurled at high/full charge upward into the sky or horizontally!
-   */
-  public triggerHuyiyangThrowZoom(power: number, mode: 'sky' | 'direct'): void {
-    const p = Math.max(0, Math.min(1, power));
-    const isFullThrow = p >= 0.72;
-    const peakZoom = isFullThrow ? (mode === 'sky' ? 0.21 : 0.19) : 0.11 + p * 0.07;
+  /** Frames the Dragon Firework throw and times the release flash. */
+  public triggerHuyiyangThrowFocus(power: number, mode: 'sky' | 'direct'): void {
+    const isFullThrow = power >= 0.72;
 
     this.chargeTween?.kill();
     this.chargeTween = null;
@@ -76,9 +67,8 @@ export class CinematicMotionController {
       },
     });
 
-    // 1. Snappy gentle zoom-in during wind-up & dramatic throw swing
+    // Frame the windup and throw.
     tl.to(this.cameraState, {
-      zoomBonus: peakZoom,
       focusWeight: isFullThrow ? 0.88 : 0.62,
       duration: 0.18,
       ease: 'power2.out',
@@ -104,11 +94,10 @@ export class CinematicMotionController {
       0.24
     );
 
-    // 3. Smooth zoom-out so the player sees the soaring firework & full sky/direct explosion
+    // Relax framing so the player sees the firework's flight and explosion.
     tl.to(
       this.cameraState,
       {
-        zoomBonus: 0,
         focusWeight: 0,
         duration: 0.42,
         ease: 'power3.inOut',
@@ -125,7 +114,6 @@ export class CinematicMotionController {
     this.activeTimeline?.kill();
     this.activeTimeline = null;
     gsap.killTweensOf(this.cameraState);
-    this.cameraState.zoomBonus = 0;
     this.cameraState.focusWeight = 0;
     this.cameraState.flashAlpha = 0;
   }

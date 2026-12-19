@@ -193,6 +193,7 @@ export interface BossHazardContext {
   playerX: number;
   playerY: number;
   playerInvincible: boolean;
+  playerIntangible?: boolean;
   playerStormDomeActive?: boolean;
   playerDodging: boolean;
   groundY: number;
@@ -713,7 +714,7 @@ export class EnemyHazardsManager {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       const from = { x: p.x, y: p.y };
-      if (p.kind === 'homingWraith' && p.homingStrength) {
+      if (p.kind === 'homingWraith' && p.homingStrength && !ctx.playerIntangible) {
         const dx = ctx.playerX - p.x;
         const dy = ctx.playerY - 48 - p.y;
         const len = Math.hypot(dx, dy) || 1;
@@ -731,7 +732,7 @@ export class EnemyHazardsManager {
         continue;
       }
 
-      if (!p.hitPlayer) {
+      if (!p.hitPlayer && !ctx.playerIntangible) {
         const py = p.kind === 'groundWave' ? ctx.playerY - 18 : ctx.playerY - 48;
         const hitX = Math.abs(p.x - ctx.playerX) <= p.radius + 18;
         const hitY =
@@ -797,7 +798,7 @@ export class EnemyHazardsManager {
           h.tickAcc -= 0.55;
           const onFloor = ctx.groundY - ctx.playerY < 32;
           if (onFloor && Math.abs(ctx.playerX - h.x) <= h.width) {
-            if (!ctx.playerDodging && !ctx.playerInvincible) {
+            if (!ctx.playerIntangible && !ctx.playerDodging && !ctx.playerInvincible) {
               ctx.damagePlayer(h.damage, ctx.playerX >= h.x ? 1 : -1, 'DUNG NHAM!', h.sourceId);
             }
           }
@@ -806,7 +807,7 @@ export class EnemyHazardsManager {
         h.kind !== 'lavaPool' &&
         h.timer >= h.warnDuration &&
         h.timer <= h.warnDuration + h.activeDuration &&
-        !h.hitPlayer
+        !h.hitPlayer && !ctx.playerIntangible
       ) {
         let hit = false;
         if (h.kind === 'laser') {

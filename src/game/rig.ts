@@ -1138,11 +1138,11 @@ const DEATH_FRAMES: Keyframe[] = [
   {
     t: 0.5,
     pose: {
-      hipY: 34, hipX: -18, torso: -1.35, head: -0.25,
-      upperArmL: -0.4, lowerArmL: 0.4,
-      upperArmR: 0.4, lowerArmR: 0.2,
-      upperLegL: 0.35, lowerLegL: -0.65,
-      upperLegR: 0.9, lowerLegR: -0.35,
+      hipY: 35, hipX: -14, torso: -1.22, head: 0.16,
+      upperArmL: 0.65, lowerArmL: 0.7,
+      upperArmR: 1.35, lowerArmR: 0.25,
+      upperLegL: 0.87, lowerLegL: -0.75,
+      upperLegR: 1.19, lowerLegR: -0.48,
       bladeLenR: 0, bladeAngleR: 0,
       bladeLenL: 0, bladeAngleL: 0,
     },
@@ -1150,11 +1150,11 @@ const DEATH_FRAMES: Keyframe[] = [
   {
     t: 1.0,
     pose: {
-      hipY: 40, hipX: -16, torso: 1.48, head: 0.05,
-      upperArmL: 0.8, lowerArmL: 0.5,
-      upperArmR: 1.25, lowerArmR: 0.3,
-      upperLegL: -1.35, lowerLegL: -0.15,
-      upperLegR: -1.1, lowerLegR: -0.35,
+      hipY: 41, hipX: -13, torso: -1.55, head: 0.08,
+      upperArmL: 0.46, lowerArmL: 0.32,
+      upperArmR: 1.05, lowerArmR: 0.46,
+      upperLegL: 1.44, lowerLegL: 0.12,
+      upperLegR: 1.31, lowerLegR: 0.28,
       bladeLenR: 0, bladeAngleR: 0,
       bladeLenL: 0, bladeAngleL: 0,
     },
@@ -1175,6 +1175,8 @@ export function evaluateTargetPose(
   dodgeStyle: DodgeStyle = 'roll',
 ): BonePose {
   const norm = stateDuration > 0 ? clamp(stateTime / stateDuration, 0, 1) : 0;
+
+  if (state === 'death') return sampleKeyframes(DEATH_FRAMES, norm);
 
   const newHeroAction = evaluateNewHeroActionPose(state, norm, animClock);
   if (newHeroAction) return newHeroAction;
@@ -2589,8 +2591,6 @@ export function evaluateTargetPose(
     }
     case 'getup':
       return sampleKeyframes(GETUP_FRAMES, norm);
-    case 'death':
-      return sampleKeyframes(DEATH_FRAMES, norm);
     default:
       return createNeutralPose();
   }

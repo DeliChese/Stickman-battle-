@@ -12,7 +12,7 @@ export const AODAWA_E = {
 } as const;
 
 export const AODAWA_Q = {
-  height: 250,
+  height: 450,
   columns: 7,
   aimSeconds: 6,
   placementDelay: 0.55,
@@ -45,7 +45,7 @@ export function aodawaColumnHalfWidth(index: number): number {
 }
 
 export function aodawaRidgeSteps({ x, index, age, remaining = AODAWA_Q.columnSeconds - age }: AodawaRidge): AodawaStoneStep[] {
-  const heights = [115, 183, 143, 218, 162, AODAWA_Q.height, 195];
+  const heights = [315, 383, 343, 418, 362, AODAWA_Q.height, 395];
   if (age < 0 || remaining <= 0 || heights[index] === undefined) return [];
   const half = aodawaColumnHalfWidth(index);
   const rise = Math.min(1, (age + 0.016) / 0.055);

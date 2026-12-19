@@ -2,6 +2,8 @@ import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics, Text } from 'pixi.js';
 import { Vec2 } from '../types';
 
+export const HUYIYANG_Q_VISION = 1.45;
+
 export interface HuyiyangEnemyTarget {
   id: number;
   x: number;

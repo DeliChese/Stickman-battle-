@@ -245,6 +245,10 @@ export class LocalPvpDuel {
         // Q may start Time Stop before the other player's next input in this tick.
         this.syncTimeStop(p1, p2);
       }
+      if (t.controls.length > 0) {
+        p1.target(p2.fighter(), p2.read());
+        p2.target(p1.fighter(), p1.read());
+      }
       p1.step(draw);
       p2.step(draw);
       this.syncTimeStop(p1, p2);

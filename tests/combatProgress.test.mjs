@@ -207,6 +207,37 @@ test('Kensei chains three fast swings, rests one second, and skips the rest duri
   assert.equal(game.player.currentAttack?.state, 'kenseiAttack1');
 });
 
+test('Huyiyang sees 45% farther while aiming Q and through the Long Pháo volley', (t) => {
+  const game = training(t, 'huyiyang');
+  game.app = { screen: { width: 1420, height: 840 } };
+  game.energy = game.maxEnergy;
+  game.updateCamera(5);
+  const normal = game.world.scale.x;
+  const ratio = () => {
+    game.updateCamera(5);
+    return normal / game.world.scale.x;
+  };
+  const assertWide = () => assert.ok(Math.abs(ratio() - 1.45) < 1e-8);
+  game.virtualSkillQ();
+  assert.equal(game.huyiyang.chargeStanceActive, true);
+  assertWide();
+  game.virtualSkillQ();
+  assert.ok(Math.abs(ratio() - 1) < 1e-8);
+
+  game.virtualSkillQ();
+  game.huyiyang.beginChargeHold();
+  game.virtualSkillQ();
+  assert.equal(game.huyiyang.isPendingThrowRelease(), true);
+  assertWide();
+  game.step(0.2, false);
+  assert.equal(game.huyiyang.isPendingThrowRelease(), false);
+  assert.equal(game.huyiyang.isUltActive(), true);
+  assertWide();
+  for (let i = 0; i < 200 && game.huyiyang.isUltActive(); i++) game.step(1 / 60, false);
+  assert.equal(game.huyiyang.isUltActive(), false);
+  assert.ok(Math.abs(ratio() - 1) < 1e-8);
+});
+
 test('Aodawa clicks the same living column again while running', (t) => {
   const game = training(t, 'aodawa');
   game.energy = game.maxEnergy;

@@ -65,18 +65,19 @@ export class WideMapCameraController {
     worldContainer: Container,
     playerX: number,
     viewportWidth: number,
-    rawDt: number
+    rawDt: number,
+    zoom = 1,
   ): boolean {
     if (!this.active || this.worldWidth <= viewportWidth) {
       return false;
     }
 
-    const targetX = computeWideMapTargetWorldX(playerX, viewportWidth, this.worldWidth);
+    const targetX = computeWideMapTargetWorldX(playerX, viewportWidth / zoom, this.worldWidth);
     const alpha = 1 - Math.exp(-this.lerpRate * Math.max(0, rawDt));
     this.currentWorldX += (targetX - this.currentWorldX) * alpha;
 
     worldContainer.pivot.x = 0;
-    worldContainer.x = this.currentWorldX;
+    worldContainer.x = this.currentWorldX * zoom;
     return true;
   }
 

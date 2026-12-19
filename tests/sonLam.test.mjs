@@ -71,8 +71,8 @@ test('Each Địa Mạch Phá placement raises one column at its own click posit
   assert.equal(aodawaWallLimit(430, 340, 310, 560, adjacent), 340);
   const columns = Array.from({ length: 7 }, (_, i) => aodawaRidgeSteps({ x: 205 + i * 155, index: i, age: 0.18 })[0]);
   assert.deepEqual(columns.map((column) => column.index), [0, 1, 2, 3, 4, 5, 6]);
-  assert.equal(Math.max(...columns.map((column) => column.height)), 250);
-  assert.ok(aodawaGroundProfile(0, 1400, columns, () => 560).some(({ y }) => Math.abs(y - 310) < 0.001));
+  assert.equal(Math.max(...columns.map((column) => column.height)), 450);
+  assert.ok(aodawaGroundProfile(0, 1400, columns, () => 560).some(({ y }) => Math.abs(y - 110) < 0.001));
   assert.ok(!aodawaRidgeSteps({ x: 205, index: 0, age: AODAWA_Q.columnSeconds }).length);
   controller.update('aodawa', AODAWA_Q.columnSeconds, context);
   assert.equal(hits.length, 2);
@@ -93,7 +93,12 @@ test('Columns have independent lifetimes and stop blinks through the solid rock'
   assert.ok(aodawaBlocksBlink({ x: 100, y: 560 }, { x: 500, y: 560 }, steps, () => 560));
   assert.ok(aodawaBlocksBlink({ x: 500, y: 560 }, { x: 100, y: 560 }, steps, () => 560));
   assert.ok(aodawaBlocksBlink({ x: 100, y: 560 }, { x: 205, y: 490 }, steps, () => 560));
-  assert.equal(aodawaBlocksBlink({ x: 100, y: 300 }, { x: 500, y: 300 }, steps, () => 560), false);
+  assert.ok(aodawaBlocksBlink({ x: 100, y: 300 }, { x: 500, y: 300 }, steps, () => 560));
+  assert.equal(aodawaBlocksBlink({ x: 100, y: 170 }, { x: 500, y: 170 }, steps, () => 560), false);
+  const [peak] = aodawaRidgeSteps({ x: 375, index: 5, age: 1 });
+  assert.equal(peak.height, 9 * 50);
+  assert.ok(aodawaBlocksBlink({ x: 100, y: 220 }, { x: 500, y: 220 }, [peak], () => 600, 300, 440, 60));
+  assert.equal(aodawaBlocksBlink({ x: 100, y: 120 }, { x: 500, y: 120 }, [peak], () => 600, 300, 440, 60), false);
   assert.equal(aodawaBlocksBlink({ x: 275, y: 560 }, { x: 295, y: 560 }, steps, () => 560), false);
   controller.update('aodawa', AODAWA_Q.columnSeconds - 1.6, context);
   assert.deepEqual(ridges().map(({ ridge }) => ridge.x), [375]);

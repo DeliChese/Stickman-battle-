@@ -338,11 +338,11 @@ test('engine Kensei Q works at zero energy, costs no HP, and routes repeated Q t
   assert.equal(basic, 1);
 });
 
-test('Chronos hard-stop duration is two seconds and Huyiyang aim is visible only to the player', () => {
+test('Chronos hard-stop duration is 1.5 seconds and Huyiyang aim is visible only to the player', () => {
   const chronos = new ChronosController();
   chronos.startTimeStopQ({ playerX: 2500, playerY: 560, triggerScreenFlash: noop,
     spawnFloatingText: noop, pushEvent: noop, addShake: noop, playTimeStop: noop });
-  assert.equal(chronos.timeStopTimer, 2);
+  assert.equal(chronos.timeStopTimer, 1.5);
   assert.equal(chronos.timeStopTimer, CHRONOS_TIME_STOP_SECONDS);
 
   const engine = engineFixture();

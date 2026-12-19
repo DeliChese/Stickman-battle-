@@ -58,6 +58,8 @@ Trong Stage, tỷ lệ khựng do nhận đòn thường hoặc đòn nặng gi�
 
 ## Tướng
 
+Huyiyang tăng 45% tầm nhìn trong Q, từ lúc căn lực đến hết loạt pháo. Denrai ẩn thân 2,4 giây, miễn sát thương và ghim, tăng 50% tốc chạy và 20% tầm nhìn. Bắn thường giữ ẩn thân, Q kết thúc ẩn thân ngay khi kích hoạt. Viên cuối của ổ đạn có sát thương cơ bản cao hơn 20% so với đạn thường. Chronos ngưng đọng thời gian 1,5 giây. Aodawa tăng chiều cao mỗi cột Q thêm 4 m, với đỉnh cao nhất 9 m. Trong PvP, hết HP hủy đòn đang thi triển và giữ tư thế nằm đến hiệp sau.
+
 ### Ronin: B → S+
 
 | Chỉ số | Trước | Sau |

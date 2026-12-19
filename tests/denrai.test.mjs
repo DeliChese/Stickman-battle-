@@ -66,6 +66,7 @@ test('Denrai E widens PvE vision, speeds movement and throws a higher, longer-li
   const defaultZoom = game.world.scale.x;
 
   game.virtualSkillEDown(1, 0);
+  assert.equal(game.denraiStealthTimer, 2.4);
   assert.equal(game.denraiStealthTimer, DENRAI_E.stealthSeconds);
   game.updateCamera(4);
   assert.ok(Math.abs(defaultZoom / game.world.scale.x - DENRAI_E.vision) < 0.001);
@@ -88,7 +89,35 @@ test('Denrai E widens PvE vision, speeds movement and throws a higher, longer-li
   assert.equal(game.tossedCoins.length, 0);
 });
 
-test('PvP hides Denrai from the rival during E and synchronizes Q hits past the aim point', (t) => {
+test('Denrai stealth lets a PvE projectile pass and suppresses damage already ticking', (t) => {
+  const game = training(t);
+  const fighter = game.player;
+  game.virtualSkillEDown(1, 0);
+  const hp = fighter.hp;
+  fighter.burnTimer = 2;
+  fighter.burnDps = 100;
+  fighter.burnTickAcc = 0.49;
+  game.hazards.spawnRangerOrb(fighter.x - 20, fighter.y - 48, fighter.x + 100, fighter.y - 48, 100);
+  game.step(1 / 60, false);
+  assert.equal(fighter.hp, hp);
+  assert.equal(game.hazards.projectiles.length, 1);
+  assert.equal(game.hazards.projectiles[0].hitPlayer, false);
+  game.denraiStealthTimer = 0;
+  game.step(1 / 60, false);
+  assert.ok(fighter.hp < hp);
+});
+
+test('Denrai’s sixth round has 20% more base damage than a standard round', (t) => {
+  const game = training(t);
+  game.stats.damageMult = 1;
+  game.fireDenraiShot(game.player, false);
+  game.denraiAmmo = 1;
+  game.fireDenraiShot(game.player, false);
+  assert.deepEqual(game.bullets.map((bullet) => bullet.damage),
+    [DENRAI_REVOLVER.shotDamage, Math.round(DENRAI_REVOLVER.shotDamage * 1.2)]);
+});
+
+test('PvP Denrai avoids pins while hidden and the lethal hit interrupts a running attack', (t) => {
   mute(t);
   const match = {
     matchId: 'denrai-test', roomId: 'TEST', arenaTheme: 'sakura_ruins', bestOf: 3,
@@ -126,20 +155,69 @@ test('PvP hides Denrai from the rival during E and synchronizes Q hits past the 
   assert.equal(host.otherSide.tossedCoins.length, 1);
   assert.deepEqual(host.otherSide.tossedCoins, guest.tossedCoins);
 
-  advance(104);
-  assert.equal(host.otherSide.player.renderer.container.visible, true);
-  assert.equal(host.otherSide.pvpPlayerMarker.visible, true);
-  assert.equal(host.buildMinimap().enemies.length, 1);
+  const hp = guest.player.hp;
+  const forcedHit = {
+    dmg: 100, heavy: true, isPhysical: true, dir: 1, kbX: 100, kbY: -100, stunSec: 1,
+    slowSec: 0, burnSec: 0, poisonSec: 0, atkDebuffSec: 0, physVulnSec: 0, combatWeakenSec: 0,
+  };
+  const rival = guest.enemies[0];
+  const priorStance = rival.stance;
+  rival.stance = 'moutte';
+  guest.handleIncomingPvpHit({ ...forcedHit, moutteLockedHit: true });
+  rival.stance = priorStance;
+  guest.duelSide().receiveOceanorCarry({ x: guest.player.x + 50, y: guest.player.y });
+  assert.equal(guest.player.hp, hp);
+  assert.notEqual(guest.player.state, 'impaled');
+  assert.equal(guest.player.stunTimer, 0);
+  assert.equal(host.moutteTargets(host.player).length, 0);
+  advance(112);
+  assert.ok(guest.denraiStealthTimer > 0, 'Denrai is still hidden past the old duration');
+  guest.virtualAttack(-1, 0);
+  advance(12);
+  assert.equal(guest.tossedCoins.length, 0, 'the normal shot fired at the coin');
+  assert.ok(guest.denraiStealthTimer > 0);
+  assert.equal(host.otherSide.player.renderer.container.visible, false);
+  assert.equal(host.buildMinimap().enemies.length, 0);
+
+  const hpBeforeQ = host.player.hp;
   host.otherSide.energy = guest.energy = 100;
   host.player.invincibleTimer = 0.55;
   guest.virtualSkillQ(-1, 0);
   advance(1);
+  assert.equal(guest.denraiStealthTimer, 0);
+  assert.equal(host.otherSide.denraiStealthTimer, 0);
+  assert.equal(host.otherSide.player.renderer.container.visible, true);
+  assert.equal(host.otherSide.pvpPlayerMarker.visible, true);
+  assert.equal(host.buildMinimap().enemies.length, 1);
   assert.ok(guest.player.denraiHighNoonPoint.x - host.player.x > 100);
   advance(26);
   assert.ok(guest.player.denraiHighNoonShotsFired > 0);
-  assert.equal(host.player.hp, 1000);
+  assert.equal(host.player.hp, hpBeforeQ);
   advance(24);
-  assert.ok(host.player.hp < 1000);
+  assert.ok(host.player.hp < hpBeforeQ);
   assert.equal(guest.otherSide.player.hp, host.player.hp);
   assert.equal(host.player.stunTimer, 0);
+
+  host.otherSide.player.invincibleTimer = guest.player.invincibleTimer = 0;
+  const step = host.step.bind(host);
+  let firing = true;
+  t.mock.method(host, 'step', (dt, draw) => {
+    step(dt, draw);
+    if (firing) {
+      firing = false;
+      assert.equal(host.otherSide.player.state, 'denraiHighNoon');
+      host.pvpSync.sendHit({ ...forcedHit, dmg: 500 });
+      host.pvpSync.sendHit({ ...forcedHit, dmg: 500 });
+    }
+  });
+  advance(1);
+  assert.equal(host.otherSide.player.hp, 0);
+  assert.equal(guest.player.hp, 0);
+  assert.equal(guest.player.currentAttack, null);
+  assert.equal(guest.player.state, 'death');
+  advance(64);
+  for (const fighter of [guest.player, host.otherSide.player]) {
+    assert.equal(fighter.state, 'death');
+    assert.ok(fighter.pose.torso < -1.4, 'the defeated fighter stays down');
+  }
 });

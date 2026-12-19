@@ -3,6 +3,8 @@ import type { Vec2 } from '../types';
 export const DENRAI_REVOLVER = {
   speed: 1620,
   lifetime: 0.85,
+  shotDamage: 22,
+  lastShotMultiplier: 1.2,
 };
 
 const HIGH_NOON_RANGE_MULTIPLIER = 1.25;
@@ -17,9 +19,9 @@ export const DENRAI_Q = {
 };
 
 export const DENRAI_E = {
-  stealthSeconds: 1.85,
+  stealthSeconds: 2.4,
   vision: 1.2,
-  moveMultiplier: 1.25,
+  moveMultiplier: 1.5,
   coinLaunchSpeed: 460,
   coinGravity: 290,
   coinLifetime: 3.4,

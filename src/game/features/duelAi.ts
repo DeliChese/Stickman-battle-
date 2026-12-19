@@ -1668,7 +1668,7 @@ export class DuelAiController {
         continue;
       }
 
-      if (player.state !== 'death') {
+      if (player.state !== 'death' && !ctx.playerHidden) {
         const hitBody = Math.abs(p.x - player.x) <= p.radius + 22 && Math.abs(p.y - (player.y - 46)) <= p.radius + 44;
         if (hitBody) {
           if (player.invincibleTimer > 0) {

@@ -19,10 +19,10 @@
     },
     "description": "Xạ thủ cao bồi bắn tự do 360° theo chuột, tung xu phản xạ đạn độc và xả song súng sấm sét.",
     "skills": {
-      "passive": "6 viên (viên 6 nổ sét). Né nạp đầy. Lùi kích Tiêu Điểm 11s (+30% tầm nhìn, đạn thường xuyên khiên).",
+      "passive": "6 viên. Viên cuối nổ sét và có sát thương cơ bản cao hơn 20%. Né nạp đầy. Lùi kích Tiêu Điểm 11s (+30% tầm nhìn, đạn thường xuyên khiên).",
       "basic": "Bắn tự do 360° theo vị trí chuột tới hết tầm (ưu tiên bắn trúng Đồng Xu đang bay).",
-      "skillE": "Tung Xu + Ẩn Thân (6,2 giây) — Tung xu cao trong tối đa 3,4 giây. Ẩn thân 1,85 giây, tăng 25% tốc chạy và 20% tầm nhìn. Vùng xanh bắn đạn độc, hồi 2 đạn và giảm 20% hồi Q. Vùng vàng nảy lệch, vùng đỏ tự phản.",
-      "skillQ": "Dual High Noon (9,6 giây) — Bật lùi, mở rộng tầm nhìn 25% và bắn 12 phát xuyên qua mọi địch trên đường đạn, tầm khoảng 34,4m."
+      "skillE": "Tung Xu + Ẩn Thân (6,2 giây) — Tung xu cao trong tối đa 3,4 giây. Ẩn thân 2,4 giây, miễn sát thương và ghim, tăng 50% tốc chạy và 20% tầm nhìn. Bắn thường giữ ẩn thân. Vùng xanh bắn đạn độc, hồi 2 đạn và giảm 20% hồi Q. Vùng vàng nảy lệch. Vùng đỏ tự phản khi hết ẩn thân.",
+      "skillQ": "Dual High Noon (9,6 giây) — Kết thúc ẩn thân, bật lùi, mở rộng tầm nhìn 25% và bắn 12 phát xuyên qua mọi địch trên đường đạn, tầm khoảng 34,4m."
     },
     "accentHex": "#f59e0b",
     "palette": {
@@ -84,7 +84,7 @@
       "passive": "Ngòi Nổ: 4 tầng nổ dây chuyền AoE & -0.8s CD E. Mỗi quả thứ 3 ném Tam Liên Pháo.",
       "basic": "Ném pháo parabol tự do nổ lan (quả thứ 3 tung 3 pháo quạt).",
       "skillE": "Tràng Pháo (6.6s) — Dây pháo lăn nổ 6 tiếng đẩy lùi, phát cuối Choáng 0.7s & Phá Giáp.",
-      "skillQ": "Long Pháo (13.2s) — Bấm Q vào thế căn lực (RMB/Esc hủy không mất chiêu), giữ LMB tụ lực thả ném: hướng trời gọi Mưa Pháo Hoa, ném ngang dồn nổ va chạm."
+      "skillQ": "Long Pháo (13,2 giây) — Tăng 45% tầm nhìn từ lúc căn lực đến khi hết loạt pháo. Giữ chuột trái rồi thả để ném lên trời gọi Mưa Pháo Hoa hoặc ném ngang gây nổ dồn. RMB/Esc hủy căn lực."
     },
     "accentHex": "#ef4444",
     "palette": {

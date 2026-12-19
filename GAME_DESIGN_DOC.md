@@ -23,7 +23,8 @@
 | **Dodge & Perfect Dodge** | Người chơi luân phiên lộn người, trượt thấp và bật né. Các kiểu dùng chung thời gian miễn đòn và hồi chiêu. Địch (Assassin/Boss) cũng biết né (`EVADE!`). | Né đúng thời điểm địch chém trúng kích **Slow-Mo + 25% Năng lượng**. |
 | **Stun (Choáng)** | Khóa hành động & hiện sao quay trên đầu (Ronin Q: 0.48s/kiếm & 2s đáp đất; Alkone E: 1s). | Cửa sổ vàng để xả full combo hoặc nhặt phi đao. |
 | **Escalating Venom (Độc Leo Thang)** | Độc 5 giây từ Denrai: giảm hồi máu (-60%) và đốt HP tăng dần **10% → 12% → 14% → 17% → 20%/s**. | Cực mạnh trước Boss máu dày hoặc kẻ địch hồi máu. |
-| **Stealth (Tàng Hình)** | Denrai E ẩn thân khỏi tầm ngắm AI và ẩn nhân vật cùng dấu minimap khỏi đối thủ PvP. | Đổi vị trí hoặc căn góc đồng xu. |
+| **Hạ gục PvP** | Khi HP về 0, hủy đòn đang thực hiện và chuyển sang hoạt ảnh ngã gục. Tư thế nằm giữ đến lúc qua hiệp. | Áp dụng cho đòn trực tiếp và sát thương theo thời gian. |
+| **Stealth (Tàng Hình)** | Denrai E ẩn thân khỏi AI và đối thủ PvP. Đòn đánh và đạn xuyên qua Denrai trong lúc ẩn thân, kể cả chiêu ghim. | Đổi vị trí hoặc căn góc đồng xu. |
 | **Physical Immunity / Damage Resist** | Miễn ST vật lý (Alkone Q: 5s → tối đa 10s) / Kháng 20% ST (Ronin Q: 3s). | Đổi chiêu chủ động khi bị bao vây. |
 
 ---
@@ -74,10 +75,10 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 ### 3. DENRAI — *Xạ Thủ Cao Bồi* (Xạ Thủ • Độ khó 5/7 ★ • Sức mạnh 5/5 • Cơ động 3/5)
 * **Nhận diện:** Viền vàng hổ phách, **mũ cao bồi rộng vành** (lóe sao vàng mép mũ mỗi khi nạp xong đạn), áo **poncho bay**, súng lục ổ quay xoay quanh ngón tay khi đứng nghỉ.
-* **Nội tại & Buff (*Ổ Đạn 6 Viên*):** Viên thứ 6 chí mạng nổ sét phá giáp; lộn né (`Shift/RMB`) lập tức nạp đầy 6 viên. Bắn trúng **Vùng Xanh Đồng Xu** còn **hồi ngay +2 viên đạn** và **giảm 20% hồi chiêu Q High Noon**!
+* **Nội tại & Buff (*Ổ Đạn 6 Viên*):** Viên thứ 6 nổ sét và có sát thương cơ bản cao hơn 20% so với viên thường; lộn né (`Shift/RMB`) lập tức nạp đầy 6 viên. Bắn trúng **Vùng Xanh Đồng Xu** còn **hồi ngay +2 viên đạn** và **giảm 20% hồi chiêu Q High Noon**!
 * **Đánh thường (`Click/J` — Bắn Tự Do 360° Theo Chuột):** Bắn đạn theo đúng vector hướng vị trí chuột click tới hết tầm tối đa (~27.5m xuyên địa hình đa tầng), cánh tay & súng xoay mượt theo góc ngắm bằng **2-Bone IK**; khi có **Đồng Xu (E)** đang bay vẫn ưu tiên tự bắn trúng xu để giữ nhịp Ricochet.
-* **E (*Đồng Xu Độc Tiễn + Tàng Hình*)** tung xu cao hơn với vận tốc đầu `460px/s` và tồn tại tối đa `3.4s`. Denrai tàng hình trong `1.85s`, tăng `25%` tốc chạy và `20%` tầm nhìn. Trong PvP, Denrai thấy nhân vật của mình và cả hai người chơi đều thấy đồng xu. Vùng xanh (`72°–108°`) bắn Đạn Độc (`+25% ATK` và Độc 5s `10→12→14→17→20%/s` kèm giảm hồi máu). Vùng vàng làm đạn nảy lệch. Vùng đỏ (`<28°` / `>152°`) làm đạn tự phản.
-* **Q (*DUAL HIGH NOON* — CD 9.6s)** mở rộng tầm nhìn `25%`, xoay chéo màn hình và bật lùi xả `12` phát song súng. Mỗi phát hướng theo điểm ngắm và xuyên mọi mục tiêu trên đường đạn tới khoảng `34.4m` (`+25%` so với tầm đạn thường). Mục tiêu có thể rời đường đạn hoặc né. Denrai lộn ngược cất một khẩu súng sau loạt bắn.
+* **E (*Đồng Xu Độc Tiễn + Tàng Hình*)** tung xu cao hơn với vận tốc đầu `460px/s` và tồn tại tối đa `3.4s`. Denrai tàng hình trong 2,4 giây, miễn sát thương và ghim, tăng 50% tốc chạy và 20% tầm nhìn. Bắn thường và đạn nảy từ đồng xu giữ tàng hình. Trong PvP, Denrai thấy nhân vật của mình và cả hai người chơi đều thấy đồng xu. Vùng xanh (`72°–108°`) bắn Đạn Độc (`+25% ATK` và Độc 5s `10→12→14→17→20%/s` kèm giảm hồi máu). Vùng vàng làm đạn nảy lệch. Vùng đỏ (`<28°` / `>152°`) làm đạn tự phản khi hết tàng hình.
+* **Q (*DUAL HIGH NOON* — CD 9.6s)** kết thúc tàng hình ngay khi kích hoạt, mở rộng tầm nhìn `25%`, xoay chéo màn hình và bật lùi xả `12` phát song súng. Mỗi phát hướng theo điểm ngắm và xuyên mọi mục tiêu trên đường đạn tới khoảng `34.4m` (`+25%` so với tầm đạn thường). Mục tiêu có thể rời đường đạn hoặc né. Denrai lộn ngược cất một khẩu súng sau loạt bắn.
 
 ### 4. CHIND — *Xích Ảnh Dị Sát* (Sát Thủ • Độ khó 6/7 ★ • Sức mạnh 5/5 • Cơ động 5/5)
 * **Nhận diện:** Dáng đứng bình tĩnh lịch lãm, **áo choàng đen bay**, **mặt nạ đen đơn giản với 2 mắt hình chữ nhật phát sáng TRẮNG**, bao kiếm vắt chéo hông trái (tay trái luôn tựa lên bao kiếm), tay phải đút túi chứa dây xích.
@@ -161,7 +162,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nội tại (*Hỏa Dược Dây Chuyền & Tam Liên Pháo*):** Ném pháo đỏ parabol nổ lan AoE; mỗi quả thứ 3 ném **Tam Liên Pháo (3 quả quạt)**; tích đủ **4 tầng Ngòi Nổ** kích hoạt **Nổ Dây Chuyền** AoE & **-0.8s CD E**.
 * **E (*Tràng Pháo Bát Quái* — CD 6.6s):** Quăng dây pháo đỏ lăn dọc sàn nổ **6 tiếng liên tiếp** đẩy lùi địch; phát cuối nổ lớn **Choáng 0.75s + Vỡ Giáp (`Guard Break`)**.
 * **Q (*LONG PHÁO KHAI XUÂN* — `+15%` tầm đánh • CD 13.2s • 2 Chế Độ Nhắm + Chỉ Báo UX):** Khi Q sẵn sàng, hiện chỉ báo trực quan trên sàn/con trỏ (`MƯA PHÁO HOA (TRỜI)` vs `KHÓA TẬP TRUNG 100%`):
-  * Trong PvP LAN, quỹ đạo xem trước, điểm nổ và hướng ngắm chi tiết chỉ hiện với người điều khiển Huyiyang.
+  * Tầm nhìn của Huyiyang tăng 45% từ lúc vào thế căn lực đến khi kết thúc loạt pháo. Trong PvP LAN, quỹ đạo xem trước, điểm nổ và hướng ngắm chi tiết chỉ hiện với người điều khiển Huyiyang.
   * **Chĩa chuột lên trời (`mouseWorld.y < playerY - 165`):** Phóng Pháo Rồng nổ **8 chùm Pháo Hoa Trung Hoa diện rộng**, mọi kẻ địch trúng pháo hoa bị **Choáng `2.0s`** vừa nhận ST vừa dính **tia pháo hoa rơi đốt cháy kéo dài `6.5s`**!
   * **Chĩa thẳng vào kẻ địch:** Phóng Long Pháo bắn thẳng mục tiêu — **dồn 100% toàn bộ 6 đợt nổ pháo hoa + Choáng `2.0s` + đốt cháy kéo dài `8.0s` vào đúng kẻ địch đó (không tách lẻ)!**
 
@@ -179,7 +180,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nội tại (*Bóng Thời Gian 3.5s*):** Liên tục lưu vị trí & HP `3.5s` trước và hiển thị **Bóng Đồng Hồ mờ** tại vị trí quá khứ.
 * **Đánh thường (`Click/J`):** Bắn **Tia Cát Thời Gian** tầm trung-xa gây ST phép + Làm chậm `15%` (`1.5s`).
 * **E (*Đảo Ngược Thời Gian* • CD 9.6s):** Tua tức thì về vị trí `3.5s` trước, **hồi 70% lượng HP đã mất trong 3.5s đó**, đồng thời nổ xung nhịp phép tại cả điểm đi lẫn điểm đến!
-* **Q (*ĐÓNG BĂNG THỜI GIAN* • 2s • CD 19.2s):** Chỉ Chronos di chuyển và ra đòn trong 2 giây. Quái, Boss, đối thủ Duel và PvP LAN đứng yên, ngưng đánh thường và dùng chiêu. Đạn và hiểm họa của đối thủ cũng dừng. Mọi ST Chronos gây ra trong 2 giây tích thành **Dấu Thời Gian**, khi thời gian chạy lại **NỔ DỒN 1 LẦN DUY NHẤT (+25% ST bùng nổ, Boss áp `bossMarkScale = 0.7`)**!
+* **Q (*ĐÓNG BĂNG THỜI GIAN* • 1,5 giây • CD 19.2s):** Chỉ Chronos di chuyển và ra đòn trong 1,5 giây. Quái, Boss, đối thủ Duel và PvP LAN đứng yên, ngưng đánh thường và dùng chiêu. Đạn và hiểm họa của đối thủ cũng dừng. Mọi ST Chronos gây ra trong 1,5 giây tích thành **Dấu Thời Gian**, khi thời gian chạy lại **NỔ DỒN 1 LẦN DUY NHẤT (+25% ST bùng nổ, Boss áp `bossMarkScale = 0.7`)**!
 
 ### 15. NAGOZAE — *Ảnh Độn Phân Thân* (Sát Thủ • Độ khó 5/7 ★ • Hạng S • ✅ Đã Triển Khai)
 * **Nhận diện (`shadow_kunai`):** Tông Tím Đen Bóng Đêm & Neon Lam (`#7c3aed` / `#38bdf8`), khăn bịt mặt shinobi + dải khăn bóng đen bay, đoản kiếm tanto & kunai.
@@ -251,7 +252,7 @@ Bộ chiêu và thông số gốc dùng chung trong PvE và PvP. Bụi gai cản
 
 **Thạch Trấn (E, 12 giây).** Mở rộng 35% tầm nhìn và tầm nhắm bước nhảy. Aodawa bật lên, siết chuôi bằng hai tay và đập xuống. Cú đập gây 180% ATK, cộng 30% sát thương bộc phát trên mức đó, hất văng và quật ngã mục tiêu. Làm chậm 20% trong 3 giây.
 
-**Địa Mạch Phá (Q, 15 giây).** Aodawa có thể di chuyển trong lúc ngắm và đặt cột. Các lần đặt cách nhau tối thiểu 0,55 giây, tối đa bảy cột. Click lên mặt đất hoặc cột đang nhô để đặt thêm đá tại cùng vị trí. Cột cao tối đa 5 m. Khi dựng đủ bảy cột, chủ động hủy hoặc ngừng đặt trong 6 giây, lượt dựng kết thúc và tất cả các cột còn đứng thêm 6 giây. Lượt đặt đầu tiên tiêu năng lượng, Thế Sơn và bắt đầu hồi chiêu. Đá chặn lướt và hủy dịch chuyển xuyên thân cột. Trên Tháp Hư Không, các cột nhô từ mặt đá có sẵn. Mỗi cột có thể đánh trúng một mục tiêu một lần, gây 255% ATK cộng 25 sát thương trước giáp và thêm 78% ATK mỗi tầng Thế Sơn. Mục tiêu bị hất choáng, ngã khi chạm đất và giảm 15% sát thương gây ra cùng tốc độ di chuyển trong 15 giây. Với Boss, hiệu ứng hất ngã của E và Q chuyển thành làm chậm 25% lần lượt trong 3 và 2 giây. Sát thương từ mỗi tầng Thế Sơn lên Boss áp dụng hệ số 0,7.
+**Địa Mạch Phá (Q, 15 giây).** Aodawa có thể di chuyển trong lúc ngắm và đặt cột. Các lần đặt cách nhau tối thiểu 0,55 giây, tối đa bảy cột. Click lên mặt đất hoặc cột đang nhô để đặt thêm đá tại cùng vị trí. Mỗi cột cao thêm 4 m, với đỉnh cao nhất 9 m. Khi dựng đủ bảy cột, chủ động hủy hoặc ngừng đặt trong 6 giây, lượt dựng kết thúc và tất cả các cột còn đứng thêm 6 giây. Lượt đặt đầu tiên tiêu năng lượng, Thế Sơn và bắt đầu hồi chiêu. Đá chặn lướt và hủy dịch chuyển xuyên thân cột. Trên Tháp Hư Không, các cột nhô từ mặt đá có sẵn. Mỗi cột có thể đánh trúng một mục tiêu một lần, gây 255% ATK cộng 25 sát thương trước giáp và thêm 78% ATK mỗi tầng Thế Sơn. Mục tiêu bị hất choáng, ngã khi chạm đất và giảm 15% sát thương gây ra cùng tốc độ di chuyển trong 15 giây. Với Boss, hiệu ứng hất ngã của E và Q chuyển thành làm chậm 25% lần lượt trong 3 và 2 giây. Sát thương từ mỗi tầng Thế Sơn lên Boss áp dụng hệ số 0,7.
 
 Nội tại ẩn của Sơn Lâm không liệt kê trên thẻ tướng. **Achiko** gây thêm 62% ATK khi bắn trúng lần thứ ba trong cùng Dấu Săn. Phần sát thương cộng dồn lên Boss áp dụng hệ số 0,7.
 

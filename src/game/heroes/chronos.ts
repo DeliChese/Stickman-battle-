@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 
 const HISTORY_SECONDS = 3.5;
-export const CHRONOS_TIME_STOP_SECONDS = 2;
+export const CHRONOS_TIME_STOP_SECONDS = 1.5;
 const BOSS_MARK_SCALE = 0.7;
 
 export interface ChronosEnemyTarget {
