@@ -22,7 +22,6 @@ import {
   DUPLICATE_HERO_CONVERSION,
   EXPANSION_MAP_BY_ID,
   EXPANSION_MAP_CONFIGS,
-  EXPANSION_STAGE_SCALING,
   HARDCORE_RULES,
   HERO_UNLOCK_BASELINE_SHARDS,
   computeEffectiveDebuffs,
@@ -48,6 +47,7 @@ import {
   STAGES_PER_MAP,
   getCampaignStageDefinition,
   getCampaignMapCounts,
+  getCampaignStageCounts,
   countCampaignClears,
   getCampaignStageStyle,
   getCampaignStagesForMap,
@@ -184,10 +184,7 @@ export function CampaignMapPage({
     ? normalCleared >= stage
     : Boolean(getCampaignStageStyle(hud.campaignProgress, selectedMapId, stage, difficultyMode));
   const selectedStageCleared = stageCleared(selectedStage);
-  const totalClearedStages = CAMPAIGN_MAP_ORDER.reduce(
-    (sum, id) => sum + countCampaignClears(hud.campaignProgress, id, difficultyMode),
-    0
-  );
+  const stageCounts = getCampaignStageCounts(hud.campaignProgress, hud.expansionProgress, difficultyMode);
   const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress);
 
   const stageRows = [stages.slice(0, 5), stages.slice(5, 10), stages.slice(10, 15)];
@@ -234,7 +231,7 @@ export function CampaignMapPage({
                 </span>
                 <span>·</span>
                 <span>
-                  <strong>{totalClearedStages}/{CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP} Stage</strong>
+                  <strong>{stageCounts.cleared}/{stageCounts.total} Ải</strong>
                 </span>
                 <span>·</span>
                 <span style={{ color: '#fde047' }}>✦ {hud.souls}</span>
@@ -396,7 +393,7 @@ export function CampaignMapPage({
                     if (isExpansionMapId(exp.id)) {
                       setSelectedExpansionId(exp.id);
                       setSelectedExpansionStage(
-                        Math.min(EXPANSION_STAGE_SCALING.stagesPerMap, Math.max(1, expCleared + 1))
+                        Math.min(exp.stageCount, Math.max(1, expCleared + 1))
                       );
                     }
                   }}
@@ -535,7 +532,7 @@ export function CampaignMapPage({
                   </div>
                   <div className="cmp-terrain-card">
                     <div className="cmp-terrain-head font-display">
-                      <Zap size={15} color="#fb923c" /> CHỈ SỐ QUÁI (S{selectedExpansionStage}/20)
+                      <Zap size={15} color="#fb923c" /> CHỈ SỐ QUÁI (S{selectedExpansionStage}/{activeExpansion.stageCount})
                     </div>
                     <p>
                       HP ×{activeExpansionScaling.hpMult.toFixed(2)} · ATK ×{activeExpansionScaling.atkMult.toFixed(2)} · DEF ×{activeExpansionScaling.defMult.toFixed(2)}
@@ -568,11 +565,11 @@ export function CampaignMapPage({
                       </span>
                       <span>·</span>
                       <span>
-                        Thường: {hud.expansionProgress[getExpansionStageKey(activeExpansion.id, 'NORMAL')]}/20
+                        Thường: {hud.expansionProgress[getExpansionStageKey(activeExpansion.id, 'NORMAL')]}/{activeExpansion.stageCount}
                       </span>
                       <span>·</span>
                       <span style={{ color: '#fb7185' }}>
-                        HC: {hud.expansionProgress[getExpansionStageKey(activeExpansion.id, 'HARDCORE')]}/20
+                        HC: {hud.expansionProgress[getExpansionStageKey(activeExpansion.id, 'HARDCORE')]}/{activeExpansion.stageCount}
                       </span>
                     </span>
                   </div>
@@ -626,7 +623,7 @@ export function CampaignMapPage({
                     <div className="cmp-stage-brief">
                       <div className="cmp-stage-brief-top font-display">
                         <span style={{ color: activeExpansion.accentHex }}>
-                          {activeExpansion.name} · STAGE {selectedExpansionStage}/20
+                          {activeExpansion.name} · STAGE {selectedExpansionStage}/{activeExpansion.stageCount}
                         </span>
                         <span className="cmp-boss-tag">GIAI ĐOẠN 1 · CẤU HÌNH</span>
                       </div>

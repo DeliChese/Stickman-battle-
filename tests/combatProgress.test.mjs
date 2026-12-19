@@ -8,7 +8,7 @@ import { withDuelSeed } from '../src/game/features/duelRandom.ts';
 import { AODAWA_Q } from '../src/game/heroes/aodawa.ts';
 import { VeldrisController } from '../src/game/heroes/veldris.ts';
 import {
-  createDefaultCampaignProgress, getCampaignStageStyle, isCampaignStageUnlocked,
+  createDefaultCampaignProgress, getCampaignMapCounts, getCampaignStageCounts, getCampaignStageStyle, isCampaignStageUnlocked,
   recordCampaignStageClear, sanitizeCampaignProgress, STAGES_PER_MAP,
 } from '../src/game/features/campaignMode.ts';
 import {
@@ -53,6 +53,21 @@ test('Hardcore can beat the current Normal frontier without unlocking another st
   assert.equal(isCampaignStageUnlocked(normalBoss.nextProgress, nextMap, 1), true);
   const loaded = sanitizeCampaignProgress(JSON.parse(JSON.stringify(normalBoss.nextProgress)));
   assert.equal(getCampaignStageStyle(loaded, map, STAGES_PER_MAP, 'HARDCORE'), 'S');
+});
+
+test('campaign totals include all eight maps and count clears in the selected difficulty', () => {
+  const campaign = recordCampaignStageClear(
+    createDefaultCampaignProgress(), 'crimson_moon', 1, 'A', 'NORMAL',
+  ).nextProgress;
+  const progress = recordCampaignStageClear(campaign, 'crimson_moon', 1, 'S', 'HARDCORE').nextProgress;
+  const expansion = {
+    ...createDefaultExpansionProgress(),
+    map6_normal_stage: 20, map7_normal_stage: 20, map8_normal_stage: 11,
+    map6_hardcore_stage: 3, map7_hardcore_stage: 2, map8_hardcore_stage: 1,
+  };
+  assert.equal(getCampaignMapCounts(progress, expansion).total, 8);
+  assert.deepEqual(getCampaignStageCounts(progress, expansion, 'NORMAL'), { cleared: 52, total: 135 });
+  assert.deepEqual(getCampaignStageCounts(progress, expansion, 'HARDCORE'), { cleared: 7, total: 135 });
 });
 
 test('Expansion unlocks also depend on Normal records and reject inaccessible starts', (t) => {

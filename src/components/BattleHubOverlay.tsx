@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { ARENA_THEMES } from '../game/arena';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
-import { CAMPAIGN_MAP_ORDER, STAGES_PER_MAP, getCampaignMapCounts } from '../game/features/campaignMode';
+import { getCampaignMapCounts, getCampaignStageCounts } from '../game/features/campaignMode';
 import { ArenaThemeId, GameMode, HudSnapshot } from '../game/types';
 
 export type LobbyRoute = 'home' | 'battle_modes' | 'map_select';
@@ -34,10 +34,7 @@ export function BattleHubOverlay({
   const activeArena = ARENA_THEMES.find((t) => t.id === hud.arenaTheme) ?? ARENA_THEMES[0];
 
   const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress);
-  const totalClearedStages = CAMPAIGN_MAP_ORDER.reduce(
-    (sum, id) => sum + (hud.campaignProgress.clearedStages[id] ?? 0),
-    0
-  );
+  const stageCounts = getCampaignStageCounts(hud.campaignProgress, hud.expansionProgress, hud.selectedDifficultyMode);
 
   return (
     <div className="bh-overlay" role="dialog" aria-label="Chọn Chế Độ Chiến Đấu">
@@ -81,7 +78,7 @@ export function BattleHubOverlay({
             </p>
             <div className="bh-mode-meta font-display">
               <span>
-                {totalClearedStages}/{CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP} Ải chính
+                {stageCounts.cleared}/{stageCounts.total} Ải chiến dịch
               </span>
               <span className="bh-mode-go">MỞ BẢN ĐỒ →</span>
             </div>
