@@ -1,5 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import { PIXELS_PER_METER } from '../arena';
+import { CHARACTER_DEFINITIONS } from '../classes';
+import { FighterRenderer } from '../fighterRenderer';
+import { buildHeroRenderOptions, buildHeroSkeletonOptions } from '../render/heroRenderOptions';
+import { computeSkeleton, evaluateTargetPose } from '../rig';
 import type { Vec2 } from '../types';
 
 export const KOHANO_CONFIG = {
@@ -138,7 +142,9 @@ export interface KohanoHitCallback {
  */
 export class KohanoController {
   public readonly container = new Container();
+  private readonly cloneLayer = new Container();
   private readonly gfx = new Graphics();
+  private readonly cloneRenderers = new Map<number, FighterRenderer>();
 
   public blinkCooldown = 0;
   public escapeWindowTimer = 0;
@@ -160,7 +166,16 @@ export class KohanoController {
   private groundY = 560;
 
   constructor() {
+    this.container.addChild(this.cloneLayer);
     this.container.addChild(this.gfx);
+  }
+
+  private clearCloneRenderers(): void {
+    for (const r of this.cloneRenderers.values()) {
+      this.cloneLayer.removeChild(r.container);
+      r.container.destroy({ children: true });
+    }
+    this.cloneRenderers.clear();
   }
 
   public reset(): void {
@@ -177,6 +192,7 @@ export class KohanoController {
     this.clones = [];
     this.afterimages = [];
     this.choke = null;
+    this.clearCloneRenderers();
     this.gfx.clear();
   }
 
@@ -454,31 +470,52 @@ export class KohanoController {
       g.moveTo(img.x, img.y - 18).lineTo(img.x + 10, img.y).stroke({ color: img.color, width: 5, alpha: a });
     }
 
-    // 5–7 Shadow-blue clones
+    // Sync 5–7 full-scale articulated Kohano clones (identical outfit, mask, glasses, headphones & steel bat!)
+    const activeIds = new Set<number>();
+    const kohanoDef = CHARACTER_DEFINITIONS.kohano;
+    const skelOpts = buildHeroSkeletonOptions('kohano');
     for (const c of this.clones) {
-      const alpha = Math.min(0.86, 0.45 + (c.life / c.maxLife) * 0.42);
-      const bob = Math.sin(this.clock * 12 + c.phase) * 3;
-      const stride = Math.abs(c.vx) > 20 ? Math.sin(this.clock * 15 + c.phase) * 10 : 0;
+      activeIds.add(c.id);
+      let fr = this.cloneRenderers.get(c.id);
+      if (!fr) {
+        fr = new FighterRenderer();
+        this.cloneRenderers.set(c.id, fr);
+        this.cloneLayer.addChild(fr.container);
+      }
+      const moving = Math.abs(c.vx) > 22;
+      const st = c.attackCooldown > 0.35 ? 'kohanoAttack1' : moving ? 'run' : 'idle';
+      const stDur = st === 'kohanoAttack1' ? 0.32 : 0.72;
+      const stTime = (this.clock + c.phase) % stDur;
+      const pose = evaluateTargetPose(st, stTime, stDur, this.clock + c.phase, 0, 'kohano', false, false);
+      const joints = computeSkeleton(c.x, c.y, c.facing, pose, 1.0, skelOpts);
+      fr.container.alpha = Math.min(0.92, 0.56 + (c.life / c.maxLife) * 0.36);
+      fr.render(
+        joints,
+        c.x,
+        this.groundY,
+        c.y,
+        c.facing,
+        kohanoDef.palette,
+        1.0,
+        buildHeroRenderOptions('kohano', {
+          state: st,
+          clock: this.clock + c.phase,
+          facing: c.facing,
+          energyAura: 0.42,
+        })
+      );
 
-      // Ground shadow
-      g.ellipse(c.x, this.groundY + 2, 16, 4.5).fill({ color: 0x020617, alpha: 0.4 * alpha });
-      // Body silhouette (deep blue + black + headphones + iron bat)
-      g.moveTo(c.x, c.y - 20 + bob).lineTo(c.x - 10 + stride, c.y).stroke({ color: 0x090d16, width: 4.5, alpha });
-      g.moveTo(c.x, c.y - 20 + bob).lineTo(c.x + 10 - stride, c.y).stroke({ color: 0x090d16, width: 4.5, alpha });
-      g.moveTo(c.x, c.y - 46 + bob).lineTo(c.x, c.y - 20 + bob).stroke({ color: 0x1d4ed8, width: 6, alpha });
-      // Head + white mask + headphones
-      g.circle(c.x, c.y - 56 + bob, 9).fill({ color: 0x070b14, alpha });
-      g.circle(c.x, c.y - 56 + bob, 9).stroke({ color: 0x3b82f6, width: 2, alpha });
-      g.rect(c.x - 4 + c.facing * 2, c.y - 55 + bob, 7, 5).fill({ color: 0xf8fafc, alpha: alpha * 0.92 });
-      g.arc(c.x, c.y - 57 + bob, 9.5, Math.PI * 1.1, Math.PI * 1.9).stroke({ color: 0x60a5fa, width: 2.5, alpha });
-      // Bat held forward
-      g.moveTo(c.x + c.facing * 6, c.y - 38 + bob)
-        .lineTo(c.x + c.facing * 32, c.y - 52 + bob)
-        .stroke({ color: 0xcbd5e1, width: 4, alpha });
-      // Mini HP bar above clone
+      // Subtle cobalt clone HP bar above head (clear silhouette readability!)
       const ratio = Math.max(0, c.hp / c.maxHp);
-      g.rect(c.x - 16, c.y - 76 + bob, 32, 3.5).fill({ color: 0x020617, alpha: 0.7 });
-      g.rect(c.x - 16, c.y - 76 + bob, 32 * ratio, 3.5).fill({ color: 0x3b82f6, alpha: 0.9 });
+      g.roundRect(c.x - 24, c.y - 108, 48, 5, 2).fill({ color: 0x020617, alpha: 0.82 });
+      g.roundRect(c.x - 23, c.y - 107, 46 * ratio, 3, 1.5).fill({ color: 0x3b82f6, alpha: 0.96 });
+    }
+    for (const [id, fr] of this.cloneRenderers.entries()) {
+      if (!activeIds.has(id)) {
+        this.cloneLayer.removeChild(fr.container);
+        fr.container.destroy({ children: true });
+        this.cloneRenderers.delete(id);
+      }
     }
 
     // Choke-hold tug-of-war gauge above target

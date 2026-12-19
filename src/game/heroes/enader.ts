@@ -1,5 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import { PIXELS_PER_METER } from '../arena';
+import { CHARACTER_DEFINITIONS } from '../classes';
+import { FighterRenderer } from '../fighterRenderer';
+import { buildHeroRenderOptions, buildHeroSkeletonOptions } from '../render/heroRenderOptions';
+import { computeSkeleton, evaluateTargetPose } from '../rig';
 import type { Vec2 } from '../types';
 
 export const ENADER_CONFIG = {
@@ -89,7 +93,9 @@ const NPC_PANTS = [0x0f172a, 0x1e293b, 0x334155, 0x1e3a5f];
  */
 export class EnaderController {
   public readonly container = new Container();
+  private readonly npcLayer = new Container();
   private readonly gfx = new Graphics();
+  private readonly npcRenderers = new Map<number, FighterRenderer>();
 
   public ammo: number = ENADER_CONFIG.pistolMagSize;
   public fireDelayTimer = 0;
@@ -113,7 +119,16 @@ export class EnaderController {
   private groundY = 560;
 
   constructor() {
+    this.container.addChild(this.npcLayer);
     this.container.addChild(this.gfx);
+  }
+
+  private clearNpcRenderers(): void {
+    for (const r of this.npcRenderers.values()) {
+      this.npcLayer.removeChild(r.container);
+      r.container.destroy({ children: true });
+    }
+    this.npcRenderers.clear();
   }
 
   public reset(): void {
@@ -130,6 +145,7 @@ export class EnaderController {
     this.npcs = [];
     this.bullets = [];
     this.sniperTrails = [];
+    this.clearNpcRenderers();
     this.gfx.clear();
   }
 
@@ -409,84 +425,142 @@ export class EnaderController {
     const g = this.gfx;
     g.clear();
 
-    // 10 ordinary-clothed city NPCs
+    // 10 full-scale articulated Enader decoy NPCs (identical uniform, backpack, shades & tactical pistol!)
+    const activeIds = new Set<number>();
+    const enaderDef = CHARACTER_DEFINITIONS.enader;
+    const skelOpts = buildHeroSkeletonOptions('enader');
     for (const npc of this.npcs) {
-      const stride = Math.sin(npc.walkPhase) * 9;
-      const flash = npc.flashTimer > 0;
-      const shirt = flash ? 0xffffff : npc.shirtColor;
-      const pants = flash ? 0xffffff : npc.pantsColor;
+      activeIds.add(npc.id);
+      let fr = this.npcRenderers.get(npc.id);
+      if (!fr) {
+        fr = new FighterRenderer();
+        this.npcRenderers.set(npc.id, fr);
+        this.npcLayer.addChild(fr.container);
+      }
+      const moving = Math.abs(npc.vx) > 15;
+      const st = moving ? 'run' : 'idle';
+      const stDur = 0.72;
+      const stTime = (this.clock + npc.walkPhase * 0.14) % stDur;
+      const pose = evaluateTargetPose(st, stTime, stDur, this.clock + npc.walkPhase * 0.12, 0, 'enader', false, false);
+      const joints = computeSkeleton(npc.x, npc.y, npc.facing, pose, 1.0, skelOpts);
+      fr.container.alpha = 0.96;
+      fr.render(
+        joints,
+        npc.x,
+        this.groundY,
+        npc.y,
+        npc.facing,
+        enaderDef.palette,
+        1.0,
+        {
+          ...buildHeroRenderOptions('enader', {
+            state: st,
+            clock: this.clock + npc.walkPhase * 0.12,
+            facing: npc.facing,
+            flashWhite: npc.flashTimer > 0,
+            energyAura: npc.flashTimer > 0 ? 0.5 : 0.08,
+          }),
+          enaderAimAngle: npc.facing === 1 ? 0 : Math.PI,
+        }
+      );
 
-      g.ellipse(npc.x, this.groundY + 2, 14, 4).fill({ color: 0x020617, alpha: 0.42 });
-      // Legs
-      g.moveTo(npc.x, npc.y - 22).lineTo(npc.x - stride, npc.y).stroke({ color: pants, width: 4.5 });
-      g.moveTo(npc.x, npc.y - 22).lineTo(npc.x + stride, npc.y).stroke({ color: pants, width: 4.5 });
-      // Torso jacket
-      g.roundRect(npc.x - 7, npc.y - 46, 14, 25, 4).fill({ color: shirt, alpha: 0.96 });
-      // Arms
-      g.moveTo(npc.x - 6, npc.y - 43).lineTo(npc.x - 9 + stride * 0.5, npc.y - 25).stroke({ color: shirt, width: 3.5 });
-      g.moveTo(npc.x + 6, npc.y - 43).lineTo(npc.x + 9 - stride * 0.5, npc.y - 25).stroke({ color: shirt, width: 3.5 });
-      // Head
-      g.circle(npc.x, npc.y - 54, 7.5).fill({ color: flash ? 0xffffff : npc.skinColor });
-      g.circle(npc.x, npc.y - 54, 7.5).stroke({ color: 0x0f172a, width: 1.5 });
-      // HP bar (150 HP each)
+      // Crisp 150 HP bar above decoy head
       const hpRatio = Math.max(0, npc.hp / npc.maxHp);
-      g.rect(npc.x - 18, npc.y - 72, 36, 4.5).fill({ color: 0x020617, alpha: 0.78 });
-      g.rect(npc.x - 17, npc.y - 71, 34 * hpRatio, 2.5).fill({
+      g.roundRect(npc.x - 24, npc.y - 108, 48, 5, 2).fill({ color: 0x020617, alpha: 0.84 });
+      g.roundRect(npc.x - 23, npc.y - 107, 46 * hpRatio, 3, 1.5).fill({
         color: hpRatio > 0.45 ? 0x22d3ee : 0xf43f5e,
+        alpha: 0.96,
       });
     }
+    for (const [id, fr] of this.npcRenderers.entries()) {
+      if (!activeIds.has(id)) {
+        this.npcLayer.removeChild(fr.container);
+        fr.container.destroy({ children: true });
+        this.npcRenderers.delete(id);
+      }
+    }
 
-    // Pistol bullet cyan trails
+    // Layered pistol bullet cyan tracers (outer glow + bright mid + white core!)
     for (const b of this.bullets) {
+      const col = b.isCrit ? 0xfacc15 : 0x22d3ee;
       if (b.trail.length >= 2) {
         for (let i = 1; i < b.trail.length; i++) {
           const a = i / b.trail.length;
           g.moveTo(b.trail[i - 1].x, b.trail[i - 1].y)
             .lineTo(b.trail[i].x, b.trail[i].y)
-            .stroke({ color: b.isCrit ? 0xfef08a : 0x22d3ee, width: 2.5 * a + 0.8, alpha: a * 0.9 });
+            .stroke({ color: col, width: 7.0 * a + 1.2, alpha: a * 0.3, cap: 'round' });
+          g.moveTo(b.trail[i - 1].x, b.trail[i - 1].y)
+            .lineTo(b.trail[i].x, b.trail[i].y)
+            .stroke({ color: col, width: 3.0 * a + 0.8, alpha: a * 0.85, cap: 'round' });
+          g.moveTo(b.trail[i - 1].x, b.trail[i - 1].y)
+            .lineTo(b.trail[i].x, b.trail[i].y)
+            .stroke({ color: 0xffffff, width: 1.3 * a + 0.4, alpha: a * 0.96, cap: 'round' });
         }
       }
-      g.circle(b.x, b.y, b.isCrit ? 4.5 : 3.2).fill({ color: 0xecfeff });
+      g.circle(b.x, b.y, b.isCrit ? 8.5 : 6.2).fill({ color: col, alpha: 0.35 });
+      g.circle(b.x, b.y, b.isCrit ? 4.4 : 3.2).fill({ color: 0xecfeff, alpha: 0.99 });
     }
 
-    // Live red laser sight while Scouter Sniper is active
+    // Live layered red laser sight while Scouter Sniper is active
     if (this.sniperActive) {
       const originX = ownerX;
       const originY = ownerY - 50;
       if (this.sniperLockedLine && this.sniperTelegraphTimer > 0) {
-        const pulse = 0.65 + Math.sin(this.clock * 45) * 0.35;
+        const pulse = 0.65 + Math.sin(this.clock * 48) * 0.35;
         g.moveTo(this.sniperLockedLine.x1, this.sniperLockedLine.y1)
           .lineTo(this.sniperLockedLine.x2, this.sniperLockedLine.y2)
-          .stroke({ color: 0xef4444, width: 3.5, alpha: pulse });
+          .stroke({ color: 0xdc2626, width: 9.5, alpha: 0.3 * pulse });
         g.moveTo(this.sniperLockedLine.x1, this.sniperLockedLine.y1)
           .lineTo(this.sniperLockedLine.x2, this.sniperLockedLine.y2)
-          .stroke({ color: 0xfecaca, width: 1.2, alpha: 0.95 });
+          .stroke({ color: 0xef4444, width: 3.8, alpha: pulse });
+        g.moveTo(this.sniperLockedLine.x1, this.sniperLockedLine.y1)
+          .lineTo(this.sniperLockedLine.x2, this.sniperLockedLine.y2)
+          .stroke({ color: 0xfef2f2, width: 1.5, alpha: 0.98 });
       } else {
         const dx = this.sniperAimTarget.x - originX;
         const dy = this.sniperAimTarget.y - originY;
         const len = Math.hypot(dx, dy) || 1;
         const ex = originX + (dx / len) * 5200;
         const ey = originY + (dy / len) * 5200;
+        const baseA = this.sniperFireCooldown > 0 ? 0.25 : 0.68;
+        g.moveTo(originX, originY).lineTo(ex, ey).stroke({
+          color: 0xdc2626,
+          width: 4.5,
+          alpha: baseA * 0.3,
+        });
         g.moveTo(originX, originY).lineTo(ex, ey).stroke({
           color: 0xef4444,
-          width: 1.6,
-          alpha: this.sniperFireCooldown > 0 ? 0.25 : 0.65,
+          width: 1.8,
+          alpha: baseA,
+        });
+        g.moveTo(originX, originY).lineTo(ex, ey).stroke({
+          color: 0xfecaca,
+          width: 0.8,
+          alpha: baseA * 0.9,
         });
       }
     }
 
-    // White vapor trails left by fired sniper rounds
+    // Layered white-cyan supersonic vapor trails left by fired sniper rounds
     for (const tr of this.sniperTrails) {
       const a = Math.max(0, tr.life / tr.maxLife);
       g.moveTo(tr.x1, tr.y1).lineTo(tr.x2, tr.y2).stroke({
+        color: 0x06b6d4,
+        width: 22 * a + 4,
+        alpha: a * 0.26,
+        cap: 'round',
+      });
+      g.moveTo(tr.x1, tr.y1).lineTo(tr.x2, tr.y2).stroke({
         color: 0x67e8f9,
-        width: 14 * a + 2,
-        alpha: a * 0.38,
+        width: 12 * a + 2,
+        alpha: a * 0.55,
+        cap: 'round',
       });
       g.moveTo(tr.x1, tr.y1).lineTo(tr.x2, tr.y2).stroke({
         color: 0xffffff,
-        width: 6 * a + 1,
-        alpha: a * 0.92,
+        width: 5.5 * a + 1.2,
+        alpha: a * 0.98,
+        cap: 'round',
       });
     }
   }

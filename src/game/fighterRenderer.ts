@@ -299,6 +299,7 @@ export class FighterRenderer {
       aberrationActive?: boolean; // <20% HP: Black Japanese Kasa hat + BLUE rectangular eyes!
       substituteActive?: boolean; // Q 60s Sakura Substitute aura!
       // Signature flourishes for earlier heroes
+      hasBackwardsCap?: boolean; // Alkone backwards baseball cap + layered crimson assassin outfit
       hatGlint?: boolean;
       eyeCrossFlash?: number;
       juggleDaggerPhase?: number; // 0..1 when Alkone is idle juggling dagger
@@ -617,6 +618,80 @@ export class FighterRenderer {
       drawMoutteRegalia(bd, joints, facing, scale, alphaMult, options.clock, options.fighterState);
     }
 
+    // 3c. Alkone Layered Crimson Assassin Outfit (eliminates pure-black interior)
+    if (options.hasBackwardsCap) {
+      const tdx = joints.neck.x - joints.hip.x;
+      const tdy = joints.neck.y - joints.hip.y;
+      const tlen = Math.hypot(tdx, tdy) || 1;
+      const tux = tdx / tlen;
+      const tuy = tdy / tlen;
+      const tnx = -tuy;
+      const tny = tux;
+      const rage = Boolean(options.bloodRageActive);
+
+      // Dark charcoal combat pants + crimson knee pads + combat boots
+      for (const [kneeP, footP, back] of [
+        [joints.kneeL, joints.footL, true],
+        [joints.kneeR, joints.footR, false],
+      ] as const) {
+        const legCol = back ? 0x1e131b : 0x2c1a25;
+        bd.moveTo(joints.hip.x, joints.hip.y).lineTo(kneeP.x, kneeP.y)
+          .stroke({ width: 9.2 * scale, color: legCol, alpha: 0.98 * alphaMult, cap: 'round', join: 'round' });
+        bd.moveTo(kneeP.x, kneeP.y).lineTo(footP.x, footP.y - 3 * scale)
+          .stroke({ width: 8.0 * scale, color: legCol, alpha: 0.98 * alphaMult, cap: 'round', join: 'round' });
+        // Crimson knee accent
+        bd.circle(kneeP.x + facing * 1.4 * scale, kneeP.y, 3.8 * scale)
+          .fill({ color: back ? 0x7f1d1d : 0x991b1b, alpha: 0.98 * alphaMult });
+        gl.circle(kneeP.x + facing * 1.4 * scale, kneeP.y, 3.8 * scale)
+          .stroke({ width: 1.2 * scale, color: rage ? 0xfda4af : 0xf43f5e, alpha: 0.85 * alphaMult });
+        // Crimson-trimmed shin boot
+        bd.ellipse(footP.x + facing * 3.0 * scale, footP.y + 0.5 * scale, 7.2 * scale, 3.5 * scale)
+          .fill({ color: 0x140a10, alpha: 0.99 * alphaMult });
+        gl.moveTo(footP.x - 1 * scale, footP.y - 1 * scale).lineTo(footP.x + facing * 5.6 * scale, footP.y - 1 * scale)
+          .stroke({ width: 1.3 * scale, color: 0xe11d48, alpha: 0.85 * alphaMult });
+      }
+
+      // Sleeveless burgundy/crimson assassin vest over torso
+      const vtL = { x: joints.neck.x - tnx * 10.2 * scale - tux * 1.5 * scale, y: joints.neck.y - tny * 10.2 * scale - tuy * 1.5 * scale };
+      const vtR = { x: joints.neck.x + tnx * 10.2 * scale - tux * 1.5 * scale, y: joints.neck.y + tny * 10.2 * scale - tuy * 1.5 * scale };
+      const vbR = { x: joints.hip.x + tnx * 7.8 * scale + tux * 1.5 * scale, y: joints.hip.y + tny * 7.8 * scale + tuy * 1.5 * scale };
+      const vbL = { x: joints.hip.x - tnx * 7.8 * scale + tux * 1.5 * scale, y: joints.hip.y - tny * 7.8 * scale + tuy * 1.5 * scale };
+      const vestPts = [vtL.x, vtL.y, vtR.x, vtR.y, vbR.x, vbR.y, vbL.x, vbL.y];
+      bd.poly(vestPts).fill({ color: rage ? 0x9f1239 : 0x5f1120, alpha: 0.99 * alphaMult });
+      // Shaded crimson inner chest panel + V-lapel trim
+      bd.poly([
+        vtL.x + tnx * 2.5 * scale, vtL.y + tny * 2.5 * scale,
+        vtR.x - tnx * 2.5 * scale, vtR.y - tny * 2.5 * scale,
+        vbR.x - tnx * 2.8 * scale + tux * 5 * scale, vbR.y - tny * 2.8 * scale + tuy * 5 * scale,
+        vbL.x + tnx * 2.8 * scale + tux * 5 * scale, vbL.y + tny * 2.8 * scale + tuy * 5 * scale,
+      ]).fill({ color: rage ? 0xe11d48 : 0x881337, alpha: 0.96 * alphaMult });
+      bd.poly(vestPts).stroke({ width: 1.4 * scale, color: rage ? 0xfda4af : 0xe11d48, alpha: 0.92 * alphaMult, join: 'round' });
+      // Glowing scarlet chest seam / heartbeat pulse
+      const chestPulse = rage ? 0.8 + Math.sin(options.clock * 18) * 0.2 : 0.72;
+      gl.moveTo(joints.chest.x + facing * 1.8 * scale, joints.chest.y - 6 * scale)
+        .lineTo(joints.hip.x + facing * 1.5 * scale, joints.hip.y - 2 * scale)
+        .stroke({ width: 2.0 * scale, color: rage ? 0xfecdd3 : 0xf43f5e, alpha: chestPulse * alphaMult, cap: 'round' });
+      // Sash belt
+      bd.moveTo(vbL.x - tnx * 1.0 * scale, vbL.y - tny * 1.0 * scale)
+        .lineTo(vbR.x + tnx * 1.0 * scale, vbR.y + tny * 1.0 * scale)
+        .stroke({ width: 3.8 * scale, color: 0x0f070c, alpha: 0.99 * alphaMult, cap: 'round' });
+      gl.circle(joints.hip.x + facing * 1.8 * scale, joints.hip.y, 2.5 * scale)
+        .fill({ color: 0xf43f5e, alpha: 0.95 * alphaMult });
+
+      // Crimson wrapped forearms & dark-wine sleeves
+      for (const [shP, elP, haP, back] of [
+        [joints.shoulderL, joints.elbowL, joints.handL, true],
+        [joints.shoulderR, joints.elbowR, joints.handR, false],
+      ] as const) {
+        bd.moveTo(shP.x, shP.y).lineTo(elP.x, elP.y)
+          .stroke({ width: 7.4 * scale, color: back ? 0x26121b : 0x3b1826, alpha: 0.98 * alphaMult, cap: 'round' });
+        bd.moveTo(elP.x, elP.y).lineTo(haP.x, haP.y)
+          .stroke({ width: 6.4 * scale, color: back ? 0x7f1d1d : 0xbe123c, alpha: 0.98 * alphaMult, cap: 'round' });
+        gl.moveTo(elP.x, elP.y).lineTo(haP.x, haP.y)
+          .stroke({ width: 1.4 * scale, color: 0xfda4af, alpha: 0.65 * alphaMult, cap: 'round' });
+      }
+    }
+
     // 4. Expressive glowing eyes — OR ChinD Simple Matte-Black Mask with 2 Rectangular White/Blue Eyes!
     if (options.hasRectMask) {
       // Matte-black mask covering face
@@ -651,18 +726,63 @@ export class FighterRenderer {
 
       // Alkone Empowered Stab crimson eye-cross flash!
       if (options.eyeCrossFlash && options.eyeCrossFlash > 0.05) {
-        const fl = 22 * scale * options.eyeCrossFlash;
+        const fl = 26 * scale * options.eyeCrossFlash;
+        gl.circle(eyeBaseX, eyeBaseY, 10 * scale * options.eyeCrossFlash).fill({
+          color: 0xe11d48,
+          alpha: 0.42 * options.eyeCrossFlash,
+        });
         gl.moveTo(eyeBaseX - fl, eyeBaseY).lineTo(eyeBaseX + fl, eyeBaseY).stroke({
-          width: 3,
+          width: 3.4,
           color: 0xf43f5e,
           alpha: options.eyeCrossFlash,
         });
-        gl.moveTo(eyeBaseX, eyeBaseY - fl * 0.6).lineTo(eyeBaseX, eyeBaseY + fl * 0.6).stroke({
-          width: 2.4,
+        gl.moveTo(eyeBaseX, eyeBaseY - fl * 0.65).lineTo(eyeBaseX, eyeBaseY + fl * 0.65).stroke({
+          width: 2.6,
           color: 0xffffff,
           alpha: options.eyeCrossFlash,
         });
       }
+    }
+
+    // 4a0. Alkone Backwards Baseball Cap (mũ lưỡi trai đội ngược về sau!)
+    if (options.hasBackwardsCap) {
+      const hx = joints.head.x;
+      const hy = joints.head.y;
+      const rage = Boolean(options.bloodRageActive);
+      const capMain = rage ? 0xbe123c : 0x881337;
+      const capLight = rage ? 0xfb7185 : 0xe11d48;
+      // Rounded dome crown sitting firmly on head
+      bd.arc(hx, hy - 1.2 * scale, headR + 1.4 * scale, Math.PI * 0.94, Math.PI * 2.06)
+        .fill({ color: capMain, alpha: 0.99 * alphaMult });
+      // Side panel shading highlight for crisp 3D volume
+      gl.arc(hx - facing * 1.8 * scale, hy - 2.6 * scale, headR * 0.86, Math.PI * 1.15, Math.PI * 1.85)
+        .stroke({ width: 2.0 * scale, color: capLight, alpha: 0.88 * alphaMult, cap: 'round' });
+      // Crown outline + top button
+      bd.arc(hx, hy - 1.2 * scale, headR + 1.4 * scale, Math.PI * 0.94, Math.PI * 2.06)
+        .stroke({ width: 1.4 * scale, color: 0x0f070c, alpha: 0.95 * alphaMult });
+      bd.circle(hx, hy - headR - 2.2 * scale, 2.0 * scale)
+        .fill({ color: 0xf43f5e, alpha: 0.98 * alphaMult });
+      // Dark forehead band along front rim
+      bd.moveTo(hx - facing * (headR + 1.0 * scale), hy - 2.0 * scale)
+        .lineTo(hx + facing * (headR + 1.2 * scale), hy - 2.0 * scale)
+        .stroke({ width: 3.4 * scale, color: 0x0f070c, alpha: 0.98 * alphaMult, cap: 'round' });
+      // Backwards curved cap bill pointing behind (-facing) with scarlet energy rim!
+      const bx0 = hx - facing * (headR - 2.2 * scale);
+      const bx1 = hx - facing * (headR + 16.5 * scale);
+      const by0 = hy - 3.6 * scale;
+      const by1 = hy - 0.8 * scale;
+      bd.poly([
+        bx0, by0 - 1.2 * scale,
+        bx1, by1 - 0.6 * scale,
+        bx1 + facing * 1.4 * scale, by1 + 3.0 * scale,
+        bx0, by0 + 2.8 * scale,
+      ]).fill({ color: 0x160912, alpha: 0.99 * alphaMult });
+      gl.moveTo(bx0, by0 - 0.8 * scale)
+        .lineTo(bx1, by1 - 0.2 * scale)
+        .stroke({ width: 1.9 * scale, color: rage ? 0xfecdd3 : 0xf43f5e, alpha: 0.95 * alphaMult, cap: 'round' });
+      // Small glowing crimson snapback arch accent at front
+      gl.arc(hx + facing * 3.8 * scale, hy - 3.2 * scale, 2.8 * scale, Math.PI, Math.PI * 2)
+        .stroke({ width: 1.3 * scale, color: 0xfda4af, alpha: 0.88 * alphaMult });
     }
 
     // 4a. ChinD Diagonal Sword Scabbard slung across Left Hip!

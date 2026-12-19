@@ -12,6 +12,7 @@ import { Application, Container, Graphics, Text } from 'pixi.js';
 import { FrameClock, FrameMonitor, STEP_SECONDS } from './features/frameTiming';
 import 'pixi.js/prepare';
 import { ArenaScene, PIXELS_PER_METER } from './arena';
+import { buildHeroRenderOptions, buildHeroSkeletonOptions } from './render/heroRenderOptions';
 import {
   BALANCE_RULES,
   HARDCORE_RULES,
@@ -401,6 +402,10 @@ export class StickmanGameEngine {
   private readonly enader = new EnaderController();
   private enaderAimAngle = 0;
   private kohanoBleedTargets = new Map<number, { timer: number; tickAcc: number; dps: number }>();
+  private readonly pvpDecoyLayer = new Container();
+  private readonly pvpDecoyHpGfx = new Graphics();
+  private readonly pvpEnaderNpcRenderers = new Map<number, FighterRenderer>();
+  private readonly pvpKohanoCloneRenderers = new Map<number, FighterRenderer>();
   private readonly moutte = new MoutteController();
   private readonly duelMoutte = new MoutteController();
   private readonly sonLam = new SonLamController();
@@ -686,7 +691,14 @@ export class StickmanGameEngine {
     this.world.addChild(this.nagozae.container);
     this.world.addChild(this.zhiming.container);
     this.world.addChild(this.tfuneon.container);
-    this.world.addChild(this.veldris.container, this.kohano.container, this.enader.container, this.sonLamGraphics);
+    this.world.addChild(
+      this.veldris.container,
+      this.kohano.container,
+      this.enader.container,
+      this.pvpDecoyLayer,
+      this.pvpDecoyHpGfx,
+      this.sonLamGraphics
+    );
     this.world.addChild(this.chindMarks.container);
     if (this.pvpPlayerMarker) this.world.addChild(this.pvpPlayerMarker);
   }
@@ -3475,7 +3487,7 @@ export class StickmanGameEngine {
           15
         );
         if (hitNpc.cityEnded) {
-          this.arena.setOverrideScene(null);
+          if (!this.pvpSync?.opponentMeta?.enaderCityActive) this.arena.setOverrideScene(null);
           this.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.getEffectiveCooldownMult();
           this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ TAN VỠ — E HỒI 10s');
         }
@@ -3583,6 +3595,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
   }
@@ -3838,6 +3851,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
     this.hazards.clear();
@@ -3924,6 +3938,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
     this.hazards.clear();
@@ -4364,6 +4379,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
 
@@ -4404,6 +4420,7 @@ export class StickmanGameEngine {
     this.veldris.reset();
     this.kohano.reset();
     this.enader.reset();
+    this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
 
     this.player = this.createFighter({
@@ -4502,6 +4519,11 @@ export class StickmanGameEngine {
     else if (this.kensei.isDomainActive()) statusTag = 'KIẾM VỰC';
     else if (this.chronos.isTimeStopped()) statusTag = 'THỜI KHÔNG';
     else if (this.denraiStealthTimer > 0) statusTag = 'TÀNG HÌNH';
+    else if (this.enader.sniperActive) statusTag = 'SNIPER';
+    else if (this.enader.stealthTimer > 0) statusTag = 'TÀNG HÌNH';
+    else if (this.enader.cityActive) statusTag = 'ẢO ẢNH THÀNH PHỐ';
+    else if (this.kohano.lastSilencedTimer > 0) statusTag = 'CÂM LẶNG Q';
+    else if (this.kohano.ultTimer > 0) statusTag = 'BẮT LẺ';
     else if (this.tfuneon.isFortifying()) statusTag = 'THỦ KHIÊN';
     else if (this.zhiming.isDrunk()) statusTag = 'TÚY KIẾM';
 
@@ -4520,8 +4542,119 @@ export class StickmanGameEngine {
       kenseiParry: this.characterId === 'kensei' && this.kensei.isParryActive(),
       kenseiDomain: this.characterId === 'kensei' && this.kensei.isDomainActive(),
       zhimingDrunk: this.characterId === 'zhiming' && this.zhiming.isDrunk(),
+      enaderCityActive: this.characterId === 'enader' && this.enader.cityActive,
+      enaderStealth: this.characterId === 'enader' && this.enader.stealthTimer > 0,
+      enaderSniper: this.characterId === 'enader' && this.enader.sniperActive,
+      enaderAimAngle: this.characterId === 'enader' ? Number(this.enaderAimAngle.toFixed(3)) : undefined,
+      kohanoUlt: this.characterId === 'kohano' && this.kohano.ultTimer > 0,
+      kohanoSilence: this.characterId === 'kohano' && this.kohano.lastSilencedTimer > 0,
       statusTag,
     };
+  }
+
+  private clearPvpDecoys(): void {
+    for (const r of this.pvpEnaderNpcRenderers.values()) {
+      this.pvpDecoyLayer.removeChild(r.container);
+      r.container.destroy({ children: true });
+    }
+    this.pvpEnaderNpcRenderers.clear();
+    for (const r of this.pvpKohanoCloneRenderers.values()) {
+      this.pvpDecoyLayer.removeChild(r.container);
+      r.container.destroy({ children: true });
+    }
+    this.pvpKohanoCloneRenderers.clear();
+    this.pvpDecoyHpGfx.clear();
+  }
+
+  private syncPvpDecoys(fx: PvpLiveFxItem[]): void {
+    const g = this.pvpDecoyHpGfx;
+    g.clear();
+    const npcIds = new Set<number>();
+    const cloneIds = new Set<number>();
+    const enaderDef = CHARACTER_DEFINITIONS.enader;
+    const enaderSkel = buildHeroSkeletonOptions('enader');
+    const kohanoDef = CHARACTER_DEFINITIONS.kohano;
+    const kohanoSkel = buildHeroSkeletonOptions('kohano');
+
+    for (const item of fx) {
+      if (item.k === 'enaderNpc') {
+        npcIds.add(item.id);
+        let fr = this.pvpEnaderNpcRenderers.get(item.id);
+        if (!fr) {
+          fr = new FighterRenderer();
+          this.pvpEnaderNpcRenderers.set(item.id, fr);
+          this.pvpDecoyLayer.addChild(fr.container);
+        }
+        const st = item.mv ? 'run' : 'idle';
+        const stTime = (this.clock + item.id * 0.19) % 0.72;
+        const pose = evaluateTargetPose(st, stTime, 0.72, this.clock + item.id * 0.13, 0, 'enader', false, false);
+        const joints = computeSkeleton(item.x, item.y, item.f, pose, 1.0, enaderSkel);
+        fr.container.alpha = 0.96;
+        fr.render(joints, item.x, this.arena.groundY, item.y, item.f, enaderDef.palette, 1.0, {
+          ...buildHeroRenderOptions('enader', {
+            state: st,
+            clock: this.clock + item.id * 0.13,
+            facing: item.f,
+            flashWhite: item.fl,
+            energyAura: item.fl ? 0.5 : 0.08,
+          }),
+          enaderAimAngle: item.f === 1 ? 0 : Math.PI,
+        });
+        const ratio = Math.max(0, item.hp / Math.max(1, item.maxHp));
+        g.roundRect(item.x - 24, item.y - 108, 48, 5, 2).fill({ color: 0x020617, alpha: 0.84 });
+        g.roundRect(item.x - 23, item.y - 107, 46 * ratio, 3, 1.5).fill({
+          color: ratio > 0.45 ? 0x22d3ee : 0xf43f5e,
+          alpha: 0.96,
+        });
+      } else if (item.k === 'kohanoClone') {
+        cloneIds.add(item.id);
+        let fr = this.pvpKohanoCloneRenderers.get(item.id);
+        if (!fr) {
+          fr = new FighterRenderer();
+          this.pvpKohanoCloneRenderers.set(item.id, fr);
+          this.pvpDecoyLayer.addChild(fr.container);
+        }
+        const st = item.atk ? 'kohanoAttack1' : item.mv ? 'run' : 'idle';
+        const stDur = st === 'kohanoAttack1' ? 0.32 : 0.72;
+        const stTime = (this.clock + item.id * 0.17) % stDur;
+        const pose = evaluateTargetPose(st, stTime, stDur, this.clock + item.id * 0.11, 0, 'kohano', false, false);
+        const joints = computeSkeleton(item.x, item.y, item.f, pose, 1.0, kohanoSkel);
+        fr.container.alpha = 0.86;
+        fr.render(
+          joints,
+          item.x,
+          this.arena.groundY,
+          item.y,
+          item.f,
+          kohanoDef.palette,
+          1.0,
+          buildHeroRenderOptions('kohano', {
+            state: st,
+            clock: this.clock + item.id * 0.11,
+            facing: item.f,
+            energyAura: 0.42,
+          })
+        );
+        const ratio = Math.max(0, item.hp / Math.max(1, item.maxHp));
+        g.roundRect(item.x - 24, item.y - 108, 48, 5, 2).fill({ color: 0x020617, alpha: 0.82 });
+        g.roundRect(item.x - 23, item.y - 107, 46 * ratio, 3, 1.5).fill({ color: 0x3b82f6, alpha: 0.96 });
+      }
+    }
+
+    for (const [id, fr] of this.pvpEnaderNpcRenderers.entries()) {
+      if (!npcIds.has(id)) {
+        this.pvpDecoyLayer.removeChild(fr.container);
+        fr.container.destroy({ children: true });
+        this.pvpEnaderNpcRenderers.delete(id);
+      }
+    }
+    for (const [id, fr] of this.pvpKohanoCloneRenderers.entries()) {
+      if (!cloneIds.has(id)) {
+        this.pvpDecoyLayer.removeChild(fr.container);
+        fr.container.destroy({ children: true });
+        this.pvpKohanoCloneRenderers.delete(id);
+      }
+    }
   }
 
   private handleIncomingPvpHit(hit: PvpHitPacket): void {
@@ -4723,7 +4856,7 @@ export class StickmanGameEngine {
       release?.shape === 'moutteRelease' ? release.fade : undefined);
     const chindSwordDrawn = f.stance === 'chind' && Boolean(meta.chindSwordMode);
     const isJuraenCannon = f.stance === 'juraen' && meta.juraenForm === 'cannon';
-    const rawTargetPose = evaluateTargetPose(
+    let rawTargetPose = evaluateTargetPose(
       mouttePose?.state ?? f.state,
       mouttePose?.time ?? f.stateTime,
       mouttePose ? 1 : f.stateDuration,
@@ -4737,6 +4870,20 @@ export class StickmanGameEngine {
       f.dodgeStyle
     );
     this.aimTakayoRocketPose(f, rawTargetPose, meta.takayoRocketAngle);
+    if (
+      f.stance === 'enader' &&
+      f.state !== 'death' &&
+      typeof meta.enaderAimAngle === 'number' &&
+      Number.isFinite(meta.enaderAimAngle)
+    ) {
+      rawTargetPose = applyAimIKToPose(rawTargetPose, meta.enaderAimAngle, f.facing, {
+        arm: meta.enaderSniper ? 'both' : 'right',
+        blend: meta.enaderSniper ? 0.94 : 0.88,
+        reachFraction: meta.enaderSniper ? 0.94 : 0.92,
+        headTrackWeight: 0.34,
+        torsoTrackWeight: 0.14,
+      });
+    }
     const targetPose = applyOrganicMotion(rawTargetPose, f.vx, f.vy, 0, f.facing);
     f.pose = lerpPose(f.pose, targetPose, 1 - Math.exp(-22 * dt));
     const pose = f.state === 'kazetsuStormSlash' ? rotateKazetsuStormPose(f.pose, f.stateTime) : f.pose;
@@ -4878,6 +5025,11 @@ export class StickmanGameEngine {
               ? 0
               : Math.PI
             : undefined,
+        hasBackwardsCap: f.stance === 'alkone',
+        hasKohanoGear: f.stance === 'kohano',
+        hasEnaderGear: f.stance === 'enader',
+        enaderSniperMode: f.stance === 'enader' && Boolean(meta.enaderSniper),
+        enaderAimAngle: f.stance === 'enader' ? meta.enaderAimAngle : undefined,
         bloodRageActive: Boolean(meta.alkoneBloodRage),
         empoweredBlades: isAttacking || Boolean(meta.alkoneBloodRage),
         vfxIntensity: 1,
@@ -4889,6 +5041,14 @@ export class StickmanGameEngine {
         clock: this.clock,
       }
     );
+
+    // Enader vulnerable stealth: nearly invisible to rival, still 100% hittable!
+    f.renderer.container.alpha = f.stance === 'enader' && meta.enaderStealth ? 0.08 : 1;
+    // Force opponent screen into Enader's City Illusion whenever either player has it active!
+    const cityOverride = this.enader.cityActive || Boolean(meta.enaderCityActive) ? 'enader_city' : null;
+    this.arena.setOverrideScene(cityOverride);
+    // Sync remote Enader 10 NPCs & Kohano 5-7 clones as full articulated hero rigs!
+    this.syncPvpDecoys(this.pvpSync.remoteLiveFx);
   }
 
   private getPvpBridgeVfxCallbacks(rival: Fighter) {
@@ -5127,6 +5287,73 @@ export class StickmanGameEngine {
     if (this.characterId === 'tfuneon') {
       for (const b of this.tfuneon.getPvpBullets()) {
         fx.push({ k: 'bullet', x: r(b.x), y: r(b.y), c: 0x3b82f6, r: 6 });
+      }
+    }
+
+    // 18. Kohano: 5-7 full-scale clones
+    if (this.characterId === 'kohano') {
+      for (const c of this.kohano.clones) {
+        fx.push({
+          k: 'kohanoClone',
+          id: c.id,
+          x: r(c.x),
+          y: r(c.y),
+          f: c.facing,
+          hp: r(c.hp),
+          maxHp: r(c.maxHp),
+          mv: Math.abs(c.vx) > 22,
+          atk: c.attackCooldown > 0.35,
+        });
+      }
+    }
+
+    // 19. Enader: 10 full-scale City NPCs, pistol tracers, sniper red laser & white vapor trails
+    if (this.characterId === 'enader') {
+      for (const npc of this.enader.npcs) {
+        fx.push({
+          k: 'enaderNpc',
+          id: npc.id,
+          x: r(npc.x),
+          y: r(npc.y),
+          f: npc.facing,
+          hp: r(npc.hp),
+          maxHp: r(npc.maxHp),
+          mv: Math.abs(npc.vx) > 15,
+          fl: npc.flashTimer > 0,
+        });
+      }
+      for (const b of this.enader.bullets) {
+        fx.push({ k: 'enaderBullet', x: r(b.x), y: r(b.y), vx: r(b.vx), vy: r(b.vy), crit: b.isCrit });
+      }
+      if (this.enader.sniperActive) {
+        const ox = p.x;
+        const oy = p.y - 50;
+        if (this.enader.sniperLockedLine && this.enader.sniperTelegraphTimer > 0) {
+          const ln = this.enader.sniperLockedLine;
+          fx.push({ k: 'enaderLaser', x1: r(ln.x1), y1: r(ln.y1), x2: r(ln.x2), y2: r(ln.y2), locked: true });
+        } else {
+          const dx = this.enader.sniperAimTarget.x - ox;
+          const dy = this.enader.sniperAimTarget.y - oy;
+          const len = Math.hypot(dx, dy) || 1;
+          fx.push({
+            k: 'enaderLaser',
+            x1: r(ox),
+            y1: r(oy),
+            x2: r(ox + (dx / len) * 5200),
+            y2: r(oy + (dy / len) * 5200),
+            locked: false,
+          });
+        }
+      }
+      for (const tr of this.enader.sniperTrails) {
+        fx.push({
+          k: 'enaderTrail',
+          x1: r(tr.x1),
+          y1: r(tr.y1),
+          x2: r(tr.x2),
+          y2: r(tr.y2),
+          a: Number(Math.max(0, tr.life / tr.maxLife).toFixed(2)),
+        });
       }
     }
 
@@ -8028,6 +8255,10 @@ export class StickmanGameEngine {
     if (this.isPlayerTimeFrozen()) return;
     if (this.enemyTraits.isSkillLocked('Q')) return;
     if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
+    if (this.mode === 'pvp_local' && this.pvpSync?.opponentMeta?.kohanoSilence) {
+      this.vfx.spawnFloatingText(this.player.x, this.player.y - 118, 'BỊ CÂM LẶNG Q!', 0x60a5fa, 18);
+      return;
+    }
     if (isSonLam(this.characterId)) {
       this.trySonLamAction(this.characterId, 'q');
       return;
@@ -10657,7 +10888,7 @@ export class StickmanGameEngine {
             Math.max(12, Math.round(en.currentAttack.damage * dt * 2.6))
           );
           if (npcRes.cityEnded) {
-            this.arena.setOverrideScene(null);
+            if (!this.pvpSync?.opponentMeta?.enaderCityActive) this.arena.setOverrideScene(null);
             this.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.getEffectiveCooldownMult();
             this.pushEvent('enader', 'ẢO ẢNH THÀNH PHỐ TAN VỠ — E HỒI 10s');
           }
@@ -10702,7 +10933,7 @@ export class StickmanGameEngine {
       );
       if (this.enader.cityCooldownPending) {
         this.enader.cityCooldownPending = false;
-        this.arena.setOverrideScene(null);
+        if (!this.pvpSync?.opponentMeta?.enaderCityActive) this.arena.setOverrideScene(null);
         this.skillECooldown = ENADER_CONFIG.cityCooldownAfterEnd * this.getEffectiveCooldownMult();
       }
     }
@@ -12875,6 +13106,18 @@ export class StickmanGameEngine {
       });
     }
 
+    // 1c) Enader tactical pistol & Scouter rail-sniper aim tracking via 2-Bone IK!
+    if (f.isPlayer && f.stance === 'enader' && f.state !== 'death') {
+      const sniper = this.enader.sniperActive;
+      rawTargetPose = applyAimIKToPose(rawTargetPose, this.enaderAimAngle, f.facing, {
+        arm: sniper ? 'both' : 'right',
+        blend: sniper ? 0.94 : 0.88,
+        reachFraction: sniper ? 0.94 : 0.92,
+        headTrackWeight: 0.34,
+        torsoTrackWeight: 0.14,
+      });
+    }
+
     // 2) Huyiyang Q charge stance & explosive throw release track free-aim angle with 2-Bone IK!
     if (huyiyangChargingPose && !this.hideHuyiyangAimPreview()) {
       const chargePull = this.huyiyang.isHoldingCharge ? 0.65 + this.huyiyang.chargePower * 0.3 : 0.72;
@@ -13194,6 +13437,7 @@ export class StickmanGameEngine {
           f.stance === 'denrai' &&
           (f.isPlayer ? this.denraiHatGlintTimer > 0 : this.duelAi.isBuffActive('denrai')),
         eyeCrossFlash: f.isPlayer ? Math.min(1, this.alkoneEyeFlashTimer / 0.36) : 0,
+        hasBackwardsCap: f.stance === 'alkone',
         juggleDaggerPhase: jugglePhase,
         dmgResistActive:
           f.stance === 'ronin' &&

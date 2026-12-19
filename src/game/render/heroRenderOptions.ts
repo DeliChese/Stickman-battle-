@@ -148,6 +148,7 @@ export function buildHeroRenderOptions(heroId: CharacterId, params: BuildHeroRen
     hasKohanoGear: heroId === 'kohano',
     hasEnaderGear: heroId === 'enader',
     enaderSniperMode: heroId === 'enader' && (st === 'enaderSniperQ' || st === 'enaderSniperFire'),
+    hasBackwardsCap: heroId === 'alkone',
     juggleDaggerPhase: heroId === 'alkone' && st === 'idle' ? (params.clock * 0.78) % 1 : undefined,
     empoweredBlades: isAttacking,
     vfxIntensity: params.vfxIntensity ?? 1,

@@ -320,6 +320,48 @@ export class LocalPvpVfxRenderer {
           }
           break;
         }
+
+        case 'enaderBullet': {
+          const col = item.crit ? 0xfacc15 : 0x22d3ee;
+          const tailX = item.x - item.vx * 0.022;
+          const tailY = item.y - item.vy * 0.022;
+          g.moveTo(tailX, tailY).lineTo(item.x, item.y)
+            .stroke({ width: 7.5, color: col, alpha: 0.3, cap: 'round' });
+          g.moveTo(tailX, tailY).lineTo(item.x, item.y)
+            .stroke({ width: 3.2, color: col, alpha: 0.9, cap: 'round' });
+          g.moveTo(tailX, tailY).lineTo(item.x, item.y)
+            .stroke({ width: 1.4, color: 0xffffff, alpha: 0.98, cap: 'round' });
+          g.circle(item.x, item.y, item.crit ? 8 : 6).fill({ color: col, alpha: 0.35 });
+          g.circle(item.x, item.y, item.crit ? 4.2 : 3.0).fill({ color: 0xecfeff, alpha: 0.99 });
+          break;
+        }
+
+        case 'enaderLaser': {
+          const pulse = item.locked ? 0.68 + Math.sin(clock * 48) * 0.32 : 0.68;
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
+            .stroke({ width: item.locked ? 9.5 : 4.5, color: 0xdc2626, alpha: 0.3 * pulse });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
+            .stroke({ width: item.locked ? 3.8 : 1.8, color: 0xef4444, alpha: pulse });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
+            .stroke({ width: item.locked ? 1.5 : 0.8, color: 0xfef2f2, alpha: 0.94 });
+          break;
+        }
+
+        case 'enaderTrail': {
+          const a = Math.max(0, Math.min(1, item.a));
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
+            .stroke({ width: 22 * a + 4, color: 0x06b6d4, alpha: a * 0.26, cap: 'round' });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
+            .stroke({ width: 12 * a + 2, color: 0x67e8f9, alpha: a * 0.55, cap: 'round' });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
+            .stroke({ width: 5.5 * a + 1.2, color: 0xffffff, alpha: a * 0.98, cap: 'round' });
+          break;
+        }
+
+        case 'enaderNpc':
+        case 'kohanoClone':
+          // Rendered as full articulated FighterRenderer rigs by engine.ts
+          break;
       }
     }
   }

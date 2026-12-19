@@ -79,6 +79,12 @@ export interface PvpHeroVisualMeta {
   kenseiParry?: boolean;
   kenseiDomain?: boolean;
   zhimingDrunk?: boolean;
+  enaderCityActive?: boolean;
+  enaderStealth?: boolean;
+  enaderSniper?: boolean;
+  enaderAimAngle?: number;
+  kohanoUlt?: boolean;
+  kohanoSilence?: boolean;
   statusTag?: string | null;
 }
 
@@ -101,7 +107,12 @@ export type PvpLiveFxItem =
   | { k: 'spear'; x: number; y: number; a: number }
   | { k: 'shark'; x: number; y: number; f: 1 | -1 }
   | { k: 'clone'; x: number; y: number; f: 1 | -1 }
-  | { k: 'domain'; x: number; y: number; r: number; c: number; clock?: boolean };
+  | { k: 'domain'; x: number; y: number; r: number; c: number; clock?: boolean }
+  | { k: 'enaderNpc'; id: number; x: number; y: number; f: 1 | -1; hp: number; maxHp: number; mv: boolean; fl: boolean }
+  | { k: 'enaderBullet'; x: number; y: number; vx: number; vy: number; crit: boolean }
+  | { k: 'enaderLaser'; x1: number; y1: number; x2: number; y2: number; locked: boolean }
+  | { k: 'enaderTrail'; x1: number; y1: number; x2: number; y2: number; a: number }
+  | { k: 'kohanoClone'; id: number; x: number; y: number; f: 1 | -1; hp: number; maxHp: number; mv: boolean; atk: boolean };
 
 export interface PvpStatePacket {
   type: 'pvp_state';
