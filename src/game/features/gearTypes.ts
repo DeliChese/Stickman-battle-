@@ -1,6 +1,7 @@
 import { CharacterId, EnemyArchetype } from '../types';
 
-export type ItemRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export type StandardItemRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export type ItemRarity = StandardItemRarity | 'rainbow';
 
 export type GearSlotType = 'weapon' | 'armor' | 'mobility' | 'core';
 
@@ -58,9 +59,21 @@ export const RARITY_META: Record<ItemRarity, RarityMeta> = {
     bg: 'rgba(76, 8, 28, 0.92)',
     rank: 5,
   },
+  rainbow: {
+    id: 'rainbow',
+    labelVi: 'Cầu Vồng',
+    color: '#f4d5ff',
+    glow: 'rgba(191, 155, 255, 0.8)',
+    bg: '#211b37',
+    rank: 6,
+  },
 };
 
-export const RARITY_ORDER: ItemRarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic'];
+export const RARITY_ORDER: ItemRarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic', 'rainbow'];
+
+export function isLimitedGearRarity(rarity?: ItemRarity): boolean {
+  return rarity === 'mythic' || rarity === 'rainbow';
+}
 
 export const GEAR_SLOT_LABELS: Record<GearSlotType, { labelVi: string; shortVi: string; desc: string }> = {
   weapon: { labelVi: 'Vũ Khí (Công)', shortVi: 'Vũ Khí', desc: 'Tăng ATK, Xuyên, CRIT hoặc Hút Máu' },
@@ -103,6 +116,7 @@ export interface GearStatModifiers {
   critDamage?: number; // e.g. 0.35 = +35%
   moveSpeedFlat?: number;
   moveSpeedPct?: number; // e.g. -0.16 = -16%
+  dodgeSpeedPct?: number;
   attackSpeedPct?: number; // e.g. 0.18 = +18%, -0.12 = -12%
   cdrPct?: number; // e.g. 0.28 = -28% cooldown (cooldownMult *= (1 - cdr))
   energyGainPct?: number; // e.g. 0.25 = +25%
@@ -116,6 +130,7 @@ export interface GearStatModifiers {
   onHitBurnDps?: number; // burn damage per second for 2.5s
   onHitSlowSec?: number; // slow duration on hit
   lowHpDmgBonus?: number; // bonus damage mult when HP < 50%
+  reflectPct?: number;
 }
 
 export type GearIconKey =
@@ -135,7 +150,13 @@ export type GearIconKey =
   | 'snowflake'
   | 'sun'
   | 'orbit'
-  | 'crown';
+  | 'crown'
+  | 'moon'
+  | 'leaf'
+  | 'droplet'
+  | 'footprints'
+  | 'prism'
+  | 'rainbow';
 
 export interface GearItemDefinition {
   id: string;
@@ -149,6 +170,7 @@ export interface GearItemDefinition {
   statLines: { text: string; negative?: boolean }[];
   passiveTitle?: string;
   passiveDesc?: string;
+  hiddenStats?: GearStatModifiers;
   inFixedShop?: boolean;
 }
 
@@ -156,7 +178,7 @@ export interface RuneDefinition {
   id: string;
   name: string;
   color: RuneSlotColor;
-  rarity: ItemRarity;
+  rarity: StandardItemRarity;
   group: GearGroup;
   buyCost: number;
   stats: GearStatModifiers;

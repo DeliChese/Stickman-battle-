@@ -5,6 +5,7 @@ import {
   GEAR_CATALOG_LIST,
   RUNE_BY_ID,
   RUNE_CATALOG_LIST,
+  RAINBOW_CARDS,
   cloneLoadout,
 } from './gearCatalog';
 import {
@@ -14,7 +15,8 @@ import {
   GearStatModifiers,
   HeroLoadout,
   InventoryState,
-  ItemRarity,
+  StandardItemRarity,
+  isLimitedGearRarity,
   OpponentGearSnapshot,
   RuneSlotColor,
   ShopRotationState,
@@ -28,6 +30,7 @@ export const GACHA_TEN_COST = 1620; // 10% discount for x10 (x1.5 hardened econo
 export const SHOP_REFRESH_COST = 135;
 export const SALVAGE_REFUND_RATE = 0.3;
 export const MAX_MYTHICS_PER_LOADOUT = 1;
+export const RAINBOW_DROP_RATE = 0.0001;
 
 export const EPIC_PITY_THRESHOLD = 10;
 export const LEGENDARY_PITY_THRESHOLD = 30;
@@ -67,6 +70,7 @@ export interface ComputedPlayerStats {
   onHitBurnDps: number;
   onHitSlowSec: number;
   lowHpDmgBonus: number;
+  reflectPct: number;
   // Hero-specific 5-level passive progression multipliers
   heroLevel: number;
   skillDmgMult: number;
@@ -89,6 +93,7 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     critDamage: 0,
     moveSpeedFlat: 0,
     moveSpeedPct: 0,
+    dodgeSpeedPct: 0,
     attackSpeedPct: 0,
     cdrPct: 0,
     energyGainPct: 0,
@@ -101,6 +106,7 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     onHitBurnDps: 0,
     onHitSlowSec: 0,
     lowHpDmgBonus: 0,
+    reflectPct: 0,
   };
 
   const add = (m?: GearStatModifiers) => {
@@ -114,6 +120,7 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     if (m.critDamage) agg.critDamage += m.critDamage;
     if (m.moveSpeedFlat) agg.moveSpeedFlat += m.moveSpeedFlat;
     if (m.moveSpeedPct) agg.moveSpeedPct += m.moveSpeedPct;
+    if (m.dodgeSpeedPct) agg.dodgeSpeedPct += m.dodgeSpeedPct;
     if (m.attackSpeedPct) agg.attackSpeedPct += m.attackSpeedPct;
     if (m.cdrPct) agg.cdrPct += m.cdrPct;
     if (m.energyGainPct) agg.energyGainPct += m.energyGainPct;
@@ -126,11 +133,16 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     if (m.onHitBurnDps) agg.onHitBurnDps = Math.max(agg.onHitBurnDps, m.onHitBurnDps);
     if (m.onHitSlowSec) agg.onHitSlowSec = Math.max(agg.onHitSlowSec, m.onHitSlowSec);
     if (m.lowHpDmgBonus) agg.lowHpDmgBonus += m.lowHpDmgBonus;
+    if (m.reflectPct) agg.reflectPct += m.reflectPct;
   };
 
   for (const slot of GEAR_SLOTS) {
     const id = loadout.slots[slot];
-    if (id && GEAR_BY_ID[id]) add(GEAR_BY_ID[id].stats);
+    const gear = id ? GEAR_BY_ID[id] : undefined;
+    if (gear) {
+      add(gear.stats);
+      add(gear.hiddenStats);
+    }
   }
   for (const color of RUNE_COLORS) {
     const id = loadout.runes[color];
@@ -190,7 +202,7 @@ export function computeHeroStatsWithLoadout(
       (1 +
         Math.max(
           -0.12,
-          ((lvBonus.moveSpeedFlat + (m.moveSpeedFlat ?? 0)) / 800) + (m.moveSpeedPct ?? 0) * 0.4
+          ((lvBonus.moveSpeedFlat + (m.moveSpeedFlat ?? 0)) / 800) + (m.moveSpeedPct ?? 0) * 0.4 + (m.dodgeSpeedPct ?? 0)
         ))
     ).toFixed(3)
   );
@@ -223,6 +235,7 @@ export function computeHeroStatsWithLoadout(
     onHitBurnDps: Math.max(0, m.onHitBurnDps ?? 0),
     onHitSlowSec: Math.max(0, m.onHitSlowSec ?? 0),
     lowHpDmgBonus: Math.max(0, m.lowHpDmgBonus ?? 0),
+    reflectPct: Math.max(0, Math.min(0.2, m.reflectPct ?? 0)),
     heroLevel: lvBonus.level,
     skillDmgMult: lvBonus.skillDmgMult,
     guardBreakMult: lvBonus.guardBreakMult,
@@ -237,7 +250,7 @@ export function countMythicGearInLoadout(loadout: HeroLoadout): number {
   let count = 0;
   for (const slot of GEAR_SLOTS) {
     const id = loadout.slots[slot];
-    if (id && GEAR_BY_ID[id]?.rarity === 'mythic') count++;
+    if (id && isLimitedGearRarity(GEAR_BY_ID[id]?.rarity)) count++;
   }
   return count;
 }
@@ -248,16 +261,16 @@ export function canEquipGearInLoadout(
 ): { allowed: boolean; reason?: string; conflictingSlot?: GearSlotType } {
   const item = GEAR_BY_ID[itemId];
   if (!item) return { allowed: false, reason: 'Trang bị không tồn tại.' };
-  if (item.rarity !== 'mythic') return { allowed: true };
+  if (!isLimitedGearRarity(item.rarity)) return { allowed: true };
 
   // Allowed if replacing the same slot that already holds a mythic
   for (const slot of GEAR_SLOTS) {
     if (slot === item.slot) continue;
     const otherId = loadout.slots[slot];
-    if (otherId && GEAR_BY_ID[otherId]?.rarity === 'mythic') {
+    if (otherId && isLimitedGearRarity(GEAR_BY_ID[otherId]?.rarity)) {
       return {
         allowed: false,
-        reason: `Mỗi bộ đồ chỉ được mang tối đa ${MAX_MYTHICS_PER_LOADOUT} món Thần Thoại (đang mang ${GEAR_BY_ID[otherId].name}).`,
+        reason: `Mỗi bộ đồ chỉ được mang tối đa ${MAX_MYTHICS_PER_LOADOUT} món Thần Thoại hoặc Cầu Vồng (đang mang ${GEAR_BY_ID[otherId].name}).`,
         conflictingSlot: slot,
       };
     }
@@ -279,7 +292,7 @@ export function sanitizeLoadoutForInventory(
       clean.slots[slot] = null;
       continue;
     }
-    if (item.rarity === 'mythic') {
+    if (isLimitedGearRarity(item.rarity)) {
       if (mythicFound) {
         clean.slots[slot] = null;
       } else {
@@ -444,7 +457,7 @@ export function generateShopRotation(refreshCount = 0): ShopRotationState {
 // ==================== GACHA WITH PITY ====================
 
 function rollRarityWithPity(pity: GachaPityState): {
-  rarity: ItemRarity;
+  rarity: StandardItemRarity;
   pityTriggered: 'none' | 'epic' | 'legendary';
 } {
   const nextSinceEpic = pity.pullsSinceEpic + 1;
@@ -493,8 +506,17 @@ export function performGachaPulls(
   const results: GachaPullResult[] = [];
 
   for (let i = 0; i < count; i++) {
-    const { rarity, pityTriggered } = rollRarityWithPity(pity);
     pity.totalPulls += 1;
+    const missingRainbow = RAINBOW_CARDS.filter((card) => !(inv.gear[card.id] > 0));
+    if (missingRainbow.length && Math.random() < RAINBOW_DROP_RATE) {
+      const card = missingRainbow[Math.floor(Math.random() * missingRainbow.length)];
+      inv.gear[card.id] = 1;
+      pity.pullsSinceEpic = Math.min(EPIC_PITY_THRESHOLD, pity.pullsSinceEpic + 1);
+      pity.pullsSinceLegendary = Math.min(LEGENDARY_PITY_THRESHOLD, pity.pullsSinceLegendary + 1);
+      results.push({ kind: 'gear', id: card.id, rarity: 'rainbow', isNew: true, pityTriggered: 'none' });
+      continue;
+    }
+    const { rarity, pityTriggered } = rollRarityWithPity(pity);
 
     if (rarity === 'legendary' || rarity === 'mythic') {
       pity.pullsSinceLegendary = 0;
@@ -543,7 +565,7 @@ export function performGachaPulls(
 
 export function getGearSalvageValue(itemId: string): number {
   const item = GEAR_BY_ID[itemId];
-  return item ? Math.max(15, Math.round(item.buyCost * SALVAGE_REFUND_RATE)) : 0;
+  return item && item.rarity !== 'rainbow' ? Math.max(15, Math.round(item.buyCost * SALVAGE_REFUND_RATE)) : 0;
 }
 
 export function getRuneSalvageValue(runeId: string): number {

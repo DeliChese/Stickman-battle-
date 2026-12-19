@@ -7,7 +7,12 @@ import {
   Flame,
   Gem,
   Heart,
+  Droplet,
+  Footprints,
+  Leaf,
+  Moon,
   Orbit,
+  Rainbow,
   Shield,
   Skull,
   Snowflake,
@@ -18,6 +23,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { GearIconKey } from '../game/features/gearTypes';
+import './rainbowGear.css';
 
 export function GearGlyph({
   icon,
@@ -63,6 +69,18 @@ export function GearGlyph({
       return <Orbit size={size} color={color} />;
     case 'crown':
       return <Crown size={size} color={color} />;
+    case 'moon':
+      return <Moon size={size} color={color} />;
+    case 'leaf':
+      return <Leaf size={size} color={color} />;
+    case 'droplet':
+      return <Droplet size={size} color={color} />;
+    case 'footprints':
+      return <Footprints size={size} color={color} />;
+    case 'prism':
+      return <Gem size={size} color={color} className="rainbow-gear-glyph" />;
+    case 'rainbow':
+      return <Rainbow size={size} color={color} className="rainbow-gear-glyph" />;
     default:
       return <Gem size={size} color={color} />;
   }

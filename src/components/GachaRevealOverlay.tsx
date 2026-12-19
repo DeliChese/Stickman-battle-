@@ -42,6 +42,7 @@ interface RewardCard {
   heroId?: CharacterId;
   isShard?: boolean;
   isSsHero?: boolean;
+  isRainbow?: boolean;
   impact: 0 | 1 | 2;
   icon?: ReactNode;
   badge?: string;
@@ -114,7 +115,8 @@ function describeGear(result: GachaPullResult): RewardCard {
     detail: gear ? GEAR_SLOT_LABELS[gear.slot].shortVi : rune ? `Ngọc ${RUNE_COLOR_META[rune.color].shortVi}` : 'Cổ vật',
     rank: meta.labelVi,
     color: meta.color,
-    impact: result.rarity === 'mythic' || result.rarity === 'legendary' ? 2 : result.rarity === 'epic' ? 1 : 0,
+    impact: result.rarity === 'rainbow' || result.rarity === 'mythic' || result.rarity === 'legendary' ? 2 : result.rarity === 'epic' ? 1 : 0,
+    isRainbow: result.rarity === 'rainbow',
     icon: gear ? <GearGlyph icon={gear.icon} size={48} color={meta.color} /> : <Gem />,
     badge: result.pityTriggered !== 'none' ? 'Bảo đảm' : result.isNew ? 'Mới' : undefined,
   };
@@ -263,7 +265,7 @@ export function GachaRevealOverlay({ batch, onClose }: { batch: GachaRevealBatch
                       <div className="gacha-back-seal"><Sparkles /></div>
                       <span>Lật thẻ</span>
                     </div>
-                    <div className="gacha-reveal-face gacha-reveal-front" aria-hidden={!settled}>
+                    <div className={`gacha-reveal-face gacha-reveal-front${revealed && card.isRainbow ? ' rainbow-gear' : ''}`} aria-hidden={!settled}>
                       <div className="gacha-reveal-rank">{card.rank}</div>
                       <div className="gacha-reveal-art" aria-hidden="true">
                         {card.isShard ? (

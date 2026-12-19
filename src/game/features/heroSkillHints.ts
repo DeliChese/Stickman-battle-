@@ -34,7 +34,7 @@ export interface HeroSkillHintSource extends HeroStatusPillSource {
 const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }> = {
   futugo: { atk: 'HẠT MẦM', e: 'DÂY LEO', q: 'CỔ MỘC' },
   aodawa: { atk: 'ĐAO ĐÁ', e: 'THẠCH TRẤN', q: 'ĐỊA MẠCH' },
-  moutte: { atk: 'LINH BẢN', e: 'MẶT NẠ CƯỜI', q: 'SÂN KHẤU HỀ' },
+  moutte: { atk: 'TIA ĐIỆN', e: 'LÔI BỘ', q: 'SƯ ĐIỂU LÔI QUANG' },
   achiko: { atk: 'BẮN CUNG', e: 'ƯNG TRUY', q: 'THIÊN KHÔNG' },
   ronin: { atk: 'CHÉM', e: 'HỎA XUYÊN', q: 'VẠN KIẾM' },
   alkone: { atk: 'ĐÂM', e: 'TAM GIÁC', q: 'HUYẾT NỘ' },
@@ -67,7 +67,7 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
     case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'BẮN CUNG';
     case 'aodawa': return s.aodawaAimingQ ? 'ĐẶT CỘT ĐÁ' : 'ĐẠI ĐAO';
     case 'futugo': return 'GIEO HẠT';
-    case 'moutte': return 'LINH BẢN';
+    case 'moutte': return 'TIA ĐIỆN';
     case 'aether':
       return 'MAGIC POUCH';
     case 'chind':
@@ -151,7 +151,7 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
     case 'achiko': return 'ƯNG TRUY';
     case 'aodawa': return 'THẠCH TRẤN';
     case 'futugo': return 'DÂY LEO';
-    case 'moutte': return 'MẶT NẠ CƯỜI';
+    case 'moutte': return 'LÔI BỘ';
     case 'tfuneon':
       return s.tfuneonFortifying ? 'THỦ SÂU!' : s.isAirborne ? 'ĐẬP ĐẦU 2s' : 'CHÍCH 5M';
     case 'veldris':
@@ -211,7 +211,7 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
     case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'THIÊN KHÔNG LIỆP';
     case 'aodawa': return s.aodawaAimingQ ? 'HỦY NGẮM' : 'ĐỊA MẠCH PHÁ';
     case 'futugo': return 'CỔ MỘC';
-    case 'moutte': return 'SÂN KHẤU HỀ';
+    case 'moutte': return 'SƯ ĐIỂU LÔI QUANG';
     case 'tfuneon':
       return s.tfuneonSmgActive
         ? `SMG ${s.tfuneonSmgHeat}%`
@@ -266,11 +266,6 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
 
 function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
   switch (s.characterId) {
-    case 'moutte':
-      return [{
-        id: 'moutte.spirit', keyLabel: 'R', action: 'skillR', label: 'ĐỔI LINH THÚ',
-        title: 'Chọn sói hoặc cú để nhận lệnh E', icon: 'users', iconColor: '#b7a5ff', highlight: '',
-      }];
     case 'tfuneon':
       return [
         {

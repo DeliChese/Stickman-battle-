@@ -147,7 +147,6 @@ export interface PvpActionPacket {
 
 export interface PvpHitPacket {
   shots?: Array<{ path: SonLamShotPath; damage: number }>;
-  spiritLink?: SonLamShotPath;
   piercingArrow?: boolean;
   achikoBleed?: { seconds: number; dps: number };
   type: 'pvp_hit';
@@ -168,7 +167,6 @@ export interface PvpHitPacket {
   combatWeakenSec: number;
   aodawaImpact?: 'slam' | 'ridge';
   denraiHighNoonPoint?: Vec2;
-  moutteMock?: number;
   tag?: string;
 }
 

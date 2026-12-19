@@ -28,7 +28,7 @@
 | 18 | `veldris` | **VELDRIS** | Thợ Săn Tiễn Ray Nhật Thực | Xạ Thủ | 5★ | 198 | 27 | Vật lý | 4 / 10 | 396 | 1.08x | 6.0 / 13.8 | `railbow` |
 | 19 | `futugo` | **FUTUGO** | Pháp Sư Gieo Mầm | Pháp Sư · B | 3★ | 230 | 27 | Phép | 8 / 18 | 350 | 1.06x | 5.6 / 12 | `seed_staff` |
 | 20 | `aodawa` | **AODAWA** | Đao Thủ Thế Núi | Đấu Sĩ · S | 7★ | 266 | 34 | Vật lý | 19 / 9 | 340 | 0.95x | 12 / 15 | `stone_cleaver` |
-| 21 | `moutte` | **MOUTTE** | Người Giữ Song Linh | Triệu Hồi · S+ | 6★ | 215 | 35 | Phép | 7 / 16 | 362 | 1.02x | 15 / 25 | `twin_totem` |
+| 21 | `moutte` | **MOUTTE** | Pháp Sư Cánh Sét | Pháp Sư · S+ | 6★ | 215 | 35 | Phép | 7 / 16 | 362 | 1.02x | 4.5 / 20 | `lightning_wings` |
 | 22 | `achiko` | **ACHIKO** | Ưng Thủ Vân Lâm | Đa Năng · SS | 6★ | 201 | 34 | Vật lý | 6 / 10 | 392 | 1.04x | 5.6 / 16.0 | `hawk_bow` |
 
 **ACHIKO:** Tên thường là đạn bay có thân, lông và đầu mũi. Ưng Truy hiện đường bay trước khi thả ưng, tầm tối đa 13 m (+25%). Ưng đánh dọc đường bay, gây rỉ máu 3 nhịp trong 3 giây. Thiên Không Liệp mở góc nhìn 40%, cho ngắm trong 2,4 giây và phóng một đại tiễn có tầm 120 m. Đại tiễn xuyên giáp, khiên và vật cản, gây choáng 2 giây lên mục tiêu thường. Sau khi bắn, Achiko nhận +45% tốc bắn và +10% hút máu trong 5 giây.
@@ -40,8 +40,8 @@
 - **Đấu Sĩ (`fighter` — 4 tướng):** `ronin`, `takayo`, `kensei`, `aodawa`
 - **Sát Thủ (`assassin` — 5 tướng):** `kazetsu`, `alkone`, `nagozae`, `chind`, `mujinkafu`
 - **Xạ Thủ (`marksman` — 3 tướng):** `denrai`, `huyiyang`, `veldris`
-- **Pháp Sư (`mage` — 4 tướng):** `aether`, `chronos`, `zhiming`, `futugo`
-- **Triệu Hồi (`summoner` — 3 tướng):** `gnyx`, `oceanor`, `moutte`
+- **Pháp Sư (`mage` — 5 tướng):** `aether`, `chronos`, `zhiming`, `futugo`, `moutte`
+- **Triệu Hồi (`summoner` — 2 tướng):** `gnyx`, `oceanor`
 - **Đa Năng (`hybrid` — 3 tướng):** `juraen`, `tfuneon`, `achiko`
 
 > **Lưu ý mở rộng:** Mọi tướng mới bắt buộc khai báo hồ sơ tiến cấp 5 bậc tại `HERO_PROGRESSION_REGISTRY` (`src/game/features/heroProgression.ts`) — TypeScript kiểm tra exhaustive theo `CharacterId`. Không thêm thuần `tank` hay `support`.

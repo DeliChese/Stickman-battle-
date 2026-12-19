@@ -55,9 +55,9 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 | **Hội Bóng Đêm & Dị Sát** | `ALKONE`, `CHIND`, `NAGOZAE` | Phi đao tốc biến, xích giáo & hoa anh đào, ảnh độn 3 phân thân. |
 | **Tháp Pháp Thuật & Thời Không** | `AETHER`, `CHRONOS`, `G-NYX`, `OCEANOR` | Lôi pháp 360°, đóng băng & tua thời gian, sân khấu dây rối, hải vương cá mập. |
 | **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HUYIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray. |
-| **Sơn Lâm** | `FUTUGO`, `AODAWA`, `MOUTTE`, `ACHIKO` | Trượng mầm, đại đao đá, sói rêu và cú tuyết, cung với ưng linh. |
+| **Sơn Lâm** | `FUTUGO`, `AODAWA`, `MOUTTE`, `ACHIKO` | Trượng mầm, đại đao đá, cánh điện vàng, cung với ưng linh. |
 
-Sơn Lâm bảo vệ dải rừng nằm giữa Rừng Anh Đào Đêm và Đỉnh Lôi Đài Cổ. Khi Nhật Thực tràn qua, Futugo giữ giống cây bản địa, Aodawa khoác giáp đá và dùng Đại Đao Vân Thạch dựng vách chắn lối lên núi, Moutte dẫn dân qua những lối mòn cùng hai linh thú, còn Achiko tuần tra tán rừng với ưng linh.
+Sơn Lâm bảo vệ dải rừng nằm giữa Rừng Anh Đào Đêm và Đỉnh Lôi Đài Cổ. Khi Nhật Thực tràn qua, Futugo giữ giống cây bản địa, Aodawa khoác giáp đá và dùng Đại Đao Vân Thạch dựng vách chắn lối lên núi, Moutte bay dọc sườn núi và dùng tia điện vàng dẫn dân qua những lối mòn, còn Achiko tuần tra tán rừng với ưng linh.
 
 ---
 

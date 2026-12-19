@@ -234,8 +234,6 @@ export interface Fighter {
   aodawaWeaken?: number;
   aodawaLaunched?: boolean;
   aodawaColumnsLeft?: number;
-  moutteMockTimer?: number;
-  moutteMockPower?: number;
   aodawaNextPlacementAt?: number;
   takayoRemoteRobot?: boolean;
   denraiStealthed?: boolean;

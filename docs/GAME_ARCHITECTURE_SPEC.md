@@ -72,7 +72,7 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
 
 Địa Mạch Phá của Aodawa dùng biên dạng từng cột đá trong `heroes/aodawa.ts` để vẽ mặt sàn, chặn lướt, chặn đường dịch chuyển và cho phép đáp lên đỉnh cột. Trên Tháp Hư Không, các cột nhô từ mặt những tảng đá có sẵn. Các cột giữ nguyên trong lượt dựng và bắt đầu đếm thời gian sụp sau khi lượt dựng kết thúc. PvP LAN đồng bộ tọa độ, chỉ số hình dạng, tuổi và thời gian tồn tại của từng cột.
 
-Moutte dùng `heroes/sonLam.ts` để theo dõi mục tiêu mặt nạ và sân khấu. Hiệu ứng E được áp lên fighter và truyền tới người nhận trong PvP LAN. Q giữ người dùng ở trạng thái xem và tạo từng viên kẹo, bóng bay có va chạm theo thời gian.
+Moutte dùng `heroes/moutte.ts` để lưu vệt điện, giáp điện và trạng thái ngắm Q độc lập với hoạt ảnh đòn đánh. Engine kiểm tra click trong vòng và giữ ID mục tiêu cho sư điểu trong suốt hành trình, kể cả khi địch di chuyển ra ngoài vòng hoặc đổi độ cao. Cú va chạm áp sát thương lên mục tiêu đã ghim. Hành trình và tư thế tích điện dùng luồng VFX PvP LAN. Nút Q hủy ngắm với nửa hồi chiêu cơ bản.
 
 ### Cân bằng PvE, thiên tai và hồi sinh (2026-12)
 
@@ -124,6 +124,8 @@ Camera trong trận dùng `defaultGameplayZoom`, tức chia zoom cho 1.15 để 
   - **64% Mảnh Tướng (`1–5` mảnh/lượt theo hạng, số mảnh càng nhiều tỷ lệ càng thấp):** cộng dồn theo từng tướng & màu hạng; đủ **`40` mảnh ghép `1` tướng** (mở khóa hoặc `+1` bản sao nâng cấp).
   - **20% Ngọc Lục Bảo** (`3 / 6 / 12 / 25 / 50 ◆`).
 - **Gacha Ngọc Lục Bảo Riêng** có giá `160 Souls ×1` hoặc `1,440 Souls ×10`. Phần thưởng lần lượt là `1 / 3 / 4 / 9 / 17 / 40 ◆`. Sau 19 lượt liên tiếp dưới 9 ngọc, lượt thứ 20 bảo đảm ít nhất 9 ngọc.
+- **Cầu Vồng trong Đúc Cổ Vật.** Mỗi lượt kiểm tra 0,01% trước bảng rơi thường khi còn thiếu thẻ. Kết quả cập nhật kho ngay trong vòng lặp quay ×10 và thẻ đã có bị loại khỏi danh sách quay. Save chuẩn hóa số bản Cầu Vồng về một. Mua và phân giải đều chặn hai thẻ này.
+- **Chỉ số trang bị.** Danh mục tạo dòng chỉ số hiển thị từ giá trị dùng để tính sức mạnh. Cầu Vồng dùng chung giới hạn lắp với Thần Thoại. Chỉ số ẩn chỉ hợp vào bộ chỉ số trận khi lắp thẻ. Phản sát thương dùng lượng máu thực mất sau khiên từ đòn trực tiếp, có lực phản giới hạn và dùng luồng phản đòn hiện có trong PvP LAN.
 - **Kinh Tế Siết Chặt (`×1.5`):** Mua trực tiếp hạng `B → S` (`B: 1,800`, `A: 3,900`, `A+: 7,200`, `S: 12,750`; `S+/SS` chỉ qua Gacha / 40 Mảnh); giá Đồ/Ngọc `×1.5`, Đúc Cổ Vật `180/1,620`, Đổi Kệ `135`, Phân giải hoàn `30%`, thu nhập Souls trong trận giảm ~45% và đã bỏ nút test `+300 Souls`.
 
 ---
@@ -134,7 +136,7 @@ Quản lý tại `src/game/features/relicsAndSave.ts`:
 - `souls`, `emeralds`, `bestWave`, `bestExpeditionAct`, `highestStyleRank`
 - `campaignProgress`: tiến độ mở khóa Map 1–5 và số Stage cao nhất mỗi Map (`0..10`)
 - `inventory`: số lượng trang bị & ngọc sở hữu
-- `heroLoadouts` lưu bộ trang bị và ngọc riêng từng tướng. Mỗi bản sao trong kho chỉ có thể lắp cho một tướng. Kho Tướng chỉ hiện bản còn dùng được cho tướng đang chọn. Khi save cũ gán vượt số bản trong kho, game giữ bộ đồ của tướng đang chọn trước rồi giữ các lượt gán còn đủ bản theo thứ tự lưu. Số lượng đồ và ngọc trong kho được giữ nguyên.
+- `heroLoadouts` lưu bộ trang bị và ngọc riêng từng tướng. Mỗi bản sao trong kho chỉ có thể lắp cho một tướng. Kho Tướng chỉ hiện bản còn dùng được cho tướng đang chọn. Khi save cũ gán vượt số bản trong kho, game giữ bộ đồ của tướng đang chọn trước rồi giữ các lượt gán còn đủ bản theo thứ tự lưu. Số bản đồ hoặc ngọc thông thường trong kho được giữ nguyên. Mỗi thẻ Cầu Vồng giữ tối đa một bản.
 - `heroLevels`, `heroCopies`, `heroShards`: cấp độ `1..5`, số bản sao dư, số mảnh từng tướng (`40` mảnh = `1` tướng)
 - `heroGachaPity`, `emeraldGachaPity`, `gachaPity`: bộ đếm Pity Chiêu Mộ Tướng, Gacha Ngọc Lục Bảo và Đúc Cổ Vật
 - `shopRotation`: danh sách xoay vòng cửa hàng

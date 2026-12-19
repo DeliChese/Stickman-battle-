@@ -18,6 +18,8 @@ import {
 } from './bestiaryCatalog';
 import {
   STARTER_SOULS,
+  RAINBOW_CARDS,
+  GEAR_BY_ID,
   cloneLoadout,
   createStarterInventory,
 } from './gearCatalog';
@@ -247,6 +249,10 @@ export function loadSaveData(): PersistentSaveData {
           runes: { ...parsed.inventory!.runes },
         }
       : createStarterInventory();
+    for (const card of RAINBOW_CARDS) {
+      if (inventory.gear[card.id] > 0) inventory.gear[card.id] = 1;
+      else delete inventory.gear[card.id];
+    }
 
     // Ensure starter items exist if inventory came out completely empty
     if (
@@ -361,7 +367,7 @@ export function loadSaveData(): PersistentSaveData {
       Array.isArray(parsed.shopRotation.gearIds) &&
       parsed.shopRotation.gearIds.length > 0
         ? {
-            gearIds: parsed.shopRotation.gearIds,
+            gearIds: parsed.shopRotation.gearIds.filter((id) => GEAR_BY_ID[id] && GEAR_BY_ID[id].rarity !== 'rainbow'),
             runeIds: Array.isArray(parsed.shopRotation.runeIds) ? parsed.shopRotation.runeIds : [],
             refreshCount: Math.max(0, Math.floor(parsed.shopRotation.refreshCount ?? 0)),
           }

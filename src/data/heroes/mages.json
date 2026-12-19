@@ -246,5 +246,67 @@
       "dodgeSpeedMult": 1,
       "energyGainMult": 1
     }
+  },
+  "moutte": {
+    "id": "moutte",
+    "name": "MOUTTE",
+    "titleVi": "Pháp Sư Cánh Sét",
+    "tier": "S+",
+    "summonQuote": "Trời đã nghe tiếng sét của ta.",
+    "role": "mage",
+    "roleLabelVi": "Pháp Sư",
+    "archetype": "Điện vàng · Tốc biến · Ghim mục tiêu",
+    "weaponStyle": "lightning_wings",
+    "weaponName": "Cánh Lôi Quang",
+    "playable": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Siêu Khó",
+    "ratings": {
+      "power": 9,
+      "mobility": 5
+    },
+    "description": "Pháp sư lơ lửng với đôi cánh điện vàng, luân phiên hất điện từ hai tay, tốc biến qua kẻ địch và phóng sư điểu điện bám mục tiêu.",
+    "skills": {
+      "passive": "Cánh Lôi Quang giúp Moutte lơ lửng sát sàn.",
+      "basic": "Tia Điện luân phiên hất tia sét từ tay phải và tay trái. Tầm 7 m, gây 78% ATK sát thương phép.",
+      "skillE": "Lôi Bộ (4,5 giây) tốc biến 12 m theo hướng ngắm, để vệt điện trong 2 giây. Mỗi địch chịu 220% ATK sát thương phép chí mạng ×1,5 mỗi lần dùng. Nhận giáp điện bằng 10% máu tối đa trong tối đa 5 giây.",
+      "skillQ": "Sư Điểu Lôi Quang (20 giây) gồng điện ở hai tay, mở tầm nhìn thêm 20% và hiện vòng ngắm 16 m. Vẫn đánh thường và dùng E. Bấm Q lần nữa để hủy và hồi 10 giây. Click ghim địch trong vòng để dùng 100 năng lượng và đẩy sư điểu thẳng tới mục tiêu, kể cả khi mục tiêu đã ra ngoài vòng hoặc đang ở trên không. Chạm mục tiêu gây 320% ATK sát thương phép."
+    },
+    "accentHex": "#ffcd45",
+    "palette": {
+      "core": "#10121a",
+      "outline": "#ffcd45",
+      "glow": "#ffcd45",
+      "slashOuter": "#ffcd45",
+      "slashMid": "#ffcd45",
+      "slashCore": "#fff7dd",
+      "eye": "#fff7dd",
+      "aura": "#ffcd45",
+      "bladeEdge": "#fff7dd",
+      "bladeHilt": "#333126",
+      "scarfPrimary": "#ffcd45",
+      "scarfTrim": "#fff7dd"
+    },
+    "stats": {
+      "maxHp": 215,
+      "baseAtk": 35,
+      "damageType": "magic",
+      "critRate": 0.16,
+      "critDamage": 1.6,
+      "armor": 7,
+      "magicArmor": 16,
+      "moveSpeed": 362,
+      "baseCdE": 4.5,
+      "baseCdQ": 20,
+      "damageMult": 1.12,
+      "attackSpeedMult": 1.02,
+      "reachMult": 1,
+      "cooldownMult": 1,
+      "bladeLengthMult": 1,
+      "bladeCurvature": 0,
+      "vfxScale": 1,
+      "dodgeSpeedMult": 1,
+      "energyGainMult": 1
+    }
   }
 }

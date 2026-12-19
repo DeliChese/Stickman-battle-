@@ -70,6 +70,7 @@ import {
   HeroGachaPityState,
 } from '../game/types';
 import { GearGlyph } from './GearIcon';
+import { RainbowGearCollection } from './RainbowGearCollection';
 import { GachaRevealOverlay } from './GachaRevealOverlay';
 import type { GachaRevealBatch } from './GachaRevealOverlay';
 import { HeroRevealOverlay, HeroRevealPull } from './HeroRevealOverlay';
@@ -230,7 +231,7 @@ export function ShopGachaOverlay({
     return Object.entries(inventory.gear)
       .filter(([, count]) => count > 0)
       .map(([id, count]) => ({ item: GEAR_BY_ID[id], count }))
-      .filter((e) => Boolean(e.item))
+      .filter(({ item }) => item && item.rarity !== 'rainbow')
       .sort((a, b) => RARITY_META[a.item.rarity].rank - RARITY_META[b.item.rarity].rank);
   }, [inventory.gear]);
 
@@ -679,7 +680,7 @@ export function ShopGachaOverlay({
                 </div>
 
                 <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 10 }}>
-                  Tỉ lệ: <span style={{ color: '#f43f5e' }}>Thần Thoại 2.5%</span> ·{' '}
+                  Tỉ lệ đồ/ngọc thường: <span style={{ color: '#f43f5e' }}>Thần Thoại 2.5%</span> ·{' '}
                   <span style={{ color: '#facc15' }}>Huyền Thoại 8.5%</span> ·{' '}
                   <span style={{ color: '#c084fc' }}>Sử Thi 21%</span> ·{' '}
                   <span style={{ color: '#38bdf8' }}>Hiếm 36%</span> · Thường 32%
@@ -712,6 +713,8 @@ export function ShopGachaOverlay({
               </div>
             </div>
 
+            <RainbowGearCollection gear={inventory.gear} showRate />
+
             {pullResults && pullResults.length > 0 && (
               <div style={{ marginTop: 14 }}>
                 <div
@@ -741,7 +744,7 @@ export function ShopGachaOverlay({
                     return (
                       <div
                         key={`${res.id}-${idx}`}
-                        className={`gacha-result-card ${res.rarity === 'mythic' ? 'mythic-glow' : ''} ${
+                        className={`gacha-result-card ${res.rarity === 'rainbow' ? 'rainbow-gear' : res.rarity === 'mythic' ? 'mythic-glow' : ''} ${
                           res.rarity === 'legendary' ? 'legendary-glow' : ''
                         }`}
                         style={{

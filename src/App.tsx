@@ -608,6 +608,7 @@ export default function App() {
           emeralds={hud.emeralds}
           activeLoadout={hud.activeLoadout}
           inventory={getInventoryForHero(hud.inventory, hud.heroLoadouts, hud.characterId)}
+          ownedGear={hud.inventory.gear}
           heroLevels={hud.heroLevels}
           heroCopies={hud.heroCopies}
           heroShards={hud.heroShards}

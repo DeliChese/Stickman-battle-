@@ -74,6 +74,7 @@ import {
   getHeroUpgradeCost,
 } from '../game/features/heroProgression';
 import { GearGlyph } from './GearIcon';
+import { RainbowGearCollection } from './RainbowGearCollection';
 import { TierBadge } from './TierBadge';
 import emeraldIcon from '../assets/images/emerald.webp';
 
@@ -86,6 +87,7 @@ interface ArmoryOverlayProps {
   heroCopies: Partial<Record<CharacterId, number>>;
   heroShards: Partial<Record<CharacterId, number>>;
   inventory: InventoryState;
+  ownedGear: InventoryState['gear'];
 
   onSelectHero: (id: CharacterId) => void;
   onApplyLoadout: (id: CharacterId, loadout: HeroLoadout) => void;
@@ -127,6 +129,7 @@ export function ArmoryOverlay({
   heroCopies,
   heroShards,
   inventory,
+  ownedGear,
   onSelectHero,
   onApplyLoadout,
   onUpgradeHeroLevel,
@@ -391,7 +394,7 @@ export function ArmoryOverlay({
     const check = canEquipGearInLoadout(draftLoadout, item.id);
     if (!check.allowed) {
       setMythicWarning({
-        message: check.reason ?? 'Chỉ được mang tối đa 1 món Thần Thoại.',
+        message: check.reason ?? 'Chỉ được mang tối đa 1 món Thần Thoại hoặc Cầu Vồng.',
         pendingItemId: item.id,
         conflictingSlot: check.conflictingSlot,
       });
@@ -509,7 +512,7 @@ export function ArmoryOverlay({
 
             <div className="arm-stage-top-right font-display">
               <span className="arm-mythic-readout">
-                Thần Thoại:{' '}
+                Thần Thoại / Cầu Vồng{' '}
                 <strong style={{ color: mythicCount > 0 ? '#f43f5e' : '#e2e8f0' }}>{mythicCount}/1</strong>
               </span>
             </div>
@@ -647,7 +650,7 @@ export function ArmoryOverlay({
                       type="button"
                       className={`arm-gear-node ${eqItem ? 'equipped' : 'empty'} ${
                         isDraftChanged ? 'changed' : ''
-                      }`}
+                      } ${eqItem?.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
                       style={{
                         borderColor: rarity ? rarity.color : undefined,
                         background: rarity ? rarity.bg : undefined,
@@ -974,7 +977,7 @@ export function ArmoryOverlay({
               </span>
               <span>·</span>
               <span>
-                Thần Thoại: <strong style={{ color: mythicCount > 0 ? '#f43f5e' : '#e2e8f0' }}>{mythicCount}/1</strong>
+                Thần Thoại / Cầu Vồng <strong style={{ color: mythicCount > 0 ? '#f43f5e' : '#e2e8f0' }}>{mythicCount}/1</strong>
               </span>
             </div>
           </div>
@@ -990,7 +993,7 @@ export function ArmoryOverlay({
                 <button
                   key={slot}
                   type="button"
-                  className={`arm-mini-slot ${active ? 'active' : ''} ${eqItem ? 'filled' : ''}`}
+                  className={`arm-mini-slot ${active ? 'active' : ''} ${eqItem ? 'filled' : ''} ${eqItem?.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
                   style={{
                     borderColor: active ? activeChar.accentHex : rarity ? rarity.color : undefined,
                   }}
@@ -1156,10 +1159,14 @@ export function ArmoryOverlay({
                   className="arm-swap-btn font-display"
                   onClick={handleSwapConflictingMythic}
                 >
-                  Hoán Đổi Thần Thoại
+                  Đổi món đang lắp
                 </button>
               )}
             </div>
+          )}
+
+          {(invFilter === 'all' || invFilter === 'core') && (rarityFilter === 'all' || rarityFilter === 'rainbow') && (
+            <RainbowGearCollection gear={ownedGear} />
           )}
 
           {/* Compact Grid of Items — Clicking [i] Expands Details INLINE Right On That Item Card! */}
@@ -1174,7 +1181,7 @@ export function ArmoryOverlay({
                 return (
                   <div
                     key={detailKey}
-                    className={`arm-grid-tile expanded ${equippedInDraft ? 'equipped' : ''}`}
+                    className={`arm-grid-tile expanded ${equippedInDraft ? 'equipped' : ''} ${item.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
                     style={{
                       borderColor: rarity.color,
                       background: rarity.bg,
@@ -1237,7 +1244,7 @@ export function ArmoryOverlay({
               return (
                 <div
                   key={detailKey}
-                  className={`arm-grid-tile ${equippedInDraft ? 'equipped' : ''}`}
+                  className={`arm-grid-tile ${equippedInDraft ? 'equipped' : ''} ${item.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
                   style={{
                     borderColor: equippedInDraft ? rarity.color : `${rarity.color}48`,
                     background: equippedInDraft ? rarity.bg : undefined,

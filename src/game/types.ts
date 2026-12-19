@@ -232,7 +232,7 @@ export type WeaponStyle =
   | 'railbow'
   | 'seed_staff'
   | 'stone_cleaver'
-  | 'twin_totem'
+  | 'lightning_wings'
   | 'hawk_bow'
   | 'tbd';
 
@@ -433,7 +433,9 @@ export type FighterState =
   | 'aodawaAimQ'
   | 'aodawaSkillQ'
   | 'moutteStrike'
+  | 'moutteStrikeL'
   | 'moutteSkillE'
+  | 'moutteAimQ'
   | 'moutteSkillQ'
   | 'achikoShot'
   | 'achikoAimQ'

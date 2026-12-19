@@ -1,0 +1,77 @@
+.rainbow-gear {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(132deg, #221d38 5%, #332547 38%, #172e3c 72%, #272039) padding-box,
+    linear-gradient(112deg, #ff8ea3, #f6cf7d, #99e9b7, #7cd8ff, #b59bfa, #f3a6dd) border-box !important;
+}
+
+.rainbow-gear-glyph {
+  filter: drop-shadow(-1px 0 3px #f3a6dd88) drop-shadow(1px 0 3px #7cd8ff88);
+}
+
+.rainbow-collection {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #7f64a051;
+  border-radius: 10px;
+  background: #20182d;
+  color: #f6ebfb;
+}
+
+.rainbow-collection header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.rainbow-collection header span,
+.rainbow-collection p,
+.rainbow-collection small {
+  color: #c1b5d1;
+  font-size: 11px;
+  margin: 0;
+}
+
+.rainbow-collection-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 6px;
+}
+
+.rainbow-collection-cards > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.rainbow-collection-cards svg { flex: 0 0 auto; }
+.rainbow-collection small { display: block; }
+.rainbow-collection-missing { border: 1px solid #5f536f; }
+
+.gacha-reveal-front.rainbow-gear {
+  box-shadow: 0 0 18px #f3a6dd56, 0 0 42px #7cd8ff30;
+}
+
+.gacha-reveal-card.is-settled .rainbow-gear-glyph {
+  animation: rainbow-gear-pulse 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes rainbow-gear-pulse {
+  from { filter: drop-shadow(-4px 0 8px #f3a6ddb0) drop-shadow(3px 0 5px #7cd8ff99); }
+  to { filter: drop-shadow(4px 0 9px #f6cf7d99) drop-shadow(-3px 0 7px #99e9b7b0); }
+}
+
+.gacha-reveal-dialog.reduced .rainbow-gear-glyph,
+.gacha-reveal-dialog.instant .rainbow-gear-glyph { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gacha-reveal-card.is-settled .rainbow-gear-glyph { animation: none; }
+}

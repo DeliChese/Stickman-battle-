@@ -1,18 +1,19 @@
+import { drawMoutteHands, mouttePose } from './moutteVisuals';
 import type { Graphics } from 'pixi.js';
 import type { BonePose, FighterPalette, FighterState, SkeletonJoints } from '../types';
 import { aodawaPose, drawAodawa } from './aodawaVisuals';
 import { isSonLamAction, type SonLamId } from '../heroes/sonLamAttacks';
 
-const stances: Record<SonLamId, Partial<BonePose>> = {
+const stances: Record<Exclude<SonLamId, 'moutte'>, Partial<BonePose>> = {
   futugo: { hipY: 2, torso: -0.09, upperArmR: -0.83, lowerArmR: 1.62, upperArmL: 0.39, lowerArmL: -0.45 },
   aodawa: { hipY: 10, torso: 0.25, upperLegL: -0.62, lowerLegL: 0.33, upperLegR: 0.54, lowerLegR: -0.3, upperArmR: 0.61, lowerArmR: 1.03, upperArmL: -0.43 },
-  moutte: { hipY: 5, torso: -0.2, upperLegL: -0.4, upperArmL: -0.91, lowerArmL: 1.46, upperArmR: 0.95, lowerArmR: 1.12 },
   achiko: { hipY: 7, torso: 0.17, head: -0.13, upperLegL: -0.53, upperLegR: 0.5, upperArmR: 1.36, lowerArmR: 0.26, upperArmL: 0.85, lowerArmL: 1.92 },
 };
 
 export function sonLamPose(
   hero: SonLamId, state: FighterState, time: number, clock: number, neutral: BonePose, armLength: number
 ): BonePose | undefined {
+  if (hero === 'moutte') return mouttePose(state, time, clock, neutral);
   if (state !== 'idle' && !isSonLamAction(state)) return;
   const pose = { ...neutral, ...stances[hero] };
   const sway = Math.sin(clock * 3.1);
@@ -31,11 +32,6 @@ export function sonLamPose(
       break;
     case 'aodawa':
       return aodawaPose(pose, state, time, armLength);
-    case 'moutte':
-      pose.upperArmL -= 1.7 * follow;
-      pose.upperArmR += (state === 'moutteSkillE' ? -1.6 : 1.75) * follow;
-      pose.torso += 0.36 * follow;
-      break;
     case 'achiko':
       pose.upperArmR += follow * 0.55;
       pose.lowerArmL += state === 'achikoAimQ' ? 0.96 : windup * 0.8;
@@ -77,29 +73,7 @@ export function drawSonLamWeapon(
       drawAodawa(g, j, facing, s, p, alpha, state);
       break;
     case 'moutte':
-      for (const [hand, sign] of [[j.handL, -1], [j.handR, 1]] as const) {
-        const bob = Math.sin(clock * 4 + sign) * 3 * s;
-        const topX = hand.x + sign * 8 * s;
-        const topY = hand.y - 31 * s + bob;
-        g.moveTo(hand.x, hand.y + 9 * s).lineTo(topX, topY).stroke(stroke(2));
-        g.moveTo(topX - 10 * s, topY - 10 * s).quadraticCurveTo(topX, topY - 17 * s, topX + 10 * s, topY - 10 * s)
-          .quadraticCurveTo(topX + 12 * s, topY + 4 * s, topX, topY + 13 * s)
-          .quadraticCurveTo(topX - 12 * s, topY + 9 * s, topX - 10 * s, topY - 10 * s)
-          .fill({ color: 0x463149, alpha }).stroke(stroke(1.6));
-        for (const eye of [-1, 1]) {
-          g.ellipse(topX + eye * 4.5 * s, topY - 3 * s, 2.4 * s, 1.5 * s)
-            .fill({ color: sign < 0 ? 0xd8c6fe : 0xe1ffd8, alpha });
-        }
-        g.moveTo(topX - 3 * s, topY + 4 * s).quadraticCurveTo(topX, topY + 1 * s, topX + 3 * s, topY + 4 * s)
-          .lineTo(topX, topY + 8 * s).closePath().fill({ color: p.bladeEdge, alpha: alpha * 0.77 });
-      }
-      for (const sign of [-1, 1]) {
-        g.moveTo(head.x + sign * 9 * s, head.y - 8 * s)
-          .bezierCurveTo(head.x + sign * 18 * s, head.y - 10 * s, head.x + sign * 11 * s, head.y - 25 * s, head.x + sign * 24 * s, head.y - 32 * s)
-          .quadraticCurveTo(head.x + sign * 20 * s, head.y - 21 * s, head.x + sign * 21 * s, head.y - 15 * s)
-          .quadraticCurveTo(head.x + sign * 14 * s, head.y - 8 * s, head.x + sign * 9 * s, head.y - 8 * s)
-          .fill({ color: 0xb2a2c1, alpha }).stroke(stroke(1.25, p.bladeEdge));
-      }
+      drawMoutteHands(g, j, facing, s, p, alpha, clock, state);
       break;
     case 'achiko': {
       const angle = aimAngle ?? (facing === 1 ? 0 : Math.PI);

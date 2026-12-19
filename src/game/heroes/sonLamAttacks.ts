@@ -46,10 +46,8 @@ export const SON_LAM_ATTACKS = {
   aodawaSkillE: attack('aodawaSkillE', 0.86, AODAWA_E.impactTime, { heavy: true }),
   aodawaAimQ: attack('aodawaAimQ', AODAWA_Q.aimSeconds, AODAWA_Q.aimSeconds),
   aodawaSkillQ: attack('aodawaSkillQ', 0.52, 0.15, { heavy: true }),
-  moutteStrike: attack('moutteStrike', 0.41, 0.15, {
-    damage: 41, rangeX: 114, rangeY: 102, offsetX: 54, lungeSpeed: 70,
-    slashRadius: 76, slashStyle: 'rightDraw',
-  }),
+  moutteStrike: attack('moutteStrike', 0.36, 0.13),
+  moutteStrikeL: attack('moutteStrikeL', 0.36, 0.13),
   moutteSkillE: attack('moutteSkillE', 0.34, 0.12),
   moutteSkillQ: attack('moutteSkillQ', 0.59, 0.22, { heavy: true }),
   achikoShot: attack('achikoShot', 0.37, 0.16, { recoveryCooldown: 0.12 }),

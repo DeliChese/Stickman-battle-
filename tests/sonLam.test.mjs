@@ -16,7 +16,6 @@ function fixture(targets = []) {
     energy: () => {},
     recoil: () => {},
     cue: () => {},
-    disruptSummons: () => {},
   };
   return { context, hits };
 }
@@ -51,7 +50,7 @@ test('Each Địa Mạch Phá placement raises one column at its own click posit
   const { context, hits } = fixture(targets);
   context.clampX = (x) => x;
   const controller = new SonLamController();
-  controller.onMeleeHit('aodawaCleave', targets[0], context);
+  controller.onMeleeHit('aodawaCleave', context);
   controller.plantAodawaColumn(205, 0);
   controller.update('aodawa', 0.1, context);
   assert.deepEqual(hits.map(({ id }) => id), [1]);
@@ -131,36 +130,6 @@ test('Aodawa keeps every placed column during Q and collapses them together afte
   assert.equal(columns().length, 0);
 });
 
-test('Moutte sends laughing masks to the selected target for eight seconds', () => {
-  const target = { id: 8, x: 400, y: 560, isBoss: false, invincibleTimer: 0 };
-  const { context } = fixture([target]);
-  const mocked = [];
-  context.mock = (selected) => { mocked.push(selected.id); return true; };
-  const controller = new SonLamController();
-  controller.update('moutte', 0, context);
-  controller.prepare({ x: 400, y: 512 });
-  controller.activate('moutteSkillE', context);
-  assert.deepEqual(mocked, [8]);
-  assert.equal(controller.visuals('moutte', [target]).filter((fx) => fx.shape === 'mask').length, 1);
-  controller.update('moutte', 8, context);
-  assert.equal(controller.visuals('moutte', [target]).some((fx) => fx.shape === 'mask'), false);
-});
-
-test('Moutte stage fires balloons and candy for ten seconds at the chosen target', () => {
-  const target = { id: 8, x: 400, y: 560, isBoss: false, invincibleTimer: 0 };
-  const { context, hits } = fixture([target]);
-  const controller = new SonLamController();
-  controller.prepare({ x: 400, y: 512 });
-  controller.activate('moutteSkillQ', context);
-  assert.equal(controller.performing, true);
-  for (let i = 0; i < 570; i++) controller.update('moutte', 1 / 60, context);
-  assert.ok(hits.some(({ power }) => power === 1.15));
-  assert.ok(hits.some(({ power }) => power === 1.55));
-  assert.equal(controller.visuals('moutte', [target]).some((fx) => fx.shape === 'stage'), true);
-  for (let i = 0; i < 32; i++) controller.update('moutte', 1 / 60, context);
-  assert.equal(controller.performing, false);
-});
-
 test('Melee and projectiles detect the visible head independently of the body', () => {
   const head = { x: 240, y: 420, radius: 14 };
   assert.equal(boxHitsHead(head, 207, 409, 23, 5), true);
@@ -180,18 +149,6 @@ test('Hunt mark follows a target ID after relocation and disappears on expiry', 
   assert.equal(controller.visuals('achiko', [target]).find((effect) => effect.shape === 'huntMark')?.x, 420);
   controller.update('achiko', 5, context);
   assert.ok(controller.visuals('achiko', [target]).every((effect) => effect.shape !== 'huntMark'));
-});
-
-test('Moutte loses the link when an opponent defeats one spirit and can link after it returns', () => {
-  const { context } = fixture();
-  const controller = new SonLamController();
-  controller.update('moutte', 0, context);
-  assert.equal(controller.canLink(), true);
-  const wolf = controller.visuals('moutte', []).find((effect) => effect.shape === 'wolf');
-  assert.equal(controller.strikeSpirits(wolf, wolf, 20, 62), true);
-  assert.equal(controller.canLink(), false);
-  controller.update('moutte', 4.51, context);
-  assert.equal(controller.canLink(), true);
 });
 
 test('Achiko releases one straight piercing arrow and hits multiple targets once', () => {

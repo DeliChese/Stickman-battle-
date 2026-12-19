@@ -1,3 +1,4 @@
+import type { MoutteFx } from './moutte';
 import type { FighterState, HeroStatusPill, Vec2 } from '../types';
 import type { SonLamId } from './sonLamAttacks';
 import { segmentDistance, segmentHitsHead, type HeadHurtbox } from '../features/hurtboxes.ts';
@@ -23,13 +24,15 @@ export interface SonLamShotPath {
 }
 
 export type SonLamFx =
-  | { shape: 'seed' | 'arrow' | 'piercingArrow' | 'hawkDive' | 'wolf' | 'owl' | 'hawk' | 'seedMark' | 'huntMark'; x: number; y: number; angle?: number; hp?: number; selected?: boolean }
+  | { shape: 'seed' | 'arrow' | 'piercingArrow' | 'hawkDive' | 'hawk' | 'seedMark' | 'huntMark'; x: number; y: number; angle?: number; hp?: number }
   | { shape: 'bramble' | 'roots'; x: number; y: number; radius: number; hp?: number }
-  | { shape: 'link' | 'aim'; x: number; y: number; end: Vec2 }
+  | { shape: 'aim'; x: number; y: number; end: Vec2 }
   | { shape: 'ridge'; ridge: AodawaRidge }
-  | { shape: 'mask' | 'stage' | 'clown' | 'balloon' | 'candy'; x: number; y: number };
+  | MoutteFx;
 
 export interface SonLamHit {
+  crit?: boolean;
+  heavy?: boolean;
   power: number;
   skill?: boolean;
   stun?: number;
@@ -53,12 +56,10 @@ export interface SonLamContext {
   energy: (amount: number) => void;
   recoil: (velocity: number) => void;
   cue: (point: Vec2, radius: number, label?: string) => void;
-  disruptSummons: (start: Vec2, end: Vec2) => void;
-  mock?: (target: SonLamTarget) => boolean;
 }
 
 interface Spirit extends Vec2 {
-  shape: 'wolf' | 'owl' | 'hawk';
+  shape: 'hawk';
   hp: number;
   revive: number;
   order?: { point: Vec2; target?: number; power: number; skill: boolean; sweepHits?: Set<number> };
@@ -83,17 +84,11 @@ export class SonLamController {
   private bramble?: Vec2 & { hp: number; until: number };
   private roots?: Vec2 & { until: number };
   private elapsed = 0;
-  private linkUntil = 0;
-  private selected = 0;
   private mountain = 0;
   private quickdrawUntil = 0;
-  private spiritEchoUntil = 0;
   private mountainWaves: Array<{ ridge: AodawaRidge; stacks: number; hitIds: Set<number> }> = [];
   private aodawaCastStacks = 0;
   private aim: Vec2 = { x: 0, y: 0 };
-  private mockTarget?: { id: number; until: number };
-  private stage?: { target: number; x: number; y: number; until: number; next: number; count: number };
-  private stageShots: Array<{ x: number; y: number; to: Vec2; kind: 'balloon' | 'candy'; life: number }> = [];
 
   reset(): void {
     this.marks.clear();
@@ -103,32 +98,18 @@ export class SonLamController {
     this.bramble = undefined;
     this.roots = undefined;
     this.elapsed = 0;
-    this.linkUntil = 0;
-    this.selected = 0;
     this.mountain = 0;
     this.quickdrawUntil = 0;
-    this.spiritEchoUntil = 0;
     this.mountainWaves = [];
     this.aodawaCastStacks = 0;
-    this.mockTarget = undefined;
-    this.stage = undefined;
-    this.stageShots = [];
   }
 
   prepare(aim: Vec2): void {
     this.aim = aim;
   }
 
-  selectSpirit(): void {
-    this.selected = 1 - this.selected;
-  }
-
   get quickdraw(): boolean {
     return this.quickdrawUntil > this.elapsed;
-  }
-
-  get performing(): boolean {
-    return Boolean(this.stage && this.stage.until > this.elapsed);
   }
 
   get shootingSpeed(): number {
@@ -139,18 +120,8 @@ export class SonLamController {
     return achikoAim(torso(player), this.aim, player.facing);
   }
 
-  canLink(): boolean {
-    const [wolf, owl] = this.spirits;
-    return Boolean(wolf?.hp && owl?.hp);
-  }
-
-  onMeleeHit(state: FighterState, target: SonLamTarget, ctx: SonLamContext): void {
+  onMeleeHit(state: FighterState, ctx: SonLamContext): void {
     if (state === 'aodawaCleave') this.addMountain(ctx);
-    if (state !== 'moutteStrike') return;
-    const point = torso(target);
-    const available = this.spirits.filter((spirit) => spirit.hp > 0 && !spirit.order && distance(spirit, point) <= 260);
-    const spirit = available.find((candidate) => candidate === this.spirits[this.selected]) ?? available[0];
-    if (spirit) spirit.order = { point, target: target.id, power: 1, skill: false };
   }
 
   private addMountain(ctx: SonLamContext): void {
@@ -225,21 +196,6 @@ export class SonLamController {
       }
       case 'aodawaSkillQ': {
         this.plantAodawaColumn(ctx.clampX(aim.x), 0);
-        return;
-      }
-      case 'moutteSkillE': {
-        const target = ctx.targets.filter((t) => distance(torso(t), aim) <= 160 && distance(p, t) <= 900)
-          .sort((a, b) => distance(torso(a), aim) - distance(torso(b), aim))[0];
-        if (target && ctx.mock?.(target)) this.mockTarget = { id: target.id, until: this.elapsed + 8 };
-        return;
-      }
-      case 'moutteSkillQ': {
-        const target = ctx.targets.filter((t) => distance(p, t) <= 1100)
-          .sort((a, b) => distance(torso(a), aim) - distance(torso(b), aim))[0];
-        if (target) {
-          for (const spirit of this.spirits) spirit.order = undefined;
-          this.stage = { target: target.id, x: target.x, y: target.y, until: this.elapsed + 10, next: this.elapsed, count: 0 };
-        }
         return;
       }
       case 'achikoShot':
@@ -321,30 +277,6 @@ export class SonLamController {
 
   update(hero: SonLamId, dt: number, ctx: SonLamContext): void {
     this.elapsed += dt;
-    if (this.stage && this.elapsed < this.stage.until) {
-      const stage = this.stage;
-      const target = ctx.targets.find((t) => t.id === stage.target);
-      if (target && this.elapsed >= stage.next) {
-        const kind = stage.count++ % 2 ? 'candy' : 'balloon';
-        stage.next = this.elapsed + 0.65;
-        this.stageShots.push({ x: stage.x + Math.sin(this.elapsed * 2) * 135, y: stage.y - 90,
-          to: torso(target), kind, life: 1.2 });
-      }
-    } else if (this.stage) {
-      this.stage = undefined;
-      this.stageShots = [];
-    }
-    this.stageShots = this.stageShots.filter((shot) => {
-      const from = { x: shot.x, y: shot.y };
-      const travel = Math.min(1, dt * 580 / (distance(shot, shot.to) || 1));
-      shot.x += (shot.to.x - shot.x) * travel;
-      shot.y += (shot.to.y - shot.y) * travel;
-      shot.life -= dt;
-      const target = ctx.targets.find((t) => t.id === this.stage?.target);
-      if (target && segmentDistance(torso(target), from, shot) < 38 &&
-        ctx.hit(target, { power: shot.kind === 'candy' ? 1.55 : 1.15, skill: true, preserveMotion: true })) return false;
-      return shot.life > 0 && travel < 1;
-    });
     for (const wave of this.mountainWaves) {
       wave.ridge.age += dt;
       wave.ridge.remaining = (wave.ridge.remaining ?? AODAWA_Q.columnSeconds) - (wave.ridge.held ? 0 : dt);
@@ -384,7 +316,6 @@ export class SonLamController {
     const spawn = (shape: Spirit['shape'], dx: number, dy: number): Spirit => ({
       x: ctx.clampX(ctx.player.x + dx), y: ctx.player.y + dy, shape, hp: SPIRIT_HP, revive: 0,
     });
-    if (hero === 'moutte') this.spirits = [spawn('wolf', 42, -26), spawn('owl', -55, -114)];
     if (hero === 'achiko') this.spirits = [spawn('hawk', -45, -111)];
   }
 
@@ -428,23 +359,20 @@ export class SonLamController {
       if (!spirit.hp) {
         if (this.elapsed < spirit.revive) continue;
         spirit.hp = SPIRIT_HP;
-        const offset = spirit.shape === 'wolf' ? 42 : -55;
-        spirit.x = ctx.clampX(ctx.player.x + ctx.player.facing * offset);
-        spirit.y = ctx.player.y - (spirit.shape === 'wolf' ? 26 : 114);
+        spirit.x = ctx.clampX(ctx.player.x - ctx.player.facing * 45);
+        spirit.y = ctx.player.y - 111;
       }
       const order = spirit.order;
       if (!order) {
-        if (spirit.shape === 'hawk' || distance(spirit, ctx.player) > 470) {
-          const x = ctx.clampX(ctx.player.x - ctx.player.facing * 50);
-          spirit.x += (x - spirit.x) * Math.min(1, dt * 4);
-          spirit.y += (ctx.player.y - 105 - spirit.y) * Math.min(1, dt * 4);
-        }
+        const x = ctx.clampX(ctx.player.x - ctx.player.facing * 50);
+        spirit.x += (x - spirit.x) * Math.min(1, dt * 4);
+        spirit.y += (ctx.player.y - 105 - spirit.y) * Math.min(1, dt * 4);
         continue;
       }
       const tracked = ctx.targets.find((target) => target.id === order.target);
       const point = tracked ? torso(tracked) : order.point;
       const gap = distance(spirit, point);
-      const travel = dt * (order.sweepHits ? ACHIKO_E.speed : spirit.shape === 'wolf' ? 640 : 960);
+      const travel = dt * (order.sweepHits ? ACHIKO_E.speed : 960);
       const from = { x: spirit.x, y: spirit.y };
       const progress = Math.min(1, travel / (gap || 1));
       spirit.x += (point.x - spirit.x) * progress;
@@ -471,46 +399,26 @@ export class SonLamController {
       for (const target of ctx.targets) {
         if (distance(point, torso(target)) > 66) continue;
         if (!ctx.hit(target, { power: order.power, skill: order.skill })) continue;
-        const partner = this.spirits.find((other) => other !== spirit && other.hp > 0 && distance(other, torso(target)) <= 185);
-        if (spirit.shape !== 'hawk' && partner && this.spiritEchoUntil <= this.elapsed) {
-          this.spiritEchoUntil = this.elapsed + 1.1;
-          ctx.hit(target, { power: 0.56, skill: true, preserveMotion: true });
-          ctx.cue(partner, 42);
-        }
       }
     }
   }
 
   visuals(hero: SonLamId, targets: SonLamTarget[]): SonLamFx[] {
     const effects: SonLamFx[] = [];
-    const mocked = targets.find((target) => target.id === this.mockTarget?.id);
-    if (mocked && this.mockTarget && this.mockTarget.until > this.elapsed) {
-      effects.push({ shape: 'mask', x: mocked.x, y: mocked.y - 65 });
-    }
-    if (this.stage && this.stage.until > this.elapsed) {
-      effects.push({ shape: 'stage', x: this.stage.x, y: this.stage.y });
-      effects.push({ shape: 'clown', x: this.stage.x + Math.sin(this.elapsed * 2) * 135, y: this.stage.y });
-      effects.push(...this.stageShots.map((shot) => ({ shape: shot.kind, x: shot.x, y: shot.y })));
-    }
     const b = this.bramble;
     if (b?.hp && b.until > this.elapsed) effects.push({ shape: 'bramble', x: b.x, y: b.y, radius: 28, hp: b.hp / BRAMBLE_HP });
     if (this.roots && this.roots.until > this.elapsed) effects.push({ shape: 'roots', x: this.roots.x, y: this.roots.y, radius: 125 });
     for (const shot of this.shots) effects.push({ shape: shot.shape, x: shot.x, y: shot.y, angle: Math.atan2(shot.velocity.y, shot.velocity.x) });
-    for (const [index, spirit] of this.spirits.entries()) {
+    for (const spirit of this.spirits) {
       if (!spirit.hp) continue;
       const sweep = spirit.order?.sweepHits ? spirit.order.point : undefined;
       effects.push({
         shape: sweep ? 'hawkDive' : spirit.shape, x: spirit.x, y: spirit.y, hp: spirit.hp / SPIRIT_HP,
-        selected: hero === 'moutte' && index === this.selected,
         angle: sweep ? achikoAim(spirit, sweep, 1) : undefined,
       });
     }
     for (const target of targets) {
       if (this.marks.has(target.id)) effects.push({ shape: hero === 'futugo' ? 'seedMark' : 'huntMark', x: target.x, y: target.y - 104 });
-    }
-    if (hero === 'moutte' && this.linkUntil > this.elapsed && this.canLink()) {
-      const [wolf, owl] = this.spirits;
-      effects.push({ shape: 'link', x: wolf.x, y: wolf.y, end: { x: owl.x, y: owl.y } });
     }
     for (const { ridge } of this.mountainWaves) {
       effects.push({ shape: 'ridge', ridge: { ...ridge } });
@@ -518,11 +426,9 @@ export class SonLamController {
     return effects;
   }
 
-  hud(hero: SonLamId): HeroStatusPill {
-    const label = { futugo: 'Hạt Mầm', aodawa: 'Thế Sơn', moutte: 'Linh thú nhận lệnh', achiko: 'Dấu Săn' }[hero];
+  hud(hero: Exclude<SonLamId, 'moutte'>): HeroStatusPill {
+    const label = { futugo: 'Hạt Mầm', aodawa: 'Thế Sơn', achiko: 'Dấu Săn' }[hero];
     const value = hero === 'aodawa' ? `${this.mountain}/3`
-      : hero === 'moutte' && this.performing ? `Sân khấu ${Math.ceil(this.stage!.until - this.elapsed)}s`
-      : hero === 'moutte' ? (this.selected === 0 ? 'Sói · R đổi' : 'Cú · R đổi')
       : hero === 'achiko' && this.quickdraw ? `+45% tốc bắn · +10% hút máu · ${(this.quickdrawUntil - this.elapsed).toFixed(1)}s`
       : `${this.marks.size}`;
     return { id: `${hero}.resource`, characterId: hero, kind: 'text', label, value, tone: 'buff', icon: 'sparkle', priority: 90 };

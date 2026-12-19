@@ -6,6 +6,7 @@ import { StageTerrainManager } from '../src/game/features/stageTerrain.ts';
 import { NaturalHazardController, NATURAL_EFFECTS, NATURAL_HAZARDS } from '../src/game/features/naturalHazards.ts';
 import { blockRevival, canRevive, reviveFighter, healLivingFighter } from '../src/game/features/revivalRules.ts';
 import { KenseiController } from '../src/game/heroes/kensei.ts';
+import { MoutteController } from '../src/game/heroes/moutte.ts';
 import { kenseiQAction } from '../src/game/heroes/kenseiQ.ts';
 import { PVE_BALANCE, isPveEnemy, predictPlayerX, safeEvadeDirection, resistSlow } from '../src/game/features/pveBalance.ts';
 import { StickmanGameEngine } from '../src/game/engine.ts';
@@ -37,18 +38,39 @@ function engineFixture() {
 
 const fighter = { x: 2500, y: 560, alive: true, isPlayer: true, isBoss: false };
 
-test('Moutte mock scales damage and movement for one target and expires', () => {
+test('engine routes Moutte Q cancellation, basic and E inputs, and a PvP target click', (t) => {
+  t.mock.method(sound, 'playBlink', noop);
   const engine = engineFixture();
-  const target = { ...engine.player, isPlayer: false, isBoss: false, stance: 'ronin',
-    archetype: 'striker', isDummy: false, killed: false, aodawaWeaken: 0 };
-  assert.equal(engine.applyMoutteMock(target, 0.1), true);
-  assert.equal(engine.aodawaAttackMultiplier(target), 0.9);
-  assert.equal(engine.aodawaMoveMultiplier(target), 0.9);
-  engine.tickHeroControlDebuffs(target, 8);
-  assert.equal(engine.aodawaAttackMultiplier(target), 1);
-  assert.equal(engine.aodawaMoveMultiplier(target), 1);
-  assert.equal(engine.applyMoutteMock(target, 0.18), true);
-  assert.ok(Math.abs(engine.aodawaAttackMultiplier(target) - 0.82) < 1e-9);
+  const rival = { ...engine.player, id: 2, x: 2900, isPlayer: false };
+  const states = [];
+  Object.assign(engine, {
+    characterId: 'moutte', mode: 'pvp_local', enemies: [rival],
+    moutte: new MoutteController(), energy: 100, maxEnergy: 100,
+    skillQCooldown: 0, skillECooldown: 0, attackCooldown: 0,
+    getEffectiveCooldownMult: () => 1, applySkillHpCost: noop,
+    isAirborne: () => false, pvpSync: { isInputLocked: () => false },
+    getMouseWorldPos: () => ({ x: rival.x, y: rival.y - 57 }),
+    beginAttack: (_, spec) => states.push(spec.state),
+  });
+  engine.player.stance = 'moutte';
+  engine.trySkillQ();
+  assert.equal(engine.moutte.aiming, true);
+  engine.tryPlayerAttack();
+  engine.tryPlayerAttack();
+  engine.trySkillE();
+  assert.deepEqual(states, ['moutteStrike', 'moutteStrikeL', 'moutteSkillE']);
+  assert.equal(engine.moutte.aiming, true);
+  engine.trySkillQ();
+  assert.equal(engine.moutte.aiming, false);
+  assert.equal(engine.energy, 100);
+  assert.equal(engine.skillQCooldown, 10);
+  engine.skillQCooldown = 0;
+  engine.trySkillQ();
+  engine.pressPointer(0);
+  assert.equal(engine.moutte.aiming, false);
+  assert.equal(engine.energy, 0);
+  assert.equal(engine.skillQCooldown, 20);
+  assert.equal(engine.moutte.visuals(engine.moutteCenter(engine.player)).some((fx) => fx.shape === 'moutteMark'), true);
 });
 
 test('tower fires exactly at 10-second boundaries, independent of frame size and visual phase', () => {

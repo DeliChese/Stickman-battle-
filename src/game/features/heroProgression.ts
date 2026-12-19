@@ -142,7 +142,7 @@ export interface HeroUpgradeCost {
 export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfile> = {
   futugo: createFallbackProfile('mage', 'B'),
   aodawa: createFallbackProfile('fighter', 'S'),
-  moutte: createFallbackProfile('summoner', 'S+'),
+  moutte: createFallbackProfile('mage', 'S+'),
   achiko: createFallbackProfile('hybrid', 'SS'),
   kazetsu: {
     powerCapOffset: 0,

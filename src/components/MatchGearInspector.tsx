@@ -88,7 +88,7 @@ export function HudGearStrip({
               key={key}
               type="button"
               className={`hud-gear-icon ${active ? 'selected' : ''} ${
-                item.rarity === 'mythic' ? 'mythic-glow' : ''
+                item.rarity === 'rainbow' ? 'rainbow-gear' : item.rarity === 'mythic' ? 'mythic-glow' : ''
               }`}
               style={{
                 borderColor: rarity.color,
@@ -300,7 +300,7 @@ export function MatchGearCompareModal({
         return (
           <div
             key={`${item.id}-${idx}`}
-            className="moba-item-row"
+            className={`moba-item-row ${item.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
             style={{ borderColor: `${rarity.color}88`, background: rarity.bg }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>

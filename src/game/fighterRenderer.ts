@@ -5,6 +5,7 @@ import { NewHeroVisualOptions, renderNewHeroVisuals } from './render/newHeroVisu
 import { EnemyVisualOptions, renderEnemyVisuals } from './render/enemyVisuals';
 import { SpineCharacterView, spineRegistry } from './render/spineAdapter';
 import { drawSonLamWeapon } from './render/sonLamVisuals';
+import { drawMoutteWings } from './render/moutteVisuals';
 import type { SonLamId } from './heroes/sonLamAttacks';
 
 export class FighterRenderer {
@@ -468,6 +469,10 @@ export class FighterRenderer {
       : options.isStealthed
       ? 0x10b981
       : palette.glow;
+
+    if (options.sonLamHero === 'moutte') {
+      drawMoutteWings(bd, joints, facing, scale, palette, alphaMult, options.clock, options.fighterState);
+    }
 
     // Back katana (Left hand) behind torso for crisp depth!
     if (joints.bladeVisibleL && !options.sonLamHero) {

@@ -1,3 +1,4 @@
+import { MOUTTE, MoutteController } from './heroes/moutte';
 import { battleRandom } from './features/duelRandom';
 import { defaultGameplayZoom, minimapEnemies, type MinimapSnapshot } from './features/minimap';
 import { DENRAI_E, DENRAI_Q, DENRAI_REVOLVER, denraiHighNoonPath } from './heroes/denrai';
@@ -351,6 +352,8 @@ export class StickmanGameEngine {
   private readonly zhiming = new ZhiMingController();
   private readonly tfuneon = new TFuneonController();
   private readonly veldris = new VeldrisController();
+  private readonly moutte = new MoutteController();
+  private readonly duelMoutte = new MoutteController();
   private readonly sonLam = new SonLamController();
   private aodawaStoneSteps: AodawaStoneStep[] = [];
   private pvpAodawaImpact?: SonLamHit['aodawa'];
@@ -1952,9 +1955,12 @@ export class StickmanGameEngine {
             : PLAYER_ATTACKS.attack1;
         if (isSonLam(this.characterId)) {
           this.player.facing = 1;
-          this.sonLam.prepare({ x: LOBBY_DUMMY_X, y: this.arena.groundY - 48 });
+          const aim = { x: LOBBY_DUMMY_X, y: this.arena.groundY - 48 };
+          if (this.characterId === 'moutte') this.moutte.aim = aim;
+          else this.sonLam.prepare(aim);
         }
-        this.beginAttack(this.player, basicSpec);
+        this.beginAttack(this.player, this.characterId === 'moutte' && this.moutte.nextUsesLeftHand()
+          ? PLAYER_ATTACKS.moutteStrikeL : basicSpec);
         this.player.bufferedAttack = Boolean(basicSpec.nextCombo);
         return;
       }
@@ -2356,6 +2362,7 @@ export class StickmanGameEngine {
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
     const worldPt = this.computeAimWorldFromVector(aimDx, aimDy);
     this.syncMouseScreenFromWorld(worldPt);
+    if (this.characterId === 'moutte' && this.moutte.aiming && this.lockMoutteTarget(worldPt)) return;
     this.tryPlayerAttack(worldPt);
   }
 
@@ -2606,7 +2613,7 @@ export class StickmanGameEngine {
 
   public buyShopGear(itemId: string): boolean {
     const item = GEAR_BY_ID[itemId];
-    if (!item || this.souls < item.buyCost) return false;
+    if (!item || item.rarity === 'rainbow' || this.souls < item.buyCost) return false;
     this.souls -= item.buyCost;
     this.inventory = {
       gear: {
@@ -2819,13 +2826,15 @@ export class StickmanGameEngine {
   }
 
   public salvageGear(itemId: string, qty = 1): number {
+    const unitValue = getGearSalvageValue(itemId);
+    if (!unitValue) return 0;
     const owned = this.inventory.gear[itemId] ?? 0;
     if (owned <= 0) return 0;
     const minKeep = getEquippedCountsAcrossLoadouts(this.heroLoadouts).gear.get(itemId) ?? 0;
     const maxSalvage = Math.max(0, owned - minKeep);
     const actual = Math.min(Math.max(1, qty), maxSalvage);
     if (actual <= 0) return 0;
-    const refund = actual * getGearSalvageValue(itemId);
+    const refund = actual * unitValue;
     const nextGear = { ...this.inventory.gear };
     nextGear[itemId] = owned - actual;
     if (nextGear[itemId] <= 0) delete nextGear[itemId];
@@ -2919,8 +2928,7 @@ export class StickmanGameEngine {
   public triggerGrabThrowFromUi(): void {
     if (this.captureDuelHudKey('KeyR')) return;
     if (this.phase !== 'playing' || this.paused) return;
-    if (this.characterId === 'moutte') this.selectMoutteSpirit();
-    else if (this.characterId === 'chind') this.tryChindGrabThrow();
+    if (this.characterId === 'chind') this.tryChindGrabThrow();
     else if (this.characterId === 'alkone') this.tryAlkoneBlinkToDagger();
     else if (this.characterId === 'gnyx') {
       this.gnyx.toggleMode(
@@ -3012,6 +3020,8 @@ export class StickmanGameEngine {
   }
 
   private absorbPlayerDamageWithShield(dmg: number): number {
+    if (dmg <= 0) return dmg;
+    dmg = this.moutte.absorb(dmg);
     if (this.playerShield <= 0 || dmg <= 0) return dmg;
     const absorbed = Math.min(this.playerShield, dmg);
     this.playerShield -= absorbed;
@@ -3096,6 +3106,7 @@ export class StickmanGameEngine {
     this.cinematicMotion.reset();
     this.denraiAimHoldTimer = 0;
     this.kensei.reset();
+    this.moutte.reset();
     this.sonLam.reset();
     this.setAodawaTerrain([], true);
     this.sonLamGraphics.clear();
@@ -3171,6 +3182,7 @@ export class StickmanGameEngine {
   }
 
   private subtractFighterHp(target: Fighter, damage: number): void {
+    if (this.mode === 'duel' && !target.isPlayer && target.stance === 'moutte') damage = this.duelMoutte.absorb(damage);
     const remaining = target.hp - damage;
     // The local PvP defender applies armor and shield before confirming a K.O.
     target.hp = this.mode === 'pvp_local' && !target.isPlayer ? remaining : Math.max(target.isDummy ? 1 : 0, remaining);
@@ -3188,7 +3200,6 @@ export class StickmanGameEngine {
     f.burnTimer = f.burnTickAcc = f.burnDps = f.poisonTimer = f.poisonTickAcc = f.poisonTickCount = 0;
     f.stunTimer = f.staggerTimer = f.impaleTimer = 0;
     f.aodawaSlamSlow = f.aodawaWeaken = f.bossControlSlowTimer = 0;
-    f.moutteMockTimer = 0;
     f.achikoBleed = undefined;
   }
 
@@ -3222,6 +3233,22 @@ export class StickmanGameEngine {
       airBonus * this.aodawaAttackMultiplier(this.player) *
       (this.terrain.natural.active('frailty') ? NATURAL_HAZARDS.damageMultiplier : 1)
     );
+  }
+
+  private reflectGearDamage(hpDamage: number, source?: Fighter): void {
+    const player = this.player;
+    if (this.phase !== 'playing' || !player || player.hp <= 0 || !source || source.isPlayer ||
+        source.hp <= 0 || source.invincibleTimer > 0 || this.isTakayoRobot(source)) return;
+    const damage = Math.floor(Math.min(hpDamage * (this.stats.reflectPct ?? 0), this.stats.baseAtk * 0.45));
+    if (damage <= 0) return;
+    if (this.mode === 'pvp_local') {
+      this.pvpSync.sendReflect(damage, player.x, player.y);
+      return;
+    }
+    const dealt = Math.min(damage, source.hp - 1);
+    if (dealt <= 0) return;
+    this.subtractFighterHp(source, dealt);
+    this.vfx.spawnFloatingText(source.x, source.y - 108, `PHẢN ${dealt}`, 0xc4b5fd, 16);
   }
 
   private getEffectiveCooldownMult(): number {
@@ -3265,6 +3292,7 @@ export class StickmanGameEngine {
     this.oceanor.reset();
     this.huyiyang.reset();
     this.kensei.reset();
+    this.moutte.reset();
     this.sonLam.reset();
     this.setAodawaTerrain([], true);
     this.sonLamGraphics.clear();
@@ -3346,6 +3374,7 @@ export class StickmanGameEngine {
     this.oceanor.reset();
     this.huyiyang.reset();
     this.kensei.reset();
+    this.moutte.reset();
     this.sonLam.reset();
     this.setAodawaTerrain([], true);
     this.sonLamGraphics.clear();
@@ -3525,6 +3554,7 @@ export class StickmanGameEngine {
   }
 
   private startNextDuelRound(): void {
+    this.moutte.reset();
     this.sonLam.reset();
     this.setAodawaTerrain([], true);
     const char = CHARACTER_DEFINITIONS[this.characterId];
@@ -3776,6 +3806,7 @@ export class StickmanGameEngine {
     this.oceanor.reset();
     this.huyiyang.reset();
     this.kensei.reset();
+    this.moutte.reset();
     this.sonLam.reset();
     this.setAodawaTerrain([], true);
     this.sonLamGraphics.clear();
@@ -3943,14 +3974,6 @@ export class StickmanGameEngine {
     const p = this.player;
     const rival = this.enemies[0];
     if (!p || p.state === 'death' || p.hp <= 0 || this.pvpSync.isInputLocked()) return;
-    if (hit.spiritLink) {
-      if (rival?.stance === 'moutte') this.hitSummonsWithLink(hit.spiritLink);
-      return;
-    }
-    if (hit.moutteMock !== undefined && rival?.stance === 'moutte') {
-      this.applyMoutteMock(p, hit.moutteMock);
-      return;
-    }
     // The host already tested the full shot segment. The aim point identifies the barrage.
     const highNoon = rival?.stance === 'denrai' && hit.denraiHighNoonPoint !== undefined;
     const piercing = rival?.stance === 'achiko' && hit.piercingArrow === true;
@@ -4038,6 +4061,7 @@ export class StickmanGameEngine {
     // Absorb with Shield -> HP
     const hpDmg = piercing ? dmg : this.absorbPlayerDamageWithShield(dmg);
     p.hp = Math.max(0, p.hp - hpDmg);
+    this.reflectGearDamage(hpDmg, rival);
     p.flashTimer = 0.14;
     if (!robot && !highNoon) this.applyPvpHitEffects(p, rival, hit, piercing);
 
@@ -4117,12 +4141,17 @@ export class StickmanGameEngine {
     const meta = this.pvpSync.opponentMeta;
     const remoteAim = this.pvpSync.remoteLiveFx.find((item) => item.k === 'sonLam' && item.effect.shape === 'aim');
     const remoteAimEffect = remoteAim?.k === 'sonLam' && remoteAim.effect.shape === 'aim' ? remoteAim.effect : undefined;
+    const moutteFx = f.stance === 'moutte' ? this.pvpSync.remoteLiveFx.flatMap((item) =>
+      item.k === 'sonLam' ? [item.effect] : []) : [];
+    const release = moutteFx.find((fx) => fx.shape === 'moutteRelease');
+    const mouttePose = this.mouttePoseOverride(f, moutteFx.some((fx) => fx.shape === 'moutteRing'),
+      release?.shape === 'moutteRelease' ? release.fade : undefined);
     const chindSwordDrawn = f.stance === 'chind' && Boolean(meta.chindSwordMode);
     const isJuraenCannon = f.stance === 'juraen' && meta.juraenForm === 'cannon';
     const rawTargetPose = evaluateTargetPose(
-      f.state,
-      f.stateTime,
-      f.stateDuration,
+      mouttePose?.state ?? f.state,
+      mouttePose?.time ?? f.stateTime,
+      mouttePose ? 1 : f.stateDuration,
       f.animClock,
       f.vy,
       f.stance,
@@ -4193,6 +4222,7 @@ export class StickmanGameEngine {
         guardRatio: 1,
         sonLamHero: isSonLam(f.stance) ? f.stance : undefined,
         sonLamAimAngle: remoteAimEffect ? Math.atan2(remoteAimEffect.end.y - remoteAimEffect.y, remoteAimEffect.end.x - remoteAimEffect.x) : undefined,
+        fighterState: mouttePose?.state ?? f.state,
         telegraph: 0,
         bladeTrailR: f.bladeTrailR,
         bladeTrailL: f.bladeTrailL,
@@ -4307,7 +4337,9 @@ export class StickmanGameEngine {
     if (!p) return { fx, domainSlow, domainColor };
 
     const r = (n: number) => Math.round(n);
-    if (isSonLam(this.characterId)) {
+    if (this.characterId === 'moutte') {
+      for (const effect of this.moutte.visuals(this.moutteCenter(p))) fx.push({ k: 'sonLam', effect });
+    } else if (isSonLam(this.characterId)) {
       for (const effect of this.sonLam.visuals(this.characterId, this.sonLamTargets())) fx.push({ k: 'sonLam', effect });
       if (p.state === 'achikoAimQ') fx.push({ k: 'sonLam', effect: this.achikoAimEffect(p) });
     }
@@ -4580,6 +4612,7 @@ export class StickmanGameEngine {
   }
 
   private clearFighters(): void {
+    this.duelMoutte.reset();
     this.duelSonLam.reset();
     this.fighterLayer.removeChildren();
     this.enemies = [];
@@ -5008,8 +5041,7 @@ export class StickmanGameEngine {
     } else if (code === 'KeyQ') {
       this.trySkillQ();
     } else if (code === 'KeyR') {
-      if (this.characterId === 'moutte') this.selectMoutteSpirit();
-      else if (this.characterId === 'chind') this.tryChindGrabThrow();
+      if (this.characterId === 'chind') this.tryChindGrabThrow();
       else if (this.characterId === 'alkone') this.tryAlkoneBlinkToDagger();
       else if (this.characterId === 'juraen') this.tryJuraenTransform();
       else if (this.characterId === 'mujinkafu') this.tryMujinkafuSheathe();
@@ -5152,6 +5184,8 @@ export class StickmanGameEngine {
 
   private pressPointer(button: number): void {
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
+    if (button === 0 && this.characterId === 'moutte' && this.moutte.aiming &&
+        this.lockMoutteTarget(this.getMouseWorldPos(false))) return;
     if (this.isAodawaPlacing()) {
       if (button === 0) this.trySonLamAction('aodawa', 'basic', this.getMouseWorldPos(false));
       if (button === 2) this.cancelAodawaAim();
@@ -5223,7 +5257,6 @@ export class StickmanGameEngine {
 
   private isPlayerActionLocked(f: Fighter): boolean {
     return (
-      (f.isPlayer && this.characterId === 'moutte' && this.sonLam.performing) ||
       f.state === 'hit' ||
       f.state === 'knockback' ||
       f.state === 'getup' ||
@@ -5457,7 +5490,6 @@ export class StickmanGameEngine {
 
   private tryJump(): void {
     const p = this.player;
-    if (this.characterId === 'moutte' && this.sonLam.performing) return;
     // During Aether Q 7s Storm Flight, W controls continuous mid-air altitude instead of ground jump!
     if (this.characterId === 'aether' && this.aetherStormTimer > 0) return;
 
@@ -5509,7 +5541,6 @@ export class StickmanGameEngine {
       this.juraen.cancelELeapAim();
       return;
     }
-    if (this.characterId === 'moutte' && this.sonLam.performing) return;
     if (
       p.state === 'death' ||
       p.state === 'knockback' ||
@@ -5567,7 +5598,6 @@ export class StickmanGameEngine {
   private tryDodge(): void {
     const p = this.player;
     if (p.state === 'kazetsuStormSlash' || (this.mode === 'pvp_local' && p.state === 'impaled')) return;
-    if (this.characterId === 'moutte' && this.sonLam.performing) return;
     // If Ronin is currently hovering in Q (7s Manual Aim) -> pressing Q again ALSO launches 15 swords straight at cursor!
     if (this.characterId === 'ronin' && this.roninAimingQTimer > 0 && !this.roninQSwordsFired) {
       const mw = this.hasMousePos ? this.getMouseWorldPos() : { x: p.x + p.facing * 420, y: this.arena.groundY - 40 };
@@ -5688,6 +5718,26 @@ export class StickmanGameEngine {
 
   private trySonLamAction(hero: SonLamId, action: SonLamAction, clickWorld?: Vec2): void {
     const p = this.player;
+    if (hero === 'moutte' && action === 'q') {
+      if (this.phase === 'lobby') {
+        const dummy = this.enemies.find((enemy) => enemy.isDummy);
+        const origin = this.moutteCenter(p);
+        this.moutte.aiming = true;
+        this.moutte.lock(origin, dummy ? { ...this.moutteCenter(dummy), id: dummy.id } :
+          { x: origin.x + p.facing * 300, y: origin.y, id: -1 });
+        this.moutte.aiming = false;
+        return;
+      }
+      if (this.moutte.aiming) {
+        this.moutte.aiming = false;
+        this.skillQCooldown = CHARACTER_DEFINITIONS.moutte.stats.baseCdQ * this.getEffectiveCooldownMult() / 2;
+      } else if (!this.isPlayerActionLocked(p) && !this.moutte.hasVision &&
+                 this.skillQCooldown <= 0 && this.energy >= this.maxEnergy) {
+        this.moutte.aiming = true;
+      }
+      this.emitHud(true);
+      return;
+    }
     if (!p || this.isPlayerActionLocked(p)) return;
     if (hero === 'aodawa' && this.isAodawaPlacing()) {
       if (action === 'q') this.cancelAodawaAim();
@@ -5734,15 +5784,14 @@ export class StickmanGameEngine {
       this.vfx.spawnFloatingText(p.x, p.y - 122, 'NGẮM · BẤM ĐÁNH / Q ĐỂ BẮN', p.palette.outline, 17);
       return;
     }
-    if (hero === 'moutte' && action !== 'basic' && !this.enemies.some((enemy) =>
-      enemy.hp > 0 && !enemy.killed && Math.abs(enemy.x - p.x) <= (action === 'e' ? 900 : 1100))) return;
-    const autoTarget = (hero === 'aodawa' && action === 'e') || hero === 'moutte' ? this.findNearestEnemy(p.x) : undefined;
+    const autoTarget = hero === 'aodawa' && action === 'e' ? this.findNearestEnemy(p.x) : undefined;
     const aim = clickWorld ?? (this.hasMousePos ? this.getMouseWorldPos() : autoTarget ? { x: autoTarget.x, y: autoTarget.y - 48 } : {
       x: hero === 'aodawa' && action === 'q' ? LOBBY_DUMMY_X : p.x + p.facing * (action === 'basic' ? 320 : 225),
       y: p.y - 48,
     });
     if (Math.abs(aim.x - p.x) > 5) p.facing = aim.x > p.x ? 1 : -1;
-    this.sonLam.prepare(aim);
+    if (hero === 'moutte') this.moutte.aim = aim;
+    else this.sonLam.prepare(aim);
     if (this.phase === 'playing' && action !== 'basic') {
       const stats = CHARACTER_DEFINITIONS[hero].stats;
       if (action === 'e') this.skillECooldown = stats.baseCdE * this.getEffectiveCooldownMult();
@@ -5752,7 +5801,9 @@ export class StickmanGameEngine {
       }
       this.applySkillHpCost();
     }
-    this.beginAttack(p, sonLamAttack(hero, action, this.isAirborne(p)));
+    const spec = hero === 'moutte' && action === 'basic' && this.moutte.nextUsesLeftHand()
+      ? PLAYER_ATTACKS.moutteStrikeL : sonLamAttack(hero, action, this.isAirborne(p));
+    this.beginAttack(p, spec);
     if (hero === 'aodawa' && action === 'e') {
       this.prepareAodawaLeap(p, aim.x, !clickWorld && this.hasMousePos && this.phase === 'playing');
     }
@@ -5783,14 +5834,6 @@ export class StickmanGameEngine {
     return this.terrain.voidRocks.getUndeformedSurfaceNearFeet(point.x, point.y);
   }
 
-  private selectMoutteSpirit(): void {
-    if (this.sonLam.performing) return;
-    if (!this.player || this.isPlayerActionLocked(this.player) || this.player.currentAttack) return;
-    this.sonLam.selectSpirit();
-    sound.playUiClick();
-    this.emitHud(true);
-  }
-
   private fighterHead(f: Fighter) {
     return { ...f.joints.head, radius: RIG_DIMS.headRadius * f.scale };
   }
@@ -5816,25 +5859,9 @@ export class StickmanGameEngine {
     return true;
   }
 
-  private hitSummonsWithLink(path: SonLamShotPath): void {
-    const { from, to } = path;
-    const span = Math.hypot(from.x - to.x, from.y - to.y);
-    if (!Number.isFinite(span) || span < 79 || span > 451) return;
-    if (this.characterId === 'gnyx' && this.gnyx.isPuppetAlive() &&
-      segmentDistance({ x: this.gnyx.puppetX, y: this.gnyx.puppetY - 48 }, from, to) <= 55) {
-      this.gnyx.takePuppetDamage(24);
-    }
-    if (this.characterId === 'nagozae') {
-      for (const clone of this.nagozae.clones) {
-        if (segmentDistance({ x: clone.x, y: clone.y - 48 }, from, to) <= 55) clone.life -= 0.85;
-      }
-    }
-    this.sonLam.strikeSpirits(from, to, 55, 24, new Set());
-  }
-
-  private sendSonLamHit(dmg: number, dir: 1 | -1, stunSec = 0, spiritLink?: SonLamShotPath, piercingArrow = false): void {
+  private sendSonLamHit(dmg: number, dir: 1 | -1, stunSec = 0, piercingArrow = false): void {
     this.pvpSync.sendHit({
-      dmg, dir, stunSec, spiritLink, piercingArrow, heavy: stunSec > 0, isCrit: false, isPhysical: dmg > 0,
+      dmg, dir, stunSec, piercingArrow, heavy: stunSec > 0, isCrit: false, isPhysical: dmg > 0,
       kbX: dmg > 0 ? dir * 120 : 0, kbY: 0, slowSec: 0, burnDps: 0, burnSec: 0,
       poisonSec: 0, atkDebuffSec: 0, physVulnSec: 0, combatWeakenSec: 0,
     });
@@ -5936,30 +5963,19 @@ export class StickmanGameEngine {
   }
 
   private aodawaAttackMultiplier(f?: Fighter): number {
-    return (f?.aodawaWeaken ? AODAWA_Q.weakenMultiplier : 1) *
-      (f?.moutteMockTimer ? 1 - (f.moutteMockPower ?? 0) : 1);
+    return (f?.aodawaWeaken ? AODAWA_Q.weakenMultiplier : 1);
   }
 
   private aodawaMoveMultiplier(f: Fighter): number {
     const slow = f.bossControlSlowTimer ? AODAWA_Q.bossSlowMultiplier : f.aodawaSlamSlow ? AODAWA_E.slowMultiplier : 1;
     const multiplier = slow * (f.aodawaWeaken ? AODAWA_Q.weakenMultiplier : 1);
-    return (isPveEnemy(f) ? resistSlow(multiplier) : multiplier) *
-      (f.moutteMockTimer ? 1 - (f.moutteMockPower ?? 0) : 1);
+    return (isPveEnemy(f) ? resistSlow(multiplier) : multiplier);
   }
 
-  private tickHeroControlDebuffs(f: Fighter, dt: number, effectDt = dt): void {
-    if (f.moutteMockTimer) f.moutteMockTimer = Math.max(0, f.moutteMockTimer - effectDt);
+  private tickHeroControlDebuffs(f: Fighter, dt: number): void {
     if (f.aodawaSlamSlow) f.aodawaSlamSlow = Math.max(0, f.aodawaSlamSlow - dt);
     if (f.bossControlSlowTimer) f.bossControlSlowTimer = Math.max(0, f.bossControlSlowTimer - dt);
     if (f.aodawaWeaken) f.aodawaWeaken = Math.max(0, f.aodawaWeaken - dt);
-  }
-
-  private applyMoutteMock(target: Fighter, power: number): boolean {
-    if (target.hp <= 0 || target.invincibleTimer > 0 || this.isTakayoRobot(target)) return false;
-    target.moutteMockTimer = 8;
-    target.moutteMockPower = Math.max(0.1, Math.min(0.28, power));
-    this.vfx.spawnFloatingText(target.x, target.y - 125, 'MẶT NẠ CHẾ GIỄU!', 0xf9a8d4, 18);
-    return true;
   }
 
   private buildDuelSonLamContext(rival: Fighter): SonLamContext {
@@ -5977,8 +5993,6 @@ export class StickmanGameEngine {
       energy: () => {},
       recoil: (velocity) => { rival.vx = velocity; },
       cue: (point, radius) => this.vfx.spawnAuraRing(point.x, point.y, rival.palette.outline, radius),
-      disruptSummons: (from, to) => this.hitSummonsWithLink({ from, to }),
-      mock: () => this.applyMoutteMock(target, 0.1),
       hit: (_, hit) => {
         if (hit.shot && (this.stopSonLamShot(hit.shot, stats.baseAtk * hit.power) ||
           this.sonLam.strikeSpirits(hit.shot.from, hit.shot.to, 24, stats.baseAtk * hit.power))) return false;
@@ -5987,7 +6001,7 @@ export class StickmanGameEngine {
         const spec = sonLamAttack(rival.stance as SonLamId, hit.aodawa === 'ridge' ? 'q' : hit.skill ? 'e' : 'basic');
         this.resolveIncomingHit(rival, target, {
           ...spec, damage: Math.round(stats.damageMult * (stats.baseAtk * hit.power + (hit.flatAttack ?? 0))),
-          heavy: false, knockbackX: 70, knockbackY: 0, piercesArmor: hit.piercing,
+          heavy: Boolean(hit.heavy), knockbackX: 70, knockbackY: 0, piercesArmor: hit.piercing,
         });
         if (target.hp >= before) return false;
         if (hit.aodawa) this.applyAodawaImpact(target, hit.aodawa, target.x >= rival.x ? 1 : -1, hit.ridgeTopY);
@@ -6020,20 +6034,6 @@ export class StickmanGameEngine {
         this.vfx.spawnAuraRing(point.x, point.y, p.palette.outline, radius);
         if (label) this.vfx.spawnFloatingText(point.x, point.y - 46, label, p.palette.outline, 17);
       },
-      disruptSummons: (from, to) => {
-        if (this.mode === 'pvp_local') this.sendSonLamHit(0, p.facing, 0, { from, to });
-      },
-      mock: (candidate) => {
-        const target = this.enemies.find((enemy) => enemy.id === candidate.id);
-        const power = Math.min(0.28, 0.1 + Math.max(0, this.stats.heroLevel - 1) * 0.02);
-        if (!target || !this.applyMoutteMock(target, power)) return false;
-        if (this.mode === 'pvp_local') {
-          this.pvpSync.sendHit({ dmg: 0, dir: p.facing, stunSec: 0, heavy: false, isCrit: false,
-            isPhysical: false, kbX: 0, kbY: 0, slowSec: 0, burnDps: 0, burnSec: 0,
-            poisonSec: 0, atkDebuffSec: 0, physVulnSec: 0, combatWeakenSec: 0, moutteMock: power });
-        }
-        return true;
-      },
       hit: (candidate, hit) => {
         const target = this.enemies.find((enemy) => enemy.id === candidate.id);
         if (!target || target.invincibleTimer > 0 || target.state === 'death' || target.hp <= 0) return false;
@@ -6046,13 +6046,13 @@ export class StickmanGameEngine {
         const dir = target.x >= p.x ? 1 : -1;
         const extraLifesteal = this.characterId === 'achiko' && this.sonLam.quickdraw ? ACHIKO_Q.lifesteal : 0;
         if (hit.piercing && this.mode === 'pvp_local') {
-          this.sendSonLamHit(Math.round(damage), dir, ACHIKO_Q.stun, undefined, true);
+          this.sendSonLamHit(Math.round(damage), dir, ACHIKO_Q.stun, true);
           this.vfx.spawnImpact(target.x, target.y - 52, dir, p.palette, true, this.stats.vfxScale);
           healLivingFighter(p, Math.min(before, Math.floor(damage)) * extraLifesteal);
           return true;
         }
-        this.applyNewHeroDirectDamage(target.id, damage, dir * 70, 0, hit.stun ?? 0, Boolean(hit.piercing || hit.aodawa), {
-          isPhysical: physical, preserveMotion: hit.preserveMotion || target.isBoss || Boolean(hit.aodawa), extraLifesteal,
+        this.applyNewHeroDirectDamage(target.id, damage, dir * 70, 0, hit.stun ?? 0, Boolean(hit.piercing || hit.aodawa || hit.heavy), {
+          isPhysical: physical, preserveMotion: hit.preserveMotion || target.isBoss || Boolean(hit.aodawa), extraLifesteal, forceCrit: hit.crit,
         });
         if (hit.aodawa) {
           this.applyAodawaImpact(target, hit.aodawa, dir, hit.ridgeTopY);
@@ -6070,6 +6070,98 @@ export class StickmanGameEngine {
     };
   }
 
+  private moutteCenter(f: Fighter): Vec2 {
+    return { x: f.x, y: f.y - 57 * f.scale };
+  }
+
+  private mouttePoseOverride(f: Fighter, aiming: boolean, release?: number): { state: FighterState; time: number } | undefined {
+    if (f.stance !== 'moutte' || this.isPlayerActionLocked(f) || f.state === 'dodge' || f.state === 'block') return;
+    if (release !== undefined) return { state: 'moutteSkillQ', time: release };
+    if (aiming && !f.currentAttack) return { state: 'moutteAimQ', time: 0 };
+    return undefined;
+  }
+
+  private lockMoutteTarget(point: Vec2): boolean {
+    const p = this.player;
+    if (p.hp <= 0 || this.energy < this.maxEnergy) return false;
+    const origin = this.moutteCenter(p);
+    const target = this.enemies.filter((f) => f.hp > 0 && !f.killed && f.state !== 'death' &&
+      Math.hypot(f.x - origin.x, this.moutteCenter(f).y - origin.y) <= MOUTTE.range &&
+      Math.abs(f.x - point.x) <= 33 * f.scale && point.y >= f.y - 116 * f.scale && point.y <= f.y + 8 * f.scale)
+      .sort((a, b) => Math.hypot(a.x - point.x, this.moutteCenter(a).y - point.y) -
+        Math.hypot(b.x - point.x, this.moutteCenter(b).y - point.y))[0];
+    if (!target || !this.moutte.lock(origin, { ...this.moutteCenter(target), id: target.id })) return false;
+    p.facing = this.getPointFacing(p, target) ?? p.facing;
+    this.energy = 0;
+    this.skillQCooldown = CHARACTER_DEFINITIONS.moutte.stats.baseCdQ * this.getEffectiveCooldownMult();
+    this.applySkillHpCost();
+    sound.playBlink();
+    this.emitHud(true);
+    return true;
+  }
+
+  private activateMoutte(f: Fighter, state: FighterState): void {
+    if (!f.isPlayer && this.mode !== 'duel') return;
+    const kit = f.isPlayer ? this.moutte : this.duelMoutte;
+    const origin = this.moutteCenter(f);
+    const ctx = f.isPlayer ? this.buildSonLamContext() : this.buildDuelSonLamContext(f);
+    const targets = this.moutteTargets(f);
+    const aim = f.isPlayer ? (kit.aim ?? { x: f.x + f.facing * MOUTTE.basicRange, y: origin.y })
+      : this.moutteCenter(this.player);
+    if (state === 'moutteStrike' || state === 'moutteStrikeL') {
+      const hand = state === 'moutteStrikeL' ? f.joints.handL : f.joints.handR;
+      kit.strike(hand, aim, targets, (id) => {
+        const target = ctx.targets.find((t) => t.id === id);
+        if (!target || !ctx.hit(target, { power: MOUTTE.basicPower, skill: false, preserveMotion: true })) return false;
+        ctx.energy(12);
+        return true;
+      });
+    } else if (state === 'moutteSkillE') {
+      const dir = this.getPointFacing(f, aim) ?? f.facing;
+      const x = ctx.clampX(f.x + dir * MOUTTE.blink);
+      if (this.stoneStopsBlink(f, x, f.y, f.isPlayer)) return;
+      f.x = x;
+      f.vx = 0;
+      this.terrain.clearFighterStanding(String(f.id));
+      const destination = this.moutteCenter(f);
+      kit.blink(origin, destination, f.maxHp);
+      this.vfx.spawnBlinkBeam(origin.x, origin.y, destination.x, destination.y, f.palette.slashMid, f.palette.slashCore);
+      sound.playBlink();
+    } else if (!f.isPlayer && targets[0]) {
+      kit.aiming = true;
+      if (!kit.lock(origin, targets[0])) kit.aiming = false;
+    }
+  }
+
+  private updateMoutte(f: Fighter, kit: MoutteController, dt: number, draw: boolean): void {
+    if (f.hp <= 0 || f.state === 'death') {
+      kit.reset();
+      return;
+    }
+    if (kit.active) {
+      const ctx = f.isPlayer ? this.buildSonLamContext() : this.buildDuelSonLamContext(f);
+      const handL = f.joints.handL;
+      const handR = f.joints.handR;
+      const launch = { x: (handL.x + handR.x) / 2 + f.facing * 7 * f.scale, y: (handL.y + handR.y) / 2 };
+      kit.update(dt, launch, this.moutteTargets(f), (id, kind) => {
+        const target = ctx.targets.find((t) => t.id === id);
+        return target ? ctx.hit(target, {
+          power: kind === 'e' ? MOUTTE.ePower : MOUTTE.qPower,
+          skill: true, preserveMotion: true, crit: kind === 'e', heavy: kind === 'q',
+        }) : false;
+      });
+    }
+    if (draw) {
+      for (const fx of kit.visuals(this.moutteCenter(f))) drawSonLamEffect(this.sonLamGraphics, fx, this.clock);
+    }
+  }
+
+  private moutteTargets(f: Fighter) {
+    return (f.isPlayer ? this.enemies : [this.player])
+      .filter((target) => target.hp > 0 && !target.killed && target.state !== 'death')
+      .map((target) => ({ ...this.moutteCenter(target), id: target.id }));
+  }
+
   private updateSonLam(dt: number, draw: boolean): void {
     const rival = this.mode === 'duel' && this.phase === 'playing' ? this.enemies[0] : undefined;
     const steps: AodawaStoneStep[] = [];
@@ -6080,23 +6172,19 @@ export class StickmanGameEngine {
       }
     };
     if (draw) this.sonLamGraphics.clear();
-    if (rival && isSonLam(rival.stance) && (rival.stance === 'aodawa' || (rival.state !== 'death' && rival.hp > 0))) {
+    if (this.characterId === 'moutte') this.updateMoutte(this.player, this.moutte, dt, draw);
+    if (rival?.stance === 'moutte') this.updateMoutte(rival, this.duelMoutte, dt, draw);
+    if (rival && rival.stance !== 'moutte' && isSonLam(rival.stance) &&
+        (rival.stance === 'aodawa' || (rival.state !== 'death' && rival.hp > 0))) {
       const ctx = this.buildDuelSonLamContext(rival);
       this.duelSonLam.update(rival.stance, dt, ctx);
-      if (rival.stance === 'moutte' && this.duelSonLam.performing) {
-        rival.vx = 0;
-        rival.invincibleTimer = Math.max(rival.invincibleTimer, dt * 2);
-      }
       if (draw || rival.stance === 'aodawa') renderEffects(this.duelSonLam.visuals(rival.stance, ctx.targets));
     }
-    if (isSonLam(this.characterId) && (this.characterId === 'aodawa' || this.player.state !== 'death')) {
+    if (this.characterId !== 'moutte' && isSonLam(this.characterId) &&
+        (this.characterId === 'aodawa' || this.player.state !== 'death')) {
       if (this.characterId === 'aodawa' && !this.isAodawaPlacing()) this.sonLam.finishAodawaColumns();
       const ctx = this.buildSonLamContext();
       this.sonLam.update(this.characterId, dt, ctx);
-      if (this.characterId === 'moutte' && this.sonLam.performing && this.phase === 'playing') {
-        this.player.vx = 0;
-        this.player.invincibleTimer = Math.max(this.player.invincibleTimer, dt * 2);
-      }
       if (draw || this.characterId === 'aodawa') renderEffects(this.sonLam.visuals(this.characterId, ctx.targets));
       const attack = this.player.currentAttack;
       if (draw && attack?.state === 'achikoSkillE' && this.player.stateTime < attack.activeStart / this.player.attackSpeedScale) {
@@ -7583,8 +7671,7 @@ export class StickmanGameEngine {
     const speedScale = fixedTiming ? 1
       : (f.isPlayer ? this.stats.attackSpeedMult * takayoAtkSlow * zhimingDrunkAtk *
         (this.terrain.natural.active('fatigue') ? NATURAL_HAZARDS.attackSpeedMultiplier : 1)
-        : isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * juraenSpeed * archerySpeed *
-          (f.moutteMockTimer ? 1 - (f.moutteMockPower ?? 0) : 1);
+        : isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * juraenSpeed * archerySpeed;
     f.attackSpeedScale = speedScale;
     f.state = spec.state;
     f.stateTime = 0;
@@ -8261,6 +8348,7 @@ export class StickmanGameEngine {
           }
           const hpDmg = this.absorbPlayerDamageWithShield(dmg);
           this.player.hp = Math.max(0, this.player.hp - hpDmg);
+          this.reflectGearDamage(hpDmg, source);
           this.player.flashTimer = 0.14;
           const hzKb = this.computePlayerEdgeAwareKnockback(this.player, kbDir * 240, 0);
           if (!this.isTakayoRobot(this.player)) this.player.vx = hzKb.vx;
@@ -8779,8 +8867,7 @@ export class StickmanGameEngine {
           this.zhiming.drawingQ;
         const playerHeavy = Boolean(this.player.currentAttack?.heavy);
         this.duelAi.update({
-          dt: this.duelSonLam.performing ? 0 : dt,
-          attackSpeedMultiplier: rival.moutteMockTimer ? 1 - (rival.moutteMockPower ?? 0) : 1,
+          dt,
           clock: this.clock,
           groundY: this.arena.groundY,
           arenaLeft: this.arena.arenaLeft,
@@ -8853,7 +8940,9 @@ export class StickmanGameEngine {
             rival.facing = this.player.x >= rival.x ? 1 : -1;
             if (isSonLam(rival.stance)) {
               this.duelSonLam.prepare({ x: this.player.x, y: this.player.y - 48 });
-              const attack = heavy && rival.stance === 'aodawa' ? PLAYER_ATTACKS.aodawaCleave : sonLamAttack(rival.stance, 'basic');
+              const attack = heavy && rival.stance === 'aodawa' ? PLAYER_ATTACKS.aodawaCleave :
+                rival.stance === 'moutte' && this.duelMoutte.nextUsesLeftHand() ? PLAYER_ATTACKS.moutteStrikeL :
+                sonLamAttack(rival.stance, 'basic');
               this.beginAttack(rival, { ...attack, nextCombo: undefined });
               return;
             }
@@ -8980,6 +9069,7 @@ export class StickmanGameEngine {
             }
             const hpDmg = this.absorbPlayerDamageWithShield(dmg);
             this.player.hp = Math.max(0, this.player.hp - hpDmg);
+            this.reflectGearDamage(hpDmg, rival);
             this.player.flashTimer = 0.14;
             const duelKb = this.computePlayerEdgeAwareKnockback(this.player, kbX, kbY);
             const robot = this.isTakayoRobot(this.player);
@@ -9572,7 +9662,7 @@ export class StickmanGameEngine {
         const liveFx = this.collectLocalPvpLiveFx();
         this.pvpSync.sendLocalState(
           this.player,
-          this.playerShield,
+          this.playerShield + this.moutte.shield,
           this.energy,
           this.buildLocalPvpVisualMeta(),
           this.pvpBridge.isModularHero(this.characterId)
@@ -11015,7 +11105,7 @@ export class StickmanGameEngine {
     f.atkDebuffTimer = Math.max(0, f.atkDebuffTimer - dt);
     f.physVulnTimer = Math.max(0, f.physVulnTimer - dt);
     f.combatWeakenTimer = Math.max(0, f.combatWeakenTimer - dt);
-    this.tickHeroControlDebuffs(f, controlDt, dt);
+    this.tickHeroControlDebuffs(f, controlDt);
 
     // Huyiyang Q Firework Burn DoT (sparks falling & scorching!)
     if (f.burnTimer > 0 && f.state !== 'death') {
@@ -11507,10 +11597,13 @@ export class StickmanGameEngine {
       f.state !== 'knockback' &&
       f.state !== 'stunned';
 
+    const moutteKit = f.isPlayer ? this.moutte : this.duelMoutte;
+    const mouttePose = this.mouttePoseOverride(f, moutteKit.aiming, moutteKit.releaseProgress);
+    const renderState = mouttePose?.state ?? (huyiyangChargingPose ? 'huyiyangChargeQ' : f.state);
     let rawTargetPose = evaluateTargetPose(
-      huyiyangChargingPose ? 'huyiyangChargeQ' : f.state,
-      f.stateTime,
-      f.stateDuration,
+      renderState,
+      mouttePose?.time ?? f.stateTime,
+      mouttePose ? 1 : f.stateDuration,
       f.animClock,
       f.vy,
       f.stance,
@@ -11520,14 +11613,6 @@ export class StickmanGameEngine {
       f.dodgeDir
     );
     this.aimTakayoRocketPose(f, rawTargetPose, f.takayoRocketAngle);
-    const watchingStage = f.stance === 'moutte' &&
-      (f.isPlayer ? this.sonLam.performing : this.mode === 'duel' && this.duelSonLam.performing);
-    if (watchingStage && onGround) {
-      rawTargetPose = { ...rawTargetPose, hipY: 25, torso: -0.12, head: 0.08,
-        upperArmL: -0.7, lowerArmL: 1.4, upperArmR: 0.8, lowerArmR: 1.2,
-        upperLegL: -1.1, lowerLegL: 1.15, upperLegR: 1.1, lowerLegR: -1.15 };
-    }
-
     // Blend subtle walking leg stride while Huyiyang moves slowly in Q charge stance
     if (huyiyangChargingPose && Math.abs(f.vx) > 22 && onGround) {
       const walkStride = Math.sin(f.animClock * 9.5);
@@ -11721,7 +11806,7 @@ export class StickmanGameEngine {
         sonLamHero: isSonLam(f.stance) ? f.stance : undefined,
         sonLamAimAngle: f.stance === 'achiko' && isSonLamAction(f.state)
           ? (f.isPlayer ? this.sonLam : this.duelSonLam).getAimAngle(f) : undefined,
-        fighterState: huyiyangChargingPose ? 'huyiyangChargeQ' : f.state,
+        fighterState: renderState,
         isStealthed: this.isDenraiStealthed(f),
         isPoisoned: f.poisonTimer > 0,
         hasBlackCloak: f.stance === 'chind',
@@ -12601,7 +12686,9 @@ export class StickmanGameEngine {
     const spawnAttackFx = !f.slashSpawned && f.stateTime >= activeStart;
     if (spawnAttackFx) {
       f.slashSpawned = true;
-      if (isSonLamAction(spec.state)) {
+      if (f.stance === 'moutte' && isSonLamAction(spec.state)) {
+        this.activateMoutte(f, spec.state);
+      } else if (isSonLamAction(spec.state)) {
         if (f.isPlayer) this.sonLam.activate(spec.state, this.buildSonLamContext());
         else if (this.mode === 'duel') this.duelSonLam.activate(spec.state, this.buildDuelSonLamContext(f));
         if (spec.state === 'aodawaSkillE' || spec.state === 'aodawaSkillQ') {
@@ -13296,10 +13383,10 @@ export class StickmanGameEngine {
     spec: AttackSpec,
     fromGuardBreak: boolean
   ): void {
-    if (attacker.isPlayer && (spec.state === 'aodawaCleave' || spec.state === 'moutteStrike')) {
-      this.sonLam.onMeleeHit(spec.state, target, this.buildSonLamContext());
-    } else if (!attacker.isPlayer && this.mode === 'duel' && (spec.state === 'aodawaCleave' || spec.state === 'moutteStrike')) {
-      this.duelSonLam.onMeleeHit(spec.state, target, this.buildDuelSonLamContext(attacker));
+    if (attacker.isPlayer && spec.state === 'aodawaCleave') {
+      this.sonLam.onMeleeHit(spec.state, this.buildSonLamContext());
+    } else if (!attacker.isPlayer && this.mode === 'duel' && spec.state === 'aodawaCleave') {
+      this.duelSonLam.onMeleeHit(spec.state, this.buildDuelSonLamContext(attacker));
     }
     const dmgMult = attacker.isPlayer ? this.getEffectiveDamageMult() : this.aodawaAttackMultiplier(attacker) *
       (isPveEnemy(attacker) ? PVE_BALANCE.damage : attacker.archetype === 'duelist' && this.mode === 'duel' ? DUEL_BOT_BALANCE.damage : 1);
@@ -13552,6 +13639,7 @@ export class StickmanGameEngine {
     }
     const finalDmg = target.isPlayer && !spec.piercesArmor ? this.absorbPlayerDamageWithShield(dmg) : dmg;
     this.subtractFighterHp(target, finalDmg);
+    if (target.isPlayer) this.reflectGearDamage(finalDmg, attacker);
     target.flashTimer = 0.12;
 
     if (!target.isPlayer) {
@@ -13780,7 +13868,7 @@ export class StickmanGameEngine {
       this.recordBestiaryKill(target.archetype);
     }
     if (this.stats.killHealPct > 0 && this.player && this.player.hp > 0) {
-      const kHeal = Math.max(4, Math.round(this.player.maxHp * this.stats.killHealPct));
+      const kHeal = Math.max(1, Math.round(this.player.maxHp * this.stats.killHealPct));
       healLivingFighter(this.player, kHeal);
       this.vfx.spawnFloatingText(this.player.x, this.player.y - 108, `+${kHeal} HP`, 0x4ade80, 17);
     }
@@ -14414,7 +14502,8 @@ export class StickmanGameEngine {
     const cineZoom = this.phase === 'playing' ? this.cinematicMotion.cameraState.zoomBonus : 0;
     const drawnUltimateActive = this.mujinkafu.drawingQ || this.player.state === 'mujinkafuUltSheathe' ||
       this.zhiming.drawingQ || this.zhiming.greatDragon.active;
-    const zoom = baseScale * (this.camZoom + cineZoom) / (drawnUltimateActive ? DRAWN_ULTIMATE_RANGE_MULT : 1);
+    const zoom = baseScale * (this.camZoom + cineZoom) / (drawnUltimateActive ? DRAWN_ULTIMATE_RANGE_MULT : 1) /
+      (this.phase === 'playing' && this.moutte.hasVision ? MOUTTE.vision : 1);
 
     let shakeX = 0;
     let shakeY = 0;
@@ -15874,8 +15963,8 @@ export class StickmanGameEngine {
       emeralds: this.emeralds,
       playerHp: Math.ceil(this.player?.hp ?? this.stats.maxHp),
       playerMaxHp: this.player?.maxHp ?? this.stats.maxHp,
-      playerShield: Math.ceil(this.playerShield),
-      playerMaxShield: Math.ceil(this.playerMaxShield),
+      playerShield: Math.ceil(this.playerShield + this.moutte.shield),
+      playerMaxShield: Math.ceil(this.playerMaxShield + (this.moutte.shieldTime ? this.player.maxHp * MOUTTE.shieldRatio : 0)),
       playerArmor: this.getEffectivePlayerArmor(),
       playerMagicArmor: this.getEffectivePlayerMagicArmor(),
       activeLoadout: this.pvpMatchPayload
@@ -15916,7 +16005,10 @@ export class StickmanGameEngine {
       deflectActive: this.combatFeel.isDeflectActive(),
       counterCritTimer: Number(this.combatFeel.counterCritTimer.toFixed(1)),
       statusPills: [
-        ...(isSonLam(this.characterId) ? [this.sonLam.hud(this.characterId)] : []),
+        ...(this.characterId === 'moutte' && this.moutte.aiming ? [{
+          id: 'moutte.aim', characterId: 'moutte' as const, kind: 'text' as const, label: 'Sư Điểu Lôi Quang',
+          value: 'Chọn địch · Q hủy', tone: 'buff' as const, icon: 'sparkle' as const, priority: 40,
+        }] : isSonLam(this.characterId) && this.characterId !== 'moutte' ? [this.sonLam.hud(this.characterId)] : []),
         ...buildHeroStatusPills(heroHudState),
         ...this.environmentStatusPills(),
       ],
