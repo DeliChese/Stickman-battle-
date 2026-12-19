@@ -32,6 +32,7 @@ import {
   HeroRecruitPullResult,
   SHARDS_PER_HERO,
   getHeroDirectBuyPrice,
+  getHeroEffectivePullRatePct,
   isHeroOwned,
 } from '../game/features/heroTierSystem';
 import {
@@ -388,6 +389,13 @@ export function ShopGachaOverlay({
                   <span style={{ color: '#34d399', fontWeight: 700 }}>◆ Ngọc Lục Bảo (20%):</span>{' '}
                   {GENERAL_GACHA_EMERALD_DROPS.map((d) => `${d.amount}◆ (${d.ratePct}%)`).join(' · ')}
                   <span style={{ color: '#94a3b8' }}> · Mảnh rơi 1–5 (nhiều mảnh tỷ lệ càng thấp)</span>
+                </div>
+                <div className="gacha-emerald-inline font-display" style={{ marginTop: 4 }}>
+                  <span style={{ color: '#22d3ee', fontWeight: 700 }}>★ Hiếm đặc biệt — Enader (SS):</span>{' '}
+                  <span style={{ color: '#bae6fd' }}>
+                    Tướng {getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'hero').toFixed(4)}% · Mảnh{' '}
+                    {getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'shards').toFixed(3)}% (hiếm hơn 4× so với SS thường)
+                  </span>
                 </div>
 
                 {/* >= S Full Hero Pity */}

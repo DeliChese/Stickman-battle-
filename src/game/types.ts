@@ -43,7 +43,9 @@ export type CharacterId =
   | 'futugo'
   | 'aodawa'
   | 'moutte'
-  | 'achiko';
+  | 'achiko'
+  | 'kohano'
+  | 'enader';
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
 
@@ -245,6 +247,8 @@ export type WeaponStyle =
   | 'stone_cleaver'
   | 'lightning_wings'
   | 'hawk_bow'
+  | 'iron_bat'
+  | 'tactical_pistol'
   | 'tbd';
 
 export type DodgeStyle = 'roll' | 'slide' | 'hop';
@@ -454,6 +458,25 @@ export type FighterState =
   | 'achikoAimQ'
   | 'achikoSkillE'
   | 'achikoSkillQ'
+  // Kohano (Iron Bat Assassin S+)
+  | 'kohanoAttack1'
+  | 'kohanoAttack2'
+  | 'kohanoAttack3'
+  | 'kohanoAttack4'
+  | 'kohanoAttack5'
+  | 'kohanoAir1'
+  | 'kohanoSkillE'
+  | 'kohanoEscapeR'
+  | 'kohanoBlinkF'
+  | 'kohanoUltQ'
+  | 'kohanoChokeHold'
+  // Enader (City Illusion & Scouter Sniper Marksman SS)
+  | 'enaderPistol'
+  | 'enaderAirPistol'
+  | 'enaderReload'
+  | 'enaderCityE'
+  | 'enaderSniperQ'
+  | 'enaderSniperFire'
   // Enemy & Boss dedicated skill animations
   | 'enemyStrikerDash'
   | 'enemyShieldBash'
@@ -546,6 +569,8 @@ export interface CharacterDefinition {
   name: string;
   titleVi: string;
   tier: HeroTier;
+  /** Relative drop weight within the same tier bucket (defaults to 1.0). Lower = rarer. */
+  gachaWeight?: number;
   summonQuote: string;
   hasRevealCinematic?: boolean;
   role: HeroRole;
@@ -835,6 +860,8 @@ export interface HudSnapshot {
       | 'zhiming'
       | 'tfuneon'
       | 'veldris'
+      | 'kohano'
+      | 'enader'
       | 'style'
       | 'wallCrash'
       | 'finisher'

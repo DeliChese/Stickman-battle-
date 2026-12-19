@@ -123,6 +123,27 @@ export interface HeroStatusPillSource {
   veldrisMaxMarks: number;
   veldrisMarkedCount: number;
   veldrisSatelliteActive: boolean;
+  // Kohano
+  kohanoEscapeReady?: boolean;
+  kohanoEscapeWindowTimer?: number;
+  kohanoBlinkCooldown?: number;
+  kohanoUltTimer?: number;
+  kohanoCloneCount?: number;
+  kohanoChoking?: boolean;
+  kohanoChokeChargePct?: number;
+  kohanoChokeResistPct?: number;
+  kohanoSilenceRemaining?: number;
+  // Enader
+  enaderAmmo?: number;
+  enaderMaxAmmo?: number;
+  enaderReloading?: boolean;
+  enaderReloadTimer?: number;
+  enaderCityActive?: boolean;
+  enaderNpcAlive?: number;
+  enaderNpcTotal?: number;
+  enaderStealthTimer?: number;
+  enaderSniperActive?: boolean;
+  enaderSniperFireCd?: number;
 }
 
 /**
@@ -1002,6 +1023,132 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           cssClass: s.veldrisMaxMarks >= 2 ? 'empowered' : 'resist',
           icon: 'sparkle',
           priority: 182,
+        });
+      }
+      break;
+    }
+
+    case 'kohano': {
+      if ((s.kohanoUltTimer ?? 0) > 0) {
+        pills.push({
+          id: 'kohano.ult',
+          characterId: 'kohano',
+          kind: 'timer',
+          label: 'BẮT LẺ',
+          value: `(${s.kohanoUltTimer}s)`,
+          detail: '· +25% TỐC · +20% KHÁNG CC',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'zap',
+          priority: 190,
+        });
+      }
+      if ((s.kohanoCloneCount ?? 0) > 0) {
+        pills.push({
+          id: 'kohano.clones',
+          characterId: 'kohano',
+          kind: 'stack',
+          label: 'PHÂN THÂN',
+          value: `${s.kohanoCloneCount}`,
+          tone: 'default',
+          cssClass: 'resist',
+          icon: 'users',
+          priority: 191,
+        });
+      }
+      if (s.kohanoChoking) {
+        pills.push({
+          id: 'kohano.choke',
+          characterId: 'kohano',
+          kind: 'gauge',
+          label: `SIẾT CỔ · LỰC ${s.kohanoChokeChargePct ?? 0}%`,
+          detail: `· KHÁNG ${s.kohanoChokeResistPct ?? 0}%`,
+          tone: 'danger',
+          cssClass: 'empowered',
+          icon: 'flame',
+          priority: 192,
+        });
+      }
+      if (s.kohanoEscapeReady) {
+        pills.push({
+          id: 'kohano.escape',
+          characterId: 'kohano',
+          kind: 'timer',
+          label: '[R] THOÁT THÂN',
+          value: `(${s.kohanoEscapeWindowTimer ?? 0}s)`,
+          tone: 'empowered',
+          cssClass: 'stab-ready',
+          icon: 'sparkle',
+          priority: 193,
+        });
+      }
+      if ((s.kohanoSilenceRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'kohano.silence',
+          characterId: 'kohano',
+          kind: 'timer',
+          label: 'CÂM LẶNG Q',
+          value: `(${s.kohanoSilenceRemaining}s)`,
+          tone: 'danger',
+          cssClass: 'resist',
+          icon: 'shield',
+          priority: 194,
+        });
+      }
+      break;
+    }
+
+    case 'enader': {
+      if (s.enaderCityActive) {
+        pills.push({
+          id: 'enader.city',
+          characterId: 'enader',
+          kind: 'stack',
+          label: 'ẢO ẢNH THÀNH PHỐ',
+          value: `${s.enaderNpcAlive ?? 0}/${s.enaderNpcTotal ?? 10} NPC`,
+          detail: '· 150 HP',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'shield',
+          priority: 200,
+        });
+      }
+      if ((s.enaderStealthTimer ?? 0) > 0) {
+        pills.push({
+          id: 'enader.stealth',
+          characterId: 'enader',
+          kind: 'timer',
+          label: 'TÀNG HÌNH',
+          value: `(${s.enaderStealthTimer}s)`,
+          detail: '· VẪN TRÚNG ĐÒN',
+          tone: 'default',
+          cssClass: 'resist',
+          icon: 'sparkle',
+          priority: 201,
+        });
+      }
+      if (s.enaderSniperActive) {
+        pills.push({
+          id: 'enader.sniper',
+          characterId: 'enader',
+          kind: 'toggle',
+          label: 'SCOUTER SNIPER',
+          value: (s.enaderSniperFireCd ?? 0) > 0 ? `(${s.enaderSniperFireCd}s)` : 'SẴN SÀNG',
+          tone: 'empowered',
+          cssClass: 'empowered',
+          icon: 'crosshair',
+          priority: 202,
+        });
+      } else {
+        pills.push({
+          id: 'enader.ammo',
+          characterId: 'enader',
+          kind: 'gauge',
+          label: s.enaderReloading ? `NẠP ĐẠN (${s.enaderReloadTimer ?? 0}s)` : `SÚNG LỤC ${s.enaderAmmo ?? 8}/${s.enaderMaxAmmo ?? 8}`,
+          tone: s.enaderReloading ? 'danger' : 'default',
+          cssClass: 'resist',
+          icon: 'crosshair',
+          priority: 203,
         });
       }
       break;

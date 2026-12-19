@@ -250,6 +250,43 @@ function pickWeightedTierBy(
   return validTiers[validTiers.length - 1];
 }
 
+function getHeroGachaWeight(hero: CharacterDefinition): number {
+  const raw = hero.gachaWeight;
+  return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 1;
+}
+
+export function pickWeightedHeroFromBucket(
+  bucket: CharacterDefinition[],
+  rng: () => number = Math.random
+): CharacterDefinition {
+  const totalWeight = bucket.reduce((sum, h) => sum + getHeroGachaWeight(h), 0);
+  if (totalWeight <= 0) return bucket[0];
+  let r = rng() * totalWeight;
+  for (const hero of bucket) {
+    r -= getHeroGachaWeight(hero);
+    if (r <= 0) return hero;
+  }
+  return bucket[bucket.length - 1];
+}
+
+export function getHeroEffectivePullRatePct(
+  roster: CharacterDefinition[],
+  heroId: CharacterId,
+  kind: 'hero' | 'shards' = 'hero'
+): number {
+  const playable = roster.filter((h) => h.playable);
+  const target = playable.find((h) => h.id === heroId);
+  if (!target) return 0;
+  const bucket = playable.filter((h) => h.tier === target.tier);
+  const totalWeight = bucket.reduce((sum, h) => sum + getHeroGachaWeight(h), 0);
+  if (totalWeight <= 0) return 0;
+  const tierRate =
+    kind === 'hero'
+      ? HERO_TIER_META[target.tier].fullHeroDropRatePct
+      : HERO_TIER_META[target.tier].shardDropRatePct;
+  return tierRate * (getHeroGachaWeight(target) / totalWeight);
+}
+
 function rollShardQuantityForTier(tier: HeroTier): number {
   const weights = HERO_TIER_META[tier].shardQtyWeights;
   const total = weights[0] + weights[1] + weights[2] + weights[3] + weights[4];
@@ -390,7 +427,7 @@ export function rollHeroRecruitBatch(
       }
 
       const bucket = playable.filter((h) => h.tier === pickedTier);
-      const chosen = bucket[Math.floor(Math.random() * bucket.length)] ?? playable[0];
+      const chosen = bucket.length > 0 ? pickWeightedHeroFromBucket(bucket) : playable[0];
       const grant = grantFullHeroCopy(chosen, nextLevels, nextCopies);
       totalSoulsOverflow += grant.soulsOverflow;
 
@@ -411,7 +448,7 @@ export function rollHeroRecruitBatch(
         (m) => m.shardDropRatePct
       );
       const bucket = playable.filter((h) => h.tier === pickedTier);
-      const chosen = bucket[Math.floor(Math.random() * bucket.length)] ?? playable[0];
+      const chosen = bucket.length > 0 ? pickWeightedHeroFromBucket(bucket) : playable[0];
       const qty = rollShardQuantityForTier(chosen.tier);
       const nextCount = Math.max(0, Math.floor(nextShards[chosen.id] ?? 0)) + qty;
       nextShards[chosen.id] = nextCount;

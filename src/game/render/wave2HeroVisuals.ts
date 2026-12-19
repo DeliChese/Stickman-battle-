@@ -31,6 +31,12 @@ export interface Wave2HeroVisualOptions {
   veldrisAimAngle?: number;
   veldrisEmpowered?: boolean;
   veldrisShotCount?: number;
+  // Kohano (Deep-Blue & Black Assassin — white mask, round glasses, headphones, iron bat)
+  hasKohanoGear?: boolean;
+  // Enader (Cyan Tactical Marksman — backpack/shades/pistol <-> Scouter/rail-sniper)
+  hasEnaderGear?: boolean;
+  enaderSniperMode?: boolean;
+  enaderAimAngle?: number;
 }
 
 export function renderWave2HeroVisuals(
@@ -634,6 +640,147 @@ export function renderWave2HeroVisuals(
       const pulse = 5.2 + Math.sin(clock * 28) * 1.8;
       gl.circle(boltTipX, boltTipY, pulse * scale).fill({ color: 0x2dd4bf, alpha: 0.45 * alphaMult });
       gl.circle(boltTipX, boltTipY, 2.8 * scale).fill({ color: 0xffffff, alpha: 0.98 * alphaMult });
+    }
+  }
+
+  // 8. KOHANO — Casual Deep-Blue & Black outfit, White Face Mask, Round Glasses, Over-Ear Headphones & Iron Baseball Bat!
+  if (opts.hasKohanoGear) {
+    const hx = joints.head.x;
+    const hy = joints.head.y;
+
+    // Casual deep-blue hoodie/jacket torso overlay
+    bd.moveTo(joints.chest.x, joints.chest.y - 4 * scale)
+      .lineTo(joints.hip.x, joints.hip.y + 4 * scale)
+      .stroke({ width: 11.5 * scale, color: 0x1e3a8a, alpha: 0.94 * alphaMult, cap: 'round' });
+    gl.moveTo(joints.chest.x + facing * 3 * scale, joints.chest.y - 2 * scale)
+      .lineTo(joints.hip.x + facing * 3 * scale, joints.hip.y + 3 * scale)
+      .stroke({ width: 2.0 * scale, color: 0x3b82f6, alpha: 0.85 * alphaMult });
+
+    // White cloth face mask covering lower face
+    bd.roundRect(hx - 4.5 * scale + facing * 3.5 * scale, hy + 1 * scale, 9.5 * scale, 7 * scale, 2.5 * scale)
+      .fill({ color: 0xf8fafc, alpha: 0.98 * alphaMult });
+    bd.roundRect(hx - 4.5 * scale + facing * 3.5 * scale, hy + 1 * scale, 9.5 * scale, 7 * scale, 2.5 * scale)
+      .stroke({ width: 1.0 * scale, color: 0x94a3b8, alpha: 0.8 * alphaMult });
+
+    // Round glasses frames
+    const gx = hx + facing * 4.5 * scale;
+    const gy = hy - 2.2 * scale;
+    gl.circle(gx, gy, 3.6 * scale).stroke({ width: 1.4 * scale, color: 0xe2e8f0, alpha: 0.96 * alphaMult });
+    gl.circle(gx + facing * 5.2 * scale, gy, 3.2 * scale).stroke({ width: 1.3 * scale, color: 0xe2e8f0, alpha: 0.88 * alphaMult });
+    gl.moveTo(gx + facing * 3 * scale, gy).lineTo(gx + facing * 2.5 * scale, gy)
+      .stroke({ width: 1.2 * scale, color: 0xe2e8f0, alpha: 0.9 * alphaMult });
+
+    // Over-ear headphones (band + glowing deep-blue earcups)
+    gl.arc(hx, hy - 1.5 * scale, 12.6 * scale, Math.PI * 1.08, Math.PI * 1.92)
+      .stroke({ width: 3.4 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult });
+    gl.arc(hx, hy - 1.5 * scale, 12.6 * scale, Math.PI * 1.15, Math.PI * 1.85)
+      .stroke({ width: 1.5 * scale, color: 0x3b82f6, alpha: 0.92 * alphaMult });
+    bd.roundRect(hx - 4.5 * scale - facing * 5 * scale, hy - 4.5 * scale, 8 * scale, 10.5 * scale, 3 * scale)
+      .fill({ color: 0x090d16, alpha: 0.98 * alphaMult });
+    gl.circle(hx - 0.5 * scale - facing * 5 * scale, hy + 0.8 * scale, 2.8 * scale)
+      .stroke({ width: 1.6 * scale, color: 0x60a5fa, alpha: 0.95 * alphaMult });
+
+    // Heavy Iron Baseball Bat held in Right Hand
+    const h = joints.handR;
+    const el = joints.elbowR;
+    const ang = Math.atan2(h.y - el.y, h.x - el.x);
+    const dx = Math.cos(ang);
+    const dy = Math.sin(ang);
+    const handleX = h.x - dx * 8 * scale;
+    const handleY = h.y - dy * 8 * scale;
+    const midX = h.x + dx * 28 * scale;
+    const midY = h.y + dy * 28 * scale;
+    const tipX = h.x + dx * 58 * scale;
+    const tipY = h.y + dy * 58 * scale;
+    // Wrapped black/blue grip handle
+    bd.moveTo(handleX, handleY).lineTo(midX, midY)
+      .stroke({ width: 4.2 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
+    gl.moveTo(handleX, handleY).lineTo(midX, midY)
+      .stroke({ width: 1.8 * scale, color: 0x1d4ed8, alpha: 0.9 * alphaMult, cap: 'round' });
+    // Tapered metallic iron barrel
+    bd.moveTo(midX, midY).lineTo(tipX, tipY)
+      .stroke({ width: 9.2 * scale, color: 0x475569, alpha: 0.98 * alphaMult, cap: 'round' });
+    gl.moveTo(midX, midY).lineTo(tipX, tipY)
+      .stroke({ width: 4.2 * scale, color: 0xe2e8f0, alpha: 0.85 * alphaMult, cap: 'round' });
+    gl.circle(tipX, tipY, 3.8 * scale).fill({ color: 0x94a3b8, alpha: 0.96 * alphaMult });
+  }
+
+  // 9. ENADER — Cyan Special-Ops Tactical Shirt, Backpack + Shades + Pistol  <-->  No Backpack + Single-Eye Scouter + Global Rail Sniper!
+  if (opts.hasEnaderGear) {
+    const hx = joints.head.x;
+    const hy = joints.head.y;
+    const sniper = Boolean(opts.enaderSniperMode);
+
+    // Special-ops cyan tactical vest
+    bd.moveTo(joints.chest.x, joints.chest.y - 3 * scale)
+      .lineTo(joints.hip.x, joints.hip.y + 3 * scale)
+      .stroke({ width: 11.5 * scale, color: 0x0891b2, alpha: 0.95 * alphaMult, cap: 'round' });
+    gl.moveTo(joints.chest.x - facing * 4 * scale, joints.chest.y + 2 * scale)
+      .lineTo(joints.chest.x + facing * 6 * scale, joints.chest.y + 2 * scale)
+      .stroke({ width: 2.2 * scale, color: 0xa5f3fc, alpha: 0.9 * alphaMult });
+
+    if (!sniper) {
+      // Tactical backpack on back (removed during Q Sniper mode!)
+      const packX = joints.chest.x - facing * 13 * scale;
+      const packY = joints.chest.y - 3 * scale;
+      bd.roundRect(packX - 7 * scale, packY, 14 * scale, 22 * scale, 4 * scale)
+        .fill({ color: 0x0f172a, alpha: 0.98 * alphaMult });
+      gl.roundRect(packX - 7 * scale, packY, 14 * scale, 22 * scale, 4 * scale)
+        .stroke({ width: 1.6 * scale, color: 0x22d3ee, alpha: 0.9 * alphaMult });
+
+      // Black tactical sunglasses
+      bd.roundRect(hx - 2 * scale + facing * 3 * scale, hy - 4.5 * scale, 11 * scale, 5 * scale, 1.5 * scale)
+        .fill({ color: 0x020617, alpha: 0.98 * alphaMult });
+      gl.moveTo(hx - 1 * scale + facing * 3 * scale, hy - 2 * scale)
+        .lineTo(hx + 8 * scale + facing * 3 * scale, hy - 2 * scale)
+        .stroke({ width: 1.2 * scale, color: 0x67e8f9, alpha: 0.85 * alphaMult });
+    } else {
+      // Single-eye glowing cyan Scouter lens (replaces sunglasses in Q Sniper mode!)
+      const sx = hx + facing * 7.5 * scale;
+      const sy = hy - 2.2 * scale;
+      gl.moveTo(hx - facing * 8 * scale, sy).lineTo(sx, sy)
+        .stroke({ width: 2.0 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult });
+      gl.roundRect(sx - 5 * scale, sy - 4.2 * scale, 10 * scale, 8.4 * scale, 2 * scale)
+        .fill({ color: 0x06b6d4, alpha: 0.55 * alphaMult });
+      gl.roundRect(sx - 5 * scale, sy - 4.2 * scale, 10 * scale, 8.4 * scale, 2 * scale)
+        .stroke({ width: 1.8 * scale, color: 0xa5f3fc, alpha: 0.98 * alphaMult });
+      gl.circle(sx, sy, 2.2 * scale).fill({ color: 0xef4444, alpha: 0.95 * alphaMult });
+    }
+
+    // Weapon: Pistol (normal) or Long Cyan Rail Sniper (Q active)
+    const hr = joints.handR;
+    const er = joints.elbowR;
+    const aimA =
+      typeof opts.enaderAimAngle === 'number' && Number.isFinite(opts.enaderAimAngle)
+        ? opts.enaderAimAngle
+        : Math.atan2(hr.y - er.y, hr.x - er.x);
+    const dx = Math.cos(aimA);
+    const dy = Math.sin(aimA);
+
+    if (!sniper) {
+      // Sleek 8-round cyan tactical pistol
+      const mx = hr.x + dx * 24 * scale;
+      const my = hr.y + dy * 24 * scale;
+      bd.moveTo(hr.x - dx * 4 * scale, hr.y - dy * 4 * scale)
+        .lineTo(mx, my)
+        .stroke({ width: 5.0 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
+      gl.moveTo(hr.x + dx * 3 * scale, hr.y + dy * 3 * scale)
+        .lineTo(mx, my)
+        .stroke({ width: 2.0 * scale, color: 0x22d3ee, alpha: 0.95 * alphaMult, cap: 'round' });
+    } else {
+      // Long Scouter Rail-Sniper Rifle + red laser emitter
+      const stockX = hr.x - dx * 22 * scale;
+      const stockY = hr.y - dy * 22 * scale;
+      const muzX = hr.x + dx * 72 * scale;
+      const muzY = hr.y + dy * 72 * scale;
+      bd.moveTo(stockX, stockY).lineTo(muzX, muzY)
+        .stroke({ width: 5.8 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
+      gl.moveTo(hr.x, hr.y).lineTo(muzX, muzY)
+        .stroke({ width: 2.4 * scale, color: 0x22d3ee, alpha: 0.96 * alphaMult, cap: 'round' });
+      gl.circle(muzX, muzY, 3.8 * scale).fill({ color: 0xef4444, alpha: 0.95 * alphaMult });
+      // Mounted optic scope
+      gl.rect(hr.x + dx * 12 * scale - 4 * scale, hr.y + dy * 12 * scale - 8 * scale, 16 * scale, 5 * scale)
+        .fill({ color: 0x0891b2, alpha: 0.95 * alphaMult });
     }
   }
 }

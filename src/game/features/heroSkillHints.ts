@@ -58,6 +58,8 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   zhiming: { atk: 'TỬU KIẾM', e: 'PHUN LỬA', q: 'CỰ LONG' },
   tfuneon: { atk: 'TÁC CHIẾN', e: 'KHIÊN ĐIỆN', q: 'ÁP CHẾ/SMG' },
   veldris: { atk: 'NỎ ĐIỆN TỪ', e: 'NEO LỘN', q: 'VỆ TINH Q' },
+  kohano: { atk: 'GẬY SẮT', e: 'LỘN CHÉM', q: 'BẮT LẺ' },
+  enader: { atk: 'SÚNG LỤC', e: 'THÀNH PHỐ', q: 'SNIPER Q' },
 };
 
 function buildBasicLabel(s: HeroSkillHintSource): string {
@@ -116,6 +118,22 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
         : `${s.tfuneonAmmo}/${s.tfuneonMaxAmmo} RIFLE`;
     case 'veldris':
       return s.veldrisEmpowered ? 'XUYÊN GIÁP!' : `TIÊU ĐIỂM ${s.veldrisShotCount}/2`;
+    case 'kohano':
+      return s.kohanoChoking
+        ? 'GIỮ LMB!'
+        : s.isAirborne
+        ? 'ĐẬP KHÔNG'
+        : s.comboStep > 0
+        ? `GẬY ${s.comboStep}/5`
+        : 'GẬY SẮT';
+    case 'enader':
+      return s.enaderSniperActive
+        ? (s.enaderSniperFireCd ?? 0) > 0
+          ? `NẠP ${s.enaderSniperFireCd}s`
+          : 'BẮN TỈA!'
+        : s.enaderReloading
+        ? 'NẠP ĐẠN...'
+        : `${s.enaderAmmo ?? 8}/${s.enaderMaxAmmo ?? 8} LỤC`;
     case 'mujinkafu':
       return s.mujinkafuDrawingQ
         ? 'DRAWING!'
@@ -160,6 +178,10 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
       return s.tfuneonFortifying ? 'THỦ SÂU!' : s.isAirborne ? 'ĐẬP ĐẦU 2s' : 'CHÍCH 5M';
     case 'veldris':
       return 'NEO LỘN';
+    case 'kohano':
+      return 'CÂM LẶNG Q';
+    case 'enader':
+      return s.enaderCityActive ? `${s.enaderNpcAlive ?? 0}/10 NPC` : 'THÀNH PHỐ';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? 'ĐẤM TÊN LỬA' : 'VẬT NGÃ';
     case 'oceanor':
@@ -224,6 +246,14 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
         : 'TIỂU LIÊN Q';
     case 'veldris':
       return s.veldrisSatelliteActive ? 'PHÁO TỌA ĐỘ!' : 'VỆ TINH Q';
+    case 'kohano':
+      return (s.kohanoUltTimer ?? 0) > 0 ? `${s.kohanoUltTimer}s BẮT LẺ` : 'BẮT LẺ Q';
+    case 'enader':
+      return s.enaderSniperActive
+        ? 'SNIPER BẬT!'
+        : s.enaderCityActive
+        ? 'SCOUTER Q'
+        : 'CẦN [E]';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? `${s.takayoRobotTimer}s ROBOT` : 'TITAN Q';
     case 'oceanor':
@@ -449,6 +479,36 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
         },
       ];
 
+    case 'kohano':
+      return [
+        {
+          id: 'kohano.escape',
+          keyLabel: 'R',
+          action: 'skillR',
+          label: s.kohanoEscapeReady ? 'THOÁT THÂN!' : 'CẦN TRÚNG E',
+          title: 'Sau khi trúng chiêu E, bấm R để bật ngược chạy thoát thân.',
+          icon: 'sparkle',
+          iconColor: s.kohanoEscapeReady ? '#60a5fa' : '#94a3b8',
+          highlight: s.kohanoEscapeReady ? 'ready-ult' : '',
+          overlayText: s.kohanoEscapeReady
+            ? `${s.kohanoEscapeWindowTimer ?? 0}s`
+            : 'LOCK',
+          overlaySmall: !s.kohanoEscapeReady,
+        },
+        {
+          id: 'kohano.blink',
+          keyLabel: 'F',
+          action: 'skillF',
+          label: 'TỐC BIẾN',
+          title: 'Tốc biến tức thì theo hướng con trỏ chuột (hồi 12s).',
+          icon: 'zap',
+          iconColor: (s.kohanoBlinkCooldown ?? 0) > 0 ? '#94a3b8' : '#3b82f6',
+          highlight: (s.kohanoBlinkCooldown ?? 0) <= 0 ? 'air-ready' : '',
+          overlayText:
+            (s.kohanoBlinkCooldown ?? 0) > 0 ? `${s.kohanoBlinkCooldown}s` : undefined,
+        },
+      ];
+
     default:
       return [];
   }
@@ -520,6 +580,8 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     s.zhimingDragonActive ||
     s.tfuneonSmgActive ||
     s.veldrisSatelliteActive ||
+    (s.kohanoUltTimer ?? 0) > 0 ||
+    s.enaderSniperActive ||
     s.roninAimingQTimer > 0;
 
   const skillQIconActive =
@@ -557,6 +619,16 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
           reloading: s.denraiReloading,
           label: s.denraiReloading ? 'RELOADING...' : `Ổ ĐẠN ${s.denraiAmmo}/6`,
           highlightLastCrit: s.denraiAmmo === 1,
+        }
+      : s.characterId === 'enader' && !s.enaderSniperActive
+      ? {
+          current: s.enaderAmmo ?? 8,
+          max: s.enaderMaxAmmo ?? 8,
+          reloading: Boolean(s.enaderReloading),
+          label: s.enaderReloading
+            ? `NẠP ĐẠN (${s.enaderReloadTimer ?? 0}s)`
+            : `BĂNG ĐẠN ${s.enaderAmmo ?? 8}/${s.enaderMaxAmmo ?? 8}`,
+          highlightLastCrit: false,
         }
       : null;
 

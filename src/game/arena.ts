@@ -183,6 +183,14 @@ export class ArenaScene {
     this.drawFloor();
   }
 
+  public setOverrideScene(scene: 'enader_city' | null): void {
+    this.parallax.setOverrideScene(scene);
+  }
+
+  public getOverrideScene(): 'enader_city' | null {
+    return this.parallax.getOverrideScene();
+  }
+
   public setFlatFloorVisible(visible: boolean): void {
     this.floorLayer.visible = visible;
   }

@@ -233,6 +233,20 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 Ba tướng có 50% cơ hội giữ thế khi trúng đòn hoặc chiêu gây khựng. Bấm F hoặc chạm nút Giải Khống khi bị dồn đòn để thoát khống chế ngay. Trong 2 giây tiếp theo, tướng miễn choáng, hất văng, khựng đòn và làm chậm, đồng thời giảm 50% sát thương nhận. Hồi chiêu cơ bản 24 giây. Áp dụng cho PvE và PvP LAN.
 
+### 18. KOHANO — *Sát Thủ Gậy Sắt* (Sát Thủ • Hạng S+ • 6/7 ★ • ✅ Đã Triển Khai)
+* **Nhận diện (`iron_bat`):** Tông Xanh Dương Đậm & Đen (`#1d4ed8` / `#070b14`), khẩu trang trắng, kính tròn, tai nghe chụp tai và gậy bóng chày sắt.
+* **LMB (*Liên Hoàn Gậy Sắt*):** Combo 5 nhịp tầm gần (đòn 5 `×2` sát thương, hồi `0.7s`).
+* **E (*Lộn Né & Câm Lặng* — CD 10s):** Lộn ngược né mọi chiêu rồi lao theo chuột; trúng địch gây xuất huyết, **câm lặng chiêu Q trong `5s`**, và mở cửa sổ **`[R]` Bật Ngược Thoát Thân**.
+* **`[F]` (*Tốc Biến* — CD 12s):** Tốc biến tức thì theo hướng con trỏ chuột (giữ cả `R` lẫn `F`).
+* **Q (*Bắt Lẻ* — 100 NL • CD 12s):** `10s` tăng `+25%` tốc chạy, tăng né, `+20%` kháng khống chế và gọi `5–7` phân thân yếu lao vào bắt 1 mục tiêu để siết cổ (giữ `LMB` tăng ST, đối thủ bấm `E` kháng cự; vỡ kháng cự gây choáng `2s` & `×1.5` chí mạng; Boss miễn khống chuyển sang làm chậm `25%` + `bossMarkScale = 0.7`).
+
+### 19. ENADER — *Đặc Nhiệm Ảo Ảnh* (Xạ Thủ • Hạng SS • Hiếm Gacha `0.25×` • 6/7 ★ • ✅ Đã Triển Khai)
+* **Nhận diện (`tactical_pistol`):** Tông Xanh Lơ (`#06b6d4` / `#22d3ee`), HP gốc `260`, balo, kính đen, áo đặc nhiệm. Trong dạng `Q` bỏ balo, đổi kính sang Scouter 1 mắt và súng lục thành súng tỉa ray.
+* **Gacha hiếm đặc biệt:** Giữ nguyên tỷ lệ bể `SS`, nhưng `gachaWeight = 0.25` (hiếm hơn `4×` so với tướng `SS` thường ở cả roll nguyên tướng lẫn mảnh).
+* **LMB (*Súng Lục Tác Chiến*):** `8` viên đạn, tầm `25m` (`1250px`), nhịp `0.15s`/viên, nạp `2.0s`.
+* **E (*Ảo Ảnh Thành Phố* — CD 10s sau khi tan):** Ép nền trận đấu hiện tại sang khung cảnh thành phố đêm xanh lơ, sinh **`10` NPC thường dân (`150 HP`/NPC)** tự di chuyển chắn sát thương/chiêu thức. Enader tàn hình + tăng tốc chạy `5s` nhưng **vẫn có thể trúng đòn như bình thường**. Ảo ảnh chỉ tan khi cả `10` NPC bị hạ.
+* **Q (*Scouter Sniper* — 100 NL • CD 15s • Yêu cầu bật E):** Mở rộng tầm nhìn bản đồ, chiếu laser đỏ báo hướng, bắn đạn xuyên toàn bản đồ không thể né mỗi `2.0s` để lại vệt trắng dài.
+
 ### Tướng Dự Kiến Đợt Tiếp Theo (Backlog Thiết Kế)
 * **IGNIS** (*Hỏa Ngục Pháo Thủ* • Pháp Sư • 4★): Cầu lửa parabol + Rocket Jump phản lực + kích nổ lõi dung nham.
 * **ORION** (*Tinh Tú Thuật Sư* • Pháp Sư • 5★): Cắm Điểm Sao, đạn khúc xạ, E nối lưới laser chòm sao.

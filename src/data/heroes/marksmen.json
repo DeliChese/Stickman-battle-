@@ -184,5 +184,68 @@
       "dodgeSpeedMult": 1.18,
       "energyGainMult": 1.06
     }
+  },
+  "enader": {
+    "id": "enader",
+    "name": "ENADER",
+    "titleVi": "Ảo Ảnh Xạ Thủ",
+    "tier": "SS",
+    "gachaWeight": 0.25,
+    "summonQuote": "Giữa thành phố đông người này, ngươi nghĩ mình nhìn thấy ai?",
+    "role": "marksman",
+    "roleLabelVi": "Xạ Thủ",
+    "archetype": "Súng Lục 8 Viên · Ảo Ảnh Thành Phố & Súng Tỉa Scouter",
+    "weaponStyle": "tactical_pistol",
+    "weaponName": "Cyan Tactical Pistol & Scouter Rail-Sniper",
+    "playable": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Đột Kích",
+    "ratings": {
+      "power": 9,
+      "mobility": 7
+    },
+    "description": "Xạ thủ đặc nhiệm cực hiếm (tỷ lệ SS ×0.25). Ép toàn bộ bản đồ thành ảo ảnh thành phố với 10 NPC 150 HP chắn đạn, tàng hình 5s và mở khóa súng tỉa Scouter tầm toàn bản đồ.",
+    "skills": {
+      "passive": "8 viên súng lục tầm 25m (0.15s/viên, nạp lại 2.0s). HP cơ bản cao vượt trội (260 HP).",
+      "basic": "Súng Lục Đặc Nhiệm — Bắn 8 viên theo hướng chuột tầm 25m (0.15s giữa mỗi viên, nạp đạn 2s).",
+      "skillE": "Ảo Ảnh Thành Phố (10s sau khi tan) — Ép bản đồ thành cảnh thành phố với 10 NPC (150 HP mỗi người) tự di chuyển chắn sát thương/chiêu thức. Enader tàn hình + tăng tốc chạy 5s (vẫn có thể trúng đòn). Tồn tại tới khi mọi NPC bị hạ.",
+      "skillQ": "Súng Tỉa Scouter (15s · Cần Ảo Ảnh [E] & 100 NL) — Cởi balo, bật kính Scouter 1 mắt, rút súng tỉa toàn bản đồ với tầm nhìn cực đại và tia laser đỏ. Mỗi phát 2s để lại vệt trắng không thể né, duy trì đến khi Ảo Ảnh tan."
+    },
+    "accentHex": "#06b6d4",
+    "palette": {
+      "core": "#08141a",
+      "outline": "#06b6d4",
+      "glow": "#22d3ee",
+      "slashOuter": "#0e7490",
+      "slashMid": "#22d3ee",
+      "slashCore": "#ecfeff",
+      "eye": "#67e8f9",
+      "aura": "#06b6d4",
+      "bladeEdge": "#a5f3fc",
+      "bladeHilt": "#164e63",
+      "scarfPrimary": "#0891b2",
+      "scarfTrim": "#a5f3fc"
+    },
+    "stats": {
+      "maxHp": 260,
+      "baseAtk": 28,
+      "damageType": "physical",
+      "critRate": 0.25,
+      "critDamage": 1.82,
+      "baseCdE": 10,
+      "baseCdQ": 15,
+      "armor": 8,
+      "magicArmor": 12,
+      "moveSpeed": 400,
+      "damageMult": 1.08,
+      "reachMult": 1.15,
+      "attackSpeedMult": 1.05,
+      "cooldownMult": 0.96,
+      "bladeLengthMult": 0.8,
+      "bladeCurvature": 0,
+      "vfxScale": 1.14,
+      "dodgeSpeedMult": 1.18,
+      "energyGainMult": 1.08
+    }
   }
 }

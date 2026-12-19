@@ -1,10 +1,10 @@
-# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 22 Nhân Vật (Hero Roster Reference)
+# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 24 Nhân Vật (Hero Roster Reference)
 
 > Nguồn dữ liệu thực tế trích xuất từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng thứ 19+.
 
 ---
 
-## 1. Bảng Tổng Hợp Chỉ Số Gốc (22 Tướng)
+## 1. Bảng Tổng Hợp Chỉ Số Gốc (24 Tướng)
 
 | # | ID | Tên | Danh Hiệu | Role | Sao ★ | HP | Base ATK | Loại ST | Giáp / GP | Tốc Chạy | Tốc Đánh | CD E / Q (s) | Vũ Khí (`weaponStyle`) |
 | :-: | :--- | :--- | :--- | :--- | :-: | :-: | :-: | :--- | :-: | :-: | :-: | :-: | :--- |
@@ -30,6 +30,8 @@
 | 20 | `aodawa` | **AODAWA** | Đao Thủ Thế Núi | Đấu Sĩ · S | 7★ | 266 | 34 | Vật lý | 19 / 9 | 340 | 0.95x | 12 / 15 | `stone_cleaver` |
 | 21 | `moutte` | **MOUTTE** | Pháp Sư Cánh Sét | Pháp Sư · S+ | 6★ | 215 | 35 | Phép | 7 / 16 | 362 | 1.02x | 4.5 / 20 | `lightning_wings` |
 | 22 | `achiko` | **ACHIKO** | Ưng Thủ Vân Lâm | Đa Năng · SS | 6★ | 201 | 34 | Vật lý | 6 / 10 | 392 | 1.04x | 5.6 / 16.0 | `hawk_bow` |
+| 23 | `kohano` | **KOHANO** | Sát Thủ Gậy Sắt | Sát Thủ · S+ | 6★ | 220 | 31 | Vật lý | 6 / 10 | 408 | 1.12x | 10.0 / 12.0 | `iron_bat` |
+| 24 | `enader` | **ENADER** | Đặc Nhiệm Ảo Ảnh | Xạ Thủ · SS (0.25× Gacha) | 6★ | 260 | 32 | Vật lý | 8 / 12 | 380 | 1.05x | 10.0 / 15.0 | `tactical_pistol` |
 
 **ACHIKO:** Tên thường là đạn bay có thân, lông và đầu mũi. Ưng Truy hiện đường bay trước khi thả ưng, tầm tối đa 13 m (+25%). Ưng đánh dọc đường bay, gây rỉ máu 3 nhịp trong 3 giây. Thiên Không Liệp mở góc nhìn 40%, cho ngắm trong 2,4 giây và phóng một đại tiễn có tầm 120 m. Đại tiễn xuyên giáp, khiên và vật cản, gây choáng 2 giây lên mục tiêu thường. Sau khi bắn, Achiko nhận +45% tốc bắn và +10% hút máu trong 5 giây.
 
@@ -38,8 +40,8 @@
 ## 2. Phân Bổ Chất Tướng (Role Balance)
 
 - **Đấu Sĩ (`fighter` — 4 tướng):** `ronin`, `takayo`, `kensei`, `aodawa`
-- **Sát Thủ (`assassin` — 5 tướng):** `kazetsu`, `alkone`, `nagozae`, `chind`, `mujinkafu`
-- **Xạ Thủ (`marksman` — 3 tướng):** `denrai`, `huyiyang`, `veldris`
+- **Sát Thủ (`assassin` — 6 tướng):** `kazetsu`, `alkone`, `nagozae`, `chind`, `mujinkafu`, `kohano`
+- **Xạ Thủ (`marksman` — 4 tướng):** `denrai`, `huyiyang`, `veldris`, `enader`
 - **Pháp Sư (`mage` — 5 tướng):** `aether`, `chronos`, `zhiming`, `futugo`, `moutte`
 - **Triệu Hồi (`summoner` — 2 tướng):** `gnyx`, `oceanor`
 - **Đa Năng (`hybrid` — 3 tướng):** `juraen`, `tfuneon`, `achiko`
@@ -57,7 +59,7 @@
 
 ---
 
-## 4. Tóm Tắt Cơ Chế Độc Quyền Của 22 Tướng
+## 4. Tóm Tắt Cơ Chế Độc Quyền Của 24 Tướng
 
 1. **RONIN:** Kiếm Ý 5 đòn phóng Song Sóng Hỏa Kiếm (+12 HP, +15% tốc chạy). Q treo giữa trời 7s tự chỉ chuột bắn 15 kiếm; không bắn đáp đất choáng 5m & hoàn 90% CD.
 2. **ALKONE:** Phi đao Tam Giác Ngược (▽) + `[R]` tốc biến tới dao; nhặt đủ 3 dao nổ X-Cross & Huyết Nhãn (+20% ST). Q Huyết Nộ 5s miễn ST vật lý, đánh vô hạn, 6 đòn kích 100% CRIT.
@@ -77,3 +79,5 @@
 16. **ZHIMING (7★):** Kiếm Cổ gắn Rượu Độc + Tiểu Long lửa. `Nhảy + E` uống rượu hóa Túy Kiếm → `E` mặt đất phun rượu vào lửa Tiểu Long thổi bùng Tửu Hỏa cực đại (hết giờ không thổi bị Ngấm Rượu chậm 30%). Q vẽ đường Cự Long Lửa trong 2 giây. Tầm nhìn và chiều dài đường vẽ tăng 40%. Đối thủ PvP LAN không thấy đường vẽ.
 17. **TFUNEON:** Tự đổi cự ly (`<=1.5m` Dùi Cui + Khiên SWAT giảm 22% ST ↔ `>1.5m` Súng Trường 6 viên). Giữ E / `[R]` Thủ Sâu phản 15% ST tích Thanh Ức Chế 100 cường hóa E/Q (không dùng tự hồi 15% HP + 25% Giáp). Air E Đập Đầu Choáng 2s. Q gần đập Khiên + Dùi Cui 190% BaseAtk / Q xa rút Tiểu Liên quá nhiệt.
 18. **VELDRIS (Hạng A · 5★ · Xạ Thủ):** Nỏ Ray Nhật Thực bắn 360° theo vị trí chuột kèm 2-Bone IK. Mỗi phát gắn **Dấu Khóa Tiễn** (tối đa 3 tầng); bắn xa `>5m` nhận bonus sát thương cự ly; phát thứ 3 phóng **Tiễn Xuyên Giáp** xuyên toàn hàng; đủ 3 tầng tự **Kích Nổ Khóa Tiễn** (phá mạnh Giáp Thế + hoàn CD chiêu E; mở khóa hiệu ứng nảy mục tiêu ở Cấp 5). E Lộn Ngược Móc Dây ghim chốt từ trường + bắn giật lùi tạo khoảng cách. Q Vệ Tinh Nhật Thực oanh kích chùm tia ray đa nhịp theo vị trí mục tiêu.
+19. **KOHANO (Hạng S+ · 6★ · Sát Thủ):** Đòn thường Gậy Bóng Chày Sắt combo 5 nhịp (nhịp cuối `×2` sát thương, hồi `0.7s`). E (`10s`) lộn sau né đòn rồi lao theo chuột gây xuất huyết + **Câm Lặng Q `5s`** và mở cửa sổ `[R]` Bật Ngược Thoát Thân; `[F]` Tốc Biến (`12s`). Q Bắt Lẻ (`100` NL, `12s`) tăng `+25%` tốc chạy, tăng né và `+20%` kháng khống chế trong `10s`, triệu hồi `5–7` phân thân yếu lao vào bắt lẻ mục tiêu và mở minigame siết cổ (giữ `LMB` tăng ST, địch nhấn `E` giữ thanh kháng cự; vỡ kháng cự gây choáng `2s` & `×1.5` chí mạng, Boss đổi thành chậm `25%` + `bossMarkScale = 0.7`).
+20. **ENADER (Hạng SS · 6★ · Xạ Thủ · Hiếm `gachaWeight: 0.25`):** HP gốc `260`. Đánh thường Súng Lục `8` viên (tầm `25m`, nhịp `0.15s`, nạp `2.0s`). E Ảo Ảnh Thành Phố ép nền bản đồ hiện tại thành đô thị đêm xanh lơ và triệu hồi **`10` NPC thường dân (`150 HP`/NPC)** tự di chuyển chắn đạn/chiêu; Enader tàn hình `5s` + tăng tốc nhưng **vẫn bị trúng đòn bình thường**. Ảo ảnh chỉ tan và bắt đầu hồi E (`10s`) khi cả `10` NPC bị hạ. Q Scouter Sniper (`100` NL, `15s`, yêu cầu ảo ảnh E đang bật) bỏ balo, chuyển kính Scouter 1 mắt + súng tỉa không thể né tầm toàn bản đồ, mở rộng tầm nhìn, khóa tia laser đỏ, bắn mỗi `2.0s` để lại vệt khói trắng.

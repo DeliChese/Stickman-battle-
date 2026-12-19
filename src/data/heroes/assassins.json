@@ -309,5 +309,67 @@
       "dodgeSpeedMult": 1.28,
       "energyGainMult": 1.08
     }
+  },
+  "kohano": {
+    "id": "kohano",
+    "name": "KOHANO",
+    "titleVi": "Ẩn Ảnh Gậy Sắt",
+    "tier": "S+",
+    "summonQuote": "Đừng nhìn kính ta — coi chừng cái gậy sắt sau lưng ngươi.",
+    "role": "assassin",
+    "roleLabelVi": "Sát Thủ",
+    "archetype": "Gậy Bóng Chày Sắt · Khóa Ulti & Phân Thân",
+    "weaponStyle": "iron_bat",
+    "weaponName": "Midnight Iron Bat",
+    "playable": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Săn Lẻ",
+    "ratings": {
+      "power": 8,
+      "mobility": 8
+    },
+    "description": "Sát thủ đường phố dùng gậy bóng chày sắt, nhào lộn né chiêu khóa Ulti 5s, thoát thân [R], tốc biến [F] và bắt lẻ phân thân siết cổ.",
+    "skills": {
+      "passive": "Phím [F] tốc biến tức thì về phía con trỏ (hồi 12s). Đập cuối chuỗi 5 đòn gây ×2 sát thương.",
+      "basic": "Gậy Bóng Chày Sắt — Combo 5 nhịp đập cận chiến liên hoàn (đòn 5 ×2 ST, hồi 0.7s).",
+      "skillE": "Phản Lộn Đoạt Chiêu (10s) — Nhảy lộn về sau né mọi chiêu rồi lao tới vị trí chuột click; trúng địch vô hiệu hóa Ulti [Q] 5s, chém liên tục gây rỉ máu và mở [R] bật ra thoát thân.",
+      "skillQ": "Bắt Lẻ Phân Thân (10s) — Tăng 25% tốc chạy, tăng né & +20% miễn khống; gọi 5–7 phân thân lao vào bắt 1 mục tiêu. Siết cổ giữ chuột tăng ST (địch bấm [E] liên tục kháng cự); thanh kháng về 0 bị đập mạnh choáng 2s & ×1.5 CRIT. (Boss: chậm 25% + nổ CRIT)."
+    },
+    "accentHex": "#1d4ed8",
+    "palette": {
+      "core": "#070b14",
+      "outline": "#1d4ed8",
+      "glow": "#3b82f6",
+      "slashOuter": "#1e3a8a",
+      "slashMid": "#2563eb",
+      "slashCore": "#dbeafe",
+      "eye": "#e2e8f0",
+      "aura": "#1d4ed8",
+      "bladeEdge": "#cbd5e1",
+      "bladeHilt": "#0f172a",
+      "scarfPrimary": "#1e3a8a",
+      "scarfTrim": "#60a5fa"
+    },
+    "stats": {
+      "maxHp": 220,
+      "baseAtk": 30,
+      "damageType": "physical",
+      "critRate": 0.28,
+      "critDamage": 1.85,
+      "baseCdE": 10,
+      "baseCdQ": 12,
+      "armor": 8,
+      "magicArmor": 10,
+      "moveSpeed": 412,
+      "damageMult": 1.12,
+      "reachMult": 1.05,
+      "attackSpeedMult": 1.06,
+      "cooldownMult": 0.96,
+      "bladeLengthMult": 0.95,
+      "bladeCurvature": 0,
+      "vfxScale": 1.1,
+      "dodgeSpeedMult": 1.24,
+      "energyGainMult": 1.08
+    }
   }
 }

@@ -95,6 +95,48 @@ export function evaluateWave2HeroIdlePose(stance: CharacterId, animClock: number
       scaleY: 1,
     };
   }
+  if (stance === 'kohano') {
+    const bob = Math.sin(animClock * 3.1);
+    return {
+      hipY: 5 + bob * 1.2,
+      hipX: 0,
+      torso: 0.16 + bob * 0.02,
+      head: -0.08,
+      upperArmL: 0.42,
+      lowerArmL: 0.78,
+      upperArmR: -0.35 + bob * 0.04,
+      lowerArmR: 1.05,
+      upperLegL: -0.44,
+      lowerLegL: -0.26,
+      upperLegR: 0.48,
+      lowerLegR: -0.28,
+      bladeLenR: 0,
+      bladeLenL: 0,
+      scaleX: 1,
+      scaleY: 1,
+    };
+  }
+  if (stance === 'enader') {
+    const breath = Math.sin(animClock * 2.3);
+    return {
+      hipY: 4 + breath * 1.0,
+      hipX: -2,
+      torso: 0.08 + breath * 0.015,
+      head: -0.04,
+      upperArmL: 0.76,
+      lowerArmL: 0.56,
+      upperArmR: 1.38 + breath * 0.02,
+      lowerArmR: 0.16,
+      upperLegL: -0.42,
+      lowerLegL: -0.22,
+      upperLegR: 0.46,
+      lowerLegR: -0.24,
+      bladeLenR: 0,
+      bladeLenL: 0,
+      scaleX: 1,
+      scaleY: 1,
+    };
+  }
   if (stance === 'tfuneon') {
     // Tactical SWAT Operator Stance: Ballistic Shield braced forward-left, right hand poised with Baton/Rifle!
     const breath = Math.sin(animClock * 2.7);
@@ -935,6 +977,197 @@ export function evaluateWave2HeroActionPose(
         lowerLegR: -0.42,
         bladeLenR: 0,
         bladeLenL: 0,
+      };
+    }
+    // --- KOHANO (Iron Bat Assassin S+) ---
+    case 'kohanoAttack1':
+    case 'kohanoAttack2':
+    case 'kohanoAttack3':
+    case 'kohanoAttack4':
+    case 'kohanoAir1': {
+      const swing = Math.sin(norm * Math.PI);
+      const rev = state === 'kohanoAttack2' || state === 'kohanoAttack4' ? -1 : 1;
+      const upper = state === 'kohanoAttack3' ? -0.9 : 0.2;
+      return {
+        hipY: 6 - swing * (state === 'kohanoAir1' ? 10 : 2),
+        hipX: 4 + swing * 12,
+        torso: 0.18 + swing * 0.24 * rev,
+        head: -0.08,
+        upperArmL: 0.5 - swing * 0.35,
+        lowerArmL: 0.8,
+        upperArmR: 0.95 + upper + swing * 1.15 * rev,
+        lowerArmR: 0.28 + (1 - swing) * 0.55,
+        upperLegL: -0.48,
+        lowerLegL: -0.28,
+        upperLegR: 0.54,
+        lowerLegR: -0.32,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'kohanoAttack5': {
+      // Heavy overhead x2 iron bat slam
+      const slam = smoothstep(Math.min(1, norm * 1.65));
+      return {
+        hipY: 8 + slam * 6,
+        hipX: 8 * slam,
+        torso: -0.32 + slam * 0.85,
+        head: -0.14 + slam * 0.22,
+        upperArmL: 1.9 - slam * 1.4,
+        lowerArmL: 0.25,
+        upperArmR: 2.35 - slam * 1.85,
+        lowerArmR: 0.12,
+        upperLegL: -0.58,
+        lowerLegL: -0.36,
+        upperLegR: 0.64,
+        lowerLegR: -0.42,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1 + slam * 0.08,
+        scaleY: 1 - slam * 0.06,
+      };
+    }
+    case 'kohanoSkillE': {
+      // First half backflip dodge, second half aggressive lunge slash
+      const flip = norm < 0.42 ? smoothstep(norm / 0.42) : 0;
+      const lunge = norm >= 0.42 ? smoothstep((norm - 0.42) / 0.35) : 0;
+      return {
+        hipY: norm < 0.42 ? -18 * Math.sin(flip * Math.PI) : 6,
+        hipX: norm < 0.42 ? -10 * flip : 12 * lunge,
+        torso: norm < 0.42 ? -flip * Math.PI * 1.6 : 0.45 * lunge,
+        head: -0.1,
+        upperArmL: 0.6,
+        lowerArmL: 0.7,
+        upperArmR: 1.2 + Math.sin(norm * 24) * 0.7 * lunge,
+        lowerArmR: 0.22,
+        upperLegL: -0.48,
+        lowerLegL: -0.6 * flip - 0.28,
+        upperLegR: 0.56,
+        lowerLegR: -0.6 * flip - 0.32,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'kohanoEscapeR':
+    case 'kohanoBlinkF': {
+      const arc = Math.sin(norm * Math.PI);
+      return {
+        hipY: -14 * arc,
+        hipX: state === 'kohanoEscapeR' ? -12 * arc : 14 * arc,
+        torso: state === 'kohanoEscapeR' ? -0.48 * arc : 0.52 * arc,
+        head: -0.08,
+        upperArmL: 0.4,
+        lowerArmL: 0.65,
+        upperArmR: 1.15,
+        lowerArmR: 0.25,
+        upperLegL: -0.65 * arc - 0.2,
+        lowerLegL: -0.55 * arc - 0.2,
+        upperLegR: 0.6 * arc + 0.2,
+        lowerLegR: -0.45 * arc - 0.2,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'kohanoUltQ':
+    case 'kohanoChokeHold': {
+      const tense = Math.sin(norm * Math.PI * 2) * 0.12;
+      return {
+        hipY: 6,
+        hipX: 6,
+        torso: 0.28 + tense,
+        head: -0.12,
+        upperArmL: 1.48,
+        lowerArmL: 0.22,
+        upperArmR: 1.56 + tense,
+        lowerArmR: 0.18,
+        upperLegL: -0.56,
+        lowerLegL: -0.35,
+        upperLegR: 0.62,
+        lowerLegR: -0.38,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    // --- ENADER (City Illusion & Scouter Sniper Marksman SS) ---
+    case 'enaderPistol':
+    case 'enaderAirPistol': {
+      const kick = Math.exp(-norm * 7) * 0.2;
+      const isAir = state === 'enaderAirPistol';
+      return {
+        hipY: isAir ? -6 : 5,
+        hipX: -kick * 10,
+        torso: 0.08 - kick * 0.28,
+        head: -0.04,
+        upperArmL: 0.9,
+        lowerArmL: 0.45,
+        upperArmR: 1.52 - kick * 0.7,
+        lowerArmR: 0.1,
+        upperLegL: isAir ? -0.4 : -0.46,
+        lowerLegL: isAir ? -0.65 : -0.26,
+        upperLegR: isAir ? 0.46 : 0.5,
+        lowerLegR: isAir ? -0.58 : -0.28,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'enaderReload': {
+      const tuck = Math.sin(norm * Math.PI);
+      return {
+        hipY: 6,
+        hipX: 0,
+        torso: 0.16,
+        head: 0.12 * tuck,
+        upperArmL: 0.95,
+        lowerArmL: 1.05 + tuck * 0.25,
+        upperArmR: 0.85,
+        lowerArmR: 0.95 - tuck * 0.2,
+        upperLegL: -0.44,
+        lowerLegL: -0.24,
+        upperLegR: 0.48,
+        lowerLegR: -0.26,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'enaderCityE': {
+      const snap = Math.sin(norm * Math.PI);
+      return {
+        hipY: 2 - snap * 8,
+        hipX: 0,
+        torso: -0.1 * snap,
+        head: -0.14 * snap,
+        upperArmL: 1.65 * snap + 0.5,
+        lowerArmL: 0.25,
+        upperArmR: 1.45,
+        lowerArmR: 0.2,
+        upperLegL: -0.45,
+        lowerLegL: -0.25,
+        upperLegR: 0.5,
+        lowerLegR: -0.3,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'enaderSniperQ':
+    case 'enaderSniperFire': {
+      const kick = state === 'enaderSniperFire' ? Math.exp(-norm * 5.8) * 0.42 : 0;
+      return {
+        hipY: 11,
+        hipX: -kick * 22,
+        torso: 0.12 - kick * 0.55,
+        head: -0.02,
+        upperArmL: 1.38 - kick * 0.65,
+        lowerArmL: 0.22,
+        upperArmR: 1.54 - kick * 1.15,
+        lowerArmR: 0.08,
+        upperLegL: -0.66,
+        lowerLegL: -0.5,
+        upperLegR: 0.68,
+        lowerLegR: -0.45,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1 + kick * 0.08,
+        scaleY: 1 - kick * 0.05,
       };
     }
     default:

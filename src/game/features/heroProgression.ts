@@ -144,6 +144,8 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
   aodawa: createFallbackProfile('fighter', 'S'),
   moutte: createFallbackProfile('mage', 'S+'),
   achiko: createFallbackProfile('hybrid', 'SS'),
+  kohano: createFallbackProfile('assassin', 'S+'),
+  enader: createFallbackProfile('marksman', 'SS'),
   kazetsu: {
     powerCapOffset: 0,
     powerBaseOffset: 0,

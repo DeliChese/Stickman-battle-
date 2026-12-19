@@ -87,6 +87,7 @@ export class ArenaParallaxBackdrop {
   private readonly nearDynamicGfx = new Graphics();
 
   private themeId: ArenaThemeId = 'crimson_moon';
+  private overrideScene: 'enader_city' | null = null;
   private readonly groundY: number;
 
   private tufts: SwayingTuft[] = [];
@@ -121,6 +122,20 @@ export class ArenaParallaxBackdrop {
 
   public setTheme(themeId: ArenaThemeId): void {
     this.themeId = themeId;
+    this.rebuildBackdrop();
+  }
+
+  public setOverrideScene(scene: 'enader_city' | null): void {
+    if (this.overrideScene === scene) return;
+    this.overrideScene = scene;
+    this.rebuildBackdrop();
+  }
+
+  public getOverrideScene(): 'enader_city' | null {
+    return this.overrideScene;
+  }
+
+  private rebuildBackdrop(): void {
     this.tufts = [];
     this.windRibbons = [];
     this.spaceRocks = [];
@@ -138,7 +153,12 @@ export class ArenaParallaxBackdrop {
     this.nearGfx.clear();
     this.nearDynamicGfx.clear();
 
-    switch (themeId) {
+    if (this.overrideScene === 'enader_city') {
+      this.buildEnaderCity();
+      return;
+    }
+
+    switch (this.themeId) {
       case 'sakura_ruins':
         this.buildSakuraDaytime();
         break;
@@ -926,6 +946,98 @@ export class ArenaParallaxBackdrop {
         color: 0x221547,
         rimColor: rng() < 0.75 ? 0xc084fc : 0xfde047,
         alpha: 0.85,
+      });
+    }
+  }
+
+  private buildEnaderCity(): void {
+    const rng = createRng(90421);
+    const gy = this.groundY;
+
+    // Night metropolis cyan-slate sky gradient
+    this.drawSmoothSkyGradient([
+      { y: -420, color: 0x03111c },
+      { y: 120, color: 0x072638 },
+      { y: gy - 60, color: 0x0c4a6e },
+      { y: gy + 10, color: 0x082f49 },
+    ]);
+
+    // Glowing city horizon moon/halo
+    this.farGfx.circle(120, gy - 320, 92).fill({ color: 0x22d3ee, alpha: 0.1 });
+    this.farGfx.circle(120, gy - 320, 46).fill({ color: 0xa5f3fc, alpha: 0.24 });
+
+    // Far skyscrapers
+    for (let x = -2700; x < 2700; ) {
+      const w = 85 + rng() * 115;
+      const h = 190 + rng() * 260;
+      this.farGfx.rect(x, gy - h, w, h + 60).fill({ color: 0x082032, alpha: 0.94 });
+      this.farGfx.rect(x, gy - h, w, 3).fill({ color: 0x22d3ee, alpha: 0.22 });
+      // Distant lit window dots
+      for (let wy = gy - h + 18; wy < gy - 26; wy += 20) {
+        for (let wx = x + 10; wx < x + w - 12; wx += 16) {
+          if (rng() > 0.56) {
+            this.farGfx.rect(wx, wy, 7, 10).fill({
+              color: rng() > 0.25 ? 0x67e8f9 : 0xfef08a,
+              alpha: 0.28 + rng() * 0.28,
+            });
+          }
+        }
+      }
+      x += w + 12 + rng() * 28;
+    }
+
+    this.drawAtmosphericVeil(this.farHazeGfx, 0x0891b2, gy - 320, gy + 40, 0.0, 0.22);
+
+    // Mid-layer urban towers + neon sign strips
+    for (let x = -2600; x < 2600; ) {
+      const w = 110 + rng() * 140;
+      const h = 140 + rng() * 230;
+      this.midGfx.rect(x, gy - h, w, h + 80).fill({ color: 0x061926, alpha: 0.97 });
+      this.midGfx.rect(x, gy - h, 2, h).fill({ color: 0x06b6d4, alpha: 0.3 });
+      this.midGfx.rect(x + w - 2, gy - h, 2, h).fill({ color: 0x22d3ee, alpha: 0.24 });
+      // Apartment windows
+      for (let wy = gy - h + 16; wy < gy - 24; wy += 24) {
+        for (let wx = x + 14; wx < x + w - 16; wx += 22) {
+          if (rng() > 0.48) {
+            this.midGfx.rect(wx, wy, 10, 12).fill({
+              color: rng() > 0.3 ? 0xa5f3fc : 0xfde68a,
+              alpha: 0.42 + rng() * 0.3,
+            });
+          }
+        }
+      }
+      // Vertical cyan neon billboard strip on select buildings
+      if (rng() > 0.55) {
+        const bx = x + w * (0.2 + rng() * 0.6);
+        this.midGfx.rect(bx, gy - h + 28, 7, 56 + rng() * 44).fill({
+          color: rng() > 0.35 ? 0x22d3ee : 0x38bdf8,
+          alpha: 0.72,
+        });
+      }
+      x += w + 26 + rng() * 48;
+    }
+
+    this.drawAtmosphericVeil(this.midHazeGfx, 0x0e7490, gy - 190, gy + 40, 0.0, 0.2);
+
+    // Near-layer streetlamps & sidewalk curb accents
+    for (let x = -2500; x < 2500; x += 260) {
+      this.nearGfx.rect(x - 3, gy - 128, 6, 128).fill({ color: 0x0f172a });
+      this.nearGfx.rect(x - 16, gy - 130, 32, 5).fill({ color: 0x164e63 });
+      this.nearGfx.circle(x, gy - 123, 26).fill({ color: 0x22d3ee, alpha: 0.14 });
+      this.nearGfx.circle(x, gy - 125, 5.5).fill({ color: 0xecfeff, alpha: 0.92 });
+    }
+
+    // Drifting cyan city mist/traffic light ribbons
+    for (let i = 0; i < 16; i++) {
+      this.windRibbons.push({
+        x: -2800 + rng() * 5600,
+        y: gy - 35 - rng() * 210,
+        length: 90 + rng() * 140,
+        speed: 45 + rng() * 65,
+        amp: 4 + rng() * 6,
+        phase: rng() * Math.PI * 2,
+        alpha: 0.12 + rng() * 0.14,
+        color: rng() > 0.3 ? 0x67e8f9 : 0xe0f2fe,
       });
     }
   }
