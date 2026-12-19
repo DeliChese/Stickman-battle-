@@ -139,7 +139,9 @@ import {
   ComputedRelicMods,
   clearSaveData,
   computeRelicModifiers,
+  createDefaultSave,
   loadSaveData,
+  type ProgressStorage,
   rollRelicChoices,
   saveProgress,
 } from './features/relicsAndSave';
@@ -591,12 +593,11 @@ export class StickmanGameEngine {
   private boundResize: () => void;
 
   constructor(hostEl: HTMLElement, onHudUpdate: (snapshot: HudSnapshot) => void,
-    private readonly secondary = false) {
+    private readonly secondary = false, private readonly progressStorage?: ProgressStorage) {
     this.hostEl = hostEl;
     this.onHudUpdate = onHudUpdate;
 
-    // Load persistent progress from localStorage
-    const saved = loadSaveData();
+    const saved = this.progressStorage?.load() ?? loadSaveData();
     this.souls = saved.souls;
     this.emeralds = saved.emeralds;
     this.inventory = {
@@ -1195,7 +1196,7 @@ export class StickmanGameEngine {
   }
 
   public resetSavedProgress(): void {
-    const fresh = clearSaveData();
+    const fresh = this.progressStorage ? createDefaultSave() : clearSaveData();
     this.souls = fresh.souls;
     this.emeralds = fresh.emeralds;
     this.inventory = {
@@ -1210,6 +1211,8 @@ export class StickmanGameEngine {
     this.emeraldGachaPity = { ...fresh.emeraldGachaPity };
     this.gachaPity = { ...fresh.gachaPity };
     this.characterId = STARTER_HERO_ID;
+    this.arenaTheme = fresh.selectedArena;
+    this.arena.setTheme(this.arenaTheme);
     this.shopRotation = {
       gearIds: [...fresh.shopRotation.gearIds],
       runeIds: [...fresh.shopRotation.runeIds],
@@ -1231,12 +1234,14 @@ export class StickmanGameEngine {
       getHeroLevel(this.characterId, this.heroLevels)
     );
     if (this.phase === 'lobby') this.setupLobbyStage();
+    if (!this.secondary) this.progressStorage?.save(fresh);
     this.emitHud(true);
   }
 
   private persistSave(): void {
     if (this.secondary) return;
-    saveProgress({
+    const save = this.progressStorage?.save ?? saveProgress;
+    save({
       version: 2,
       souls: this.souls,
       emeralds: this.emeralds,
@@ -5348,7 +5353,8 @@ export class StickmanGameEngine {
     const code = e.code;
     const target = e.target;
     if (typeof HTMLElement !== 'undefined' && target instanceof HTMLElement &&
-      (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
+        target.closest('dialog[open]'))) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
       e.preventDefault();
     }

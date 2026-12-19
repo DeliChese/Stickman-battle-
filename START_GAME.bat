@@ -16,6 +16,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+node -e "require('node:sqlite')" >nul 2>nul
+if errorlevel 1 (
+  echo [LOI] Can Node.js 22.13 tro len de luu tai khoan.
+  pause
+  exit /b 1
+)
 
 rem Cai dat thu vien neu thieu
 if not exist "node_modules" goto :install
@@ -35,13 +41,10 @@ if errorlevel 1 (
 
 :run
 echo Khoi dong Vite dev server...
-echo Se tu mo trinh duyet tai: http://localhost:5173
+echo Se tu mo trinh duyet khi server san sang.
 echo Nhan Ctrl+C hoac dong cua so nay de tat server.
 echo.
 
-rem Cho server khoi dong ~3 giay roi mo trinh duyet mac dinh
-start "" /min cmd /c "timeout /t 3 /nobreak >nul & explorer http://localhost:5173"
-
-call npm run dev
+call npm run dev -- --open
 
 endlocal

@@ -24,7 +24,7 @@ body,
 }
 
 .font-display {
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'Chakra Petch', 'Trebuchet MS', system-ui, sans-serif;
 }
 
 .game-shell {
@@ -3459,6 +3459,55 @@ body,
   flex-wrap: wrap;
 }
 
+.clean-lobby-account,
+.lobby-wallet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lobby-wallet {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.lobby-wallet .souls-pill,
+.lobby-wallet .emerald-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 37px;
+  padding: 5px 13px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-profile-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 9px;
+  border: 1px solid #526079;
+  border-radius: 10px;
+  background: #101829;
+  color: #e2e8f0;
+  font: 700 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.lobby-profile-button span {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby-profile-button:hover {
+  background: #1c2b41;
+  border-color: #94a3b8;
+}
+
 .clean-lobby-meta {
   display: inline-flex;
   align-items: center;
@@ -3557,7 +3606,36 @@ body,
 .clean-battle-dock {
   pointer-events: auto;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.lobby-shortcuts {
+  display: flex;
+  gap: 8px;
+}
+
+.lobby-shortcut {
+  min-width: 76px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 7px 8px;
+  background: rgba(12, 18, 32, 0.94);
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  font: 700 11px system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.lobby-shortcut.bestiary { color: #e5c8ff; }
+.lobby-shortcut.recruit { color: #a5e9ff; }
+.lobby-shortcut.shop { color: #ffe086; }
+.lobby-shortcut:hover {
+  background: #243349;
+  transform: translateY(-2px);
 }
 
 .battle-entry-cta {

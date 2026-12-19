@@ -309,7 +309,8 @@ Nội tại ẩn của Sơn Lâm không liệt kê trên thẻ tướng. **Achik
   * **Soi Đồ Trong Trận (`src/components/MatchGearInspector.tsx`):** Hiển thị dãy icon đồ của **bản thân** và **đối thủ 1v1 Duel AI / Boss** ngay dưới thanh HP; bấm từng món hiện thẻ Tooltip ngắn không đóng băng trận đấu; bấm **`Tab`** mở bảng so sánh đồ 2 bên dạng MOBA.
 * **Hệ Thống Cổ Vật Roguelike (10 Relics) & Lưu Tiến Trình Tự Động (`src/game/features/relicsAndSave.ts`):**
   * Sau Wave 1, 3, 5… (Survival) hoặc sau mỗi Boss (Boss Rush), game tạm dừng mở bảng **Chọn 1 trong 3 Cổ Vật** (*Huyết Ấn Cổ, Bóng Ma Đêm, Lôi Mạch Sấm, Lưỡi Đoạt Mệnh, Hàn Băng Hạch, Lò Phản Ứng, Thiết Bích Cổ, Nanh Chiến Thần, Bình Độc Dược, Cổ Văn Phá Giáp*).
-  * Tự động lưu (`localStorage`) Souls, Hòm Đồ (`inventory`), Bộ Đồ theo từng tướng (`heroLoadouts`), Tiến Trình Chiến Dịch (`campaignProgress`), Pity Gacha, Kệ Shop, tướng đang chọn, đấu trường yêu thích, Best Wave và Best Boss Rush (kèm nút Reset Save ở Lobby).
+  * Tự động lưu Souls, Ngọc Lục Bảo, hòm đồ, bộ đồ từng tướng, tiến trình chiến dịch, Pity Gacha, kệ Shop, tướng và đấu trường đang chọn cùng các kỷ lục. Tài khoản có bản lưu riêng trên máy chủ LAN. Khách lưu trong trình duyệt và có thể nhập bản lưu khi tạo tài khoản.
+  * Đăng nhập bằng tên và mật khẩu. Khi tạo tài khoản hoặc đổi mật khẩu bằng mã khôi phục, người chơi ghi lại mã dùng một lần. Trong Hồ sơ có thể tạo mã mới bằng mật khẩu hiện tại. Cài đặt trong sảnh chứa điều khiển âm thanh và thao tác xóa tiến trình có xác nhận.
   * Mỗi bản trang bị hoặc viên ngọc chỉ được lắp cho một tướng. Tướng chưa có bộ đồ bắt đầu với các ô trống. Tháo đồ trả bản đó về kho dùng chung. Phân giải chỉ dùng số bản chưa được lắp.
 * **Hệ Thống Chí Mạng Thực (Real CRIT) & Đòn Air Plunge Mở Rộng:**
   * Mỗi đòn đánh đều roll trực tiếp theo `critRate` và `critDamage` gốc của từng tướng + cộng dồn từ Cổ Vật, nổ flare ánh sáng vàng từ asset (`public/vfx/impact_flare.jpg`) và chữ `CRIT!`.

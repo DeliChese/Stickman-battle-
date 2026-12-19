@@ -130,7 +130,17 @@ Camera trong trận dùng `defaultGameplayZoom`, tức chia zoom cho 1.15 để 
 
 ---
 
-## 4. Cấu Trúc Lưu Trữ (`localStorage` — `stickman_battle_save_v2`)
+## 4. Cấu Trúc Lưu Trữ và Tài Khoản LAN
+
+Chạy `START_GAME.bat` hoặc `npm run dev` bằng Node.js 22.13 trở lên. Bản đã build dùng `npm run preview`. Người chơi mở địa chỉ LAN và cổng mà Vite in ra. Dịch vụ `/api/player-account/` chạy trên cùng máy, dùng SQLite tích hợp trong Node.js. Cần có thư viện game đã cài để khởi động khi ngoại tuyến.
+
+Mặc định, cơ sở dữ liệu nằm tại `%USERPROFILE%\.stickman-battle-accounts\stickman-accounts.sqlite` trên Windows. Có thể đặt `STICKMAN_ACCOUNTS_DIR` thành đường dẫn tuyệt đối tới một thư mục riêng ngoài thư mục mã nguồn. Giữ thư mục này khi cài bản mới hoặc khởi động lại. Khi chuyển máy hoặc sao lưu, tắt server rồi sao chép thư mục dữ liệu. Nếu chạy bằng tài khoản hệ điều hành khác, cấu hình cùng đường dẫn dữ liệu và cấp quyền phù hợp. Nếu dùng tên máy tùy chỉnh trong LAN, có thể thêm tên đó qua `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`.
+
+Mật khẩu lưu dưới dạng băm scrypt với muối riêng. Mã khôi phục ngẫu nhiên chỉ hiện khi tạo tài khoản, khi đặt lại mật khẩu hoặc khi chủ tài khoản tạo mã mới. Mỗi lần đổi mật khẩu cấp mã thay thế và vô hiệu phiên cũ. Cookie phiên sống tối đa 30 ngày. Đăng nhập cùng tài khoản ở trình duyệt khác thay thế phiên trước. [Node.js Crypto](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) · [Node.js SQLite](https://nodejs.org/download/release/v22.13.1/docs/api/sqlite.html)
+
+Mặc định địa chỉ LAN chạy HTTP, nên chỉ dùng trên mạng tin cậy và đặt mật khẩu riêng cho game. Khi chạy qua HTTPS trực tiếp, cookie phiên có thêm thuộc tính `Secure`. [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+
+Bản lưu tài khoản có số phiên bản để tránh ghi đè từ tab cũ. Bản gửi chưa xác nhận được giữ tạm trong tab để gửi lại khi mạng phục hồi hoặc khi tải lại trang. Bản lưu Khách dùng khóa `stickman_battle_save_v1` theo từng địa chỉ trong `localStorage`. Khi tạo tài khoản, người chơi có thể chọn nhập dữ liệu đang có tại địa chỉ đó. Trên máy mới, đăng nhập sẽ đọc bản lưu tài khoản từ server.
 
 Quản lý tại `src/game/features/relicsAndSave.ts`:
 - `souls`, `emeralds`, `bestWave`, `bestExpeditionAct`, `highestStyleRank`
@@ -146,7 +156,7 @@ Quản lý tại `src/game/features/relicsAndSave.ts`:
 
 ## 5. Điều Hướng Lobby, HUD Gọn & Phím Tắt
 
-- **Lobby gọn kiểu Mobile:** Sân khấu mở toàn màn hình, thanh trên gọn (`Sổ Tay Địch [B]`, `Chiêu Mộ & Cửa Hàng`, âm thanh), góc dưới trái thẻ Tướng + `Đổi Tướng & Đồ [U]`, góc dưới phải 1 nút **`BATTLE!`** duy nhất.
+- Góc trên phải của lobby có Hồ sơ, Cài đặt và ví Souls/Ngọc. Góc dưới trái có thẻ Tướng và `Đổi Tướng & Đồ [U]`. Góc dưới phải có `Sổ Tay Địch [B]`, `Chiêu Mộ` và `Cửa Hàng` cạnh **`BATTLE!`**. Cài đặt chứa âm thanh, nhạc nền và xóa tiến trình.
 - **HUD Trong Trận Sạch Rối:** Đã gỡ thanh chú thích phím dưới đáy, gỡ nút `Rig [T]` và nút `Lobby` ở thanh trên khi đang chiến đấu (dùng `Tạm Dừng [Esc]` để thoát về sảnh).
 - **Hash Routes:** `#/lobby` → `#/battle` (`BattleHubOverlay`) → `#/battle/maps` (`CampaignMapPage`).
-- **Phím tắt toàn cục:** `U` (Armory ở Lobby / Soi đồ trong trận), `B` (Sổ Tay Kẻ Địch ở Lobby), `Tab` (Soi đồ 2 bên), `M` (Tắt/bật âm thanh), `Esc` (Đóng modal / Tạm dừng).
+- **Phím tắt toàn cục:** `U` (Armory ở Lobby / Soi đồ trong trận), `B` (Sổ Tay Kẻ Địch ở Lobby), `Tab` (Soi đồ 2 bên), `M` (bản đồ nhỏ), `N` (tắt/bật âm thanh), `Esc` (đóng cửa sổ / tạm dừng).

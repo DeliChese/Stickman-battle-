@@ -201,6 +201,11 @@ export interface PersistentSaveData {
   bestiaryProgress: BestiaryProgressData;
 }
 
+export interface ProgressStorage {
+  load: () => PersistentSaveData;
+  save: (data: PersistentSaveData) => void;
+}
+
 export function createDefaultSave(): PersistentSaveData {
   return {
     version: 2,
@@ -237,11 +242,29 @@ interface LegacySaveShape extends Partial<PersistentSaveData> {
 }
 
 export function loadSaveData(): PersistentSaveData {
-  const fallback = createDefaultSave();
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as LegacySaveShape;
+    return raw ? normalizeSaveData(JSON.parse(raw)) : createDefaultSave();
+  } catch {
+    return createDefaultSave();
+  }
+}
+
+export function hasLocalSave(): boolean {
+  try {
+    const raw = window.localStorage.getItem(SAVE_KEY);
+    const parsed = raw && JSON.parse(raw);
+    return Boolean(parsed && typeof parsed === 'object' && !Array.isArray(parsed));
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeSaveData(data: unknown): PersistentSaveData {
+  const fallback = createDefaultSave();
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return fallback;
+  try {
+    const parsed = data as LegacySaveShape;
 
     // Safe migration from v1 linear Souls upgrades -> Gear & Runes economy
     const hasInventory =

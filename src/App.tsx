@@ -14,14 +14,16 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Settings,
   Shield,
   ShoppingBag,
   SkipForward,
   Sparkles,
   Star,
   Swords,
-  Trash2,
   Trophy,
+  UserRound,
+  UserRoundPlus,
   Users,
   Volume2,
   VolumeX,
@@ -64,6 +66,8 @@ import { STAGES_PER_MAP } from './game/features/campaignMode';
 import { HudSnapshot, SkillExtraIcon } from './game/types';
 import { TierBadge } from './components/TierBadge';
 import { Minimap } from './components/Minimap';
+import { AccountSaveNotice, ProfileDialog, SettingsDialog } from './components/LobbyDialogs';
+import type { AccountProgress } from './game/features/playerAccounts';
 import emeraldIcon from './assets/images/emerald.webp';
 
 const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
@@ -105,7 +109,10 @@ function DifficultyStars({
   );
 }
 
-export default function App() {
+export default function App({ progress, onAccountExit }: {
+  progress: AccountProgress | null;
+  onAccountExit: () => void;
+}) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<StickmanGameEngine | null>(null);
   const comboRef = useRef<HTMLDivElement | null>(null);
@@ -117,7 +124,9 @@ export default function App() {
 
   // Armory, Shop/Gacha, In-Match Gear Inspector, Lobby Router (Battle Hub & Map Router), Local PvP
   const [armoryOpen, setArmoryOpen] = useState(false);
-  const [shopOpen, setShopOpen] = useState(false);
+  const [shopTab, setShopTab] = useState<'heroes' | 'fixed' | null>(null);
+  const [lobbyDialog, setLobbyDialog] = useState<'profile' | 'settings' | null>(null);
+  const shopOpen = shopTab !== null;
   const [bestiaryOpen, setBestiaryOpen] = useState(false);
   const [matchInspectorOpen, setMatchInspectorOpen] = useState(false);
   const [lobbyRoute, setLobbyRoute] = useState<LobbyRoute>(() => {
@@ -194,7 +203,7 @@ export default function App() {
         }
         if (room && (room.phase === 'draft' || room.phase === 'reveal')) {
           setArmoryOpen(false);
-          setShopOpen(false);
+          setShopTab(null);
           setPvpModalOpen(true);
         }
       },
@@ -207,7 +216,7 @@ export default function App() {
         setPvpError(null);
         setPvpModalOpen(false);
         setArmoryOpen(false);
-        setShopOpen(false);
+        setShopTab(null);
         engineRef.current?.startLocalPvpMatch(payload);
       },
       onCombatPacket: (packet) => {
@@ -239,8 +248,9 @@ export default function App() {
   useEffect(() => {
     if (hud.phase !== 'lobby') {
       setArmoryOpen(false);
-      setShopOpen(false);
+      setShopTab(null);
       setBestiaryOpen(false);
+      setLobbyDialog(null);
     }
     if (hud.phase !== 'playing') {
       setMatchInspectorOpen(false);
@@ -254,13 +264,13 @@ export default function App() {
 
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (lobbyDialog || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.code === 'Tab' && hud.phase === 'playing') {
         e.preventDefault();
         setMatchInspectorOpen((prev) => !prev);
       } else if (e.code === 'KeyU') {
         if (hud.phase === 'lobby') {
-          setShopOpen(false);
+          setShopTab(null);
           setBestiaryOpen(false);
           navigateLobby('home');
           setArmoryOpen((prev) => !prev);
@@ -269,12 +279,12 @@ export default function App() {
         }
       } else if (e.code === 'KeyB' && hud.phase === 'lobby') {
         setArmoryOpen(false);
-        setShopOpen(false);
+        setShopTab(null);
         navigateLobby('home');
         setBestiaryOpen((prev) => !prev);
       } else if (e.code === 'Escape') {
         if (bestiaryOpen) setBestiaryOpen(false);
-        else if (shopOpen) setShopOpen(false);
+        else if (shopOpen) setShopTab(null);
         else if (armoryOpen) setArmoryOpen(false);
         else if (matchInspectorOpen) setMatchInspectorOpen(false);
         else if (hud.phase === 'lobby' && lobbyRoute === 'map_select') navigateLobby('battle_modes');
@@ -283,12 +293,12 @@ export default function App() {
     };
     window.addEventListener('keydown', onGlobalKey);
     return () => window.removeEventListener('keydown', onGlobalKey);
-  }, [hud.phase, armoryOpen, shopOpen, bestiaryOpen, matchInspectorOpen, lobbyRoute]);
+  }, [hud.phase, armoryOpen, shopOpen, bestiaryOpen, matchInspectorOpen, lobbyRoute, lobbyDialog]);
 
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
-    const engine = new StickmanGameEngine(el, (snap) => setHud(snap));
+    const engine = new StickmanGameEngine(el, (snap) => setHud(snap), false, progress ?? undefined);
     engineRef.current = engine;
     void engine.init();
 
@@ -296,7 +306,7 @@ export default function App() {
       engine.destroy();
       engineRef.current = null;
     };
-  }, []);
+  }, [progress]);
 
   useEffect(() => {
     if (hud.combo > 0 && comboRef.current) {
@@ -360,14 +370,10 @@ export default function App() {
     <div className="game-shell">
       <div ref={hostRef} className="canvas-host" />
       {hud.phase !== 'lobby' && <Minimap map={hud.minimap} onToggle={() => engineRef.current?.toggleMinimap()} />}
+      {progress && <AccountSaveNotice progress={progress} />}
 
-
-
-
-
-      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && true && (
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && (
         <div className="clean-lobby-shell">
-          {/* Clean Topbar — Zero duplicate Armory / PvP buttons */}
           <div className="clean-lobby-top">
             <div className="clean-lobby-brand">
               <span className="lobby-logo font-display">STICKMAN BATTLE</span>
@@ -375,79 +381,19 @@ export default function App() {
                 <Trophy size={12} color="#facc15" /> W{hud.bestWave} · Chương {hud.bestExpeditionAct} · Hạng{' '}
                 {hud.highestStyleRank}
               </span>
-              <span className="souls-pill font-display" style={{ padding: '4px 10px', fontSize: 12 }}>
-                ✦ {hud.souls} SOULS
-              </span>
-              <span className="emerald-pill font-display">
-                <img src={emeraldIcon} alt="" /> {hud.emeralds} NGỌC
-              </span>
             </div>
-
-            <div className="utility-bar">
-              <button
-                type="button"
-                className="util-btn"
-                style={{ borderColor: 'rgba(192, 132, 252, 0.5)', color: '#e9d5ff' }}
-                onClick={() => {
-                  setArmoryOpen(false);
-                  setShopOpen(false);
-                  setBestiaryOpen(true);
-                }}
-              >
-                <BookOpen size={14} /> Sổ Tay Địch (
-                {BESTIARY_LIST.filter((e) => Boolean(hud.bestiaryProgress[e.id])).length}/
-                {BESTIARY_LIST.length}) [B]
+            <div className="clean-lobby-account">
+              <button type="button" className="lobby-profile-button" title="Hồ sơ" onClick={() => setLobbyDialog('profile')}>
+                <UserRound size={18} /><span>{progress?.profile.username ?? 'Khách'}</span>
               </button>
-              <button
-                type="button"
-                className="util-btn"
-                style={{ borderColor: 'rgba(250, 204, 21, 0.55)', color: '#fef08a' }}
-                onClick={() => {
-                  setArmoryOpen(false);
-                  setBestiaryOpen(false);
-                  setShopOpen(true);
-                }}
-              >
-                <ShoppingBag size={14} /> Chiêu Mộ &amp; Cửa Hàng
+              <button type="button" className="lobby-profile-button" title="Cài đặt" aria-label="Cài đặt"
+                onClick={() => setLobbyDialog('settings')}>
+                <Settings size={19} />
               </button>
-              <button
-                type="button"
-                className={`util-btn ${!hud.bgmMuted && !hud.muted ? 'active' : ''}`}
-                title={hud.bgmLabel ? `Nhạc nền: ${hud.bgmLabel}` : 'Bật/tắt nhạc nền'}
-                onClick={() => engineRef.current?.toggleBgmMute()}
-              >
-                <Music size={14} /> {hud.bgmMuted ? 'BGM Off' : hud.bgmLabel ?? 'BGM'}
-              </button>
-              {hud.bgmTrackCount > 1 && (
-                <button
-                  type="button"
-                  className="util-btn"
-                  title="Chuyển bài nhạc"
-                  onClick={() => engineRef.current?.nextBgmTrack()}
-                >
-                  <SkipForward size={14} />
-                </button>
-              )}
-              <button
-                type="button"
-                className="util-btn"
-                title="Bật/tắt toàn bộ âm thanh [M]"
-                onClick={() => engineRef.current?.toggleMute()}
-              >
-                {hud.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              </button>
-              <button
-                type="button"
-                className="util-btn"
-                title="Xóa dữ liệu đã lưu"
-                onClick={() => {
-                  if (window.confirm('Xóa toàn bộ Souls, Hòm đồ, Loadout và kỷ lục đã lưu?')) {
-                    engineRef.current?.resetSavedProgress();
-                  }
-                }}
-              >
-                <Trash2 size={14} />
-              </button>
+              <div className="lobby-wallet font-display">
+                <span className="souls-pill">✦ {hud.souls} SOULS</span>
+                <span className="emerald-pill"><img src={emeraldIcon} alt="" /> {hud.emeralds} NGỌC</span>
+              </div>
             </div>
           </div>
 
@@ -474,7 +420,7 @@ export default function App() {
                   type="button"
                   className="clean-armory-btn font-display"
                   onClick={() => {
-                    setShopOpen(false);
+                    setShopTab(null);
                     setArmoryOpen(true);
                   }}
                 >
@@ -547,8 +493,20 @@ export default function App() {
               </div>
             </div>
 
-            {/* Bottom-Right: Single Dominant [BATTLE!] Hub Entry CTA */}
             <div className="clean-battle-dock">
+              <div className="lobby-shortcuts">
+                <button type="button" className="lobby-shortcut bestiary" aria-label="Sổ tay địch"
+                  title={`Sổ tay địch [B] · ${Object.keys(hud.bestiaryProgress).length}/${BESTIARY_LIST.length}`}
+                  onClick={() => setBestiaryOpen(true)}>
+                  <BookOpen size={24} /><span>Sổ tay địch</span>
+                </button>
+                <button type="button" className="lobby-shortcut recruit" aria-label="Chiêu mộ" onClick={() => setShopTab('heroes')}>
+                  <UserRoundPlus size={24} /><span>Chiêu mộ</span>
+                </button>
+                <button type="button" className="lobby-shortcut shop" aria-label="Cửa hàng" onClick={() => setShopTab('fixed')}>
+                  <ShoppingBag size={24} /><span>Cửa hàng</span>
+                </button>
+              </div>
               <button
                 type="button"
                 className="battle-entry-cta font-display"
@@ -566,6 +524,12 @@ export default function App() {
         </div>
       )}
 
+      {lobbyDialog === 'profile' && <ProfileDialog progress={progress} onExit={onAccountExit} onClose={() => setLobbyDialog(null)} />}
+      {lobbyDialog === 'settings' && <SettingsDialog muted={hud.muted} bgmMuted={hud.bgmMuted} bgmLabel={hud.bgmLabel}
+        trackCount={hud.bgmTrackCount} onMute={() => engineRef.current?.toggleMute()}
+        onBgm={() => engineRef.current?.toggleBgmMute()} onNext={() => engineRef.current?.nextBgmTrack()}
+        onReset={() => engineRef.current?.resetSavedProgress()} onClose={() => setLobbyDialog(null)} />}
+
       {/* ==================== BATTLE MODE HUB (battle_modes) ==================== */}
       {hud.phase === 'lobby' && !armoryOpen && !shopOpen && lobbyRoute === 'battle_modes' && (
         <BattleHubOverlay
@@ -577,7 +541,7 @@ export default function App() {
           }}
           onOpenPvpModal={() => {
             setArmoryOpen(false);
-            setShopOpen(false);
+            setShopTab(null);
             setPvpModalOpen(true);
           }}
         />
@@ -622,15 +586,16 @@ export default function App() {
           onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
           onOpenShop={() => {
             setArmoryOpen(false);
-            setShopOpen(true);
+            setShopTab('heroes');
           }}
           onClose={() => setArmoryOpen(false)}
         />
       )}
 
       {/* ==================== SHOP & GACHA PITY OVERLAY ==================== */}
-      {hud.phase === 'lobby' && shopOpen && (
+      {hud.phase === 'lobby' && shopTab && (
         <ShopGachaOverlay
+          initialTab={shopTab}
           souls={hud.souls}
           emeralds={hud.emeralds}
           muted={hud.muted}
@@ -657,10 +622,10 @@ export default function App() {
             engineRef.current?.bulkSalvageExtras() ?? { soulsGained: 0, itemsSalvaged: 0 }
           }
           onOpenArmory={() => {
-            setShopOpen(false);
+            setShopTab(null);
             setArmoryOpen(true);
           }}
-          onClose={() => setShopOpen(false)}
+          onClose={() => setShopTab(null)}
         />
       )}
 
@@ -1139,7 +1104,7 @@ export default function App() {
                   )}
                   <button
                     className="util-btn"
-                    title="Bật/tắt toàn bộ âm thanh [M]"
+                    title="Bật/tắt toàn bộ âm thanh [N]"
                     onClick={() => engineRef.current?.toggleMute()}
                   >
                     {hud.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}

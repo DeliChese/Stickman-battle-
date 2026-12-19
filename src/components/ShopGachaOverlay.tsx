@@ -78,6 +78,7 @@ import { HeroShardExchange } from './HeroShardExchange';
 import { TierBadge } from './TierBadge';
 
 interface ShopGachaOverlayProps {
+  initialTab: 'heroes' | 'fixed';
   souls: number;
   emeralds: number;
   muted: boolean;
@@ -119,6 +120,7 @@ function isFullHeroPull(r: HeroRecruitPullResult): r is HeroRevealPull {
 }
 
 export function ShopGachaOverlay({
+  initialTab,
   souls,
   emeralds,
   muted,
@@ -145,7 +147,7 @@ export function ShopGachaOverlay({
   onOpenArmory,
   onClose,
 }: ShopGachaOverlayProps) {
-  const [tab, setTab] = useState<ShopTab>('heroes');
+  const [tab, setTab] = useState<ShopTab>(initialTab);
   const [pullResults, setPullResults] = useState<GachaPullResult[] | null>(null);
   const [heroPullBatch, setHeroPullBatch] = useState<HeroRecruitPullResult[] | null>(null);
   const [emeraldPullBatch, setEmeraldPullBatch] = useState<EmeraldGachaPullResult[] | null>(null);
