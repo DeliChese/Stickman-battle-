@@ -2,3 +2,5 @@ node_modules
 dist/
 tsconfig.tsbuildinfo
 plans/design-depth-plan.md
+
+docs/HERO_AND_GEAR_FULL_REFERENCE.md
