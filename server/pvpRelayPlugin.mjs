@@ -604,9 +604,9 @@ export function pvpLocalRelayPlugin() {
 
   function attachToServer(httpServer, middlewares) {
     middlewares.use('/api/pvp-network', (req, res) => {
-      const hostHeader = req.headers.host || 'localhost:5173';
+      const hostHeader = req.headers.host || 'localhost:3000';
       const portMatch = String(hostHeader).match(/:(\d+)$/);
-      const port = portMatch ? Number(portMatch[1]) : 5173;
+      const port = portMatch ? Number(portMatch[1]) : 3000;
       const body = JSON.stringify({
         lanIps: getLanIps(),
         port,

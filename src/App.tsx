@@ -31,6 +31,7 @@ import {
 import {
   ARENA_THEMES,
 } from './game/arena';
+import { EXPANSION_MAP_BY_ID } from './config/balanceRules';
 import {
   CHARACTER_DEFINITIONS,
   MAX_DIFFICULTY_STARS,
@@ -596,6 +597,7 @@ export default function App() {
             navigateLobby('home');
             engineRef.current?.startMatchWithMode(mode, mapId);
           }}
+          onSetDifficultyMode={(mode) => engineRef.current?.setDifficultyMode(mode)}
         />
       )}
 
@@ -1186,6 +1188,31 @@ export default function App() {
 
           {/* Bottom Skill Dock (Clean — no cluttered keybind legend) */}
           <div className="hud-bottom">
+            {hud.hazardAlert.active && (
+              <div className="hazard-alert-banner font-display" role="alert" aria-live="assertive">
+                <span>⚠ {hud.hazardAlert.label ?? 'Cảnh báo công trình sắp sập!'}</span>
+                <span className="hazard-alert-timer">{hud.hazardAlert.countdownSec.toFixed(1)}s</span>
+              </div>
+            )}
+            {hud.activeMapDebuffs.length > 0 && (
+              <div className="map-debuff-hud-strip font-display" aria-label="Hiệu ứng sân đang kích hoạt">
+                {hud.activeMapDebuffs.map((d) => (
+                  <span
+                    key={d.id}
+                    className={`map-debuff-chip ${d.source === 'HARDCORE' ? 'hc' : d.source === 'HAZARD' ? 'hazard' : ''}`}
+                    title={`${d.labelVi}: ${d.valueText}`}
+                  >
+                    {d.labelVi} <strong>{d.valueText}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
+            {hud.skillLockActive && (
+              <div className="skill-lock-banner font-display" role="status" aria-live="polite">
+                <span>{hud.skillLockLabel ?? 'Bị khóa chiêu'}</span>
+                <span className="skill-lock-timer">{hud.skillLockRemaining.toFixed(1)}s</span>
+              </div>
+            )}
             <div className="skill-dock">
               <button
                 className={`skill-card ${skillHint.basicHighlight}`}
@@ -1250,20 +1277,29 @@ export default function App() {
               </button>
 
               <button
-                className={`skill-card ${skillHint.skillEHighlight}`}
+                className={`skill-card ${skillHint.skillEHighlight} ${
+                  hud.skillLockActive && hud.lockedSkills.includes('E') ? 'skill-locked' : ''
+                }`}
                 onClick={() => engineRef.current?.triggerSkillEFromUi()}
               >
                 <span className="skill-key font-display">E</span>
                 {skillHint.skillEShowAirTag && <span className="air-tag font-display">AIR</span>}
                 <Zap size={22} color={activeChar.accentHex} />
                 <span className="skill-name font-display">{skillHint.skillELabel}</span>
-                {hud.skillECooldown > 0 && !skillHint.skillEHideCooldown && (
+                {hud.skillLockActive && hud.lockedSkills.includes('E') ? (
+                  <div className="skill-lock-overlay font-display">
+                    <span>KHÓA</span>
+                    <small>{hud.skillLockRemaining.toFixed(1)}s</small>
+                  </div>
+                ) : hud.skillECooldown > 0 && !skillHint.skillEHideCooldown ? (
                   <div className="skill-cd-overlay font-display">{hud.skillECooldown}</div>
-                )}
+                ) : null}
               </button>
 
               <button
-                className={`skill-card ${skillHint.ultHighlight ? 'ready-ult' : ''}`}
+                className={`skill-card ${skillHint.ultHighlight ? 'ready-ult' : ''} ${
+                  hud.skillLockActive && hud.lockedSkills.includes('Q') ? 'skill-locked' : ''
+                }`}
                 onClick={() => engineRef.current?.triggerSkillQFromUi()}
               >
                 <span className="skill-key font-display">Q</span>
@@ -1272,11 +1308,16 @@ export default function App() {
                   color={skillHint.skillQIconActive ? '#fde047' : '#fb7185'}
                 />
                 <span className="skill-name font-display">{skillHint.skillQLabel}</span>
-                {!skillHint.skillQHideOverlay && (
+                {hud.skillLockActive && hud.lockedSkills.includes('Q') ? (
+                  <div className="skill-lock-overlay font-display">
+                    <span>KHÓA</span>
+                    <small>{hud.skillLockRemaining.toFixed(1)}s</small>
+                  </div>
+                ) : !skillHint.skillQHideOverlay ? (
                   <div className="skill-cd-overlay font-display">
                     {hud.skillQCooldown > 0 ? hud.skillQCooldown : `${hud.energy}%`}
                   </div>
-                )}
+                ) : null}
               </button>
 
               {skillHint.extraButtons.map((btn) => {
@@ -1530,6 +1571,139 @@ export default function App() {
         );
       })()}
 
+      {/* ==================== EXPANSION MAPS 6–8 VICTORY POPUP (PHASE 5) ==================== */}
+      {hud.phase === 'playing' && hud.expansionVictory && (() => {
+        const ev = hud.expansionVictory;
+        const mapCfg = EXPANSION_MAP_BY_ID[ev.mapId];
+        const mr = ev.milestoneReward;
+        const gearRarityMeta = ev.gearDrop
+          ? RARITY_META[ev.gearDrop.rarity as keyof typeof RARITY_META]
+          : null;
+        return (
+          <div className="center-overlay">
+            <div
+              className="cmp-victory-card"
+              style={{ borderColor: ev.mode === 'HARDCORE' ? 'rgba(244, 63, 94, 0.72)' : `${mapCfg.accentHex}88` }}
+            >
+              <div className="cmp-victory-kicker font-display" style={{ color: ev.mode === 'HARDCORE' ? '#fb7185' : mapCfg.accentHex }}>
+                {mapCfg.name} · STAGE {ev.stage}/{mapCfg.stageCount} · {ev.mode === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'}
+              </div>
+              <h2 className="cmp-victory-title font-display">
+                {mr ? 'PHẦN THƯỞNG MỐC HARDCORE!' : 'VƯỢT ẢI THÀNH CÔNG!'}
+              </h2>
+
+              {ev.duplicateMessageVi && (
+                <div
+                  className="cmp-unlock-banner font-display"
+                  style={{
+                    borderColor: 'rgba(250, 204, 21, 0.65)',
+                    background: 'rgba(113, 63, 18, 0.35)',
+                    color: '#fef08a',
+                  }}
+                >
+                  <Sparkles size={16} color="#fde047" />
+                  <span>{ev.duplicateMessageVi}</span>
+                </div>
+              )}
+
+              {mr && !ev.duplicateMessageVi && mr.kind === 'FULL_HERO' && mr.heroName && (
+                <div className="cmp-unlock-banner font-display">
+                  <Sparkles size={16} color="#fde047" />
+                  <span>
+                    NHẬN TƯỚNG MỚI [{mr.heroTier}]: {mr.heroName.toUpperCase()}!
+                  </span>
+                </div>
+              )}
+
+              <div className="cmp-victory-stats font-display">
+                {mr ? (
+                  <>
+                    <div>
+                      <span>LOẠI THƯỞNG MỐC</span>
+                      <strong style={{ color: '#fde047' }}>
+                        {mr.kind === 'SOULS'
+                          ? 'SOULS LỚN'
+                          : mr.kind === 'SHARDS'
+                          ? `MẢNH [${mr.heroTier}]`
+                          : mr.kind === 'EMERALDS'
+                          ? 'NGỌC LỤC BẢO'
+                          : mr.isDuplicate
+                          ? `QUY ĐỔI [${mr.heroTier}]`
+                          : `TƯỚNG [${mr.heroTier}]`}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>PHẦN THƯỞNG</span>
+                      <strong style={{ color: mr.kind === 'EMERALDS' ? '#34d399' : '#4ade80' }}>
+                        {mr.kind === 'SOULS' && `+${mr.soulsEarned} Souls`}
+                        {mr.kind === 'SHARDS' && `+${mr.shardAmount} mảnh ${mr.heroName ?? ''}`}
+                        {mr.kind === 'EMERALDS' && `+${mr.emeraldsEarned} Ngọc`}
+                        {mr.kind === 'FULL_HERO' &&
+                          (mr.isDuplicate
+                            ? `+${mr.conversionShards} mảnh & +${mr.conversionSouls} Souls`
+                            : mr.heroName ?? 'Tướng mới')}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>HẠNG STYLE</span>
+                      <strong style={{ color: '#facc15' }}>{ev.peakStyle}</strong>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <span>SOULS THƯỞNG</span>
+                      <strong style={{ color: '#4ade80' }}>+{ev.soulsEarned}</strong>
+                    </div>
+                    <div>
+                      <span>TRANG BỊ RƠI</span>
+                      <strong style={{ color: gearRarityMeta?.color ?? '#38bdf8' }}>
+                        {ev.gearDrop ? ev.gearDrop.gearName : '—'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>NGỌC LỤC BẢO</span>
+                      <strong style={{ color: '#94a3b8' }}>0 (Chỉ mốc HC)</strong>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="cmp-victory-actions">
+                {ev.unlockedNextStage !== null && (
+                  <button
+                    type="button"
+                    className="cta-btn font-display"
+                    onClick={() => engineRef.current?.activateExpansionStage(ev.mapId, ev.unlockedNextStage!, ev.mode)}
+                  >
+                    <Play size={17} fill="currentColor" /> STAGE {ev.unlockedNextStage} TIẾP THEO
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="util-btn active font-display"
+                  style={{ padding: '11px 18px' }}
+                  onClick={() => {
+                    engineRef.current?.dismissExpansionVictory();
+                    navigateLobby('map_select');
+                  }}
+                >
+                  <Trophy size={15} /> Về Bản Đồ Chiến Dịch
+                </button>
+                <button
+                  type="button"
+                  className="util-btn font-display"
+                  style={{ padding: '11px 16px' }}
+                  onClick={() => engineRef.current?.activateExpansionStage(ev.mapId, ev.stage, ev.mode)}
+                >
+                  <RotateCcw size={14} /> Đánh Lại
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ==================== PAUSE MODAL (ESC) ==================== */}
       {hud.phase === 'playing' && hud.mode === 'pvp_local' && hud.paused && (
         <div className="center-overlay">
@@ -1549,7 +1723,7 @@ export default function App() {
           </div>
         </div>
       )}
-      {hud.phase === 'playing' && hud.mode !== 'pvp_local' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && (
+      {hud.phase === 'playing' && hud.mode !== 'pvp_local' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && !hud.expansionVictory && (
         <div className="center-overlay">
           <div className="armory-modal" style={{ maxWidth: 460 }}>
             <div className="armory-header">

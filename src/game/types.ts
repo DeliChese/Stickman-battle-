@@ -8,6 +8,13 @@ import type {
 import type { BestiaryProgressData } from './features/bestiaryCatalog';
 import type { FrameStats } from './features/frameTiming';
 import type { PvpMatchReward } from './features/localPvpRewards';
+import type {
+  ActiveMapDebuffHudItem,
+  DifficultyMode,
+  ExpansionProgressState,
+  ExpansionVictorySummary,
+  HazardAlertHudState,
+} from '../types/mapExpansion';
 
 export interface Vec2 {
   x: number;
@@ -773,6 +780,15 @@ export interface HudSnapshot {
   campaignStage: number;
   campaignProgress: CampaignProgressData;
   campaignVictory: CampaignVictorySummary | null;
+  expansionVictory: ExpansionVictorySummary | null;
+  expansionProgress: ExpansionProgressState;
+  selectedDifficultyMode: DifficultyMode;
+  activeMapDebuffs: ActiveMapDebuffHudItem[];
+  hazardAlert: HazardAlertHudState;
+  skillLockActive: boolean;
+  skillLockLabel: string | null;
+  skillLockRemaining: number;
+  lockedSkills: ('E' | 'Q')[];
   bestiaryProgress: BestiaryProgressData;
   fps: number;
   frameStats: FrameStats;

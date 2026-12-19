@@ -11,6 +11,42 @@ import { Application, Container, Graphics, Text } from 'pixi.js';
 import { FrameClock, FrameMonitor, STEP_SECONDS } from './features/frameTiming';
 import 'pixi.js/prepare';
 import { ArenaScene, PIXELS_PER_METER } from './arena';
+import {
+  BALANCE_RULES,
+  HARDCORE_RULES,
+  createDefaultExpansionProgress,
+  EXPANSION_MAP_BY_ID,
+  getExpansionStageKey,
+} from '../config/balanceRules';
+import type {
+  DifficultyMode,
+  ExpansionMapConfig,
+  ExpansionMapId,
+  ExpansionProgressState,
+  ExpansionVictorySummary,
+  HazardAlertHudState,
+} from '../types/mapExpansion';
+import {
+  applyHardcoreMilestoneRewardToState,
+  applyNormalRewardToState,
+  isHardcoreMilestoneStage,
+  rollHardcoreMilestoneReward,
+  rollNormalExpansionClearReward,
+} from './features/rewardSystem';
+import { WideMapCameraController, clampWideMapEntityX } from './features/wideMapCamera';
+import { TriggerZoneSpawner, killEntityTweens, type TriggerZoneDefinition } from './features/triggerZoneSpawner';
+import { TacticalAiPacingManager } from './features/tacticalAiPacing';
+import {
+  HazardManager,
+  buildActiveMapDebuffHudItems,
+  type HazardTargetEntity,
+} from './features/hazardManager';
+import {
+  EnemyTraitSystem,
+  getDefaultTraitsForArchetype,
+  type EnemyTraitEntity,
+  type EnemyTraitUpdateContext,
+} from './features/enemyTraits';
 import { AttackSpec, ENEMY_ATTACKS, PLAYER_ATTACKS } from './attacks';
 import { BgmScene, sound } from './audio';
 import {
@@ -423,10 +459,22 @@ export class StickmanGameEngine {
 
   // 5-Map x 15-Stage Campaign, Bestiary Discovery & Solo Hero Showcase
   private campaignProgress: CampaignProgressData = createDefaultCampaignProgress();
+  private expansionProgress: ExpansionProgressState = createDefaultExpansionProgress();
+  private activeExpansionMap: ExpansionMapConfig | null = null;
+  private readonly wideMapCamera = new WideMapCameraController();
+  private readonly triggerZones = new TriggerZoneSpawner();
+  private readonly tacticalAi = new TacticalAiPacingManager();
+  private readonly enemyTraits = new EnemyTraitSystem();
+  private readonly hazardManager = new HazardManager();
+  private lastHazardAlert: HazardAlertHudState = { active: false, label: null, type: null, countdownSec: 0 };
+  private lastToxicCloudPlayerFlag = false;
   private campaignMapId: ArenaThemeId = 'crimson_moon';
   private campaignStage = 1;
   private campaignCustomSeed: number | null = null;
   private campaignVictory: CampaignVictorySummary | null = null;
+  private expansionVictory: ExpansionVictorySummary | null = null;
+  private activeExpansionStage = 1;
+  private activeExpansionMode: DifficultyMode = 'NORMAL';
   private bestiaryProgress: BestiaryProgressData = {};
   private showcaseMode = false;
 
@@ -583,6 +631,7 @@ export class StickmanGameEngine {
     this.bestExpeditionStage = saved.bestExpeditionStage;
     this.highestStyleRank = saved.highestStyleRank;
     this.campaignProgress = saved.campaignProgress;
+    this.expansionProgress = saved.expansionProgress;
     this.bestiaryProgress = saved.bestiaryProgress ?? {};
     this.stats = computeHeroStatsWithLoadout(
       this.characterId,
@@ -648,6 +697,8 @@ export class StickmanGameEngine {
     this.world.addChild(this.arena.root);
     this.attachFighterLayers();
     this.world.addChild(this.hazards.container);
+    this.world.addChild(this.hazardManager.container);
+    this.world.addChild(this.enemyTraits.container);
     this.world.addChild(this.duelAi.container);
     this.world.addChild(this.pvpVfx.container);
     this.world.addChild(this.pvpBridge.container);
@@ -718,6 +769,7 @@ export class StickmanGameEngine {
 
   public destroy(): void {
     this.releaseDuel();
+    this.disposeExpansionSystems();
     this.destroyed = true;
     this.cinematicMotion.reset();
     window.removeEventListener('keydown', this.boundKeyDown);
@@ -825,6 +877,288 @@ export class StickmanGameEngine {
     this.returnToLobby();
   }
 
+  public setDifficultyMode(mode: DifficultyMode): void {
+    if (this.expansionProgress.selectedDifficultyMode === mode) return;
+    this.expansionProgress = {
+      ...this.expansionProgress,
+      selectedDifficultyMode: mode,
+    };
+    sound.playUiClick();
+    this.persistSave();
+    this.emitHud(true);
+  }
+
+  /**
+   * True when HARDCORE mode is selected for classic Maps 1–5 campaign, Survival Waves, or Boss Rush.
+   * Excludes Maps 6–8 (whose trigger-zone spawner already bakes Hardcore multipliers in).
+   */
+  private isClassicHardcoreActive(): boolean {
+    return (
+      this.expansionProgress.selectedDifficultyMode === 'HARDCORE' &&
+      !this.activeExpansionMap &&
+      (this.mode === 'campaign' || this.mode === 'survival' || this.mode === 'boss_rush')
+    );
+  }
+
+  /**
+   * Activates Phase 2 wide-map camera, trigger-zone spawning, and tactical AI pacing
+   * strictly for Maps 6–8. Maps 1–5 never call this path.
+   */
+  public activateExpansionStage(mapId: ExpansionMapId, stage: number, mode?: DifficultyMode): void {
+    const config = EXPANSION_MAP_BY_ID[mapId];
+    const effectiveMode = mode ?? this.expansionProgress.selectedDifficultyMode;
+    this.activeExpansionMap = config;
+    this.activeExpansionStage = stage;
+    this.activeExpansionMode = effectiveMode;
+    this.expansionVictory = null;
+    const viewportWidth = this.app?.screen.width ?? 1280;
+    const startX = clampWideMapEntityX(240, config.worldWidth);
+    if (this.player) {
+      this.player.x = startX;
+    }
+    this.wideMapCamera.activate(config, startX, viewportWidth);
+    this.triggerZones.setup(config, stage, effectiveMode);
+    this.hazardManager.setup(config, this.arena.groundY);
+    this.lastHazardAlert = { active: false, label: null, type: null, countdownSec: 0 };
+    this.lastToxicCloudPlayerFlag = false;
+    if (config.aiPacing === 'TACTICAL_SLOW') {
+      this.tacticalAi.activate(config.maxSimultaneousAttackers);
+    } else {
+      this.tacticalAi.dispose();
+    }
+  }
+
+  public resolveExpansionStageVictory(
+    mapId: ExpansionMapId,
+    stage: number,
+    mode: DifficultyMode
+  ): ExpansionVictorySummary {
+    const config = EXPANSION_MAP_BY_ID[mapId];
+    const key = getExpansionStageKey(mapId, mode);
+    const prevCleared = this.expansionProgress[key] ?? 0;
+    const isFirstClear = stage > prevCleared;
+    if (isFirstClear) {
+      this.expansionProgress = {
+        ...this.expansionProgress,
+        [key]: stage,
+      };
+    }
+    const unlockedNextStage = stage < config.stageCount ? stage + 1 : null;
+
+    if (compareStyleGrades(this.styleFinisher.peakGrade, this.highestStyleRank) > 0) {
+      this.highestStyleRank = this.styleFinisher.peakGrade;
+    }
+
+    const rewardState = {
+      souls: this.souls,
+      emeralds: this.emeralds,
+      heroLevels: this.heroLevels,
+      heroCopies: this.heroCopies,
+      heroShards: this.heroShards,
+      inventory: this.inventory,
+    };
+
+    let summary: ExpansionVictorySummary;
+    if (mode === 'HARDCORE' && isHardcoreMilestoneStage(stage)) {
+      const milestone = rollHardcoreMilestoneReward(mapId, stage, {
+        heroLevels: this.heroLevels,
+        heroCopies: this.heroCopies,
+      });
+      applyHardcoreMilestoneRewardToState(rewardState, milestone);
+      this.souls = rewardState.souls;
+      this.emeralds = rewardState.emeralds;
+      summary = {
+        mapId,
+        stage,
+        mode,
+        peakStyle: this.styleFinisher.peakGrade,
+        isFirstClear,
+        unlockedNextStage,
+        soulsEarned: milestone.soulsEarned,
+        emeraldsEarned: milestone.emeraldsEarned,
+        gearDrop: null,
+        milestoneReward: milestone,
+        duplicateMessageVi: milestone.duplicateMessageVi ?? null,
+      };
+    } else {
+      const normalReward = rollNormalExpansionClearReward(mapId, stage);
+      applyNormalRewardToState(rewardState, normalReward);
+      this.souls = rewardState.souls;
+      this.emeralds = rewardState.emeralds;
+      summary = {
+        mapId,
+        stage,
+        mode,
+        peakStyle: this.styleFinisher.peakGrade,
+        isFirstClear,
+        unlockedNextStage,
+        soulsEarned: normalReward.soulsEarned,
+        emeraldsEarned: 0,
+        gearDrop: normalReward.gearDrop,
+        milestoneReward: null,
+        duplicateMessageVi: null,
+      };
+    }
+
+    this.expansionVictory = summary;
+    this.paused = true;
+    sound.stopAllSkillAudio(0.1);
+    this.persistSave();
+    this.pushEvent(
+      'wave',
+      summary.duplicateMessageVi
+        ? summary.duplicateMessageVi
+        : `VƯỢT ${config.name} STAGE ${stage} (${mode === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'})!`
+    );
+    this.emitHud(true);
+    return summary;
+  }
+
+  public dismissExpansionVictory(): void {
+    this.expansionVictory = null;
+    this.returnToLobby();
+  }
+
+  public disposeExpansionSystems(): void {
+    for (const enemy of this.enemies) {
+      killEntityTweens(enemy as unknown as { view?: unknown });
+    }
+    this.hazardManager.dispose();
+    this.enemyTraits.dispose();
+    this.triggerZones.dispose();
+    this.tacticalAi.dispose();
+    this.wideMapCamera.dispose();
+    this.activeExpansionMap = null;
+    this.expansionVictory = null;
+    this.lastHazardAlert = { active: false, label: null, type: null, countdownSec: 0 };
+    this.lastToxicCloudPlayerFlag = false;
+  }
+
+  private buildEnemyTraitContext(): EnemyTraitUpdateContext {
+    const minX = this.activeExpansionMap ? 40 : this.arena.arenaLeft + 40;
+    const maxX = this.activeExpansionMap ? this.activeExpansionMap.worldWidth - 40 : this.arena.arenaRight - 40;
+    return {
+      player: this.player,
+      enemies: this.enemies as unknown as EnemyTraitEntity[],
+      groundY: this.arena.groundY,
+      minX,
+      maxX,
+      difficultyMode: this.expansionProgress.selectedDifficultyMode,
+      onDamagePlayer: (amount, knockbackX, label, sourceId) => {
+        if (!this.player || this.player.state === 'death' || this.player.invincibleTimer > 0) return;
+        const dmg = this.absorbPlayerDamageWithShield(Math.max(1, Math.round(amount)));
+        this.subtractFighterHp(this.player, dmg);
+        this.player.flashTimer = 0.12;
+        if (Math.abs(knockbackX) > 1) {
+          this.player.vx = knockbackX;
+        }
+        this.vfx.spawnFloatingText(this.player.x, this.player.y - 118, `${label} -${dmg}`, 0xf87171, 17);
+        if (sourceId !== undefined && dmg > 0) {
+          const src = this.enemies.find((e) => e.id === sourceId);
+          if (src) {
+            this.enemyTraits.onEnemyDealtDamageToPlayer(
+              src as unknown as EnemyTraitEntity,
+              dmg,
+              false,
+              this.expansionProgress.selectedDifficultyMode,
+              (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
+              () => this.emitHud(true)
+            );
+          }
+        }
+      },
+      onDamageEnemy: (target, amount, sourceX, label) => {
+        const enemy = this.enemies.find((e) => e.id === target.id);
+        if (!enemy || enemy.killed || enemy.state === 'death') return;
+        const dmg = this.enemyTraits.modifyIncomingEnemyDamage(enemy.id, Math.max(1, Math.round(amount)));
+        this.subtractFighterHp(enemy, dmg);
+        enemy.flashTimer = 0.1;
+        this.vfx.spawnFloatingText(enemy.x, enemy.y - 102, `${label} -${dmg}`, 0xfb923c, 16);
+        if (enemy.hp <= 0 && !enemy.isDummy) {
+          this.handleEnemyKilled(this.player, enemy, enemy.x >= sourceX ? 1 : -1);
+        }
+      },
+      onSpawnMinion: (summoner, spawnX, countIndex) => {
+        const prevCount = this.enemies.length;
+        const minionHp = Math.max(70, Math.round(summoner.maxHp * 0.28));
+        this.spawnEnemy(
+          `TAY SAI #${countIndex + 1}`,
+          spawnX,
+          ENEMY_STRIKER_PALETTE,
+          minionHp,
+          0.86,
+          false,
+          0.12,
+          0.12,
+          65,
+          false,
+          'striker'
+        );
+        const spawned = this.enemies[prevCount];
+        return spawned ? (spawned as unknown as EnemyTraitEntity) : null;
+      },
+      onRemoveEnemyImmediate: (enemyId) => {
+        const idx = this.enemies.findIndex((e) => e.id === enemyId);
+        if (idx === -1) return;
+        const minion = this.enemies[idx];
+        minion.killed = true;
+        minion.hp = 0;
+        killEntityTweens(minion as unknown as { view?: unknown });
+        killEntityTweens({ view: minion.renderer.container });
+        this.fighterLayer.removeChild(minion.renderer.container);
+        this.enemies.splice(idx, 1);
+      },
+      onDestroyHazardsInRadius: (x, y, radius) => {
+        if (this.hazardManager.isActive()) {
+          this.hazardManager.damageHazardsInRadius(
+            x,
+            y,
+            radius,
+            95,
+            (tx, ty, text, color, size) => this.vfx.spawnFloatingText(tx, ty, text, color, size)
+          );
+        }
+      },
+      onFloatingText: (x, y, text, color, size) => this.vfx.spawnFloatingText(x, y, text, color, size),
+      onSkillLockChange: () => this.emitHud(true),
+    };
+  }
+
+  private spawnExpansionTriggerZone(zone: TriggerZoneDefinition): void {
+    for (const spec of zone.enemies) {
+      const clampedX = clampWideMapEntityX(spec.spawnX, this.activeExpansionMap?.worldWidth ?? this.arena.arenaRight);
+      const baseHp = spec.isBoss ? 720 : 210;
+      const baseArmor = spec.isBoss ? 48 : 22;
+      const baseMagicArmor = spec.isBoss ? 44 : 20;
+      const palette = spec.isBoss ? BOSS_PALETTE : ENEMY_STRIKER_PALETTE;
+      const prevCount = this.enemies.length;
+      this.spawnEnemy(
+        spec.name,
+        clampedX,
+        palette,
+        Math.round(baseHp * spec.hpMult),
+        spec.scale,
+        spec.isBoss,
+        spec.isBoss ? 0.34 : 0.2,
+        spec.isBoss ? 0.42 : 0.26,
+        spec.isBoss ? 240 : 140,
+        false,
+        spec.archetype,
+        Math.round(baseArmor * spec.defMult),
+        Math.round(baseMagicArmor * spec.defMult)
+      );
+      const spawned = this.enemies[prevCount];
+      if (spawned) {
+        this.triggerZones.registerEntity(spawned as unknown as { view?: unknown });
+        this.enemyTraits.attachTraits(
+          spawned as unknown as EnemyTraitEntity,
+          getDefaultTraitsForArchetype(spec.archetype, spec.isBoss, this.expansionProgress.selectedDifficultyMode)
+        );
+      }
+    }
+    this.pushEvent('wave', zone.label);
+  }
+
   public selectDuelOpponent(id: CharacterId): void {
     const def = CHARACTER_DEFINITIONS[id];
     if (!def || !def.playable) return;
@@ -887,7 +1221,9 @@ export class StickmanGameEngine {
     this.bestExpeditionStage = fresh.bestExpeditionStage;
     this.highestStyleRank = fresh.highestStyleRank;
     this.campaignProgress = fresh.campaignProgress;
+    this.expansionProgress = fresh.expansionProgress;
     this.campaignVictory = null;
+    this.expansionVictory = null;
     this.bestiaryProgress = fresh.bestiaryProgress ?? {};
     this.stats = computeHeroStatsWithLoadout(
       this.characterId,
@@ -928,6 +1264,7 @@ export class StickmanGameEngine {
       bestExpeditionStage: this.bestExpeditionStage,
       highestStyleRank: this.highestStyleRank,
       campaignProgress: this.campaignProgress,
+      expansionProgress: this.expansionProgress,
       bestiaryProgress: this.bestiaryProgress,
     });
   }
@@ -2152,6 +2489,7 @@ export class StickmanGameEngine {
     this.paused = false;
     this.pendingRelicChoices = null;
     this.campaignVictory = null;
+    this.expansionVictory = null;
     this.startLocalPvpRound(1);
     if (!this.secondary) {
       const peer = this.otherSide = new StickmanGameEngine(this.hostEl, () => {}, true);
@@ -2551,6 +2889,7 @@ export class StickmanGameEngine {
     if (this.mode === 'pvp_local') {
       this.stopLocalPvpMatch();
     }
+    this.disposeExpansionSystems();
     this.phase = 'lobby';
     this.paused = false;
     this.setupLobbyStage();
@@ -2575,7 +2914,12 @@ export class StickmanGameEngine {
       this.emitHud(true);
       return;
     }
-    if (!p && ((this.pendingRelicChoices && this.pendingRelicChoices.length > 0) || this.campaignVictory)) {
+    if (
+      !p &&
+      ((this.pendingRelicChoices && this.pendingRelicChoices.length > 0) ||
+        this.campaignVictory ||
+        this.expansionVictory)
+    ) {
       return;
     }
     this.paused = p;
@@ -3163,7 +3507,11 @@ export class StickmanGameEngine {
       this.relicMods.bonusArmor +
       (this.characterId === 'takayo' ? this.takayo.getBonusArmor() : 0);
     const tfBonus = this.characterId === 'tfuneon' ? Math.round(base * this.tfuneon.getBonusArmorPct()) : 0;
-    return (base + tfBonus) * (this.terrain.natural.active('corrosion') ? NATURAL_HAZARDS.armorMultiplier : 1);
+    const toxicDefMult =
+      this.player && this.hazardManager.isActive() && this.hazardManager.isEntityInsideToxicCloud(this.player.x, this.player.y)
+        ? 1 - BALANCE_RULES.toxicTankDefPenalty
+        : 1;
+    return (base + tfBonus) * (this.terrain.natural.active('corrosion') ? NATURAL_HAZARDS.armorMultiplier : 1) * toxicDefMult;
   }
 
   private getEffectivePlayerMagicArmor(): number {
@@ -3466,6 +3814,7 @@ export class StickmanGameEngine {
     }
 
     this.campaignVictory = null;
+    this.expansionVictory = null;
     if (this.mode === 'campaign') {
       this.expedition.stop();
       const stageDef = getCampaignStageDefinition(this.campaignMapId, this.campaignStage);
@@ -4612,6 +4961,13 @@ export class StickmanGameEngine {
   }
 
   private clearFighters(): void {
+    for (const enemy of this.enemies) {
+      killEntityTweens(enemy as unknown as { view?: unknown });
+    }
+    this.hazardManager.dispose();
+    this.enemyTraits.dispose();
+    this.triggerZones.dispose();
+    this.tacticalAi.dispose();
     this.duelMoutte.reset();
     this.duelSonLam.reset();
     this.fighterLayer.removeChildren();
@@ -4788,7 +5144,9 @@ export class StickmanGameEngine {
     armorOverride?: number,
     magicArmorOverride?: number
   ): void {
-    const clampedX = Math.max(this.arena.arenaLeft + 90, Math.min(this.arena.arenaRight - 90, x));
+    const clampedX = this.activeExpansionMap
+      ? clampWideMapEntityX(x, this.activeExpansionMap.worldWidth)
+      : Math.max(this.arena.arenaLeft + 90, Math.min(this.arena.arenaRight - 90, x));
     const hasCustomWeaponVisual =
       archetype === 'berserker' ||
       archetype === 'cryomancer' ||
@@ -4797,6 +5155,42 @@ export class StickmanGameEngine {
       archetype === 'sky_stalker' ||
       archetype === 'boss_ignis' ||
       archetype === 'boss_vexa';
+    const isRealPveEnemy = isPveEnemy({ isPlayer: false, isDummy, archetype });
+    const hcMult = this.isClassicHardcoreActive() && isRealPveEnemy ? HARDCORE_RULES.enemyStatMultiplier : 1;
+    const baseArmor =
+      armorOverride ??
+      (isBoss
+        ? 18
+        : isDummy
+        ? 10
+        : archetype === 'shield'
+        ? 24
+        : archetype === 'chrono_warden'
+        ? 18
+        : archetype === 'berserker'
+        ? 16
+        : archetype === 'sky_stalker'
+        ? 9
+        : archetype === 'assassin'
+        ? 5
+        : 8);
+    const baseMagicArmor =
+      magicArmorOverride ??
+      (isBoss
+        ? 22
+        : isDummy
+        ? 15
+        : archetype === 'necro_summoner'
+        ? 28
+        : archetype === 'cryomancer'
+        ? 26
+        : archetype === 'chrono_warden'
+        ? 24
+        : archetype === 'ranger'
+        ? 22
+        : archetype === 'sky_stalker'
+        ? 18
+        : 10);
     const enemy = this.createFighter({
       isPlayer: false,
       isBoss,
@@ -4817,41 +5211,9 @@ export class StickmanGameEngine {
       x: clampedX,
       facing: clampedX > (this.player?.x ?? ARENA_CENTER_X) ? -1 : 1,
       scale,
-      maxHp: isPveEnemy({ isPlayer: false, isDummy, archetype }) ? Math.round(maxHp * PVE_BALANCE.hp) : maxHp,
-      armor:
-        armorOverride ??
-        (isBoss
-          ? 18
-          : isDummy
-          ? 10
-          : archetype === 'shield'
-          ? 24
-          : archetype === 'chrono_warden'
-          ? 18
-          : archetype === 'berserker'
-          ? 16
-          : archetype === 'sky_stalker'
-          ? 9
-          : archetype === 'assassin'
-          ? 5
-          : 8),
-      magicArmor:
-        magicArmorOverride ??
-        (isBoss
-          ? 22
-          : isDummy
-          ? 15
-          : archetype === 'necro_summoner'
-          ? 28
-          : archetype === 'cryomancer'
-          ? 26
-          : archetype === 'chrono_warden'
-          ? 24
-          : archetype === 'ranger'
-          ? 22
-          : archetype === 'sky_stalker'
-          ? 18
-          : 10),
+      maxHp: isRealPveEnemy ? Math.round(maxHp * PVE_BALANCE.hp * hcMult) : maxHp,
+      armor: Math.round(baseArmor * hcMult),
+      magicArmor: Math.round(baseMagicArmor * hcMult),
       maxGuardHp,
       palette,
       dodgeChance,
@@ -4870,6 +5232,19 @@ export class StickmanGameEngine {
       }
     }
     this.enemies.push(enemy);
+    if (
+      hcMult > 1 &&
+      this.mode === 'campaign' &&
+      !isDummy &&
+      (isBoss ||
+        archetype === 'berserker' ||
+        archetype === 'cryomancer' ||
+        archetype === 'chrono_warden' ||
+        archetype === 'necro_summoner' ||
+        archetype === 'sky_stalker')
+    ) {
+      this.enemyTraits.attachTraits(enemy as unknown as EnemyTraitEntity, ['HARDCORE_SKILL_LOCK']);
+    }
     this.vfx.spawnAuraRing(enemy.x, enemy.y - 4, palette.outline, isBoss ? 140 : 88);
     if (!isDummy && this.phase === 'playing') {
       this.recordBestiaryEncounter(archetype);
@@ -4885,6 +5260,14 @@ export class StickmanGameEngine {
       spawnEnemy: this.spawnEnemy.bind(this),
       setArenaTheme: (theme) => this.arena.setTheme(theme),
       pushWaveEvent: (label) => this.pushEvent('wave', label),
+      onEnemySpawned: (archetype, isBoss) => {
+        const spawned = this.enemies[this.enemies.length - 1];
+        if (!spawned || spawned.isDummy) return;
+        this.enemyTraits.attachTraits(
+          spawned as unknown as EnemyTraitEntity,
+          getDefaultTraitsForArchetype(archetype, isBoss, this.expansionProgress.selectedDifficultyMode)
+        );
+      },
     });
     this.refreshOpeningShield();
     const spawnedBoss = this.enemies.find((e) => e.isBoss && e.state !== 'death');
@@ -5464,6 +5847,7 @@ export class StickmanGameEngine {
   }
 
   private performPlayerJump(): void {
+    if (this.enemyTraits.isPlayerRooted() || this.enemyTraits.isPlayerGrabbed()) return;
     const p = this.player;
     this.playerCoyoteTimer = 0;
     this.playerJumpBufferTimer = 0;
@@ -5489,6 +5873,7 @@ export class StickmanGameEngine {
   }
 
   private tryJump(): void {
+    if (this.enemyTraits.isPlayerRooted() || this.enemyTraits.isPlayerGrabbed()) return;
     const p = this.player;
     // During Aether Q 7s Storm Flight, W controls continuous mid-air altitude instead of ground jump!
     if (this.characterId === 'aether' && this.aetherStormTimer > 0) return;
@@ -6912,6 +7297,7 @@ export class StickmanGameEngine {
   }
 
   private trySkillE(): void {
+    if (this.enemyTraits.isSkillLocked('E')) return;
     if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
     if (isSonLam(this.characterId)) {
       this.trySonLamAction(this.characterId, 'e');
@@ -7233,6 +7619,7 @@ export class StickmanGameEngine {
   }
 
   private trySkillQ(): void {
+    if (this.enemyTraits.isSkillLocked('Q')) return;
     if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
     if (isSonLam(this.characterId)) {
       this.trySonLamAction(this.characterId, 'q');
@@ -7668,10 +8055,18 @@ export class StickmanGameEngine {
       ? (f.isPlayer ? this.sonLam : this.duelSonLam).shootingSpeed : 1;
     const fixedTiming = spec.state === 'aodawaAimQ' || spec.state === 'achikoAimQ' || spec.state === 'juraenLeapDive' ||
       spec.state === 'juraenLeapLand' || spec.state === 'takayoRocketPunchE';
-    const speedScale = fixedTiming ? 1
+    const tacticalAtkAnimMult =
+      !f.isPlayer && this.activeExpansionMap?.aiPacing === 'TACTICAL_SLOW'
+        ? this.tacticalAi.getAttackAnimSpeedMult(f.id)
+        : 1;
+    const traitAtkAnimMult = !f.isPlayer ? this.enemyTraits.getAttackAnimSpeedMult(f.id) : 1;
+    if (!f.isPlayer) {
+      this.enemyTraits.onEnemyAttackStart(f as unknown as EnemyTraitEntity);
+    }
+    const speedScale = (fixedTiming ? 1
       : (f.isPlayer ? this.stats.attackSpeedMult * takayoAtkSlow * zhimingDrunkAtk *
         (this.terrain.natural.active('fatigue') ? NATURAL_HAZARDS.attackSpeedMultiplier : 1)
-        : isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * juraenSpeed * archerySpeed;
+        : isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * juraenSpeed * archerySpeed) * tacticalAtkAnimMult * traitAtkAnimMult;
     f.attackSpeedScale = speedScale;
     f.state = spec.state;
     f.stateTime = 0;
@@ -7894,6 +8289,7 @@ export class StickmanGameEngine {
 
   private getMoveInput(): -1 | 0 | 1 {
     if (this.phase !== 'playing') return 0;
+    if (this.enemyTraits.isPlayerRooted() || this.enemyTraits.isPlayerGrabbed()) return 0;
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return 0;
     const left = this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.virtualMoveX < 0;
     const right = this.keys.has('KeyD') || this.keys.has('ArrowRight') || this.virtualMoveX > 0;
@@ -8238,6 +8634,60 @@ export class StickmanGameEngine {
         }
       : null;
 
+    // Phase 2 expansion systems (Maps 6–8 ONLY; zero overhead and zero behavior change on Maps 1–5)
+    if (this.activeExpansionMap && this.phase === 'playing') {
+      if (this.triggerZones.isActive()) {
+        this.triggerZones.update(this.player.x, (zone) => this.spawnExpansionTriggerZone(zone));
+      }
+      if (this.tacticalAi.isActive()) {
+        this.tacticalAi.refreshTokens(this.enemies, this.player.x, dt);
+      }
+      if (this.hazardManager.isActive()) {
+        this.hazardManager.update(dt, {
+          player: this.player,
+          enemies: this.enemies as unknown as HazardTargetEntity[],
+          groundY: this.arena.groundY,
+          onDamagePlayer: (dmg, kbX, label) => {
+            if (!this.player || this.player.state === 'death' || this.player.invincibleTimer > 0) return;
+            const actual = this.absorbPlayerDamageWithShield(Math.max(1, Math.round(dmg)));
+            this.subtractFighterHp(this.player, actual);
+            this.player.flashTimer = 0.12;
+            if (Math.abs(kbX) > 1) this.player.vx = kbX;
+            this.vfx.spawnFloatingText(this.player.x, this.player.y - 118, `${label} -${actual}`, 0xf87171, 17);
+          },
+          onDamageEnemy: (target, dmg, kbX, label) => {
+            const enemy = this.enemies.find((e) => e.id === target.id);
+            if (!enemy || enemy.killed || enemy.state === 'death') return;
+            this.subtractFighterHp(enemy, Math.max(1, Math.round(dmg)));
+            enemy.flashTimer = 0.1;
+            if (Math.abs(kbX) > 1) enemy.vx = kbX;
+            this.vfx.spawnFloatingText(enemy.x, enemy.y - 104, `${label} -${dmg}`, 0xfb923c, 16);
+            if (enemy.hp <= 0 && !enemy.isDummy) {
+              this.handleEnemyKilled(this.player, enemy, kbX >= 0 ? 1 : -1);
+            }
+          },
+          onCameraShake: (intensity) => {
+            this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+          },
+          onFloatingText: (x, y, text, color, size) => this.vfx.spawnFloatingText(x, y, text, color, size),
+          onHazardAlertChange: (alert) => {
+            this.lastHazardAlert = alert;
+            this.emitHud(true);
+          },
+        });
+        const inToxicNow = this.hazardManager.isEntityInsideToxicCloud(this.player.x, this.player.y);
+        if (inToxicNow !== this.lastToxicCloudPlayerFlag) {
+          this.lastToxicCloudPlayerFlag = inToxicNow;
+          this.emitHud(true);
+        }
+      }
+    }
+
+    // Phase 3 composable enemy traits (Survival Waves, Boss Rush, Maps 6–8; zero overhead on Maps 1–5)
+    if (this.phase === 'playing' && this.mode !== 'pvp_local' && this.mode !== 'duel' && this.player) {
+      this.enemyTraits.update(dt, this.buildEnemyTraitContext());
+    }
+
     // Update Fighters (Chronos Q Time Stop freezes regular enemies & slows Boss by 85%!)
     const chronosTimeStopped = this.characterId === 'chronos' && this.chronos.isTimeStopped();
     this.updateFighter(this.player, dt, draw);
@@ -8269,6 +8719,7 @@ export class StickmanGameEngine {
         e.deathFadeTimer += dt;
         e.renderer.container.alpha = Math.max(0, 1 - Math.max(0, e.deathFadeTimer - 0.85) / 0.65);
         if (e.deathFadeTimer > 1.55) {
+          this.enemyTraits.removeEnemy(e.id, e.renderer.container);
           this.fighterLayer.removeChild(e.renderer.container);
           this.enemies.splice(i, 1);
         }
@@ -8320,7 +8771,8 @@ export class StickmanGameEngine {
           }
           const anyBossDebuffed = this.enemies.some((en) => en.state !== 'death' && en.atkDebuffTimer > 0);
           const anyWeakened = this.enemies.some((en) => en.state !== 'death' && en.combatWeakenTimer > 0);
-          const adjRaw = Math.round(rawDmg * PVE_BALANCE.damage * (anyBossDebuffed ? 0.8 : 1.0) * (anyWeakened ? 0.7 : 1.0) *
+          const hcAtkMult = this.isClassicHardcoreActive() ? HARDCORE_RULES.enemyStatMultiplier : 1;
+          const adjRaw = Math.round(rawDmg * PVE_BALANCE.damage * hcAtkMult * (anyBossDebuffed ? 0.8 : 1.0) * (anyWeakened ? 0.7 : 1.0) *
             (source ? this.aodawaAttackMultiplier(source) : 1));
           const totalArmor = this.getEffectivePlayerArmor();
           let dmg = Math.max(1, Math.round(adjRaw * (100 / (100 + totalArmor))));
@@ -8458,6 +8910,18 @@ export class StickmanGameEngine {
         this.waveClearDelay += dt;
         if (this.waveClearDelay >= 1.15) {
           this.waveClearDelay = 0;
+
+          if (this.activeExpansionMap) {
+            if (!this.triggerZones.areAllZonesTriggered()) {
+              return;
+            }
+            this.resolveExpansionStageVictory(
+              this.activeExpansionMap.id,
+              this.activeExpansionStage,
+              this.activeExpansionMode
+            );
+            return;
+          }
 
           if (this.mode === 'campaign') {
             const stageDef = getCampaignStageDefinition(this.campaignMapId, this.campaignStage);
@@ -11580,7 +12044,9 @@ export class StickmanGameEngine {
       this.handleVoidAbyssFall(f);
     }
 
-    f.x = Math.max(this.arena.arenaLeft + 44, Math.min(this.arena.arenaRight - 44, f.x));
+    f.x = this.activeExpansionMap
+      ? clampWideMapEntityX(f.x, this.activeExpansionMap.worldWidth)
+      : Math.max(this.arena.arenaLeft + 44, Math.min(this.arena.arenaRight - 44, f.x));
 
     const chindSwordDrawn = f.isPlayer
       ? f.stance === 'chind' && this.sakuraPetals.length > 0
@@ -11984,7 +12450,7 @@ export class StickmanGameEngine {
         vfxIntensity: f.isPlayer ? this.stats.vfxScale : 1,
         showRig: this.showRig,
         hpRatio: f.hp / f.maxHp,
-        showHpBar: !f.isPlayer && f.state !== 'death',
+        showHpBar: !f.isPlayer && f.state !== 'death' && !this.enemyTraits.shouldHideHpBar(f.id),
         isBoss: f.isBoss,
         energyAura,
         clock: this.clock,
@@ -12820,6 +13286,16 @@ export class StickmanGameEngine {
           f.hitTargets.add(-9999);
         }
       }
+      if (f.isPlayer && this.hazardManager.isActive() && !f.hitTargets.has(-9998)) {
+        const hitHazard = this.hazardManager.damageHazardsInRadius(
+          hitCenterX,
+          hitCenterY,
+          Math.max(spec.rangeX, spec.rangeY) * 0.72 * reachMult,
+          Math.max(28, spec.damage * 1.1),
+          (tx, ty, text, color, size) => this.vfx.spawnFloatingText(tx, ty, text, color, size)
+        );
+        if (hitHazard > 0) f.hitTargets.add(-9998);
+      }
     }
 
     // Combo buffer execution
@@ -13325,7 +13801,29 @@ export class StickmanGameEngine {
   ): void {
     const dealt = this.mode === 'pvp_local' ? rawDmg : this.mitigateRobotBonus(rawDmg, target, true);
     const finalDmg = this.applyAlkoneBloodRageHitBonus(attacker, dealt);
-    this.subtractFighterHp(target, finalDmg.dmg);
+    if (!target.isPlayer && this.enemyTraits.isEnemyInvulnerable(target.id)) {
+      this.enemyTraits.onEnemyHit(
+        target as unknown as EnemyTraitEntity,
+        0,
+        heavy,
+        true,
+        this.buildEnemyTraitContext()
+      );
+      return;
+    }
+    const traitAdjusted = !target.isPlayer
+      ? this.enemyTraits.modifyIncomingEnemyDamage(target.id, finalDmg.dmg)
+      : finalDmg.dmg;
+    this.subtractFighterHp(target, traitAdjusted);
+    if (!target.isPlayer && traitAdjusted > 0) {
+      this.enemyTraits.onEnemyHit(
+        target as unknown as EnemyTraitEntity,
+        traitAdjusted,
+        heavy,
+        true,
+        this.buildEnemyTraitContext()
+      );
+    }
     target.flashTimer = 0.1;
 
     const dir: 1 | -1 = target.x >= attacker.x ? 1 : -1;
@@ -13388,7 +13886,8 @@ export class StickmanGameEngine {
     } else if (!attacker.isPlayer && this.mode === 'duel' && spec.state === 'aodawaCleave') {
       this.duelSonLam.onMeleeHit(spec.state, this.buildDuelSonLamContext(attacker));
     }
-    const dmgMult = attacker.isPlayer ? this.getEffectiveDamageMult() : this.aodawaAttackMultiplier(attacker) *
+    const hcAtkMult = this.isClassicHardcoreActive() && isPveEnemy(attacker) ? HARDCORE_RULES.enemyStatMultiplier : 1;
+    const dmgMult = attacker.isPlayer ? this.getEffectiveDamageMult() : this.aodawaAttackMultiplier(attacker) * hcAtkMult *
       (isPveEnemy(attacker) ? PVE_BALANCE.damage : attacker.archetype === 'duelist' && this.mode === 'duel' ? DUEL_BOT_BALANCE.damage : 1);
     // Real CRIT System wired from Gear/Rune + Base Hero stats + Relic bonuses!
     const baseCharStats = CHARACTER_DEFINITIONS[this.characterId].stats;
@@ -13636,9 +14135,43 @@ export class StickmanGameEngine {
 
     if (!target.isPlayer && this.mode !== 'pvp_local') {
       dmg = this.mitigateRobotBonus(dmg, target, baseCharStats.damageType !== 'magic');
+      if (this.enemyTraits.isEnemyInvulnerable(target.id)) {
+        this.enemyTraits.onEnemyHit(
+          target as unknown as EnemyTraitEntity,
+          0,
+          spec.heavy || fromGuardBreak,
+          false,
+          this.buildEnemyTraitContext()
+        );
+        return;
+      }
+      dmg = this.enemyTraits.modifyIncomingEnemyDamage(target.id, dmg);
+      if (this.hazardManager.isActive() && this.hazardManager.isEntityInsideToxicCloud(target.x, target.y)) {
+        // -20% DEF inside TOXIC_TANK cloud increases damage taken smoothly
+        dmg = Math.round(dmg * (1 + BALANCE_RULES.toxicTankDefPenalty));
+      }
     }
     const finalDmg = target.isPlayer && !spec.piercesArmor ? this.absorbPlayerDamageWithShield(dmg) : dmg;
     this.subtractFighterHp(target, finalDmg);
+    if (!target.isPlayer && finalDmg > 0) {
+      this.enemyTraits.onEnemyHit(
+        target as unknown as EnemyTraitEntity,
+        finalDmg,
+        spec.heavy || fromGuardBreak,
+        false,
+        this.buildEnemyTraitContext()
+      );
+    }
+    if (target.isPlayer && !attacker.isPlayer && finalDmg > 0) {
+      this.enemyTraits.onEnemyDealtDamageToPlayer(
+        attacker as unknown as EnemyTraitEntity,
+        finalDmg,
+        Boolean(spec.heavy || fromGuardBreak || spec.state.includes('Skill') || spec.state.includes('Special') || spec.state.startsWith('boss')),
+        this.expansionProgress.selectedDifficultyMode,
+        (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
+        () => this.emitHud(true)
+      );
+    }
     if (target.isPlayer) this.reflectGearDamage(finalDmg, attacker);
     target.flashTimer = 0.12;
 
@@ -13851,6 +14384,7 @@ export class StickmanGameEngine {
     if (this.mode === 'pvp_local' || target.isDummy || target.isPlayer || target.killed) return;
     target.hp = 0;
     target.killed = true;
+    this.enemyTraits.onEnemyDeath(target as unknown as EnemyTraitEntity, this.buildEnemyTraitContext());
     const alreadyDead = target.state === 'death';
     target.currentAttack = null;
     target.pendingEnemyAttack = null;
@@ -13946,6 +14480,13 @@ export class StickmanGameEngine {
 
   private updateEnemyAI(e: Fighter, dt: number): void {
     if (e.archetype === 'duelist') return;
+    if (
+      this.enemyTraits.isEnemyInvulnerable(e.id) ||
+      this.enemyTraits.isEnemySelfHealing(e.id) ||
+      this.enemyTraits.isEnemyInRecovery(e.id)
+    ) {
+      return;
+    }
     if (e.isDummy) {
       if (this.mode !== 'training' || this.trainingDummyMode === 'stand') {
         e.vx *= 0.85;
@@ -14038,7 +14579,15 @@ export class StickmanGameEngine {
       : e.archetype === 'berserker'
       ? 248 * berserkerFrenzy
       : 255;
-    const baseSpeed = archSpeed * slowMult * (isPveEnemy(e) ? PVE_BALANCE.moveSpeed : 1);
+    const tacticalDecision =
+      this.activeExpansionMap?.aiPacing === 'TACTICAL_SLOW' && this.tacticalAi.isActive()
+        ? this.tacticalAi.getDecision(e)
+        : null;
+    const baseSpeed =
+      archSpeed *
+      slowMult *
+      (isPveEnemy(e) ? PVE_BALANCE.moveSpeed : 1) *
+      (tacticalDecision ? tacticalDecision.moveSpeedMult : 1);
     const voidMode = this.terrain.isVoidFloatingMode();
     const canWalkSafelyInDir = (fighter: Fighter, dir: 1 | -1): boolean => {
       if (!voidMode) return true;
@@ -14288,16 +14837,36 @@ export class StickmanGameEngine {
       }
     }
 
-    const hasToken = hasEnemyAttackToken(e, this.enemies, this.player.x);
-    const effectiveRange = hasToken ? desiredRange : desiredRange + 95;
+    const hasToken = tacticalDecision
+      ? tacticalDecision.hasToken
+      : hasEnemyAttackToken(e, this.enemies, this.player.x);
+    const effectiveRange = tacticalDecision
+      ? tacticalDecision.mode === 'STALK'
+        ? tacticalDecision.desiredSpacing
+        : desiredRange
+      : hasToken
+      ? desiredRange
+      : desiredRange + 95;
 
     let desiredVx = 0;
     let desiredMoveState: 'run' | 'walk' | 'idle' = 'idle';
     let wantCrossGapToPlayer = false;
 
-    if (dist > effectiveRange + 26) {
+    if (tacticalDecision && tacticalDecision.mode === 'STALK') {
+      if (dist > tacticalDecision.desiredSpacing + 28) {
+        desiredVx = e.facing * baseSpeed;
+        desiredMoveState = 'walk';
+        wantCrossGapToPlayer = true;
+      } else if (dist < tacticalDecision.desiredSpacing - 32) {
+        desiredVx = -e.facing * baseSpeed * 0.75;
+        desiredMoveState = 'walk';
+      } else {
+        desiredVx = tacticalDecision.strafeDir * baseSpeed * 0.62;
+        desiredMoveState = 'walk';
+      }
+    } else if (dist > effectiveRange + 26) {
       desiredVx = e.facing * speed * (hasToken ? 1 : 0.78);
-      desiredMoveState = hasToken ? 'run' : 'walk';
+      desiredMoveState = hasToken ? (tacticalDecision ? 'walk' : 'run') : 'walk';
       wantCrossGapToPlayer = true;
     } else if (dist < effectiveRange - 35) {
       desiredVx = -e.facing * speed * 0.65;
@@ -14350,6 +14919,9 @@ export class StickmanGameEngine {
     ) {
       const picked = selectEnemyMeleeAttack(e);
       this.queueEnemyTelegraph(e, picked.spec, picked.telegraphKind, picked.telegraph, picked.comboFollowup);
+      if (tacticalDecision && !e.isBoss) {
+        this.tacticalAi.releaseTokenAfterAttack(e.id);
+      }
       const isBossP2 = e.isBoss && e.hp <= e.maxHp * 0.5;
       e.aiCooldown = (isBossP2 ? 0.26 : e.isBoss ? 0.36 : 0.46) + battleRandom() * 0.26;
       if (onGround) e.state = 'idle';
@@ -14522,6 +15094,21 @@ export class StickmanGameEngine {
       this.phase === 'lobby' && this.showcaseMode
         ? h * (w >= 960 ? 0.55 : 0.31)
         : h * (this.phase === 'lobby' ? 0.56 : 0.58);
+
+    if (
+      this.phase === 'playing' &&
+      this.wideMapCamera.isActive() &&
+      this.activeExpansionMap &&
+      this.activeExpansionMap.worldWidth > w
+    ) {
+      // Wide-Map Camera (Maps 6–8 only): worldContainer.x = -clamp(player.x - viewportWidth / 2, 0, worldWidth - viewportWidth)
+      this.world.scale.set(1);
+      this.world.rotation = 0;
+      this.world.pivot.y = 0;
+      this.world.position.y = shakeY + this.lastFeelOffsets.shakeY + this.lastFeelOffsets.punchY;
+      this.wideMapCamera.update(this.world, this.player.x, w, rawDt);
+      return;
+    }
 
     this.world.pivot.set(this.camX, this.camY);
     this.world.position.set(
@@ -16101,6 +16688,20 @@ export class StickmanGameEngine {
       campaignStage: this.campaignStage,
       campaignProgress: this.campaignProgress,
       campaignVictory: this.campaignVictory,
+      expansionVictory: this.expansionVictory,
+      expansionProgress: this.expansionProgress,
+      selectedDifficultyMode: this.expansionProgress.selectedDifficultyMode,
+      activeMapDebuffs: buildActiveMapDebuffHudItems(
+        this.activeExpansionMap,
+        this.expansionProgress.selectedDifficultyMode,
+        this.lastToxicCloudPlayerFlag,
+        this.mode
+      ),
+      hazardAlert: this.lastHazardAlert,
+      skillLockActive: this.enemyTraits.getSkillLockHudState().active,
+      skillLockLabel: this.enemyTraits.getSkillLockHudState().label,
+      skillLockRemaining: this.enemyTraits.getSkillLockHudState().remainingSec,
+      lockedSkills: this.enemyTraits.getSkillLockHudState().lockedSkills,
       bestiaryProgress: this.bestiaryProgress,
       fps: this.frameMonitor.stats.fps,
       frameStats: this.frameMonitor.stats,

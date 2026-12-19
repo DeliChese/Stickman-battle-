@@ -84,3 +84,54 @@
 - **Tự động mở khóa (`recordBestiaryEncounter`)** khi thực thể đó xuất hiện trong **Chiến Dịch, Đột Kích, Survival Waves, Boss Rush** (KHÔNG tính Phòng Tập Training Dummy hay Lobby Dummy).
 - Thông báo banner vàng/tím ngay khi mở khóa thực thể mới: `MỞ KHÓA SỔ TAY: <Tên Tiếng Việt>!`.
 - Thực thể chưa gặp bị che hoàn toàn tên (`???`), silhouette bí ẩn chung, khóa ổ khóa, chỉ hiển thị mã (`E-05`, `B-04`) và gợi ý khu vực xuất hiện (`firstSeenHint`).
+
+---
+
+## 4. Hệ Thống Đặc Tính Tổ Hợp (`EnemyTraitSystem` — 12 Traits)
+
+> Triển khai tại `src/game/features/enemyTraits.ts` (PixiJS v8 + GSAP, tách biệt hoàn toàn khỏi class `Fighter` và không gọi React `setState` trong ticker). Tự động gắn vào **Survival Waves**, **Boss Rush**, và **Map 6–8 Expansion**; giữ nguyên hành vi gốc của **Chiến Dịch Map 1–5**.
+
+### A. Nhóm Chỉ Số, Hiệu Ứng & Khóa Chiêu Hardcore
+1. **`LIFESTEAL`**: Hồi `25%` sát thương thực tế gây ra (bỏ qua nếu người chơi đang i-frame hoặc đỡ thành công). Sinh hạt máu đỏ qua PixiJS.
+2. **`SELF_HEAL`**: Khi dưới `50% HP`, lùi lại và vận công hồi `5% maxHP/giây` trong `4s` (vòng aura xanh lá). **Có thể ngắt** bằng đòn nặng / choáng / hất tung. Hồi chiêu `15s`.
+3. **`ROOT_BIND`**: Báo trước vòng xanh lá `0.5s` dưới chân người chơi, sau đó trói chân (`canMove = false`, `canJump = false`) trong `1.8s` nhưng **vẫn cho phép đánh thường và đỡ đòn tại chỗ**.
+4. **`COUNTER_SHIELD`**: Bật khiên năng lượng xanh lam `1.8s`; đòn đánh vào khiên bị phản lại `40%` sát thương + đẩy lùi.
+5. **`LINK_TETHER`**: Kẻ địch nối tia năng lượng (`Pixi Graphics`) tới 1 đồng minh gần nhất, giảm `50%` sát thương nhận vào cho đồng minh đó cho đến khi 1 trong 2 bị hạ.
+6. **`FAST_TEMPO`**: Tăng tốc độ hoạt ảnh đòn đánh (`1.3x`) với chuỗi combo 2–3 đòn kèm bóng mờ (afterimage) và cửa sổ hồi phục `1.0s` sau chuỗi.
+7. **`HARDCORE_SKILL_LOCK` (Chỉ chế độ `HARDCORE`)**:
+   - Đòn đặc biệt của quái Tinh Nhuệ (`15%`) và Boss (`22%`) khóa ngẫu nhiên `1–2` chiêu chủ động (`E` / `Q`) trong `3.5s`.
+   - **Bất biến**: KHÔNG BAO GIỜ khóa Đánh thường (`LMB / J`) hoặc Né/Dash (`SHIFT`).
+   - Áp dụng **ICD `14s`** trên người chơi sau mỗi lần kích hoạt.
+   - Hiển thị nhãn `"Bị khóa chiêu"` + đồng hồ đếm ngược trên HUD React.
+
+### B. Nhóm Không Gian, Vật Lý & GSAP (An Toàn Bộ Nhớ)
+8. **`SUMMONER`**: Báo trước vòng tròn tím `1.2s`, triệu hồi `2–3` tay sai mỗi `11s` (giới hạn `maxActiveSummons = 4`). Khi Summoner chết, toàn bộ tay sai do nó triệu hồi bị tiêu diệt ngay để chống kẹt màn.
+9. **`STEALTH`**: Hạ alpha về `0.08` và ẩn thanh máu khi tiếp cận (để lại bụi chân). Nháy mắt đỏ `0.35s` trước khi tấn công; lộ diện cưỡng bức `3.0s` sau khi đánh hoặc trúng AoE.
+10. **`GROUND_AMBUSH`**: Độn thổ (bất tử), khóa tọa độ X mục tiêu ở `0.5s` (ngừng bám đuổi để người chơi né), hiện vòng cảnh báo đỏ `0.7s`, rồi trồi lên bằng GSAP.
+11. **`AERIAL_GRAB`**: Lơ lửng kẻ đường lao vàng `0.6s`, lao xuống bắt người chơi nâng lên độ cao cố định rồi thả rơi gây sát thương. Giới hạn `maxGrabDuration = 2.0s`, khóa X thả trong biên map, thả ngay nếu bị ngắt hoặc bị hạ.
+12. **`VOLATILE_DEATH`**: Khi về `0 HP`, nhấp nháy đỏ `1.0s` (GSAP) rồi phát nổ AoE với `hitMask: ['player', 'enemy']` (gây sát thương lên cả người chơi lẫn quái khác).
+
+### C. Chống Stunlock (Diminishing Returns)
+- Áp dụng cho **`ROOT_BIND`** và **`AERIAL_GRAB`** trong cửa sổ `10s`:
+  - Lần 1: `100%` thời lượng.
+  - Lần 2: `50%` thời lượng.
+  - Lần 3: Miễn nhiễm trong `6s`.
+
+### D. Phân Bổ Mặc Định Theo Archetype
+| Archetype | Traits Mặc Định (`+ HARDCORE_SKILL_LOCK` nếu ở Hardcore với Elite/Boss) |
+| :--- | :--- |
+| `striker` | `FAST_TEMPO` |
+| `shield` | `COUNTER_SHIELD`, `LINK_TETHER` |
+| `ranger` | `ROOT_BIND` |
+| `assassin` | `STEALTH`, `FAST_TEMPO` |
+| `berserker` | `LIFESTEAL`, `VOLATILE_DEATH` |
+| `cryomancer` | `ROOT_BIND`, `SELF_HEAL` |
+| `chrono_warden` | `LINK_TETHER`, `GROUND_AMBUSH` |
+| `necro_summoner` | `SUMMONER`, `SELF_HEAL` |
+| `sky_stalker` | `AERIAL_GRAB`, `STEALTH` |
+| `boss_kurogane` | `COUNTER_SHIELD`, `FAST_TEMPO`, `LIFESTEAL` |
+| `boss_vexa` | `LIFESTEAL`, `ROOT_BIND`, `SUMMONER` |
+| `boss_raiden` | `FAST_TEMPO`, `AERIAL_GRAB`, `COUNTER_SHIELD` |
+| `boss_ignis` | `SELF_HEAL`, `GROUND_AMBUSH`, `VOLATILE_DEATH` |
+| `boss_eclipse` | `STEALTH`, `LINK_TETHER`, `ROOT_BIND`, `LIFESTEAL` |
+

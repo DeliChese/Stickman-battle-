@@ -13,6 +13,7 @@ import {
   STARTER_HERO_ID,
 } from './heroTierSystem';
 import { createDefaultCampaignProgress } from './campaignMode';
+import { createDefaultExpansionProgress } from '../../config/balanceRules';
 
 export const INITIAL_HUD: HudSnapshot = {
   minimap: { visible: true, left: 0, right: 5000, top: 0, bottom: 850,
@@ -150,6 +151,15 @@ export const INITIAL_HUD: HudSnapshot = {
   campaignStage: 1,
   campaignProgress: createDefaultCampaignProgress(),
   campaignVictory: null,
+  expansionVictory: null,
+  expansionProgress: createDefaultExpansionProgress(),
+  selectedDifficultyMode: 'NORMAL',
+  activeMapDebuffs: [],
+  hazardAlert: { active: false, label: null, type: null, countdownSec: 0 },
+  skillLockActive: false,
+  skillLockLabel: null,
+  skillLockRemaining: 0,
+  lockedSkills: [],
   bestiaryProgress: {},
   fps: INITIAL_FRAME_STATS.fps,
   frameStats: INITIAL_FRAME_STATS,

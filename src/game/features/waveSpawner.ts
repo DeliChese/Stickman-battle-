@@ -44,6 +44,7 @@ export interface WaveSpawnContext {
   spawnEnemy: SpawnEnemyFn;
   setArenaTheme: (theme: ArenaThemeId) => void;
   pushWaveEvent: (label: string) => void;
+  onEnemySpawned?: (archetype: EnemyArchetype, isBoss: boolean) => void;
 }
 
 function spawnEscalatedEnemy(
@@ -84,7 +85,15 @@ function spawnEscalatedEnemy(
 }
 
 export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
-  const { mode, waveNum, playerX: px, hazards, spawnEnemy, setArenaTheme, pushWaveEvent } = ctx;
+  const { mode, waveNum, playerX: px, hazards, setArenaTheme, pushWaveEvent, onEnemySpawned } = ctx;
+  const spawnEnemy: SpawnEnemyFn = onEnemySpawned
+    ? (name, x, palette, maxHp, scale, isBoss, dodgeChance, blockChance, maxGuardHp, isDummy, archetype, armorOverride, magicArmorOverride) => {
+        ctx.spawnEnemy(name, x, palette, maxHp, scale, isBoss, dodgeChance, blockChance, maxGuardHp, isDummy, archetype, armorOverride, magicArmorOverride);
+        if (!isDummy && (mode === 'survival' || mode === 'boss_rush')) {
+          onEnemySpawned(archetype ?? 'striker', isBoss);
+        }
+      }
+    : ctx.spawnEnemy;
 
   if (mode === 'training') {
     spawnEnemy('TRAINING DUMMY', px + 310, DUMMY_PALETTE, 9999, 1.06, false, 0.25, 0.55, 135, true, 'striker');

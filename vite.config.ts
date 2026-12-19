@@ -6,11 +6,13 @@ import { audioAssetPlugin } from './server/audioAssetPlugin.mjs';
 export default defineConfig({
   plugins: [react(), pvpLocalRelayPlugin(), audioAssetPlugin()],
   server: {
-    port: 5173,
-    host: true,
+    port: 3000,
+    host: '0.0.0.0',
+    allowedHosts: true,
   },
   preview: {
-    port: 5173,
-    host: true,
+    port: 3000,
+    host: '0.0.0.0',
+    allowedHosts: true,
   },
 });

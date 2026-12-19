@@ -13,6 +13,11 @@ import {
   sanitizeCampaignProgress,
 } from './campaignMode';
 import {
+  createDefaultExpansionProgress,
+  sanitizeExpansionProgress,
+} from '../../config/balanceRules';
+import type { ExpansionProgressState } from '../../types/mapExpansion';
+import {
   BestiaryProgressData,
   sanitizeBestiaryProgress,
 } from './bestiaryCatalog';
@@ -192,6 +197,7 @@ export interface PersistentSaveData {
   bestExpeditionStage: number;
   highestStyleRank: StyleRankGrade;
   campaignProgress: CampaignProgressData;
+  expansionProgress: ExpansionProgressState;
   bestiaryProgress: BestiaryProgressData;
 }
 
@@ -221,6 +227,7 @@ export function createDefaultSave(): PersistentSaveData {
     bestExpeditionStage: 0,
     highestStyleRank: 'D',
     campaignProgress: createDefaultCampaignProgress(),
+    expansionProgress: createDefaultExpansionProgress(),
     bestiaryProgress: {},
   };
 }
@@ -394,6 +401,7 @@ export function loadSaveData(): PersistentSaveData {
       bestExpeditionStage: Math.max(0, Math.min(10, Math.floor(parsed.bestExpeditionStage ?? 0))),
       highestStyleRank: (parsed.highestStyleRank as StyleRankGrade) ?? 'D',
       campaignProgress: sanitizeCampaignProgress(parsed.campaignProgress),
+      expansionProgress: sanitizeExpansionProgress(parsed.expansionProgress),
       bestiaryProgress: sanitizeBestiaryProgress(parsed.bestiaryProgress),
     };
   } catch {
