@@ -7625,7 +7625,7 @@ export class StickmanGameEngine {
       return;
     }
 
-    // --- KOHANO (S+ ASSASSIN): 5-HIT IRON BAT COMBO (0.7s recovery, hit 5 = ×2 DMG) ---
+    // --- KOHANO (S+ FIGHTER/SUMMONER): 5-HIT IRON BAT COMBO (0.7s recovery, hit 5 = ×2 DMG) ---
     if (this.characterId === 'kohano') {
       if (this.kohano.choke && !this.kohano.choke.resolved) return;
       if (p.currentAttack && p.currentAttack.nextCombo) {

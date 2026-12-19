@@ -458,7 +458,7 @@ export type FighterState =
   | 'achikoAimQ'
   | 'achikoSkillE'
   | 'achikoSkillQ'
-  // Kohano (Iron Bat Assassin S+)
+  // Kohano (Iron Bat Fighter/Summoner S+)
   | 'kohanoAttack1'
   | 'kohanoAttack2'
   | 'kohanoAttack3'
@@ -574,6 +574,7 @@ export interface CharacterDefinition {
   summonQuote: string;
   hasRevealCinematic?: boolean;
   role: HeroRole;
+  secondaryRoles?: HeroRole[];
   roleLabelVi: string;
   archetype: string;
   weaponStyle: WeaponStyle;

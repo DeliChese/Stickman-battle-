@@ -138,7 +138,7 @@ export interface KohanoHitCallback {
 }
 
 /**
- * Pure simulation + PixiJS overlay controller for Kohano (S+ Assassin).
+ * Pure simulation + PixiJS overlay controller for Kohano (S+ fighter/summoner).
  */
 export class KohanoController {
   public readonly container = new Container();

@@ -127,7 +127,7 @@ export function PvpLocalModal({
   const playableHeroes = useMemo(
     () =>
       CHARACTER_LIST.filter(
-        (c) => c.playable && (roleFilter === 'all' || c.role === roleFilter)
+        (c) => c.playable && (roleFilter === 'all' || c.role === roleFilter || c.secondaryRoles?.includes(roleFilter))
       ),
     [roleFilter]
   );

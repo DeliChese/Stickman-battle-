@@ -979,7 +979,7 @@ export function evaluateWave2HeroActionPose(
         bladeLenL: 0,
       };
     }
-    // --- KOHANO (Iron Bat Assassin S+) ---
+    // --- KOHANO (Iron Bat Fighter/Summoner S+) ---
     case 'kohanoAttack1':
     case 'kohanoAttack2':
     case 'kohanoAttack3':

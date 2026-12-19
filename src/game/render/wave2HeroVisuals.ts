@@ -31,7 +31,7 @@ export interface Wave2HeroVisualOptions {
   veldrisAimAngle?: number;
   veldrisEmpowered?: boolean;
   veldrisShotCount?: number;
-  // Kohano (Deep-Blue & Black Assassin — white mask, round glasses, headphones, iron bat)
+  // Kohano (Deep-Blue & Black Fighter/Summoner — white mask, round glasses, headphones, iron bat)
   hasKohanoGear?: boolean;
   // Enader (Cyan Tactical Marksman — backpack/shades/pistol <-> Scouter/rail-sniper)
   hasEnaderGear?: boolean;

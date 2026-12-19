@@ -310,7 +310,7 @@ export function ArmoryOverlay({
     const q = heroSearch.trim().toLowerCase();
     return playableHeroes
       .filter((c) => {
-        if (roleFilter !== 'all' && c.role !== roleFilter) return false;
+        if (roleFilter !== 'all' && c.role !== roleFilter && !c.secondaryRoles?.includes(roleFilter)) return false;
         if (tierFilter !== 'all' && c.tier !== tierFilter) return false;
         if (!q) return true;
         return (

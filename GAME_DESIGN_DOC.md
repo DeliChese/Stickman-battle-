@@ -233,7 +233,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 Ba tướng có 50% cơ hội giữ thế khi trúng đòn hoặc chiêu gây khựng. Bấm F hoặc chạm nút Giải Khống khi bị dồn đòn để thoát khống chế ngay. Trong 2 giây tiếp theo, tướng miễn choáng, hất văng, khựng đòn và làm chậm, đồng thời giảm 50% sát thương nhận. Hồi chiêu cơ bản 24 giây. Áp dụng cho PvE và PvP LAN.
 
-### 18. KOHANO — *Sát Thủ Gậy Sắt* (Sát Thủ • Hạng S+ • 6/7 ★ • ✅ Đã Triển Khai)
+### 18. KOHANO — *Đấu Sĩ Gậy Sắt* (Đấu Sĩ · Triệu Hồi • Hạng S+ • 6/7 ★ • ✅ Đã Triển Khai)
 * **Nhận diện (`iron_bat`):** Tông Xanh Dương Đậm & Đen (`#1d4ed8` / `#070b14`), khẩu trang trắng, kính tròn, tai nghe chụp tai và gậy bóng chày sắt.
 * **LMB (*Liên Hoàn Gậy Sắt*):** Combo 5 nhịp tầm gần (đòn 5 `×2` sát thương, hồi `0.7s`).
 * **E (*Lộn Né & Câm Lặng* — CD 10s):** Lộn ngược né mọi chiêu rồi lao theo chuột; trúng địch gây xuất huyết, **câm lặng chiêu Q trong `5s`**, và mở cửa sổ **`[R]` Bật Ngược Thoát Thân**.
