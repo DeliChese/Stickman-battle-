@@ -245,6 +245,8 @@ export type WeaponStyle =
   | 'hawk_bow'
   | 'tbd';
 
+export type DodgeStyle = 'roll' | 'slide' | 'hop';
+
 export type FighterState =
   | 'idle'
   | 'walk'

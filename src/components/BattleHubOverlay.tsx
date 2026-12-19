@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { ARENA_THEMES } from '../game/arena';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
-import { CAMPAIGN_MAP_ORDER, STAGES_PER_MAP, isCampaignMapUnlocked } from '../game/features/campaignMode';
+import { CAMPAIGN_MAP_ORDER, STAGES_PER_MAP, getCampaignMapCounts } from '../game/features/campaignMode';
 import { ArenaThemeId, GameMode, HudSnapshot } from '../game/types';
 
 export type LobbyRoute = 'home' | 'battle_modes' | 'map_select';
@@ -33,9 +33,7 @@ export function BattleHubOverlay({
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
   const activeArena = ARENA_THEMES.find((t) => t.id === hud.arenaTheme) ?? ARENA_THEMES[0];
 
-  const unlockedMapsCount = CAMPAIGN_MAP_ORDER.filter((id) =>
-    isCampaignMapUnlocked(hud.campaignProgress, id)
-  ).length;
+  const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress);
   const totalClearedStages = CAMPAIGN_MAP_ORDER.reduce(
     (sum, id) => sum + (hud.campaignProgress.clearedStages[id] ?? 0),
     0
@@ -64,7 +62,6 @@ export function BattleHubOverlay({
         </header>
 
         <div className="bh-modes-layout">
-          {/* Primary Spotlight: 5-Map × 10-Stage Fullscreen Campaign Map Router */}
           <button
             type="button"
             className="bh-mode-card map-feature"
@@ -75,16 +72,16 @@ export function BattleHubOverlay({
                 <Map size={22} />
               </div>
               <div className="bh-mode-kicker font-display">
-                {CAMPAIGN_MAP_ORDER.length} MAP × {STAGES_PER_MAP} STAGE ({unlockedMapsCount}/5)
+                {maps.total} BẢN ĐỒ · ĐÃ MỞ {maps.unlocked}/{maps.total}
               </div>
             </div>
             <h3 className="bh-mode-title font-display">CHIẾN DỊCH &amp; BẢN ĐỒ</h3>
             <p className="bh-mode-desc">
-              Chinh phục 5 đấu trường đa tầng, hạ Boss mở Map mới · Kèm Survival &amp; Boss Rush.
+              Hạ Boss để mở bản đồ mới · Kèm Survival &amp; Boss Rush.
             </p>
             <div className="bh-mode-meta font-display">
               <span>
-                {totalClearedStages}/{CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP} Stage
+                {totalClearedStages}/{CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP} Ải chính
               </span>
               <span className="bh-mode-go">MỞ BẢN ĐỒ →</span>
             </div>

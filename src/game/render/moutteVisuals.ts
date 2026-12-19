@@ -221,6 +221,16 @@ export function drawMoutteEffect(g: Graphics, fx: MoutteFx, clock: number): void
     }
     return;
   }
+  if (shape === 'moutteDashImpact') {
+    const radius = 18 + (1 - fade) * 48;
+    g.circle(x, y, radius * 0.55).fill({ color: white, alpha: fade ** 3 * 0.75 });
+    g.circle(x, y, radius).stroke({ color: gold, width: 2 + 5 * fade, alpha: fade });
+    for (let i = 0; i < 5; i++) {
+      const angle = i * Math.PI * 2 / 5;
+      bolt(g, x, y, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, clock + i, 5, 1.8, fade);
+    }
+    return;
+  }
   if (!('angle' in fx)) return;
   const c = Math.cos(fx.angle);
   const s = Math.sin(fx.angle);

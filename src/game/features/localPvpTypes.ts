@@ -115,6 +115,8 @@ export interface PvpStatePacket {
   state: FighterState;
   stateTime: number;
   stateDuration: number;
+  dodgeDir?: 1 | -1;
+  dodgeStyle?: import('../types').DodgeStyle;
   hp: number;
   maxHp: number;
   shield: number;

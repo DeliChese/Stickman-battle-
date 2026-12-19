@@ -97,7 +97,7 @@ Lốc gió **0.4 → 0.2s** choáng; refresh xoáy và choáng nhát giữa **0.
 - Kensei, TFuneon và Chronos có 50% cơ hội kháng khựng. F thoát khống chế ngay và cho 2 giây miễn khống chế, giảm 50% sát thương nhận, hồi cơ bản 24 giây.
 - TFuneon giảm 10% hồi chiêu và có 27 giáp / 18 giáp phép. Kazetsu còn 0,935× tốc đánh.
 - ChinD né đòn hoặc chiêu đầu tiên khi bật Q và tạo 34 hoa. Đòn trúng tiếp theo gây sát thương và phá toàn bộ hoa. Takayo có ánh vàng và miễn gián đoạn trong 10 giây dạng Robot.
-- Moutte dùng trang phục Lôi Vũ. E đi tối đa 24 m và tạo vệt điện 2 giây. Mỗi 0,4 giây còn ở trong vệt, sát thương tick tăng thêm 50% mức tick đầu. Q cho 3 giây từ lúc ghim để bắn, hụt cửa sổ chịu 50% hồi chiêu.
+- Moutte dùng trang phục Lôi Vũ. E đi tối đa 24 m, phát nổ khi lao trúng địch, gây 435% ATK phép đã tính chí mạng và làm chậm 1,6 giây. Vệt điện tồn tại 2 giây và gây sát thương nhẹ mỗi 0,4 giây. Nhịp đầu gây 12% ATK phép, các nhịp sau tăng thêm 50% mức nhịp đầu. Q cho 3 giây từ lúc ghim để bắn. Sư Điểu trúng địch gây 460% ATK phép và làm chậm 2,2 giây. Hụt cửa sổ bắn chịu 50% hồi chiêu.
 - Các đòn ném được kiểm tra bằng đường bay quét qua đầu. Chiến Dịch lưu kết quả Hardcore riêng và lấy tiến độ Normal để mở ải cho cả hai chế độ.
 
 ## File trong bản vá

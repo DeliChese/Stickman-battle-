@@ -4,15 +4,17 @@ import { segmentDistance, segmentHitsHead, type HeadHurtbox } from '../features/
 export const MOUTTE = {
   range: 800, launchTime: 0.16, releaseTime: 0.42, birdSpeed: 1850, vision: 1.2,
   blink: 1200, trailRadius: 60, trailTime: 2, trailTick: 0.4, shieldTime: 5, shieldRatio: 0.1,
-  trailTickPower: 0.30, trailRamp: 0.5, trailSlow: 0.45, selfShockScale: 0.5,
+  dashHitRadius: 26, trailTickPower: 0.12, trailRamp: 0.5, selfShockScale: 0.5,
+  dashSlow: 1.6, birdSlow: 2.2,
   lockTime: 3, birdScale: 1.55, impactTime: 0.38,
-  basicRange: 350, basicPower: 0.78, ePower: 2.2 * 1.5, qPower: 3.2,
+  basicRange: 350, basicPower: 0.78, ePower: 2.9 * 1.5, qPower: 4.6,
 } as const;
 
 export type MoutteFx =
   | { shape: 'moutteRing' | 'moutteShield' | 'moutteRelease' | 'mouttePinCaster'; x: number; y: number; fade: number }
   | { shape: 'moutteArc' | 'moutteTrail' | 'moutteTether'; x: number; y: number; end: Vec2; fade: number }
   | { shape: 'moutteBird' | 'moutteContact'; x: number; y: number; angle: number; fade: number }
+  | { shape: 'moutteDashImpact'; x: number; y: number; fade: number }
   | { shape: 'moutteMark'; x: number; y: number; fade: number };
 
 interface Target extends Vec2 { id: number; head?: HeadHurtbox }
@@ -27,7 +29,8 @@ export class MoutteController {
     return this.releaseLeft > 0 ? 1 - this.releaseLeft / MOUTTE.releaseTime : undefined;
   }
   get active(): boolean {
-    return Boolean(this.pin || this.cast || this.trail || this.arc || this.contact || this.shieldTime || this.releaseLeft);
+    return Boolean(this.pin || this.cast || this.trail || this.arc || this.contact || this.dashImpacts.length ||
+      this.shieldTime || this.releaseLeft);
   }
   shield = 0;
   shieldTime = 0;
@@ -35,9 +38,10 @@ export class MoutteController {
   private releaseLeft = 0;
   private pin?: { target: Target; left: number };
   private cast?: { id: number; target: Vec2; launchIn: number; position?: Vec2; angle: number };
-  private trail?: { from: Vec2; to: Vec2; left: number; hit: Set<number>; occupants: Map<number, number> };
+  private trail?: { from: Vec2; to: Vec2; left: number; dashPending: boolean; occupants: Map<number, number> };
   private arc?: { from: Vec2; to: Vec2; left: number };
   private contact?: { point: Vec2; angle: number; left: number };
+  private dashImpacts: { point: Vec2; left: number }[] = [];
 
   nextUsesLeftHand(): boolean {
     const useLeft = this.leftNext;
@@ -52,6 +56,7 @@ export class MoutteController {
     this.releaseLeft = 0;
     this.shield = this.shieldTime = 0;
     this.pin = this.cast = this.trail = this.arc = this.contact = undefined;
+    this.dashImpacts = [];
   }
 
   lock(origin: Vec2, target: Target): boolean {
@@ -71,7 +76,7 @@ export class MoutteController {
   }
 
   blink(from: Vec2, to: Vec2, maxHp: number): void {
-    this.trail = { from, to, left: MOUTTE.trailTime, hit: new Set(), occupants: new Map() };
+    this.trail = { from, to, left: MOUTTE.trailTime, dashPending: from.x !== to.x || from.y !== to.y, occupants: new Map() };
     this.shield = Math.ceil(maxHp * MOUTTE.shieldRatio);
     this.shieldTime = MOUTTE.shieldTime;
   }
@@ -102,16 +107,25 @@ export class MoutteController {
     if (!this.shieldTime) this.shield = 0;
     if (this.arc && (this.arc.left -= dt) <= 0) this.arc = undefined;
     if (this.contact && (this.contact.left -= dt) <= 0) this.contact = undefined;
+    if (this.dashImpacts.length) {
+      for (const impact of this.dashImpacts) impact.left -= dt;
+      this.dashImpacts = this.dashImpacts.filter((impact) => impact.left > 0);
+    }
     const trail = this.trail;
     if (trail) {
       const step = Math.min(dt, trail.left);
       const inside = new Set<number>();
       for (const t of caster ? [...targets, caster] : targets) {
+        const self = t === caster;
+        if (!self && trail.dashPending &&
+            (segmentDistance(t, trail.from, trail.to) <= MOUTTE.dashHitRadius ||
+             segmentHitsHead(t.head, trail.from, trail.to, MOUTTE.dashHitRadius)) &&
+            hit(t.id, 'e', MOUTTE.ePower)) {
+          if (this.dashImpacts.length < 8) this.dashImpacts.push({ point: t, left: MOUTTE.impactTime });
+        }
         if (segmentDistance(t, trail.from, trail.to) > MOUTTE.trailRadius &&
             !segmentHitsHead(t.head, trail.from, trail.to, MOUTTE.trailRadius)) continue;
         inside.add(t.id);
-        const self = t === caster;
-        if (!self && !trail.hit.has(t.id) && hit(t.id, 'e', MOUTTE.ePower)) trail.hit.add(t.id);
         const previous = trail.occupants.get(t.id) ?? 0;
         const elapsed = previous + step;
         const beforeTick = Math.floor((previous + 1e-8) / MOUTTE.trailTick);
@@ -123,6 +137,7 @@ export class MoutteController {
         }
         trail.occupants.set(t.id, elapsed);
       }
+      trail.dashPending = false;
       for (const id of trail.occupants.keys()) {
         if (!inside.has(id)) trail.occupants.delete(id);
       }
@@ -184,6 +199,9 @@ export class MoutteController {
     if (this.contact) effects.push({
       ...this.contact.point, shape: 'moutteContact', angle: this.contact.angle, fade: this.contact.left / MOUTTE.impactTime,
     });
+    for (const impact of this.dashImpacts) {
+      effects.push({ ...impact.point, shape: 'moutteDashImpact', fade: impact.left / MOUTTE.impactTime });
+    }
     return effects;
   }
 }

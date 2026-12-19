@@ -56,7 +56,7 @@ StickmanGameEngine (src/game/engine.ts)
   - **Phím điều khiển:** PC `K` / `C` / `Chuột Phải` (riêng ChinD khi còn cánh hoa dùng `K`/`C`), Mobile nút `PHẢN` cạnh `NÉ`. `Shift` giữ nguyên là Né (`Dodge`).
   - **Báo hiệu 2 tầng:** Đòn **Vàng `✦`** (Parryable) có thể gạt trong cửa sổ hoàn hảo `0.24s` → chặn `100%` sát thương, vỡ mạnh Giáp Thế địch, hồi Năng Lượng và kích hoạt **Phản Công 100% Crit** cho đòn kế tiếp; đòn **Đỏ `⚠`** (Unblockable) phá phòng thủ nên bắt buộc **Né/Nhảy**.
   - **Phá Thế (`STAGGER`):** Thanh Giáp Thế hổ phách (`guardHp`) hiển thị rõ dưới thanh máu địch & Boss; khi vỡ về `0`, kẻ địch/Boss choáng thế (`2.2s` / `1.55s`), nhận `+35%` sát thương và mở khóa `[X] KẾT LIỄU` nếu máu `≤ 30%`.
-  - **Né Lộn Nhào 360° (`Somersault Dodge`):** Né tiến lộn người về trước (`dodgeDir = +1`), né lùi khỏi kẻ địch lộn ngược về sau (`dodgeDir = -1`) nhưng vẫn giữ mặt hướng về đối thủ để sẵn sàng phản công.
+  - **Hoạt ảnh Né:** Người chơi luân phiên lộn người, trượt thấp và bật né. Tư thế theo hướng tiến hoặc lùi, với cùng cơ chế dịch chuyển, miễn đòn và hồi chiêu. PvP LAN đồng bộ kiểu né và hướng né.
   - **Chống Khựng Địch (`Enemy Poise`), Né Chủ Động & Nhịp Đánh Nhanh:** Quái thường kháng khựng trên đòn đánh nhẹ liên tiếp (~75%, Boss/Khiên/Cuồng Chiến ~88%; chỉ khựng chắc chắn mỗi đòn thứ 4 hoặc đòn nặng/kỹ năng/Phản Công/Phá Thế) và tự lộn né khỏi chuỗi spam từ 2 đòn trở lên (`cooldown 1.4–2.1s`). Thời gian nghỉ giữa các lượt ra đòn (`aiCooldown`) rút ngắn rõ rệt để địch chủ động áp sát và đánh ngay thay vì đứng nhìn.
   - **Ít quái & Attack Token:** Survival/Campaign giới hạn 1–3 tinh anh chất lượng mỗi đợt, tối đa 2 kẻ áp sát đánh cùng lúc (hoặc 1 khi đi cùng Boss) để trận đấu công bằng và đậm tính đọc chiêu.
 
@@ -72,7 +72,7 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
 
 Địa Mạch Phá của Aodawa dùng biên dạng từng cột đá trong `heroes/aodawa.ts` để vẽ mặt sàn, chặn lướt, chặn đường dịch chuyển và cho phép đáp lên đỉnh cột. Trên Tháp Hư Không, các cột nhô từ mặt những tảng đá có sẵn. Các cột giữ nguyên trong lượt dựng và bắt đầu đếm thời gian sụp sau khi lượt dựng kết thúc. PvP LAN đồng bộ tọa độ, chỉ số hình dạng, tuổi và thời gian tồn tại của từng cột.
 
-Moutte dùng `heroes/moutte.ts` để lưu vệt điện, giáp điện và trạng thái ngắm Q độc lập với hoạt ảnh đòn đánh. Engine kiểm tra click trong vòng và giữ ID mục tiêu cho sư điểu trong suốt hành trình, kể cả khi địch di chuyển ra ngoài vòng hoặc đổi độ cao. Cú va chạm áp sát thương lên mục tiêu đã ghim. Hành trình và tư thế tích điện dùng luồng VFX PvP LAN. Nút Q hủy ngắm với nửa hồi chiêu cơ bản.
+Moutte dùng `heroes/moutte.ts` để lưu vệt điện, giáp điện và trạng thái ngắm Q. Lôi Bộ kiểm tra đường lao một lần để tính cú trúng trực tiếp, rồi kiểm tra vùng điện rộng hơn để tính từng nhịp giật nhẹ. Engine giữ ID mục tiêu đã ghim khi Sư Điểu đuổi theo. Cú lao và Sư Điểu chỉ phát hiệu ứng nổ tại mục tiêu chịu đòn. PvP LAN đồng bộ hành trình, điểm nổ và thời gian làm chậm.
 
 ### Cân bằng PvE, thiên tai và hồi sinh (2026-12)
 

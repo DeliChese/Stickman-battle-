@@ -2548,11 +2548,11 @@ export class StickmanGameEngine {
       fighter: () => this.player,
       read: () => {
         const { x, y, vx, vy, facing, hp, maxHp, state, stateTime, stateDuration,
-          stunTimer, invincibleTimer, slowTimer } = this.player;
+          stunTimer, invincibleTimer, slowTimer, dodgeDir, dodgeStyle } = this.player;
         return { x, y, vx, vy, facing, hp, maxHp, state, stateTime, stateDuration,
           stunTimer, invincibleTimer, slowTimer, shield: this.playerShield, energy: this.energy,
           e: this.skillECooldown, q: this.skillQCooldown, dodge: this.dodgeCooldown, attack: this.attackCooldown,
-          denraiStealthed: this.characterId === 'denrai' && this.denraiStealthTimer > 0 };
+          dodgeDir, dodgeStyle, denraiStealthed: this.characterId === 'denrai' && this.denraiStealthTimer > 0 };
       },
       correct: ({ shield, energy, e, q, dodge, attack, ...body }) => {
         if (this.player.state !== body.state) this.player.currentAttack = null;
@@ -4576,7 +4576,10 @@ export class StickmanGameEngine {
       f.vy,
       f.stance,
       chindSwordDrawn,
-      isJuraenCannon
+      isJuraenCannon,
+      undefined,
+      f.dodgeDir,
+      f.dodgeStyle
     );
     this.aimTakayoRocketPose(f, rawTargetPose, meta.takayoRocketAngle);
     const targetPose = applyOrganicMotion(rawTargetPose, f.vx, f.vy, 0, f.facing);
@@ -6110,6 +6113,7 @@ export class StickmanGameEngine {
     p.bufferedAttack = false;
     p.state = 'dodge';
     p.dodgeDir = dodgeDir;
+    p.dodgeStyle = p.dodgeStyle === 'roll' ? 'slide' : p.dodgeStyle === 'slide' ? 'hop' : 'roll';
     p.stateTime = 0;
     p.stateDuration = this.characterId === 'alkone' ? 0.25 : 0.32;
     p.invincibleTimer = 0.36 + this.relicMods.dodgeIframeBonus;
@@ -6530,9 +6534,8 @@ export class StickmanGameEngine {
           if (this.mode === 'pvp_local') this.pvpAchikoBleed = { seconds: hit.bleed.seconds, dps };
           else this.applyAchikoBleed(target, hit.bleed.seconds, dps);
         }
-        if (hit.slow) target.slowTimer = Math.max(target.slowTimer, hit.slow);
         if (hit.shot) this.trackPvpShot(target, before, hit.shot);
-        return true;
+        return this.characterId !== 'moutte' || target.hp < before;
       },
     };
   }
@@ -6627,7 +6630,7 @@ export class StickmanGameEngine {
         const target = ctx.targets.find((t) => t.id === id);
         return target ? ctx.hit(target, {
           power, skill: true, preserveMotion: true, crit: kind === 'e', heavy: kind === 'q',
-          slow: kind === 'q' ? undefined : MOUTTE.trailSlow,
+          slow: kind === 'q' ? MOUTTE.birdSlow : kind === 'e' ? MOUTTE.dashSlow : undefined,
         }) : false;
       }, { ...this.moutteCenter(f), id: f.id }, (power) => {
         if (f.invincibleTimer > 0 || f.hp <= 1 || this.phase === 'lobby') return;
@@ -6636,7 +6639,6 @@ export class StickmanGameEngine {
         const damage = Math.max(1, Math.round(baseAtk * power * 100 / (100 + armor)));
         const hpDamage = f.isPlayer ? this.absorbPlayerDamageWithShield(damage) : kit.absorb(damage);
         f.hp = Math.max(1, f.hp - hpDamage);
-        f.slowTimer = Math.max(f.slowTimer, MOUTTE.trailSlow);
         this.vfx.spawnAuraRing(f.x, f.y - 48, f.palette.slashMid, 36 * f.scale);
         if (hpDamage > 0) this.spawnDamageNumber(f.x, f.y - 95, hpDamage, { kind: 'magic' });
       });
@@ -12226,7 +12228,8 @@ export class StickmanGameEngine {
       chindSwordDrawn,
       isJuraenCannon,
       !f.isPlayer && !f.isDummy ? f.archetype : undefined,
-      f.dodgeDir
+      f.dodgeDir,
+      f.dodgeStyle
     );
     this.aimTakayoRocketPose(f, rawTargetPose, f.takayoRocketAngle);
     // Blend subtle walking leg stride while Huyiyang moves slowly in Q charge stance

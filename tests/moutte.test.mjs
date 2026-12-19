@@ -49,6 +49,7 @@ test('Moutte launches from the caster, pursues an airborne target outside the ri
   assert.deepEqual(hits, []);
   kit.update(1, origin, neighbors, hit);
   assert.deepEqual(hits, [[1, 'q']]);
+  assert.equal(kit.visuals(origin).some(({ shape }) => shape === 'moutteContact'), true);
   assert.equal(kit.hasVision, false);
 });
 
@@ -61,14 +62,38 @@ test('Moutte trail repeats and ramps, and leaving resets the ramp while the shie
   const hits = [];
   const hit = (id, kind, power) => { hits.push([id, kind, power]); return true; };
   kit.update(0.8, origin, [target], hit);
-  assert.deepEqual(hits, [[1, 'e', MOUTTE.ePower], [1, 'eTick', 0.3], [1, 'eTick', 0.3 * 1.5]]);
+  assert.deepEqual(hits, [
+    [1, 'e', MOUTTE.ePower],
+    [1, 'eTick', MOUTTE.trailTickPower],
+    [1, 'eTick', MOUTTE.trailTickPower * (1 + MOUTTE.trailRamp)],
+  ]);
   kit.update(0.2, origin, [], hit);
   kit.update(0.4, origin, [target], hit);
-  assert.deepEqual(hits.at(-1), [1, 'eTick', 0.3]);
+  assert.deepEqual(hits.at(-1), [1, 'eTick', MOUTTE.trailTickPower]);
   kit.update(0.6, origin, [], hit);
   assert.equal(kit.visuals(origin).some(({ shape }) => shape === 'moutteTrail'), false);
   kit.update(3, origin, [target], hit);
   assert.equal(kit.shield, 0);
+});
+
+test('Entering the electric trail after E deals only residual damage and produces no explosion', () => {
+  const kit = new MoutteController();
+  const avoided = { id: 1, x: 130, y: 0 };
+  const passerby = { id: 2, x: 160, y: 45 };
+  const hits = [];
+  const hit = (id, kind, power) => {
+    if (kind === 'e') return false;
+    hits.push([id, kind, power]);
+    return true;
+  };
+  kit.blink(origin, { x: MOUTTE.blink, y: 0 }, 200);
+  kit.update(0.1, origin, [avoided], hit);
+  kit.update(MOUTTE.trailTick, origin, [avoided, passerby], hit);
+  assert.deepEqual(hits, [
+    [avoided.id, 'eTick', MOUTTE.trailTickPower],
+    [passerby.id, 'eTick', MOUTTE.trailTickPower],
+  ]);
+  assert.equal(kit.visuals(origin).some(({ shape }) => shape === 'moutteDashImpact'), false);
 });
 
 test('Moutte E moves 24 meters, slows targets and deals repeated damage after the blink', (t) => {
@@ -92,13 +117,14 @@ test('Moutte E moves 24 meters, slows targets and deals repeated damage after th
   assert.equal(caster.x - startX, 1200);
   game.updateMoutte(caster, game.moutte, 1 / 60, false);
   assert.ok(dummy.hp < hp);
+  assert.equal(game.moutte.visuals(caster).some(({ shape }) => shape === 'moutteDashImpact'), true);
   const after = dummy.hp;
   game.updateMoutte(caster, game.moutte, 1 / 60, false);
   assert.equal(dummy.hp, after);
   assert.ok(dummy.slowTimer > 0);
   game.updateMoutte(caster, game.moutte, 0.4, false);
   assert.ok(dummy.hp < after);
-  assert.ok(caster.slowTimer > 0);
+  assert.equal(caster.slowTimer, 0);
 });
 
 test('Moutte Q locks a real LAN opponent and both clients agree on the damage', (t) => {
@@ -146,7 +172,17 @@ test('Moutte Q locks a real LAN opponent and both clients agree on the damage', 
   guest.virtualSkillQ(-1, 0);
   advance(42);
   assert.ok(host.player.hp < 1000);
+  assert.ok(host.player.slowTimer > 1);
   assert.equal(guest.otherSide.player.hp, host.player.hp);
+
+  for (const style of ['roll', 'slide', 'hop', 'roll']) {
+    guest.dodgeCooldown = host.otherSide.dodgeCooldown = 0;
+    guest.virtualDodge();
+    advance(4);
+    assert.equal(host.otherSide.player.dodgeStyle, style);
+    assert.equal(guest.player.dodgeStyle, style);
+    advance(24);
+  }
 });
 
 test('Moutte Q expires in the engine at half cooldown and keeps the energy until the shot', (t) => {

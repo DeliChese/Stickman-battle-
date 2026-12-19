@@ -32,6 +32,8 @@ export interface DuelCheckpoint {
   stunTimer: number; invincibleTimer: number; slowTimer: number;
   e: number; q: number; dodge: number; attack: number;
   denraiStealthed: boolean;
+  dodgeDir?: Fighter['dodgeDir'];
+  dodgeStyle?: Fighter['dodgeStyle'];
 }
 export interface DuelSide {
   oceanorCarry?: () => OceanorCarry | undefined;

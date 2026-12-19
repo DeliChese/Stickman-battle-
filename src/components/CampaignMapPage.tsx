@@ -47,6 +47,7 @@ import {
   CAMPAIGN_MAP_ORDER,
   STAGES_PER_MAP,
   getCampaignStageDefinition,
+  getCampaignMapCounts,
   countCampaignClears,
   getCampaignStageStyle,
   getCampaignStagesForMap,
@@ -187,14 +188,7 @@ export function CampaignMapPage({
     (sum, id) => sum + countCampaignClears(hud.campaignProgress, id, difficultyMode),
     0
   );
-  const unlockedMapCount = CAMPAIGN_MAP_ORDER.filter((id) =>
-    isCampaignMapUnlocked(hud.campaignProgress, id)
-  ).length;
-  const unlockedExpCount = EXPANSION_MAP_CONFIGS.filter((exp) =>
-    isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, exp.id)
-  ).length;
-  const totalUnlockedMaps = unlockedMapCount + unlockedExpCount;
-  const totalMapCount = CAMPAIGN_MAP_ORDER.length + EXPANSION_MAP_CONFIGS.length;
+  const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress);
 
   const stageRows = [stages.slice(0, 5), stages.slice(5, 10), stages.slice(10, 15)];
   const parsedCustomSeed = useMemo(() => parseTerrainSeedInput(customSeedInput), [customSeedInput]);
@@ -236,7 +230,7 @@ export function CampaignMapPage({
                 </span>
                 <span>·</span>
                 <span>
-                  <strong>{totalUnlockedMaps}/{totalMapCount} Map</strong>
+                  <strong>{maps.unlocked}/{maps.total} Map</strong>
                 </span>
                 <span>·</span>
                 <span>

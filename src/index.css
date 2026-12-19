@@ -3303,6 +3303,8 @@ body,
 }
 
 .pvp-portrait {
+  display: grid;
+  place-items: center;
   height: clamp(92px, 30dvh, 236px);
   background: radial-gradient(closest-side, color-mix(in srgb, currentColor 22%, transparent), transparent);
 }

@@ -1,4 +1,5 @@
-import type { DifficultyMode } from '../../types/mapExpansion';
+import type { DifficultyMode, ExpansionProgressState } from '../../types/mapExpansion';
+import { EXPANSION_MAP_CONFIGS, isExpansionMapUnlocked } from '../../config/balanceRules';
 import {
   ArenaModifierId,
   ArenaThemeId,
@@ -33,6 +34,17 @@ export const CAMPAIGN_MAP_ORDER: ArenaThemeId[] = [
 ];
 
 export const STAGES_PER_MAP = 15;
+
+export function getCampaignMapCounts(campaign: CampaignProgressData, expansion: ExpansionProgressState) {
+  const unlockedClassic = CAMPAIGN_MAP_ORDER.filter((id) => isCampaignMapUnlocked(campaign, id)).length;
+  const unlockedExpansion = EXPANSION_MAP_CONFIGS.filter(({ id }) =>
+    isExpansionMapUnlocked(campaign, expansion, id)
+  ).length;
+  return {
+    unlocked: unlockedClassic + unlockedExpansion,
+    total: CAMPAIGN_MAP_ORDER.length + EXPANSION_MAP_CONFIGS.length,
+  };
+}
 
 export interface CampaignStageSpawnEntry {
   name: string;

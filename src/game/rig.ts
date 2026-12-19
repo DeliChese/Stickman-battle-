@@ -1,4 +1,4 @@
-import { BonePose, CharacterId, EnemyArchetype, FighterState, SkeletonJoints } from './types';
+import { BonePose, CharacterId, DodgeStyle, EnemyArchetype, FighterState, SkeletonJoints } from './types';
 import { evaluateNewHeroActionPose, evaluateNewHeroIdlePose } from './rig/newHeroPoses';
 import { evaluateEnemyActionPose, evaluateEnemyIdleOrMovePose } from './rig/enemyPoses';
 import { isSonLam } from './heroes/sonLamAttacks';
@@ -1171,7 +1171,8 @@ export function evaluateTargetPose(
   chindSwordDrawn = false,
   juraenCannonForm = false,
   enemyArchetype?: EnemyArchetype,
-  dodgeDir: 1 | -1 = 1
+  dodgeDir: 1 | -1 = 1,
+  dodgeStyle: DodgeStyle = 'roll',
 ): BonePose {
   const norm = stateDuration > 0 ? clamp(stateTime / stateDuration, 0, 1) : 0;
 
@@ -1584,6 +1585,43 @@ export function evaluateTargetPose(
     }
 
     case 'dodge': {
+      const travel = Math.sin(norm * Math.PI);
+      if (dodgeStyle === 'slide') {
+        return {
+          ...createNeutralPose(),
+          hipY: 8 + travel * 23,
+          hipX: dodgeDir * travel * 11,
+          torso: -dodgeDir * (0.22 + travel * 0.5),
+          head: dodgeDir * travel * 0.25,
+          upperArmL: -dodgeDir * travel * 0.7,
+          lowerArmL: 0.7 + travel * 0.56,
+          upperArmR: dodgeDir * travel * 0.95,
+          lowerArmR: 0.8 + travel * 0.36,
+          upperLegL: -dodgeDir * (0.3 + travel * 1.06),
+          lowerLegL: -0.4 - travel * 0.55,
+          upperLegR: dodgeDir * (0.3 + travel * 0.45),
+          lowerLegR: -0.38 - travel * 1.18,
+          scaleY: 1 - travel * 0.12,
+        };
+      }
+      if (dodgeStyle === 'hop') {
+        const spring = Math.sin(smoothstep(clamp((norm - 0.10) / 0.80, 0, 1)) * Math.PI);
+        return {
+          ...createNeutralPose(),
+          hipY: travel * 9 - spring * 20,
+          hipX: dodgeDir * spring * 9,
+          torso: dodgeDir * spring * 0.42,
+          head: -dodgeDir * spring * 0.20,
+          upperArmL: -dodgeDir * spring * 1.14,
+          lowerArmL: 0.54 + spring * 0.32,
+          upperArmR: dodgeDir * spring * 1.18,
+          lowerArmR: 0.64 + spring * 0.4,
+          upperLegL: -dodgeDir * (0.22 + spring * 0.86),
+          lowerLegL: -0.3 - spring * 0.58,
+          upperLegR: dodgeDir * (0.24 + spring * 0.78),
+          lowerLegR: -0.34 - spring * 1.21,
+        };
+      }
       // Athletic 360° somersault:
       // dodgeDir === 1  -> Forward tucked somersault roll (clockwise spin +2π)
       // dodgeDir === -1 -> Backward acrobatic backflip / handspring retreat (spin -2π)

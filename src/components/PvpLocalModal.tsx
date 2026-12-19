@@ -33,6 +33,7 @@ import {
 } from '../game/features/localPvpTypes';
 import { ArenaThemeId, CharacterId, HeroRole } from '../game/types';
 import { HudGearStrip } from './MatchGearInspector';
+import { useHeroPortraits } from '../hooks/useHeroPortraits';
 
 interface PvpLocalModalProps {
   open: boolean;
@@ -49,6 +50,16 @@ interface PvpLocalModalProps {
 }
 
 const NAME_STORAGE_KEY = 'stickman_pvp_player_name_v1';
+
+function RevealPortrait({ heroId, portrait }: { heroId: CharacterId; portrait?: string }) {
+  const hero = CHARACTER_DEFINITIONS[heroId];
+  const src = portrait ?? (heroId === 'moutte' ? undefined : `/assets/pvp-portraits/${heroId}.png`);
+  return (
+    <div className="pvp-portrait" style={{ color: hero.accentHex }}>
+      {src ? <img src={src} alt={hero.name} /> : <User size={48} aria-hidden="true" />}
+    </div>
+  );
+}
 
 function loadSavedPlayerName(): string {
   try {
@@ -121,6 +132,12 @@ export function PvpLocalModal({
   );
 
   const selectedDef = CHARACTER_DEFINITIONS[draftHeroId];
+  const portraitIds = useMemo(() => {
+    if (!open || (room?.phase !== 'draft' && room?.phase !== 'reveal')) return [];
+    // Prepare the portrait during draft even when the opposing pick is still hidden.
+    return ['moutte'] as const;
+  }, [open, room?.phase]);
+  const portraits = useHeroPortraits(portraitIds);
 
   const lanUrl = useMemo(() => {
     if (!room?.roomId) return '';
@@ -236,9 +253,7 @@ export function PvpLocalModal({
             >
               <div className="pvp-reveal-side font-display">BẠN • {room.mySlot.toUpperCase()}</div>
               <div className="pvp-reveal-player font-display">{room.me.name}</div>
-              <div className="pvp-portrait" style={{ color: myHero.accentHex }}>
-                <img src={`/assets/pvp-portraits/${myHero.id}.png`} alt={myHero.name} />
-              </div>
+              <RevealPortrait heroId={myHero.id} portrait={portraits.get(myHero.id)} />
               <div className="pvp-reveal-hero font-display" style={{ color: myHero.accentHex }}>
                 {myHero.name} <TierBadge tier={myHero.tier} size="xs" />
               </div>
@@ -258,9 +273,7 @@ export function PvpLocalModal({
                 ĐỐI THỦ • {room.mySlot === 'p1' ? 'P2' : 'P1'}
               </div>
               <div className="pvp-reveal-player font-display">{room.opponent.name}</div>
-              <div className="pvp-portrait" style={{ color: oppHero.accentHex }}>
-                <img src={`/assets/pvp-portraits/${oppHero.id}.png`} alt={oppHero.name} />
-              </div>
+              <RevealPortrait heroId={oppHero.id} portrait={portraits.get(oppHero.id)} />
               <div className="pvp-reveal-hero font-display" style={{ color: oppHero.accentHex }}>
                 {oppHero.name} <TierBadge tier={oppHero.tier} size="xs" />
               </div>

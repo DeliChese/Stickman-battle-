@@ -269,8 +269,8 @@
     "skills": {
       "passive": "Cánh Lôi Quang giúp Moutte lơ lửng sát sàn.",
       "basic": "Tia Điện luân phiên hất tia sét từ tay phải và tay trái. Tầm 7 m, gây 78% ATK sát thương phép.",
-      "skillE": "Lôi Bộ (4,5 giây) tốc biến 24 m, để vệt điện trong 2 giây. Địch trúng lần đầu chịu 220% ATK phép chí mạng ×1,5. Ai còn trong vệt sẽ bị làm chậm và giật mỗi 0,4 giây với sát thương tăng dần. Nhận khiên bằng 10% máu tối đa trong 5 giây.",
-      "skillQ": "Sư Điểu Lôi Quang (20 giây) mở vòng ngắm 16 m và tăng tầm nhìn 20%. Click ghim mục tiêu bằng dây điện, sau đó bấm Q hoặc click trong 3 giây để dùng 100 năng lượng phóng Sư Điểu bám theo mục tiêu. Cú chạm gây 320% ATK phép. Hủy ngắm hoặc quá hạn ghim sẽ hồi 10 giây."
+      "skillE": "Lôi Bộ (4,5 giây) tốc biến 24 m, để vệt điện trong 2 giây. Cú lao trúng địch phát nổ, gây 290% ATK phép chí mạng ×1,5 và làm chậm mạnh. Vệt điện giật nhẹ mỗi 0,4 giây với sát thương tăng dần. Nhận khiên bằng 10% máu tối đa trong 5 giây.",
+      "skillQ": "Sư Điểu Lôi Quang (20 giây) mở vòng ngắm 16 m và tăng tầm nhìn 20%. Click ghim mục tiêu bằng dây điện, sau đó bấm Q hoặc click trong 3 giây để dùng 100 năng lượng phóng Sư Điểu bám theo mục tiêu. Chỉ nổ khi đâm trúng mục tiêu, gây 460% ATK phép và làm chậm mạnh. Hủy ngắm hoặc quá hạn ghim sẽ hồi 10 giây."
     },
     "accentHex": "#ffcd45",
     "palette": {
