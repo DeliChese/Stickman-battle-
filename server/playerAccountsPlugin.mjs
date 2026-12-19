@@ -76,9 +76,23 @@ function currentSession(req, db) {
     .get(key, digest(token), Date.now()) ?? null;
 }
 
+function requestProtocol(req) {
+  const forwarded = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase();
+  if (forwarded === 'https' || forwarded === 'http') return forwarded;
+  return req.socket.encrypted ? 'https' : 'http';
+}
+
+function requestOrigin(req) {
+  const protocol = requestProtocol(req);
+  const forwardedHost = String(req.headers['x-forwarded-host'] ?? '').split(',')[0].trim();
+  const host = forwardedHost || req.headers.host;
+  return `${protocol}://${host}`;
+}
+
 function setCookie(req, res, value, maxAge) {
-  const secure = req.socket.encrypted ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=${API_PATH}; Max-Age=${maxAge}; HttpOnly; SameSite=Strict${secure}`);
+  const isSecure = requestProtocol(req) === 'https';
+  const cookieAttrs = isSecure ? '; SameSite=None; Secure; Partitioned' : '; SameSite=Strict';
+  res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=${API_PATH}; Max-Age=${maxAge}; HttpOnly${cookieAttrs}`);
 }
 
 function issueSession() {
@@ -223,8 +237,7 @@ export function playerAccountsPlugin() {
           return send(res, { profile: row ? profile(row) : null });
         }
         if (req.method !== 'POST') throw new AccountError(405, 'Phương thức không được hỗ trợ.');
-        const protocol = req.socket.encrypted ? 'https' : 'http';
-        if (req.headers.origin !== `${protocol}://${req.headers.host}`) {
+        if (req.headers.origin !== requestOrigin(req)) {
           throw new AccountError(403, 'Yêu cầu phải đến từ trang của máy chủ game.');
         }
         const body = await readBody(req);
