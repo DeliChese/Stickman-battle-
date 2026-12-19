@@ -911,7 +911,7 @@ export function CampaignMapPage({
                   <p className="cmp-freeplay-desc">
                     {playTab === 'boss_rush'
                       ? 'Đấu liên tiếp các Boss trên địa hình tương tác của bản đồ này.'
-                      : 'Chống vô tận đợt địch, tích Style SSS, Kết Liễu [X] và chọn Cổ Vật sau mỗi đợt.'}
+                      : 'Chống vô tận đợt địch, tích Style SSS, dùng Kết Liễu [X] với Đấu Sĩ và chọn Cổ Vật sau mỗi đợt.'}
                   </p>
                   {difficultyMode === 'HARDCORE' && (
                     <div className="cmp-mode-indicator hc font-display" style={{ marginTop: 8, width: 'fit-content' }}>

@@ -104,7 +104,7 @@ export function BattleHubOverlay({
               Chọn nhánh 3 Chương × 10 Tầng (30 tầng), Biến Cố &amp; Ấn Nguyền · Chinh phục Boss Tầng 10.
             </p>
             <div className="bh-mode-meta font-display">
-              <span>Style SSS &amp; Kết Liễu [X]</span>
+              <span>Style SSS &amp; Kết Liễu [X] cho Đấu Sĩ</span>
               <span className="bh-mode-go">BẮT ĐẦU →</span>
             </div>
           </button>
@@ -147,7 +147,7 @@ export function BattleHubOverlay({
             </div>
             <h3 className="bh-mode-title font-display">PHÒNG TẬP LUYỆN</h3>
             <p className="bh-mode-desc">
-              Tập phản đòn, lộn né, bệ bật &amp; Kết Liễu [X] với Hình Nhân bất tử.
+              Tập phản đòn, lộn né và bệ bật với Hình Nhân bất tử.
             </p>
             <div className="bh-mode-meta font-display">
               <span>{activeArena.name}</span>

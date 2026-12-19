@@ -461,18 +461,6 @@ export class VoidFloatingRockField {
       }
     }
 
-    // Ensure at least 2 Jump Pads exist on Tier 1 rocks for exhilarating aerial combat
-    if (jumpPadAnchors.length < 2 && baseRocks.length >= 5) {
-      const leftPick = baseRocks[Math.floor(baseRocks.length * 0.28)];
-      const rightPick = baseRocks[Math.floor(baseRocks.length * 0.72)];
-      if (leftPick && !jumpPadAnchors.some((a) => a.rockId === leftPick.id)) {
-        jumpPadAnchors.push({ rockId: leftPick.id, localX: 0 });
-      }
-      if (rightPick && !jumpPadAnchors.some((a) => a.rockId === rightPick.id)) {
-        jumpPadAnchors.push({ rockId: rightPick.id, localX: 0 });
-      }
-    }
-
     this.rocks = rocks;
 
     // 4. Decorative drifting debris shards (zero collision, clearly non-standable)
@@ -519,6 +507,10 @@ export class VoidFloatingRockField {
       r.prevDipOffset = r.dipOffset;
     }
 
+    if (jumpPadAnchors.length === 0 && baseRocks.length >= 5) {
+      const host = baseRocks[Math.floor(baseRocks.length * 0.28)];
+      jumpPadAnchors.push({ rockId: host.id, localX: 0 });
+    }
     return { jumpPadAnchors, propAnchors };
   }
 

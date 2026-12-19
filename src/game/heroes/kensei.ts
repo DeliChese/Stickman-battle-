@@ -2,8 +2,12 @@ import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 import { KENSEI_Q } from './kenseiQ';
 
-export const KENSEI_BASIC_COOLDOWN = 1.5;
-const KENSEI_GROUND_BASICS = ['kenseiAttack1', 'kenseiAttack2', 'kenseiAttack3'] as const;
+export const KENSEI_BASIC_COOLDOWN = 1;
+export const KENSEI_BASIC_SPEED = 1.25;
+export const KENSEI_DOMAIN_RUN_SPEED = 1.25;
+export const KENSEI_DOMAIN_STUN_CHANCE = 0.1;
+export const KENSEI_DOMAIN_STUN_SECONDS = 0.35;
+export const KENSEI_GROUND_BASICS = ['kenseiAttack1', 'kenseiAttack2', 'kenseiAttack3'] as const;
 
 export interface KenseiEnemyTarget {
   id: number;
@@ -123,7 +127,7 @@ export class KenseiController {
     if (clock > this.basicChainUntil) this.basicStep = 0;
     const next = KENSEI_GROUND_BASICS[this.basicStep];
     this.basicStep = (this.basicStep + 1) % KENSEI_GROUND_BASICS.length;
-    this.basicChainUntil = clock + KENSEI_BASIC_COOLDOWN + 1;
+    this.basicChainUntil = clock + 1;
     return next;
   }
 

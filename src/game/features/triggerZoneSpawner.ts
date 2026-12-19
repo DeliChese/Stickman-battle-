@@ -49,7 +49,7 @@ function pickZoneArchetypes(mapNumber: ExpansionMapNumber, stage: number): Enemy
   if (mapNumber === 6) {
     return [
       ['striker', 'cryomancer'],
-      ['shield', 'berserker'],
+      ['slag_guard', 'berserker'],
       ['assassin', 'cryomancer', 'striker'],
       isBossStage
         ? ['boss_ignis']
@@ -61,7 +61,7 @@ function pickZoneArchetypes(mapNumber: ExpansionMapNumber, stage: number): Enemy
 
   if (mapNumber === 7) {
     return [
-      ['berserker', 'ranger'],
+      ['berserker', 'void_archer'],
       ['shield', 'necro_summoner'],
       ['assassin', 'berserker', 'cryomancer'],
       isBossStage
@@ -76,7 +76,7 @@ function pickZoneArchetypes(mapNumber: ExpansionMapNumber, stage: number): Enemy
   return [
     ['chrono_warden', 'necro_summoner'],
     ['assassin', 'berserker', 'cryomancer'],
-    ['shield', 'chrono_warden', 'necro_summoner'],
+    ['slag_guard', 'chrono_warden', 'void_archer'],
     isBossStage
       ? ['boss_eclipse']
       : isMilestone
@@ -103,6 +103,8 @@ function enemyDisplayName(archetype: EnemyArchetype, isBoss: boolean): string {
     case 'necro_summoner': return 'TỬ LINH DẪN HỒN';
     case 'assassin': return 'SÁT THỦ HƯ VÔ';
     case 'ranger': return 'XẠ THỦ TÀN TRO';
+    case 'slag_guard': return 'VỆ BINH XỈ LỬA';
+    case 'void_archer': return 'ẢNH TIỄN HƯ KHÔNG';
     default: return 'KIẾM SĨ TINH NHUỆ';
   }
 }

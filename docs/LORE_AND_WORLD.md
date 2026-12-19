@@ -24,7 +24,7 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 
 ---
 
-## 3. Quân Đoàn Nhật Thực (8 Chủng Quái & 5 Boss)
+## 3. Quân Đoàn Nhật Thực (11 Chủng Quái & 5 Boss)
 
 ### A. Tầng Tiền Tuyến (Quái Thường — Map 1+)
 1. **Shadow Striker (Chiến Binh Bóng Đêm — E-01):** Tàn dư đội cận vệ kinh thành bị Nhật Thực xóa ký ức nhưng vẫn giữ phản xạ kiếm thuật sắc bén và chiêu lướt kiếm tầm trung.
@@ -37,6 +37,10 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 6. **Frost Cryomancer (Băng Sư Cực Hàn — E-06):** Pháp sư cổ từ phế tích băng bắc Đỉnh Lôi Đài, triệu hồi liên hoàn gai băng đuổi theo bước chân và vòng băng đẩy lùi.
 7. **Gravity Warden (Thủ Vệ Trọng Lực — E-07):** Vệ binh không-thời gian của Tháp Hư Không, mang hai vòng trọng lực xoay sau lưng mở Hố Đen hút cả sàn đấu.
 8. **Soul Necromancer (Tử Linh Dẫn Hồn — E-08):** Kẻ gác đèn lồng thu linh hồn chiến bại dưới Hầm Lò, thả oan hồn truy đuổi và khắc Ấn Tế hồi máu đồng minh.
+
+9. **Dạ Ưng Hư Không (E-09):** Chim săn từ các đảo đá, bổ nhào xuống người xâm nhập.
+10. **Vệ Binh Xỉ Lửa (E-10):** Đội gác cửa Hầm Lò Huyết Thiết khoác giáp neo lõi xỉ, cầm chùy dùng để gõ mở cửa lò.
+11. **Ảnh Tiễn Hư Không (E-11):** Những cung thủ đã học cách bắn qua khe giữa hai đảo đá để giữ đường vào Tháp.
 
 ### C. Ngũ Đại Ma Vương (5 Boss Độc Quyền)
 - **B-01 SHOGUN KUROGANE:** Nguyên Đại Tướng bảo vệ Đêm Trăng Đỏ. Khi mặt trăng nhuộm đỏ, bộ giáp sắt nóng chảy dính chặt vào ông.

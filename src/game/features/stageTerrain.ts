@@ -731,10 +731,8 @@ export class StageTerrainManager {
     // 0. Update Void Floating Rocks (Astral Void Spire) & sync rock-mounted Jump Pads / Void Orbs + Abandoned Void Tower
     if (this.isVoidFloatingMode()) {
       this.voidRocks.update(dt);
-      const hasLiveBoss = fighters.some((f) => f.isBoss && f.alive);
       this.voidTower.update(
         towerDt,
-        hasLiveBoss,
         fighters.map((f) => ({
           x: f.x,
           y: f.y,

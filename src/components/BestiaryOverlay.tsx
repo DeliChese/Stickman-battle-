@@ -138,6 +138,20 @@ function EnemySilhouetteSvg({
               <circle cx="25" cy="40" r="2.2" fill={accent} opacity="0.7" />
             </>
           )}
+          {id === 'slag_guard' && (
+            <>
+              <path d="M28 31 H52 L48 47 H32 Z" fill={`${accent}42`} strokeWidth="2.4" />
+              <path d="M34 21 H46 M51 43 L62 48" strokeWidth="2.6" />
+              <path d="M56 42 L69 44 L70 53 L55 51 Z" fill={`${accent}55`} strokeWidth="2" />
+            </>
+          )}
+          {id === 'void_archer' && (
+            <>
+              <path d="M31 24 L36 11 L48 21 Z" fill={`${accent}40`} strokeWidth="2" />
+              <path d="M53 24 Q75 40 53 56 L46 40 Z" strokeWidth="2.1" />
+              <path d="M46 40 H70" stroke="#f5eaff" strokeWidth="1.5" />
+            </>
+          )}
           {id === 'boss_kurogane' && (
             <>
               <path d="M33 17 L24 8 M47 17 L56 8 M40 15 L40 7" strokeWidth="2.6" />

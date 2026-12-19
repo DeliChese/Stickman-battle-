@@ -14,6 +14,7 @@ import type { CharacterDefinition, CharacterId } from '../types';
 import { GEAR_CATALOG_LIST } from './gearCatalog';
 import type { InventoryState } from './gearTypes';
 import { isHeroOwned } from './heroTierSystem';
+import { PVE_BALANCE } from './pveBalance';
 
 export interface HeroOwnershipSnapshot {
   heroLevels?: Partial<Record<CharacterId, number>>;
@@ -110,7 +111,7 @@ export function rollNormalExpansionClearReward(
   const baseSouls = mapNum === 6 ? 260 : mapNum === 7 ? 380 : 520;
   const stageBonus = Math.max(0, stage - 1) * (mapNum === 6 ? 18 : mapNum === 7 ? 26 : 36);
   const variance = 1 + (Math.min(1, Math.max(0, rng())) * 0.16 - 0.08);
-  const soulsEarned = Math.round((baseSouls + stageBonus) * variance);
+  const soulsEarned = Math.round((baseSouls + stageBonus) * variance * PVE_BALANCE.stageSoulsMultiplier);
   const gearDrop = rollNormalStageGearDrop(mapId, stage, rng);
 
   return {
@@ -193,7 +194,8 @@ export function rollHardcoreMilestoneReward(
   }
 
   if (kind === 'SOULS') {
-    const soulsEarned = randomIntInclusive(BALANCE_RULES.hardcoreMilestoneSouls[mapNum], rng);
+    const baseSouls = randomIntInclusive(BALANCE_RULES.hardcoreMilestoneSouls[mapNum], rng);
+    const soulsEarned = Math.round(baseSouls * PVE_BALANCE.stageSoulsMultiplier);
     return {
       mode: 'HARDCORE',
       mapId,

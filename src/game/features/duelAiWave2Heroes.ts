@@ -1,4 +1,5 @@
 import { Graphics } from 'pixi.js';
+import { CHRONOS_TIME_STOP_SECONDS } from '../heroes/chronos';
 import { KENSEI_Q } from '../heroes/kenseiQ';
 import type { DuelUpdateContext } from './duelAi';
 
@@ -215,8 +216,8 @@ export class DuelAiWave2HeroesExtension {
     }
 
     if (heroId === 'chronos') {
-      setStatus('Q: ĐÓNG BĂNG THỜI GIAN!', 2.6);
-      this.chronosTimeStopTimer = 3.5;
+      setStatus('Q: ĐÓNG BĂNG THỜI GIAN!', CHRONOS_TIME_STOP_SECONDS);
+      this.chronosTimeStopTimer = CHRONOS_TIME_STOP_SECONDS;
       ctx.setAiState('chronosTimeStopQ', 0.52, 0.35);
       ctx.spawnAuraRing(ai.x, ai.y - 50, 0xfbbf24, 280);
       ctx.playBurst();

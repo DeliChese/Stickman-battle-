@@ -354,7 +354,7 @@ export function generateSeededTerrain(
           )
         );
         // Jump pad launches straight onto the gliding bridge
-        jumpPads.push(makePad(`pad_${padSeq++}`, segCx + mirror * 95, groundY, cfg));
+        if (jumpPads.length === 0) jumpPads.push(makePad(`pad_${padSeq++}`, segCx + mirror * 95, groundY, cfg));
         if (rng() < 0.6) {
           explosiveProps.push(makeProp(`exp_${propSeq++}`, segLeft + 18 + sideW * 0.5, groundY - t1H, cfg));
         }
@@ -425,7 +425,7 @@ export function generateSeededTerrain(
           makePlat(`p_${platSeq++}`, deckX, groundY - t1H, deckW, 14, 1, cfg.accent, cfg.body),
           makePlat(`p_${platSeq++}`, apexX, groundY - t2H, apexW, 14, 2, cfg.secondary, cfg.body)
         );
-        jumpPads.push(makePad(`pad_${padSeq++}`, segCx - mirror * 165, groundY, cfg));
+        if (jumpPads.length === 0) jumpPads.push(makePad(`pad_${padSeq++}`, segCx - mirror * 165, groundY, cfg));
         if (!isCenterSeg && rng() < 0.65) {
           pillars.push(makePillar(`pil_${pilSeq++}`, segCx + mirror * 185, groundY, cfg));
         }
@@ -453,17 +453,6 @@ export function generateSeededTerrain(
     // Sakura Ruins signature wind updrafts on flanking segments
     if (themeId === 'sakura_ruins' && (sIdx === 1 || sIdx === 3)) {
       updraftXs.push(segCx + (sIdx === 1 ? -70 : 70));
-    }
-  }
-
-  // Ensure at least 3 jump pads and 3 pillars across the arena for rich tactical play
-  if (jumpPads.length < 3) {
-    const fallbackPadXs = [centerX - 880, centerX, centerX + 880];
-    for (const px of fallbackPadXs) {
-      if (jumpPads.length >= 3) break;
-      if (!jumpPads.some((p) => Math.abs(p.x - px) < 200)) {
-        jumpPads.push(makePad(`pad_${padSeq++}`, px, groundY, cfg));
-      }
     }
   }
 

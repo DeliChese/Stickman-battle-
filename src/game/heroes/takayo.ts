@@ -70,6 +70,7 @@ interface ShockRing {
   maxLife: number;
   radius: number;
   color: number;
+  groundPulse?: boolean;
 }
 
 export class TakayoController {
@@ -156,21 +157,20 @@ export class TakayoController {
     enemies: TakayoEnemyTarget[],
     ctx: Pick<
       TakayoUpdateContext,
-      'damageMult' | 'dealPhysicalDamage' | 'addShake' | 'spawnAuraRing' | 'spawnFloatingText' | 'pushEvent' | 'playBurst'
+      'damageMult' | 'dealPhysicalDamage' | 'addShake' | 'spawnFloatingText' | 'pushEvent' | 'playBurst'
     >
   ): void {
     this.robotTimer = TAKAYO_ROBOT_DURATION;
     this.grabDash.active = false;
     this.shockRings.push({
       x: playerX,
-      y: playerY - 62,
+      y: playerY - 4,
       life: 0.45,
       maxLife: 0.45,
-      radius: 260,
-      color: 0x6366f1,
+      radius: 210,
+      color: 0xffca68,
+      groundPulse: true,
     });
-    ctx.spawnAuraRing(playerX, playerY - 62, 0x38bdf8, 220);
-    ctx.spawnAuraRing(playerX, playerY - 62, 0xef4444, 150);
     ctx.addShake(22);
     ctx.playBurst();
 
@@ -306,6 +306,11 @@ export class TakayoController {
       const p = 1 - s.life / s.maxLife;
       const alpha = 1 - p;
       const rad = s.radius * (0.28 + 0.72 * p);
+      if (s.groundPulse) {
+        g.ellipse(s.x, s.y, rad, rad * 0.10)
+          .stroke({ width: 5 * alpha, color: s.color, alpha: 0.80 * alpha });
+        continue;
+      }
       g.circle(s.x, s.y, rad).stroke({ width: 8 * alpha, color: s.color, alpha: 0.85 * alpha });
       g.circle(s.x, s.y, rad * 0.7).fill({ color: 0xfef08a, alpha: 0.22 * alpha });
     }

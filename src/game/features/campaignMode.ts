@@ -14,6 +14,7 @@ import {
   ENEMY_STRIKER_PALETTE,
 } from '../engineTypes';
 import {
+  BESTIARY_CATALOG,
   BERSERKER_ENEMY_PALETTE,
   CHRONO_WARDEN_PALETTE,
   CRYOMANCER_ENEMY_PALETTE,
@@ -349,12 +350,12 @@ export function getCampaignStageDefinition(
     6: hasFlyerMap ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Pháp Sư' : '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư',
     7: '2 Sát Thủ Tinh Nhuệ · 1 Khiên Thép',
     8: mapId === 'astral_void_spire' ? '1 Thủ Vệ · 2 Dạ Ưng Bay (Biến Dị Map)' : '3 Tinh Nhuệ Hỗn Hợp (Biến Dị Map)',
-    9: hasFlyerMap ? '1 Pháp Sư · 1 Dạ Ưng Bay · 1 Khiên Thép' : '2 Pháp Sư Tầm Xa · 1 Khiên Thép',
+    9: mapId === 'astral_void_spire' ? '1 Ảnh Tiễn · 1 Dạ Ưng Bay · 1 Khiên Thép' : hasFlyerMap ? '1 Pháp Sư · 1 Dạ Ưng Bay · 1 Khiên Thép' : '2 Pháp Sư Tầm Xa · 1 Khiên Thép',
     10: `${bossMeta.miniBossName} Cường Hóa + ${mapId === 'astral_void_spire' ? '1 Dạ Ưng Bay' : '1 Sát Thủ'}`,
-    11: '2 Vệ Binh Tinh Nhuệ · 1 Cuồng Chiến',
-    12: hasFlyerMap ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Pháp Sư (Biến Dị)' : '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư (Biến Dị)',
+    11: mapId === 'obsidian_foundry' ? '1 Vệ Binh Xỉ Lửa · 1 Tinh Nhuệ · 1 Cuồng Chiến' : '2 Vệ Binh Tinh Nhuệ · 1 Cuồng Chiến',
+    12: mapId === 'astral_void_spire' ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Ảnh Tiễn' : hasFlyerMap ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Pháp Sư (Biến Dị)' : '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư (Biến Dị)',
     13: '2 Sát Thủ Hoàng Gia · 1 Pháp Sư',
-    14: hasFlyerMap ? '1 Tinh Nhuệ · 1 Cuồng Chiến · 1 Dạ Ưng Hoàng Gia' : '3 Cận Vệ Hoàng Gia Tinh Nhuệ',
+    14: mapId === 'obsidian_foundry' ? '1 Vệ Binh Xỉ Lửa · 1 Cuồng Chiến · 1 Dạ Ưng' : hasFlyerMap ? '1 Tinh Nhuệ · 1 Cuồng Chiến · 1 Dạ Ưng Hoàng Gia' : '3 Cận Vệ Hoàng Gia Tinh Nhuệ',
     15: `${bossMeta.bossName} (Đấu Boss 1v1)`,
   };
 
@@ -429,6 +430,8 @@ export function buildCampaignStageSpawns(
       case 'chrono_warden': return CHRONO_WARDEN_PALETTE;
       case 'necro_summoner': return NECRO_SUMMONER_PALETTE;
       case 'sky_stalker': return SKY_STALKER_PALETTE;
+      case 'slag_guard':
+      case 'void_archer': return BESTIARY_CATALOG[arch].palette;
       default: return ENEMY_STRIKER_PALETTE;
     }
   };
@@ -450,7 +453,7 @@ export function buildCampaignStageSpawns(
     isBoss,
     dodgeChance: isBoss ? Math.min(0.48, dodgeBase + 0.1) : archetype === 'assassin' ? dodgeBase + 0.13 : dodgeBase,
     blockChance: isBoss ? Math.min(0.54, blockBase + 0.12) : archetype === 'shield' ? Math.min(0.68, blockBase + 0.26) : blockBase,
-    guardHp: isBoss ? Math.round(220 * (1 + mapIdx * 0.16)) : archetype === 'shield' ? 175 : archetype === 'berserker' ? 150 : 120,
+    guardHp: isBoss ? Math.round(220 * (1 + mapIdx * 0.16)) : archetype === 'shield' ? 175 : (archetype === 'berserker' || archetype === 'slag_guard') ? 150 : 120,
     palette: palOverride ?? defaultPal(archetype, isBoss),
   });
 
@@ -528,7 +531,7 @@ export function buildCampaignStageSpawns(
           ];
     case 9:
       return [
-        mk(mageName, mageArch, 320, 180, 1.02),
+        isVoidSpire ? mk('ẢNH TIỄN HƯ KHÔNG', 'void_archer', 320, 180, 1.02) : mk(mageName, mageArch, 320, 180, 1.02),
         hasFlyer
           ? mk('DẠ ƯNG TINH NHUỆ', 'sky_stalker', -340, 175, 1.04)
           : mk(mageName, mageArch, -340, 180, 1.02),
@@ -551,7 +554,7 @@ export function buildCampaignStageSpawns(
       ];
     case 11:
       return [
-        mk(eliteName, eliteArch, 240, 245, 1.1),
+        mapId === 'obsidian_foundry' ? mk('VỆ BINH XỈ LỬA', 'slag_guard', 240, 260, 1.12) : mk(eliteName, eliteArch, 240, 245, 1.1),
         mk(eliteName, eliteArch, -260, 240, 1.1),
         mk(bruiserName, bruiserArch, 420, 235, 1.12),
       ];
@@ -561,7 +564,7 @@ export function buildCampaignStageSpawns(
         hasFlyer
           ? mk('DẠ ƯNG HOÀNG GIA', 'sky_stalker', -280, 188, 1.05)
           : mk('SÁT THỦ HOÀNG GIA', 'assassin', -280, 192, 1.02),
-        mk(mageName, mageArch, 430, 188, 1.04),
+        isVoidSpire ? mk('ẢNH TIỄN HƯ KHÔNG', 'void_archer', 430, 188, 1.04) : mk(mageName, mageArch, 430, 188, 1.04),
       ];
     case 13:
       return [
@@ -571,7 +574,7 @@ export function buildCampaignStageSpawns(
       ];
     case 14:
       return [
-        mk(eliteName, eliteArch, 240, 260, 1.12),
+        mapId === 'obsidian_foundry' ? mk('VỆ BINH XỈ LỬA', 'slag_guard', 240, 270, 1.13) : mk(eliteName, eliteArch, 240, 260, 1.12),
         mk(bruiserName, bruiserArch, -260, 255, 1.14),
         hasFlyer
           ? mk('DẠ ƯNG HOÀNG GIA', 'sky_stalker', 410, 195, 1.06)

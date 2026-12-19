@@ -151,6 +151,20 @@ export function evaluateEnemyIdleOrMovePose(
           scaleY: 1.03,
         };
 
+      case 'slag_guard':
+        return {
+          hipY: 8 + b * 1.3, hipX: -5, torso: 0.19, head: -0.13,
+          upperArmL: 0.46, lowerArmL: 1.02, upperArmR: -0.65, lowerArmR: 0.38,
+          upperLegL: -0.37, lowerLegL: 0.42, upperLegR: 0.35, lowerLegR: 0.48,
+          bladeLenL: 0, bladeLenR: 0, scaleX: 1.12, scaleY: 1,
+        };
+      case 'void_archer':
+        return {
+          hipY: 1 + b * 1.5, hipX: -4, torso: -0.20, head: 0.16,
+          upperArmL: -0.92 + b * 0.04, lowerArmL: 0.18, upperArmR: 0.66, lowerArmR: 0.90,
+          upperLegL: -0.26, lowerLegL: 0.36, upperLegR: 0.42, lowerLegR: 0.29,
+          bladeLenL: 0, bladeLenR: 0, scaleX: 0.94, scaleY: 1.06,
+        };
       case 'chrono_warden':
         // Floating gravity-meditation stance with hands open horizontally
         return {
@@ -537,6 +551,19 @@ export function evaluateEnemyActionPose(
       };
     }
 
+    case 'enemySlagSweep': {
+      const windup = smoothstep(norm / 0.38);
+      const sweep = smoothstep((norm - 0.40) / 0.27);
+      return {
+        hipY: 9 + windup * 6, hipX: -8 + sweep * 18,
+        torso: -windup * 0.36 + sweep * 0.72, head: -0.08,
+        upperArmL: 0.74 + sweep * 0.38, lowerArmL: 0.96 - sweep * 0.48,
+        upperArmR: 0.5 + windup * 0.7 - sweep * 2.48, lowerArmR: 0.47 + windup * 0.52 - sweep * 0.78,
+        upperLegL: -0.53 + sweep * 0.11, lowerLegL: 0.48, upperLegR: 0.40 - sweep * 0.67,
+        lowerLegR: 0.61 - sweep * 0.35, bladeLenL: 0, bladeLenR: 0,
+        scaleX: 1.12, scaleY: 1,
+      };
+    }
     case 'enemyBerserkerSlam': {
       // Hoist massive cleaver high overhead -> savage ground-shattering chop!
       if (norm < 0.42) {
@@ -581,6 +608,15 @@ export function evaluateEnemyActionPose(
       };
     }
 
+    case 'enemyVoidArrow': {
+      const pull = smoothstep(norm / 0.45) * (1 - smoothstep((norm - 0.58) / 0.37));
+      return {
+        hipY: 3, hipX: -5 - pull * 6, torso: -0.18 - pull * 0.16, head: 0.13,
+        upperArmL: -1.4, lowerArmL: 0.12, upperArmR: -0.9 + pull * 0.93, lowerArmR: 0.48 + pull * 1.1,
+        upperLegL: -0.37, lowerLegL: 0.44, upperLegR: 0.43, lowerLegR: 0.50,
+        bladeLenL: 0, bladeLenR: 0, scaleX: 0.94, scaleY: 1.04,
+      };
+    }
     case 'enemyCastSpell': {
       // Dramatic spell-channeling gesture: arms raised -> thrust forward releasing magic!
       const cast = smoothstep(norm < 0.45 ? norm / 0.45 : 1);

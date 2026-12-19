@@ -1,4 +1,95 @@
 {
+  "slag_guard": {
+    "id": "slag_guard",
+    "code": "E-10",
+    "name": "Slag Guard",
+    "titleVi": "Vệ Binh Xỉ Lửa",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 4 · Ải 11 và 14",
+    "weaponLabel": "Chùy Quai Lò",
+    "accentHex": "#fb923c",
+    "palette": {
+      "core": "#21140f",
+      "outline": "#fb923c",
+      "glow": "#f97316",
+      "slashOuter": "#9a3412",
+      "slashMid": "#fb923c",
+      "slashCore": "#fef3c7",
+      "eye": "#fde68a",
+      "aura": "#ea580c",
+      "bladeEdge": "#fcd69b",
+      "bladeHilt": "#422006"
+    },
+    "baseStats": {
+      "hp": 260,
+      "atk": 31,
+      "armor": 28,
+      "magicArmor": 16,
+      "speed": 209,
+      "dodgePct": 19,
+      "blockPct": 27,
+      "guardHp": 150
+    },
+    "skills": [
+      {
+        "name": "Lõi Neo Lò",
+        "tag": "Nội Tại",
+        "description": "Miễn choáng, trói và hất tung. Vẫn chịu sát thương và có thể bị làm chậm."
+      },
+      {
+        "name": "Quét Chùy Quai Lò",
+        "tag": "Cận Chiến",
+        "description": "Báo đỏ rồi quét chùy thấp, rộng về phía trước."
+      }
+    ],
+    "counterTip": "Lùi khỏi tầm chùy khi thấy báo đỏ. Tận dụng lúc nó thu chùy để phản công.",
+    "lore": "Vệ binh trấn cửa lò Obsidian đeo lõi xỉ đặc để đứng vững trước áp lực của buồng rèn."
+  },
+  "void_archer": {
+    "id": "void_archer",
+    "code": "E-11",
+    "name": "Void Archer",
+    "titleVi": "Ảnh Tiễn Hư Không",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 5 · Ải 9 và 12",
+    "weaponLabel": "Cung Lưỡi Liềm",
+    "accentHex": "#b28eff",
+    "palette": {
+      "core": "#17132d",
+      "outline": "#b28eff",
+      "glow": "#8b5cf6",
+      "slashOuter": "#5b21b6",
+      "slashMid": "#c4a4ff",
+      "slashCore": "#f5eaff",
+      "eye": "#f5eaff",
+      "aura": "#a78bfa",
+      "bladeEdge": "#e9d5ff",
+      "bladeHilt": "#312e81"
+    },
+    "baseStats": {
+      "hp": 180,
+      "atk": 22,
+      "armor": 8,
+      "magicArmor": 20,
+      "speed": 238,
+      "dodgePct": 23,
+      "blockPct": 14,
+      "guardHp": 120
+    },
+    "skills": [
+      {
+        "name": "Tiễn Xuyên Khe",
+        "tag": "Tầm Xa",
+        "description": "Giương cung báo đỏ rồi bắn một mũi tên thẳng theo hướng ngắm. Mũi tên không bám theo đối thủ sau khi rời dây."
+      }
+    ],
+    "counterTip": "Đổi cao độ hoặc né khi cung thủ nhả dây. Đừng đứng yên trên một bệ ngang tầm với nó.",
+    "lore": "Những cung thủ trấn Tháp Hư Không luyện bắn qua các khe giữa đảo đá để đánh chặn kẻ xâm nhập."
+  },
   "berserker": {
     "id": "berserker",
     "code": "E-05",
@@ -138,6 +229,11 @@
         "name": "Sóng Đảo Chiều",
         "tag": "Tầm Xa",
         "description": "Phóng sóng hư không xuyên khiên phòng thủ."
+      },
+      {
+        "name": "Neo Trọng Lực",
+        "tag": "Nội Tại",
+        "description": "Trong Stage, miễn choáng, trói và hất tung. Có thể phá thế hoặc làm chậm."
       }
     ],
     "counterTip": "Bấm Né [Shift] hoặc chiêu lướt thoát tâm Giếng Trọng Lực trước khi nổ.",

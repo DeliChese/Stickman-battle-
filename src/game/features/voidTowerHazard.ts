@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 
-export const VOID_TOWER_LIGHTNING_INTERVAL = 10; // fixed; never modified by wave / arena scaling
+export const VOID_TOWER_LIGHTNING_INTERVAL = 7; // fixed; never modified by wave / arena scaling
 export const VOID_TOWER_DAMAGE_MULTIPLIER = 3;
 export const VOID_TOWER_TELEGRAPH_DURATION = 2.0; // 2s non-directional light aura warning
 export const VOID_TOWER_STRIKE_RADIUS = 136;
@@ -79,11 +79,10 @@ export class AbandonedVoidTowerHazard {
   }
 
   /**
-   * Advances the ambient animation & fixed Boss-stage lightning cycle.
+   * Advances the ambient animation & fixed stage lightning cycle.
    */
   public update(
     dt: number,
-    hasLiveBoss: boolean,
     fighters: VoidTowerFighterSnapshot[],
     callbacks: VoidTowerCallbacks
   ): void {
@@ -97,16 +96,6 @@ export class AbandonedVoidTowerHazard {
         this.cachedBoltPoints = [];
         this.cachedBranchPoints = [];
       }
-    }
-
-    if (!hasLiveBoss) {
-      // Outside boss encounters, the abandoned spire remains dormant & atmospheric
-      if (this.phase === 'telegraph') {
-        this.phase = 'idle';
-      }
-      this.cycleTimer = 0;
-      this.render();
-      return;
     }
 
     const telegraphStart = VOID_TOWER_LIGHTNING_INTERVAL - VOID_TOWER_TELEGRAPH_DURATION;

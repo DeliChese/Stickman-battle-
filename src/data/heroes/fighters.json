@@ -142,9 +142,9 @@
     "description": "Kiếm sĩ trường đao chuyên đỡ chuẩn (Parry) chặn 100% sát thương và phản chém tức thì.",
     "skills": {
       "passive": "Kiếm Tâm: Parry chuẩn tích Kiếm Khí (tối đa 3), cường hóa +35% ST & +6 NL cho đòn kế. [F] Giải Khống. Có 50% cơ hội kháng gián đoạn khi trúng đòn.",
-      "basic": "Combo 3 nhát Trường Đao, mỗi đòn cách nhau ít nhất 1,5 giây. Đòn 3 phá giáp. Trong Q bắn kèm Ảo Ảnh Kiếm.",
+      "basic": "Combo 3 nhát Trường Đao tốc độ cao. Nhát 3 phá giáp và bắt đầu hồi đánh thường 1 giây.",
       "skillE": "Tuyệt Phản (5.4s) — Thế Parry 0.24s chặn 100% ST, phản Sóng Chân Không (Choáng 0.9s), hồi +22 NL & reset E.",
-      "skillQ": "Kiếm Vực (4.5s · 15.6s) — Nới Parry lên 0.4s, đòn thường phóng Ảo Ảnh, kết thúc chém đứt không gian."
+      "skillQ": "Kiếm Vực (4,5 giây) — Đánh thường liên tục, phóng Ảo Ảnh, có 10% cơ hội làm choáng và tăng 25% tốc chạy. Nới Parry lên 0,4 giây."
     },
     "accentHex": "#dc2626",
     "palette": {

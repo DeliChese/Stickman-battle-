@@ -147,7 +147,7 @@
     "activeStart": 99,
     "activeEnd": 99,
     "cancelAfter": 0.38,
-    "recoveryCooldown": 0.14,
+    "recoveryCooldown": 0,
     "damage": 0,
     "rangeX": 0,
     "rangeY": 0,

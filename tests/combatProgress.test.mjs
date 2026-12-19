@@ -176,6 +176,37 @@ test('Chronos stops Boss physics and attack timers while moving during Q', (t) =
   assert.ok(game.player.x > playerX);
 });
 
+test('Kensei chains three fast swings, rests one second, and skips the rest during Q', (t) => {
+  const game = training(t, 'kensei');
+  game.enemies = [];
+  const tick = () => game.step(1 / 60, false);
+  const finishAttack = () => {
+    for (let i = 0; i < 60 && game.player.currentAttack; i++) tick();
+    assert.equal(game.player.currentAttack, null);
+  };
+  const swingThreeTimes = (inDomain) => {
+    for (let i = 1; i <= 3; i++) {
+      game.tryPlayerAttack();
+      assert.equal(game.player.currentAttack?.state, `kenseiAttack${i}`);
+      assert.ok(game.player.attackSpeedScale > game.stats.attackSpeedMult);
+      finishAttack();
+      assert.equal(game.attackCooldown, i === 3 && !inDomain ? 1 : 0);
+    }
+  };
+  swingThreeTimes(false);
+  game.tryPlayerAttack();
+  assert.equal(game.player.currentAttack, null);
+  for (let i = 0; i < 61; i++) tick();
+  assert.equal(game.attackCooldown, 0);
+
+  game.virtualSkillQ();
+  finishAttack();
+  assert.equal(game.kensei.isDomainActive(), true);
+  swingThreeTimes(true);
+  game.tryPlayerAttack();
+  assert.equal(game.player.currentAttack?.state, 'kenseiAttack1');
+});
+
 test('Aodawa clicks the same living column again while running', (t) => {
   const game = training(t, 'aodawa');
   game.energy = game.maxEnergy;

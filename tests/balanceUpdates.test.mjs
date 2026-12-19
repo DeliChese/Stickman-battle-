@@ -5,6 +5,10 @@ import { VoidFloatingRockField } from '../src/game/features/voidFloatingRocks.ts
 import { StageTerrainManager } from '../src/game/features/stageTerrain.ts';
 import { NaturalHazardController, NATURAL_EFFECTS, NATURAL_HAZARDS } from '../src/game/features/naturalHazards.ts';
 import { blockRevival, canRevive, reviveFighter, healLivingFighter } from '../src/game/features/revivalRules.ts';
+import { CHRONOS_TIME_STOP_SECONDS, ChronosController } from '../src/game/heroes/chronos.ts';
+import { HuyiyangController } from '../src/game/heroes/huyiyang.ts';
+import { buildCampaignStageSpawns } from '../src/game/features/campaignMode.ts';
+import { BESTIARY_CATALOG, BESTIARY_LIST } from '../src/game/features/bestiaryCatalog.ts';
 import { KenseiController } from '../src/game/heroes/kensei.ts';
 import { MoutteController } from '../src/game/heroes/moutte.ts';
 import { kenseiQAction } from '../src/game/heroes/kenseiQ.ts';
@@ -32,6 +36,8 @@ function engineFixture() {
       voidRocks: { lightningCover: () => null, findNearestSafeRock: () => ({ x: 2500, y: 560 }) },
     },
     arena: { setFlatFloorVisible: noop },
+    enemyTraits: { isSkillLocked: () => false },
+    hazardManager: { isActive: () => false }, cursedMods: {},
   });
   return engine;
 }
@@ -77,8 +83,8 @@ test('engine routes Moutte Q cancellation, basic and E inputs, and a PvP target 
   assert.equal(engine.skillQCooldown, 20);
 });
 
-test('tower fires exactly at 10-second boundaries, independent of frame size and visual phase', () => {
-  for (const step of [1 / 60, 0.37, 10, 31]) {
+test('tower fires every 7 seconds on a stage without a boss', () => {
+  for (const step of [1 / 60, 0.37, 7, 31]) {
     const tower = new AbandonedVoidTowerHazard();
     tower.render = () => {};
     tower.setup(2500, 560);
@@ -86,14 +92,14 @@ test('tower fires exactly at 10-second boundaries, independent of frame size and
     const callbacks = { onTelegraphStart: () => warnings++, onLightningStrike: () => strikes++ };
     while (elapsed < 31 - 1e-8) {
       const dt = Math.min(step, 31 - elapsed);
-      tower.update(dt, true, [fighter], callbacks);
+      tower.update(dt, [fighter], callbacks);
       elapsed += dt;
     }
-    assert.equal(strikes, 3, `dt=${step}`);
-    assert.equal(warnings, 3);
+    assert.equal(strikes, 4, `dt=${step}`);
+    assert.equal(warnings, 4);
     tower.clear();
-    tower.update(100, true, [fighter], callbacks);
-    assert.equal(strikes, 3);
+    tower.update(100, [fighter], callbacks);
+    assert.equal(strikes, 4);
   }
   assert.equal(VOID_TOWER_DAMAGE_MULTIPLIER, 3);
 });
@@ -284,7 +290,7 @@ test('Kensei Q honors locks, buffers attacks, and cannot refresh domain or farm 
   }
   assert.equal(kenseiQAction('idle', false, 0, true, false), 'blocked');
   assert.equal(kenseiQAction('kenseiAttack1', true, 0, false, true), 'buffer');
-  assert.equal(kenseiQAction('idle', false, 0.1, false, true), 'buffer');
+  assert.equal(kenseiQAction('idle', false, 0.1, false, true), 'basic');
   assert.equal(kenseiQAction('idle', false, 0, false, false), 'domain');
   assert.equal(kenseiQAction('idle', false, 0, false, true), 'basic');
   const kensei = new KenseiController();
@@ -332,6 +338,59 @@ test('engine Kensei Q works at zero energy, costs no HP, and routes repeated Q t
   assert.equal(basic, 1);
 });
 
+test('Chronos hard-stop duration is two seconds and Huyiyang aim is visible only to the player', () => {
+  const chronos = new ChronosController();
+  chronos.startTimeStopQ({ playerX: 2500, playerY: 560, triggerScreenFlash: noop,
+    spawnFloatingText: noop, pushEvent: noop, addShake: noop, playTimeStop: noop });
+  assert.equal(chronos.timeStopTimer, 2);
+  assert.equal(chronos.timeStopTimer, CHRONOS_TIME_STOP_SECONDS);
+
+  const engine = engineFixture();
+  engine.mode = 'pvp_local';
+  const huyiyang = new HuyiyangController();
+  huyiyang.chargeStanceActive = true;
+  const ctx = { playerX: 2500, playerY: 560, playerFacing: 1, groundY: 560,
+    handPos: { x: 2520, y: 510 }, arenaLeft: 0, arenaRight: 5000, clock: 0 };
+  huyiyang.render({ ...ctx, hideAimPreview: engine.hideHuyiyangAimPreview() });
+  assert.equal(huyiyang.aimLabel.visible, true);
+  engine.secondary = true;
+  huyiyang.render({ ...ctx, hideAimPreview: engine.hideHuyiyangAimPreview() });
+  assert.equal(huyiyang.aimLabel.visible, false);
+});
+
+test('late campaign stages field the new enemies from the bestiary, with selective hard-control immunity', () => {
+  const engine = engineFixture();
+  assert.equal(engine.isEnemyHardControlImmune({ archetype: 'chrono_warden' }), true);
+  engine.mode = 'survival';
+  assert.equal(engine.isEnemyHardControlImmune({ archetype: 'chrono_warden' }), false);
+  engine.mode = 'campaign';
+  for (const [theme, stage, archetype] of [
+    ['obsidian_foundry', 11, 'slag_guard'], ['obsidian_foundry', 14, 'slag_guard'],
+    ['astral_void_spire', 9, 'void_archer'], ['astral_void_spire', 12, 'void_archer'],
+  ]) {
+    assert.ok(buildCampaignStageSpawns(theme, stage).some((enemy) => enemy.archetype === archetype));
+    assert.ok(BESTIARY_CATALOG[archetype].skills.length);
+    assert.ok(BESTIARY_LIST.some((entry) => entry.id === archetype));
+    assert.equal(engine.isEnemyHardControlImmune({ archetype }), archetype === 'slag_guard');
+  }
+});
+
+test('only fighters receive a finisher target or can launch X', () => {
+  const engine = engineFixture();
+  let evaluations = 0;
+  engine.styleFinisher = {
+    readyTarget: { id: '2' }, finisher: { active: false },
+    evaluateFinisherCandidate: () => { evaluations++; return { id: '2' }; },
+  };
+  engine.characterId = 'chronos';
+  assert.equal(engine.tryFinisher(), false);
+  assert.equal(engine.styleFinisher.readyTarget, null);
+  assert.equal(evaluations, 0);
+  engine.characterId = 'kensei';
+  assert.equal(engine.findFinisherCandidate().id, '2');
+  assert.equal(evaluations, 1);
+});
+
 test('Ronin uses existing S+ ownership/shop rules and Kensei data has zero Q cooldown', () => {
   assert.equal(CHARACTER_DEFINITIONS.ronin.tier, 'S+');
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.ronin.tier), null);
@@ -347,6 +406,9 @@ test('PvE tuning excludes dummies/duels; AI predicts movement and respects safe 
   }
   assert.equal(resistSlow(0.6), 0.7);
   assert.equal(PVE_BALANCE.ccResistance, 0.25);
+  assert.ok(Math.abs(PVE_BALANCE.damage / 1.2 - 1.15) < 1e-10);
+  assert.ok(Math.abs(PVE_BALANCE.attackSpeed / 1.15 - 1.10) < 1e-10);
+  assert.equal(PVE_BALANCE.stageFlinchScale, 0.4);
   assert.equal(predictPlayerX(100, 400, 0, 5000), 172);
   assert.equal(predictPlayerX(4990, 400, 0, 5000), 4925);
   assert.equal(safeEvadeDirection(100, 200, 0, 5000, () => true), 1);
@@ -361,9 +423,10 @@ test('spawn applies the shared HP buff once to every PvE archetype, including bo
   engine.recordBestiaryEncounter = noop;
   engine.createFighter = (config) => ({ ...config, hp: config.maxHp, palette: {}, y: 560 });
   for (const archetype of ['striker', 'assassin', 'shield', 'ranger', 'berserker', 'cryomancer',
-    'chrono_warden', 'necro_summoner', 'sky_stalker', 'boss_kurogane', 'boss_vexa', 'boss_raiden', 'boss_ignis', 'boss_eclipse', 'duelist']) {
+    'chrono_warden', 'necro_summoner', 'sky_stalker', 'slag_guard', 'void_archer', 'boss_kurogane', 'boss_vexa', 'boss_raiden', 'boss_ignis', 'boss_eclipse', 'duelist']) {
     engine.spawnEnemy(archetype, 2800, {}, 100, 1, archetype.startsWith('boss_'), 0, 0, 100, false, archetype);
     assert.equal(engine.enemies.at(-1).maxHp, archetype === 'duelist' ? 100 : 125, archetype);
+    assert.equal(engine.enemies.at(-1).dodgeChance, archetype === 'duelist' ? 0 : 0.05);
   }
   engine.spawnEnemy('dummy', 2800, {}, 100, 1, false, 0, 0, 100, true, 'striker');
   assert.equal(engine.enemies.at(-1).maxHp, 100);

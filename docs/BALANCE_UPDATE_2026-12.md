@@ -4,7 +4,7 @@ Các giá trị dưới đây là delta so với trạng thái workspace ngay tr
 
 ## Tháp Hư Không và đá che chắn
 
-- `astral_void_spire`: chu kỳ sét **30 → đúng 10 giây**, cảnh báo **2 giây**, phát đầu ở giây 10. Giữ điều kiện có Boss sống của thiết kế hiện tại. Dùng thời gian bước mô phỏng trước slow motion; wave, arena modifier và RNG không đổi chu kỳ. Pause và thời gian ngoài trận không chạy đồng hồ. Không có Boss sẽ hủy cảnh báo và đặt lại chu kỳ.
+- `astral_void_spire`: sét đánh ở mọi ải, cứ **7 giây** một lần, báo trước **2 giây**. Đồng hồ dùng bước mô phỏng trước slow motion và dừng khi tạm dừng trận hoặc Chronos ngưng đọng thời gian.
 - Sát thương là **3 × sát thương cơ bản đã làm tròn**, trước khi khiên hấp thụ:
 
 | Mục tiêu | Công thức cơ bản | Sau buff |
@@ -25,9 +25,10 @@ Các giá trị dưới đây là delta so với trạng thái workspace ngay tr
 | Chỉ số | Hệ số thêm vào cân bằng hiện tại |
 |---|---:|
 | HP lúc spawn | ×1.25, làm tròn một lần |
-| Sát thương cận chiến và hazard/đạn của quái | ×1.20 |
+| Sát thương cận chiến và hazard/đạn của quái | ×1.38 |
 | Tốc chạy/bay | ×1.12 |
-| Tốc hoạt ảnh đòn và nhịp hồi chiêu đặc biệt | ×1.15 |
+| Tốc hoạt ảnh đòn và nhịp hồi chiêu đặc biệt | ×1.265 |
+| Tỷ lệ né lúc sinh quái | +5 điểm phần trăm |
 | Kháng CC | 25% |
 | Tần suất phản ứng đỡ/né đòn người chơi | ×1.30 |
 | Ngắm đón hướng chạy | 0.18 giây, giới hạn điểm ngắm cách biên 75 px |
@@ -53,6 +54,8 @@ Giả định cho các số chưa được chỉ định: **mỗi 12 giây**, ch
 
 Cùng loại làm mới về 6 giây, không nhân chồng; các loại khác nhau có đồng hồ riêng. `clear`/`setupForTheme` dọn vùng và debuff khi đổi map/reset round hoặc wave. Chỉ chạy trong PvE đang chơi; Training, Duel và PvP LAN không sinh thiên tai. Độc khí dùng DoT, không thay max HP hoặc phá dữ liệu chỉ số gốc. HUD có nhãn loại, số giảm và thời gian còn lại.
 
+Trong Stage, tỷ lệ khựng do nhận đòn thường hoặc đòn nặng giảm 60% so với tỷ lệ cũ. Phá thế và đòn phản chuẩn vẫn giữ hiệu lực. Nhịp hồi đòn thường chạy nhanh hơn 20%. Hạ quái Stage và phần thưởng Souls từ qua ải tăng 10%. Vệ Binh Xỉ Lửa và Thủ Vệ Trọng Lực là các quái Stage có miễn khống chế cứng. Kết Liễu [X] dành cho Đấu Sĩ.
+
 ## Tướng
 
 ### Ronin: B → S+
@@ -69,7 +72,7 @@ Tự dùng metadata/UI S+ đã có: mục tiêu Power Lv.1 **478 → 542**, Lv.5
 
 ### Kensei Q
 
-**CD 15.6 → 0 giây; năng lượng/HP cần trả → 0.** Giữ Kiếm Vực thay vì bỏ cơ chế: Q khi hết miền mở miền **4.5 giây**, hoạt ảnh **0.46 giây**; Q trong miền gọi đánh thường theo nhịp **1.5 giây**. Không làm mới miền, không cộng Kiếm Khí lại và không cấp bất tử từ Q. Đỡ E và nhát kết miền vẫn hoạt động. Chỉ nhận Q khi qua khóa hành động; dùng một ô input buffer hiện có (TTL 0.16 giây), không gia hạn buffer mỗi frame khi chưa hết hồi đánh. HUD desktop/mobile hiển thị Q sẵn sàng và ký hiệu ∞ ở trạng thái mở miền.
+**CD 15.6 → 0 giây; năng lượng/HP cần trả → 0.** Giữ Kiếm Vực thay vì bỏ cơ chế: Q khi hết miền mở miền **4.5 giây**, hoạt ảnh **0.46 giây**; Đòn thường nối nhanh thành chuỗi ba nhát rồi nghỉ **1 giây**. Click/J và Q trong miền bỏ hồi đánh thường, tăng 25% tốc chạy và thêm 10% cơ hội choáng khi nhát đánh trúng. Không làm mới miền, không cộng Kiếm Khí lại và không cấp bất tử từ Q. Đỡ E và nhát kết miền vẫn hoạt động. Chỉ nhận Q khi qua khóa hành động; dùng một ô input buffer hiện có (TTL 0.16 giây), không gia hạn buffer mỗi frame khi chưa hết hồi đánh. HUD desktop/mobile hiển thị Q sẵn sàng và ký hiệu ∞ ở trạng thái mở miền.
 
 ### Futugo
 
@@ -107,7 +110,7 @@ Lốc gió **0.4 → 0.2s** choáng; refresh xoáy và choáng nhát giữa **0.
 | `src/game/features/pveBalance.ts` (mới) | Cấu hình quái/bot, kháng slow, ngắm đón, chọn hướng né |
 | `src/game/features/revivalRules.ts` (mới) | Cờ cấm hồi sinh, cổng hồi sinh, hồi máu chỉ cho người còn sống |
 | `src/game/features/naturalHazards.ts` (mới) | Lịch/vùng thiên tai, hiệu ứng, hết hạn/reset |
-| `src/game/features/voidTowerHazard.ts` | Chu kỳ 10s, ×3 ST, đồng bộ điểm tia chạm cover |
+| `src/game/features/voidTowerHazard.ts` | Chu kỳ 7s, ×3 ST, đồng bộ điểm tia chạm cover |
 | `src/game/features/voidFloatingRocks.ts` | Đá dày hơn, che sét, nứt/vỡ, xóa collider/điểm đứng |
 | `src/game/features/stageTerrain.ts` | Tích hợp cover, dọn prop gắn đá, lifecycle/VFX thiên tai, đồng hồ tháp |
 | `src/game/features/enemyAiController.ts` | Nhịp đặc chiêu và ngắm đón |

@@ -47,6 +47,39 @@ export function renderEnemyVisuals(
   }
 
   switch (arch) {
+    case 'slag_guard': {
+      const x = handR.x + facing * 9 * scale;
+      const y = handR.y + scale * 14;
+      bd.moveTo(elbowR.x, elbowR.y).lineTo(x, y)
+        .stroke({ color: palette.bladeHilt, width: 6 * scale, alpha: alphaMult });
+      const hammer = [x - 17 * scale, y - 12 * scale, x + 12 * scale, y - 15 * scale,
+        x + 19 * scale, y + 8 * scale, x - 15 * scale, y + 13 * scale];
+      bd.poly(hammer).fill({ color: palette.core, alpha: alphaMult })
+        .stroke({ color: palette.outline, width: 2.5 * scale, alpha: alphaMult });
+      bd.poly([chest.x - 19 * scale, chest.y - 10 * scale, chest.x + 17 * scale, chest.y - 10 * scale,
+        chest.x + 9 * scale, chest.y + 16 * scale, chest.x - 9 * scale, chest.y + 16 * scale])
+        .fill({ color: palette.core, alpha: alphaMult })
+        .stroke({ color: palette.outline, width: 2 * scale, alpha: alphaMult });
+      gl.circle(chest.x, chest.y, 5 * scale).fill({ color: palette.slashMid, alpha: alphaMult });
+      bd.moveTo(head.x - headR, head.y + 2 * scale).lineTo(head.x + headR, head.y + 2 * scale)
+        .stroke({ color: palette.eye, width: 2.5 * scale, alpha: alphaMult });
+      break;
+    }
+    case 'void_archer': {
+      const x = handL.x, y = handL.y;
+      const nockX = x - facing * 16 * scale;
+      bd.moveTo(nockX, y - 26 * scale).quadraticCurveTo(x + facing * 29 * scale, y, nockX, y + 26 * scale)
+        .stroke({ color: palette.outline, width: 4.5 * scale, alpha: alphaMult });
+      bd.moveTo(nockX, y - 26 * scale).lineTo(Math.min(25 * scale, Math.abs(handR.x - x)) * -facing + x, y)
+        .lineTo(nockX, y + 26 * scale)
+        .stroke({ color: palette.eye, width: 1.35 * scale, alpha: alphaMult });
+      bd.poly([head.x - headR * 1.15, head.y + headR * 0.65,
+        head.x - facing * headR * 0.68, head.y - headR * 1.44,
+        head.x + facing * headR * 1.14, head.y - headR * 0.28])
+        .fill({ color: palette.core, alpha: alphaMult })
+        .stroke({ color: palette.outline, width: 1.5 * scale, alpha: alphaMult });
+      break;
+    }
     case 'shield': {
       // Heavy Illuminated Tower Shield held on Left Arm + Knight Visor Crest!
       const sx = handL.x + facing * 10 * scale;

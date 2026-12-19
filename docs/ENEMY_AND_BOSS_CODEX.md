@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Bảng Chỉ Số Gốc & Phân Loại (13 Thực Thể)
+## 1. Bảng Chỉ Số Gốc & Phân Loại (16 Thực Thể)
 
 | Mã | Archetype | Tên Hiển Thị | Phân Loại | Sao Nguy Hiểm | HP Gốc | ATK Gốc | Giáp / GP | Speed | Né / Đỡ | Guard HP | Xuất Hiện Lần Đầu |
 | :-: | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
@@ -16,6 +16,9 @@
 | `E-06` | `cryomancer` | Băng Sư Cực Hàn | Tinh Nhuệ | 4★ | 155 | 19 | 10 / 26 | 235 | 26% / 20% | 85 | Map 2 Stage 6+ · Wave 5+ |
 | `E-07` | `chrono_warden` | Thủ Vệ Trọng Lực | Tinh Nhuệ | 4★ | 190 | 21 | 18 / 24 | 250 | 30% / 38% | 120 | Map 3+ · Wave 7+ |
 | `E-08` | `necro_summoner` | Tử Linh Dẫn Hồn | Tinh Nhuệ | 4★ | 165 | 18 | 10 / 28 | 228 | 24% / 16% | 80 | Map 4+ · Wave 8+ |
+| `E-09` | `sky_stalker` | Dạ Ưng Hư Không | Tinh Nhuệ | 4★ | 150 | 22 | 9 / 18 | 310 | 22% / 10% | 75 | Map 2+ · Wave 3+ |
+| `E-10` | `slag_guard` | Vệ Binh Xỉ Lửa | Tinh Nhuệ | 4★ | 260 | 31 | 28 / 16 | 209 | 19% / 27% | 150 | Map 4 ải 11 và 14 |
+| `E-11` | `void_archer` | Ảnh Tiễn Hư Không | Tinh Nhuệ | 4★ | 180 | 22 | 8 / 20 | 238 | 23% / 14% | 120 | Map 5 ải 9 và 12 |
 | `B-01` | `boss_kurogane` | **SHOGUN KUROGANE** | Boss | 4★ | 560 | 26 | 22 / 10 | 275 | 14% / 48% | 180 | Map 1 St.10 · Wave 3 · BR 1 |
 | `B-02` | `boss_vexa` | **VEXA** | Boss | 4★ | 520 | 25 | 8 / 24 | 280 | 28% / 25% | 155 | Map 2 St.10 · Wave 6 · BR 2 |
 | `B-03` | `boss_raiden` | **RAIDEN-X** | Boss | 5★ | 580 | 27 | 14 / 18 | 305 | 36% / 34% | 170 | Map 3 St.10 · Wave 9 · BR 3 |
@@ -40,7 +43,7 @@
   - *Visual:* Mũ trùm bóng tím + 2 dải ruy-băng bay + Song Đoản Kiếm Hư Vô.
   - *Rig & Skill:* Tư thế sát thủ cúi thấp cực linh hoạt. Chiêu **`enemyAssassinBlink`** (*Ảnh Bộ Ám Sát*) tan vào khói tím dịch chuyển sau lưng người chơi và chém X-Cross.
 
-### B. 4 Quái Tinh Nhuệ Màn Sau (Mới)
+### B. Quái Tinh Nhuệ Màn Sau
 - **`berserker` (E-05):**
   - *Visual:* Sừng bò lửa + giáp vai gai + Đại Cưa Hỏa Đao khổng lồ. Dưới 50% HP bùng phát **Hào Quang Huyết Cuồng** (`enemyFrenzyActive`).
   - *Rig & Skill:* Dáng khom nặng vác đại đao. Chiêu **`enemyBerserkerSlam`** (*Nộ Trảm Vỡ Đất*) nhảy bổ đại đao tạo sóng lửa lăn dọc sàn đấu; dưới 50% HP tăng `+28%` tốc độ chạy và spam đòn áp sát.
@@ -50,7 +53,7 @@
     1. *Liên Hoàn Băng Trụ (`iceSpike`):* 3 gai băng nối tiếp mọc dưới chân người chơi kèm **Làm Chậm 40% (1.8s)**.
     2. *Vòng Băng Đẩy Lùi (`frostNova`):* Khi bị áp sát `<130px`, kích nổ vòng sương lạnh đẩy văng + làm chậm.
 - **`chrono_warden` (E-07):**
-  - *Visual:* 2 vòng trọng lực hư không xoay chéo sau lưng + cầu năng lượng hai tay.
+  - *Visual:* 2 vòng trọng lực hư không xoay chéo sau lưng + cầu năng lượng hai tay. Trong Stage, Neo Trọng Lực cho miễn khống chế cứng.
   - *Rig & Skill:* Lơ lửng cân bằng, dùng **`enemyCastSpell`**:
     1. *Giếng Trọng Lực (`gravityWell`):* Mở hố đen hút mạnh người chơi vào tâm trong `1.1s` rồi phát nổ diện rộng.
     2. *Sóng Đảo Chiều (`voidWave`):* Bắn sóng hư không tốc độ cao xuyên phòng thủ nhẹ.
@@ -59,6 +62,9 @@
   - *Rig & Skill:* Lơ lửng tà dị, dùng **`enemyCastSpell`**:
     1. *Bầy Oan Hồn (`homingWraith`):* Thả 2–3 oan hồn xanh tự bẻ lái đuổi theo người chơi.
     2. *Ấn Tế Hút Hồn (`cursedSigil`):* Khắc trận pháp dưới sàn gây sát thương lên người chơi và **hồi 12% Max HP cho mọi kẻ địch đứng gần**!
+
+- **`slag_guard` (E-10):** Giáp ngực lõi xỉ, chùy quai lò. Miễn choáng, kéo và hất tung. Có thể phá thế hoặc làm chậm. `enemySlagSweep` quét chùy tầm thấp sau cảnh báo đỏ.
+- **`void_archer` (E-11):** Mũ chóp tím, cung lưỡi liềm. `enemyVoidArrow` báo đỏ, giương cung rồi bắn mũi tên đi thẳng.
 
 ### C. 5 Boss Độc Quyền (Multi-Skill + Phase 2 `<50% HP`)
 1. **SHOGUN KUROGANE (`boss_kurogane`):**

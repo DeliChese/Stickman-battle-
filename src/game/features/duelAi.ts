@@ -4,7 +4,7 @@ import { CharacterId, FighterState } from '../types';
 import { DuelAiNewHeroesExtension } from './duelAiNewHeroes';
 import { DuelAiWave2HeroesExtension } from './duelAiWave2Heroes';
 import { JURAEN_E_ATTACK_SPEED_MULT, JURAEN_E_ATTACK_SPEED_SECONDS, JURAEN_E_STUN_SEC } from '../heroes/juraen';
-import { KENSEI_BASIC_COOLDOWN } from '../heroes/kensei';
+import { KENSEI_DOMAIN_RUN_SPEED, KENSEI_GROUND_BASICS } from '../heroes/kensei';
 import { DUEL_BOT_BALANCE, safeEvadeDirection } from './pveBalance';
 import { KAZETSU_CC } from '../heroes/kazetsu';
 import { KENSEI_Q } from '../heroes/kenseiQ';
@@ -43,7 +43,7 @@ export interface DuelUpdateContext {
   ai: DuelActorView;
   setAiPosition: (x: number, y: number, vx: number, vy: number, facing: 1 | -1) => void;
   setAiState: (state: FighterState, duration: number, invincSec?: number) => void;
-  triggerAiMelee: (heavy: boolean) => void;
+  triggerAiMelee: (heavy: boolean, kenseiBasic?: (typeof KENSEI_GROUND_BASICS)[number]) => void;
   /**
    * Thi triển chiêu bằng KIT DÙNG CHUNG (cùng hàm với người chơi). Trả về null nếu tướng
    * chưa chuyển sang kit dùng chung (khi đó duelAi tự xử lý bằng bản cũ).
@@ -249,6 +249,8 @@ export class DuelAiController {
   public dodgeCd = 0.8;
   public jumpCd = 1.2;
   public attackCd = 0.55;
+  private kenseiBasicStep = 0;
+  private kenseiChainUntil = 0;
   public statusLabel: string | null = null;
   private statusLabelTimer = 0;
 
@@ -368,6 +370,8 @@ export class DuelAiController {
     this.dodgeCd = 0.8;
     this.jumpCd = 1.0;
     this.attackCd = 0.7;
+    this.kenseiBasicStep = 0;
+    this.kenseiChainUntil = 0;
     this.statusLabel = null;
     this.statusLabelTimer = 0;
     this.juraenForm = 'lance';
@@ -590,6 +594,11 @@ export class DuelAiController {
       }
     }
 
+    if (this.opponentId === 'kensei' && ai.state.startsWith('kenseiAttack')) {
+      this.render(ctx);
+      return;
+    }
+
     if (ctx.playerHidden) {
       ctx.setAiPosition(ai.x, ai.y, 0, ai.vy, ai.facing);
       this.render(ctx);
@@ -677,6 +686,7 @@ export class DuelAiController {
     const desiredRange = isRangedHero ? 360 : this.opponentId === 'gnyx' ? 220 : 94;
     const moveSpd = hero.stats.moveSpeed * DUEL_BOT_BALANCE.moveSpeed * (this.alkoneRageTimer > 0 ? 1.18 : 0.94) *
       (this.newHeroes.isTakayoRobot() ? TAKAYO_ROBOT_MOVE_MULT : 1) *
+      (this.wave2Heroes.isKenseiDomain() ? KENSEI_DOMAIN_RUN_SPEED : 1) *
       (this.denraiStealthTimer > 0 ? DENRAI_E.moveMultiplier : 1);
 
     if (isRangedHero) {
@@ -735,9 +745,17 @@ export class DuelAiController {
           ctx.setAiPosition(ai.x, ai.y, dirToPlayer * (moveSpd * 1.15), -560, dirToPlayer);
         }
       } else if (this.attackCd <= 0) {
+        if (this.opponentId === 'kensei') {
+          if (ctx.clock > this.kenseiChainUntil) this.kenseiBasicStep = 0;
+          const basic = KENSEI_GROUND_BASICS[this.kenseiBasicStep];
+          this.kenseiBasicStep = (this.kenseiBasicStep + 1) % KENSEI_GROUND_BASICS.length;
+          this.kenseiChainUntil = ctx.clock + 1;
+          ctx.triggerAiMelee(basic === 'kenseiAttack3', basic);
+          this.render(ctx);
+          return;
+        }
         const heavy = Math.random() < 0.35;
-        this.attackCd = this.opponentId === 'kensei' ? KENSEI_BASIC_COOLDOWN :
-          (heavy ? 0.85 : 0.48 / hero.stats.attackSpeedMult) / this.getJuraenAttackSpeed();
+        this.attackCd = (heavy ? 0.85 : 0.48 / hero.stats.attackSpeedMult) / this.getJuraenAttackSpeed();
         ctx.triggerAiMelee(heavy);
         // Kazetsu Wind Cyclone proc on heavy strikes!
         if (this.opponentId === 'kazetsu' && heavy) {
@@ -1605,7 +1623,7 @@ export class DuelAiController {
       }
       case 'kensei': {
         this.wave2Heroes.castSkillQ('kensei', ctx, dir, (l, d) => this.setStatus(l, d));
-        this.attackCd = KENSEI_BASIC_COOLDOWN;
+        this.attackCd = 0;
         this.sharedSkillLockTimer = KENSEI_Q.castDuration;
         break;
       }

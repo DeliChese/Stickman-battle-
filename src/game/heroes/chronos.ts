@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 
 const HISTORY_SECONDS = 3.5;
+export const CHRONOS_TIME_STOP_SECONDS = 2;
 const BOSS_MARK_SCALE = 0.7;
 
 export interface ChronosEnemyTarget {
@@ -93,7 +94,7 @@ export class ChronosController {
   private simTime = 0;
   private sampleAcc = 0;
 
-  // Skill Q: ĐÓNG BĂNG THỜI GIAN (3.5s)
+  // Skill Q: ĐÓNG BĂNG THỜI GIAN
   public timeStopTimer = 0;
   private storedDamage = new Map<number, number>();
   private enemyPosCache = new Map<number, Vec2>();
@@ -238,16 +239,16 @@ export class ChronosController {
     }
   }
 
-  /** Q: ĐÓNG BĂNG THỜI GIAN (3.5s) — Freeze regular mobs & projectiles (Boss 85% slow); store all damage for 1 massive burst! */
+  /** Q: Freeze combat around Chronos and release stored damage when time resumes. */
   public startTimeStopQ(ctx: ChronosUpdateContext): void {
-    this.timeStopTimer = 3.5;
+    this.timeStopTimer = CHRONOS_TIME_STOP_SECONDS;
     this.storedDamage.clear();
     ctx.playTimeStop();
     ctx.addShake(18);
     ctx.triggerScreenFlash(0x38bdf8, 0.28);
     this.rings.push({ x: ctx.playerX, y: ctx.playerY - 48, life: 0.65, maxLife: 0.65, radius: 520, color: 0xfbbf24 });
-    ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 138, 'ĐÓNG BĂNG THỜI GIAN (3.5s)!', 0xfef08a, 24);
-    ctx.pushEvent('Q: ĐÓNG BĂNG THỜI GIAN 3.5s — TÍCH DẤU THỜI GIAN NỔ DỒN +25%!');
+    ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 138, `ĐÓNG BĂNG THỜI GIAN (${CHRONOS_TIME_STOP_SECONDS}s)!`, 0xfef08a, 24);
+    ctx.pushEvent(`Q: ĐÓNG BĂNG THỜI GIAN ${CHRONOS_TIME_STOP_SECONDS}s — TÍCH DẤU THỜI GIAN NỔ DỒN +25%!`);
   }
 
   private detonateAllTimeMarks(ctx: ChronosUpdateContext): void {
@@ -310,7 +311,7 @@ export class ChronosController {
       if (e.state !== 'death') this.enemyPosCache.set(e.id, { x: e.x, y: e.y });
     }
 
-    // Tick Q Time Stop (3.5s)
+    // Tick Q Time Stop
     if (this.timeStopTimer > 0) {
       this.timeStopTimer -= dt;
       if (this.timeStopTimer <= 0) {
@@ -379,7 +380,7 @@ export class ChronosController {
           .stroke({ width: h % 3 === 0 ? 4.5 : 2.2, color: 0xfbbf24, alpha: 0.45 * fade, cap: 'round' });
       }
       // Frozen clock hands
-      const handAng = -Math.PI * 0.5 + (3.5 - this.timeStopTimer) * 0.15;
+      const handAng = -Math.PI * 0.5 + (CHRONOS_TIME_STOP_SECONDS - this.timeStopTimer) * 0.15;
       g.moveTo(cx, cy).lineTo(cx + Math.cos(handAng) * 185, cy + Math.sin(handAng) * 185)
         .stroke({ width: 5, color: 0xfef08a, alpha: 0.5 * fade, cap: 'round' });
       g.moveTo(cx, cy).lineTo(cx + Math.cos(handAng * 0.25) * 120, cy + Math.sin(handAng * 0.25) * 120)

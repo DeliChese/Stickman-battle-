@@ -27,6 +27,7 @@ export interface HuyiyangUpdateContext {
   vfxScale: number;
   clock: number;
   qReady?: boolean;
+  hideAimPreview?: boolean;
   dealFirecrackerDamage: (
     enemyId: number,
     rawDmg: number,
@@ -801,7 +802,7 @@ export class HuyiyangController {
     }
 
     // 6. Q Free-Aim Power Charge Arc & Ballistic Trajectory Preview (ONLY while in Q Charge Stance — ZERO lock-on!)
-    if (this.chargeStanceActive) {
+    if (this.chargeStanceActive && !ctx.hideAimPreview) {
       const mode = this.getChargeMode();
       const pwr = Math.max(0.22, this.chargePower);
       const pct = Math.round(this.chargePower * 100);

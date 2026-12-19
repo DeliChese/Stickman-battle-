@@ -13,7 +13,7 @@ export interface EnemyProjectile {
   damage: number;
   colorOuter: number;
   colorCore: number;
-  kind: 'orb' | 'groundWave' | 'homingWraith' | 'voidWave';
+  kind: 'orb' | 'groundWave' | 'homingWraith' | 'voidWave' | 'voidArrow';
   life: number;
   hitPlayer: boolean;
   homingStrength?: number;
@@ -251,6 +251,17 @@ export class EnemyHazardsManager {
       kind: 'orb',
       life: 2.6,
       hitPlayer: false,
+    });
+  }
+
+  public spawnVoidArrow(sourceId: number, from: Vec2, target: Vec2, damage: number): void {
+    const dx = target.x - from.x;
+    const dy = target.y - from.y;
+    const length = Math.hypot(dx, dy) || 1;
+    this.projectiles.push({
+      sourceId, ...from, vx: dx / length * 930, vy: dy / length * 930,
+      radius: 8, damage, colorOuter: 0xa78bfa, colorCore: 0xf5eaff,
+      kind: 'voidArrow', life: 1.35, hitPlayer: false,
     });
   }
 
@@ -741,10 +752,10 @@ export class EnemyHazardsManager {
                 ? 'OAN HỒN!'
                 : p.kind === 'voidWave'
                 ? 'SÓNG HƯ KHÔNG!'
-                : 'ĐẠN PHÉP!';
+                : p.kind === 'voidArrow' ? 'TIỄN HƯ KHÔNG!' : 'ĐẠN PHÉP!';
             ctx.damagePlayer(p.damage, Math.sign(p.vx) >= 0 ? 1 : -1, lbl, p.sourceId);
           }
-          if (p.kind === 'orb' || p.kind === 'homingWraith') p.life = 0;
+          if (p.kind === 'orb' || p.kind === 'homingWraith' || p.kind === 'voidArrow') p.life = 0;
         }
       }
 
@@ -857,6 +868,16 @@ export class EnemyHazardsManager {
 
     // Render Projectiles
     for (const p of this.projectiles) {
+      if (p.kind === 'voidArrow') {
+        const speed = Math.hypot(p.vx, p.vy) || 1;
+        const ux = p.vx / speed, uy = p.vy / speed;
+        const tailX = p.x - ux * 52, tailY = p.y - uy * 52;
+        g.moveTo(tailX, tailY).lineTo(p.x, p.y)
+          .stroke({ color: p.colorOuter, width: 8, alpha: 0.5, cap: 'round' });
+        g.moveTo(p.x - ux * 23, p.y - uy * 23).lineTo(p.x + ux * 6, p.y + uy * 6)
+          .stroke({ color: p.colorCore, width: 2.5, alpha: 0.98, cap: 'round' });
+        continue;
+      }
       if (p.kind === 'groundWave') {
         const pulse = 0.9 + Math.sin(clock * 26) * 0.14;
         const dir = Math.sign(p.vx) || 1;

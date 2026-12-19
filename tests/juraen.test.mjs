@@ -29,6 +29,7 @@ function engineFixture() {
     arena: { arenaLeft: 0, arenaRight: 5000 }, vfx: { spawnAuraRing: noop, spawnFloatingText: noop },
     getRadarAimFacing: () => 1, isFighterGrounded: () => true, getEffectiveCooldownMult: () => 1,
     applySkillHpCost: noop, pushEvent: noop,
+    enemyTraits: { isSkillLocked: () => false },
     beginAttack(player, spec) { player.state = spec.state; player.currentAttack = spec; },
   });
 }

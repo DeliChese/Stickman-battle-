@@ -128,7 +128,6 @@ export class DuelAiNewHeroesExtension {
       setStatus('Q: BIẾN HÌNH ROBOT ĐẠI CỠ!', 2.6);
       this.takayoRobotTimer = 7.5;
       ctx.setAiState('takayoTransformQ', 0.52, 0.35);
-      ctx.spawnAuraRing(ai.x, ai.y - 56, 0x38bdf8, 210);
       if (Math.abs(player.x - ai.x) <= 210) {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
         else ctx.damagePlayer(32, dir * 320, -150, true, 0, 'TITAN ROBOT!');

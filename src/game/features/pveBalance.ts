@@ -1,9 +1,13 @@
 /** Shared PvE tuning. Applied once at spawn / damage resolution, never to duelists or dummies. */
 export const PVE_BALANCE = Object.freeze({
   hp: 1.25,
-  damage: 1.2,
+  damage: 1.38,
   moveSpeed: 1.12,
-  attackSpeed: 1.15,
+  attackSpeed: 1.265,
+  dodgeBonus: 0.05,
+  stageFlinchScale: 0.4,
+  stageRecoveryRate: 1.2,
+  stageSoulsMultiplier: 1.1,
   ccResistance: 0.25,
   reactionRate: 1.3,
   predictionSeconds: 0.18,

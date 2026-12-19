@@ -55,6 +55,13 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   e.specialCooldown -= dt * PVE_BALANCE.attackSpeed;
 
   // 1. CASTER ENEMIES (Ranger, Cryomancer, Chrono Warden, Necro Summoner)
+  if (e.archetype === 'void_archer' && !e.pendingEnemyAttack && e.specialCooldown <= 0 &&
+    distX >= 105 && distX <= 790 && Math.abs(player.y - e.y) <= 290) {
+    e.facing = player.x >= e.x ? 1 : -1;
+    ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyVoidArrow, 'unblockable', 0.43);
+    e.specialCooldown = 2.15;
+    return true;
+  }
   if (isCaster) {
     const canCastRange = e.archetype === 'cryomancer' ? distX <= 620 : distX <= 680 && distX >= 135;
     if (e.specialCooldown <= 0 && canCastRange) {
@@ -281,7 +288,12 @@ export function selectEnemyMeleeAttack(e: Fighter): {
   let forceUnblockable = false;
   let comboFollowup = 0;
 
-  if (e.archetype === 'berserker') {
+  if (e.archetype === 'slag_guard') {
+    const heavy = roll < 0.58;
+    spec = heavy ? ENEMY_ATTACKS.enemySlagSweep : ENEMY_ATTACKS.attack1;
+    forceUnblockable = heavy;
+    comboFollowup = heavy ? 0 : 1;
+  } else if (e.archetype === 'berserker') {
     const heavy = roll < 0.55;
     spec = heavy ? ENEMY_ATTACKS.enemyBerserkerSlam : ENEMY_ATTACKS.attack2;
     forceUnblockable = heavy;
