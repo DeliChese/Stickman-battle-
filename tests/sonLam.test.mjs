@@ -73,8 +73,8 @@ test('Each Địa Mạch Phá placement raises one column at its own click posit
   assert.deepEqual(columns.map((column) => column.index), [0, 1, 2, 3, 4, 5, 6]);
   assert.equal(Math.max(...columns.map((column) => column.height)), 250);
   assert.ok(aodawaGroundProfile(0, 1400, columns, () => 560).some(({ y }) => Math.abs(y - 310) < 0.001));
-  assert.ok(!aodawaRidgeSteps({ x: 205, index: 0, age: 3 }).length);
-  controller.update('aodawa', 3, context);
+  assert.ok(!aodawaRidgeSteps({ x: 205, index: 0, age: AODAWA_Q.columnSeconds }).length);
+  controller.update('aodawa', AODAWA_Q.columnSeconds, context);
   assert.equal(hits.length, 2);
   assert.equal(controller.visuals('aodawa', targets).some(({ shape }) => shape === 'ridge'), false);
   assert.equal(controller.hud('aodawa').value, '0/3');
@@ -95,7 +95,7 @@ test('Columns have independent lifetimes and stop blinks through the solid rock'
   assert.ok(aodawaBlocksBlink({ x: 100, y: 560 }, { x: 205, y: 490 }, steps, () => 560));
   assert.equal(aodawaBlocksBlink({ x: 100, y: 300 }, { x: 500, y: 300 }, steps, () => 560), false);
   assert.equal(aodawaBlocksBlink({ x: 275, y: 560 }, { x: 295, y: 560 }, steps, () => 560), false);
-  controller.update('aodawa', 1.4, context);
+  controller.update('aodawa', AODAWA_Q.columnSeconds - 1.6, context);
   assert.deepEqual(ridges().map(({ ridge }) => ridge.x), [375]);
 });
 
@@ -124,7 +124,7 @@ test('Aodawa keeps every placed column during Q and collapses them together afte
   controller.update('aodawa', 1, context);
   assert.deepEqual(columns().map(({ ridge }) => aodawaRidgeSteps(ridge).length), [1, 1]);
   controller.finishAodawaColumns();
-  controller.update('aodawa', 2.9, context);
+  controller.update('aodawa', AODAWA_Q.columnSeconds - 0.1, context);
   assert.equal(columns().length, 2);
   controller.update('aodawa', 0.11, context);
   assert.equal(columns().length, 0);

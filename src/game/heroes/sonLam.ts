@@ -31,6 +31,7 @@ export type SonLamFx =
   | MoutteFx;
 
 export interface SonLamHit {
+  undodgeable?: boolean;
   crit?: boolean;
   heavy?: boolean;
   power: number;
@@ -240,11 +241,6 @@ export class SonLamController {
 
   finishAodawaColumns(): void {
     for (const { ridge } of this.mountainWaves) ridge.held = false;
-  }
-
-  hasAodawaColumnNear(x: number, halfWidth: number): boolean {
-    return this.mountainWaves.some(({ ridge }) =>
-      aodawaRidgeSteps(ridge).some((step) => x + halfWidth >= step.left && x - halfWidth <= step.right));
   }
 
   blockShot(path: SonLamShotPath, power: number): boolean {

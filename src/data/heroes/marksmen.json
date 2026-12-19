@@ -145,8 +145,8 @@
     "skills": {
       "passive": "Mạch Ngắm (3 điểm): Bắn xa >5m tăng +18% ST (+24% ở Cấp 2). Đủ 3 điểm kích nổ Xuyên Tâm phá Giáp Thế & giảm 1.0s CD E. Phát thứ 3 bắn Tiễn Xuyên Thấu (+2 điểm).",
       "basic": "Tiễn Điện Quang 360° — Bắn nhanh theo hướng ngắm; mỗi phát thứ 3 bắn Tiễn Xuyên Thấu xuyên nhiều mục tiêu.",
-      "skillE": "Neo Dây & Bật Lộn (5.6s) — Bắn móc điện quang làm chậm & gắn 2 điểm Mạch Ngắm, lập tức bật lộn ngược tạo góc bắn tỉa và nạp sẵn 1 phát Xuyên Tâm.",
-      "skillQ": "Mưa Tiễn Vệ Tinh (10.5s) — Bật lùi trên không khai hỏa Siêu Tiễn Xuyên Sàn kèm 5 luồng tên vệ tinh hội tụ kích nổ toàn bộ Mạch Ngắm."
+      "skillE": "Neo Dây & Bật Lộn (5.6s) — Bắn móc điện quang làm chậm & gắn 2 điểm Mạch Ngắm, lập tức bật lộn ngược tạo góc bắn tỉa và nạp sẵn 1 phát Xuyên Tâm. Móc trúng ghim mục tiêu cho vệ tinh trong 5 giây.",
+      "skillQ": "Mưa Tiễn Vệ Tinh (10.5s) — Bật lùi trên không khai hỏa Siêu Tiễn Xuyên Sàn theo hướng ngắm. Chỉ gọi một tia vệ tinh xuống mục tiêu đã bị E ghim trúng."
     },
     "accentHex": "#10b981",
     "palette": {

@@ -203,10 +203,10 @@
     },
     "description": "Đấu sĩ giáp đá dùng đại đao lao vào đội hình địch và dựng vách đá từ mặt đất.",
     "skills": {
-      "passive": "Đòn chọc cuối combo hoặc Thạch Trấn đánh trúng tích 1 tầng Thế Sơn, tối đa 3. Địa Mạch Phá tiêu tầng để tăng sát thương.",
-      "basic": "Chém, quật rồi chọc bằng đại đao. Có đòn bổ trên không.",
+      "passive": "Tầm nhìn +15%. Đòn chọc cuối combo hoặc Thạch Trấn đánh trúng tích 1 tầng Thế Sơn, tối đa 3. Địa Mạch Phá tiêu tầng để tăng sát thương.",
+      "basic": "Chém, quật rồi chọc bằng đại đao. Mỗi đòn thường có 25% cơ hội gây thêm sát thương chuẩn bằng 35% ATK.",
       "skillE": "Thạch Trấn — cường hóa đại đao, mở rộng 35% tầm nhìn để bật nhảy tới và đập bằng hai tay. Cú đập thêm 30% sát thương bộc phát, hất văng và quật ngã địch, làm chậm 20% trong 3 giây. Hồi 12 giây.",
-      "skillQ": "Địa Mạch Phá (15 giây) — Có thể di chuyển khi ngắm và dựng tối đa 7 cột trong tầm 25 m. Mỗi lần đặt cách nhau 0,55 giây. Sau 3 giây không đặt thêm, lượt dựng kết thúc. Các cột đứng đến 3 giây sau khi kết thúc lượt, hất ngã địch và chặn lướt hoặc tốc biến xuyên qua."
+      "skillQ": "Địa Mạch Phá (15 giây) — Vừa di chuyển vừa dựng tối đa 7 cột, có thể đặt chồng lên đá đang nhô. Mỗi lần đặt cách nhau 0,55 giây. Sau 6 giây không đặt thêm, lượt dựng kết thúc. Cột đứng thêm 6 giây, hất ngã địch và chặn lướt hoặc tốc biến xuyên qua."
     },
     "accentHex": "#e9ab79",
     "palette": {

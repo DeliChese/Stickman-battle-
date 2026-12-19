@@ -18,13 +18,14 @@ function side(slot) {
     read: () => ({}),
     correct: () => {},
     target: () => {},
-    input: () => result.inputs++,
+    input: (control) => { result.inputs++; result.controls.push(control); },
     step: () => result.ticks++,
     finish: () => {
       if (sync.matchWinnerSlot && sync.roundTransitionTimer <= 0) result.winner = sync.matchWinnerSlot;
     },
     ticks: 0,
     inputs: 0,
+    controls: [],
     winner: null,
   };
   return result;
@@ -37,8 +38,8 @@ function pairedDuels() {
   const guest2 = side('p2');
   const host = new LocalPvpDuel('p1', match.matchId, host1, host2, (packet) => replica.receive(packet));
   const replica = new LocalPvpDuel('p2', match.matchId, guest1, guest2, (packet) => host.receive(packet));
-  host1.sync.bindCallbacks({ sendPacket: (packet) => host.route('p1', packet) });
-  host2.sync.bindCallbacks({ sendPacket: (packet) => host.route('p2', packet) });
+  host1.sync.bindCallbacks({ sendPacket: (packet) => host.route('p1', packet), onRoundEndSynced: () => {} });
+  host2.sync.bindCallbacks({ sendPacket: (packet) => host.route('p2', packet), onRoundEndSynced: () => {} });
   return { host, replica, host1, host2, guest2 };
 }
 
@@ -57,6 +58,22 @@ test('P2 reaches the result on the last host frame and retains a queued verdict 
       assert.equal(guest2.sync.roundTransitionTimer, 0);
     }
   }
+});
+
+test('LAN combines aim before a key press and catches up burst frames in bounded draws', () => {
+  const { host, replica, host2, guest2 } = pairedDuels();
+  for (let x = 1; x <= 12; x++) replica.capture({ kind: 'pointer', op: 'move', button: 0, x, y: 10 });
+  replica.capture({ kind: 'key', code: 'KeyQ', down: true });
+  host.advance(10);
+  assert.deepEqual(host2.controls, [
+    { kind: 'pointer', op: 'move', button: 0, x: 12, y: 10 },
+    { kind: 'key', code: 'KeyQ', down: true },
+  ]);
+  replica.advance(1);
+  assert.equal(guest2.ticks, 4);
+  while (guest2.ticks < host2.ticks) replica.advance(1);
+  assert.deepEqual(guest2.controls, host2.controls);
+  assert.equal(replica.advance(1), false);
 });
 
 test('P2 can pause the host timeline and P1 can resume both sides', () => {

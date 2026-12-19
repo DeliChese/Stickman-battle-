@@ -30,18 +30,18 @@ export const SON_LAM_ATTACKS = {
   futugoSkillE: attack('futugoSkillE', 0.38, 0.15),
   futugoSkillQ: attack('futugoSkillQ', 0.65, 0.25, { heavy: true }),
   aodawaCut: attack('aodawaCut', 0.35, 0.13, {
-    ...cleaver, damage: 34, lungeSpeed: 95, nextCombo: 'aodawaCross', slashStyle: 'rightDraw',
+    ...cleaver, damage: 40, lungeSpeed: 95, nextCombo: 'aodawaCross', slashStyle: 'rightDraw',
   }),
   aodawaCross: attack('aodawaCross', 0.4, 0.16, {
-    ...cleaver, damage: 38, lungeSpeed: 135, knockbackX: 215, knockbackY: -130,
+    ...cleaver, damage: 45, lungeSpeed: 135, knockbackX: 215, knockbackY: -130,
     nextCombo: 'aodawaCleave', slashStyle: 'leftCross',
   }),
   aodawaCleave: attack('aodawaCleave', 0.53, 0.22, {
-    ...cleaver, damage: 52, rangeX: 140, rangeY: 80, offsetX: 83, lungeSpeed: 155,
+    ...cleaver, damage: 61, rangeX: 140, rangeY: 80, offsetX: 83, lungeSpeed: 155,
     heavy: true, slashStyle: 'pierce', slashStartAngle: -0.16, slashEndAngle: 0.16,
   }),
   aodawaAirCut: attack('aodawaAirCut', 0.45, 0.17, {
-    ...cleaver, damage: 40, isAerial: true, slashStyle: 'airDive',
+    ...cleaver, damage: 47, isAerial: true, slashStyle: 'airDive',
   }),
   aodawaSkillE: attack('aodawaSkillE', 0.86, AODAWA_E.impactTime, { heavy: true }),
   aodawaAimQ: attack('aodawaAimQ', AODAWA_Q.aimSeconds, AODAWA_Q.aimSeconds),

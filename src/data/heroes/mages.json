@@ -84,7 +84,7 @@
       "passive": "Bóng Thời Gian: Lưu vị trí & HP của 3.5s trước để đánh dấu điểm tua về. [F] Giải Khống. Có 50% cơ hội kháng gián đoạn khi trúng đòn.",
       "basic": "Bắn Tia Cát Thời Gian tầm xa gây ST Phép & Làm chậm 15% (1.5s).",
       "skillE": "Đảo Ngược (9.6s) — Tua về Bóng 3.5s trước, hồi 70% HP đã mất & nổ xung nhịp tại 2 điểm.",
-      "skillQ": "Đóng Băng (3.5s · 19.2s) — Dừng quái & đạn (Boss chậm 85%), tích toàn bộ ST nổ dồn +25%."
+      "skillQ": "Đóng Băng (3.5s · 19.2s) — Chỉ Chronos di chuyển và ra đòn. Quái, Boss và đối thủ PvP đứng yên, không dùng được chiêu hay đánh thường. Dấu Thời Gian nổ dồn +25% khi hết đóng băng."
     },
     "accentHex": "#fbbf24",
     "palette": {
@@ -270,7 +270,7 @@
       "passive": "Cánh Lôi Quang giúp Moutte lơ lửng sát sàn.",
       "basic": "Tia Điện luân phiên hất tia sét từ tay phải và tay trái. Tầm 7 m, gây 78% ATK sát thương phép.",
       "skillE": "Lôi Bộ (4,5 giây) tốc biến 24 m, để vệt điện trong 2 giây. Cú lao trúng địch phát nổ, gây 290% ATK phép chí mạng ×1,5 và làm chậm mạnh. Vệt điện giật nhẹ mỗi 0,4 giây với sát thương tăng dần. Nhận khiên bằng 10% máu tối đa trong 5 giây.",
-      "skillQ": "Sư Điểu Lôi Quang (20 giây) mở vòng ngắm 16 m và tăng tầm nhìn 20%. Click ghim mục tiêu bằng dây điện, sau đó bấm Q hoặc click trong 3 giây để dùng 100 năng lượng phóng Sư Điểu bám theo mục tiêu. Chỉ nổ khi đâm trúng mục tiêu, gây 460% ATK phép và làm chậm mạnh. Hủy ngắm hoặc quá hạn ghim sẽ hồi 10 giây."
+      "skillQ": "Sư Điểu Lôi Quang (20 giây) mở vòng ngắm 16 m và tăng tầm nhìn 20%. Click ghim mục tiêu bằng dây điện, sau đó bấm Q hoặc click trong 3 giây để dùng 100 năng lượng phóng Sư Điểu bám theo mục tiêu. Sư Điểu bám mục tiêu đã ghim xuyên qua né, gây 460% ATK phép và làm chậm mạnh khi chạm. Hủy ngắm hoặc quá hạn ghim sẽ hồi 10 giây."
     },
     "accentHex": "#ffcd45",
     "palette": {

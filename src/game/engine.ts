@@ -259,7 +259,7 @@ import { VeldrisController, VeldrisUpdateContext } from './heroes/veldris';
 import { boxHitsHead, segmentDistance, segmentHitsHead } from './features/hurtboxes';
 import { SonLamController, type SonLamContext, type SonLamHit, type SonLamShotPath } from './heroes/sonLam';
 import {
-  AODAWA_E, AODAWA_Q, aodawaBlocksBlink, aodawaColumnHalfWidth, aodawaLeapPoint, aodawaRidgeSteps, aodawaStoneHeight, aodawaWallLimit,
+  AODAWA_BASIC, AODAWA_E, AODAWA_Q, aodawaBlocksBlink, aodawaLeapPoint, aodawaRidgeSteps, aodawaStoneHeight, aodawaWallLimit,
   type AodawaRidge, type AodawaStoneStep,
 } from './heroes/aodawa';
 import { isSonLam, isSonLamAction, sonLamAttack, type SonLamAction, type SonLamId } from './heroes/sonLamAttacks';
@@ -402,6 +402,9 @@ export class StickmanGameEngine {
   private readonly sonLamGraphics = new Graphics();
   private pvpShots: Array<{ path: SonLamShotPath; damage: number }> = [];
   private pvpAchikoBleed?: { seconds: number; dps: number };
+  private lanTimeFrozen = false;
+  private pvpMoutteLockedHit = false;
+  private pvpAodawaTrueDamage = 0;
   private veldrisAimAngle = 0;
   private veldrisAimHoldTimer = 0;
   private readonly chindMarks = new ChinDMarksController();
@@ -738,19 +741,9 @@ export class StickmanGameEngine {
       sinceDrawMs += elapsedMs;
       const steps = this.frameClock.advance(elapsedMs);
       if (!steps) return;
-      const resolution = app.renderer.resolution;
-      const sampled = this.frameMonitor.record(sinceDrawMs, resolution);
-      sinceDrawMs = 0;
-      const adaptive = this.mode === 'pvp_local' && this.phase === 'playing';
-      const target = sampled || !adaptive
-        ? this.frameMonitor.nextResolution(resolution, preferredResolution, adaptive)
-        : resolution;
-      if (target !== resolution) {
-        app.renderer.resize(this.hostEl.clientWidth, this.hostEl.clientHeight, target);
-      }
       try {
         if (this.duelSession) {
-          if (this.phase === 'playing' && !this.pvpSync.disconnected) this.duelSession.advance(steps);
+          if (this.phase === 'playing' && !this.pvpSync.disconnected && !this.duelSession.advance(steps)) return;
         } else {
           for (let i = 0; i < steps; i++) this.step(STEP_SECONDS, i === steps - 1);
         }
@@ -765,7 +758,16 @@ export class StickmanGameEngine {
           if (!Number.isFinite(this.player.vy)) this.player.vy = 0;
         }
       }
-      if (!this.destroyed) app.render();
+      if (this.destroyed) return;
+      const resolution = app.renderer.resolution;
+      const sampled = this.frameMonitor.record(sinceDrawMs, resolution);
+      sinceDrawMs = 0;
+      const adaptive = this.phase === 'playing';
+      if (sampled || !adaptive) {
+        const target = this.frameMonitor.nextResolution(resolution, preferredResolution, adaptive);
+        if (target !== resolution) app.renderer.resize(this.hostEl.clientWidth, this.hostEl.clientHeight, target);
+      }
+      app.render();
     });
 
     this.emitHud(true);
@@ -2531,6 +2533,7 @@ export class StickmanGameEngine {
 
   private releaseDuel(): void {
     this.duelSession = undefined;
+    this.lanTimeFrozen = false;
     const peer = this.otherSide;
     if (!peer) return;
     this.otherSide = undefined;
@@ -2575,6 +2578,9 @@ export class StickmanGameEngine {
         this.pvpSync.opponentEnergy = energy;
         this.pvpSync.opponentShield = shield;
       },
+      timeStopActive: () => this.characterId === 'chronos' && this.chronos.isTimeStopped() &&
+        this.player.hp > 0 && !this.pvpSync.isInputLocked(),
+      setTimeFrozen: (frozen) => { this.lanTimeFrozen = frozen; },
       input: c => this.replayDuelControl(c),
       step: draw => {
         this.oceanorCarry = undefined;
@@ -2583,7 +2589,7 @@ export class StickmanGameEngine {
       oceanorCarry: () => this.oceanorCarry,
       receiveOceanorCarry: ({ x, y }) => {
         const p = this.player;
-        if (p.hp <= 0 || p.invincibleTimer > 0 || this.isTakayoRobot(p)) return;
+        if (p.hp <= 0 || p.invincibleTimer > 0 || this.isTakayoRobot(p) || this.isPlayerTimeFrozen()) return;
         p.x = x;
         p.y = y;
         p.vx = p.vy = 0;
@@ -2712,6 +2718,7 @@ export class StickmanGameEngine {
 
   public virtualAttack(aimDx?: number, aimDy?: number): void {
     if (this.captureDuel({ kind: 'attack', x: aimDx, y: aimDy })) return;
+    if (this.isPlayerTimeFrozen()) return;
     if (this.phase !== 'playing' || this.paused) return;
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
     const worldPt = this.computeAimWorldFromVector(aimDx, aimDy);
@@ -2832,6 +2839,7 @@ export class StickmanGameEngine {
 
   public virtualSkillR(): void {
     if (this.captureDuel({ kind: 'r' })) return;
+    if (this.isPlayerTimeFrozen()) return;
     if (this.phase !== 'playing' || this.paused || !this.player) return;
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
     if (this.characterId === 'chind') this.tryChindGrabThrow();
@@ -2863,6 +2871,7 @@ export class StickmanGameEngine {
 
   public virtualSkillF(): void {
     if (this.captureDuel({ kind: 'f' })) return;
+    if (this.isPlayerTimeFrozen()) return;
     if (this.phase !== 'playing' || this.paused) return;
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
     if (this.characterId === 'chind') this.toggleChindPetalRecall();
@@ -3570,6 +3579,7 @@ export class StickmanGameEngine {
   }
 
   private activateCombatResolve(): void {
+    if (this.isPlayerTimeFrozen()) return;
     const p = this.player;
     if (!p || p.hp <= 0 || p.state === 'death' || (p.combatResolveCooldown ?? 0) > 0) return;
     p.combatResolveTimer = COMBAT_RESOLVE.duration;
@@ -3591,6 +3601,7 @@ export class StickmanGameEngine {
   }
 
   private resistsHitReaction(f: Fighter): boolean {
+    if (f.isPlayer && this.isPlayerTimeFrozen()) return true;
     if (this.isFighterControlImmune(f)) return true;
     // The LAN defender rolls once when it applies the confirmed hit.
     if (f.hp <= 0 || (!f.isPlayer && this.mode === 'pvp_local')) return false;
@@ -4392,6 +4403,7 @@ export class StickmanGameEngine {
     // The host already tested the full shot segment. The aim point identifies the barrage.
     const highNoon = rival?.stance === 'denrai' && hit.denraiHighNoonPoint !== undefined;
     const piercing = rival?.stance === 'achiko' && hit.piercingArrow === true;
+    const undodgeable = rival?.stance === 'moutte' && hit.moutteLockedHit === true;
     let interceptedDamage = 0;
     for (const shot of hit.shots ?? []) {
       if (this.stopSonLamShot(shot.path, shot.damage) ||
@@ -4402,7 +4414,7 @@ export class StickmanGameEngine {
     if (interceptedDamage >= hit.dmg && interceptedDamage > 0) return;
 
     // 1. Dodge i-frame -> PERFECT DODGE!
-    if (p.invincibleTimer > 0) {
+    if (!undodgeable && p.invincibleTimer > 0) {
       if (p.state === 'dodge') {
         this.energy = Math.min(this.maxEnergy, this.energy + 25 * this.stats.energyGainMult);
         this.vfx.spawnAuraRing(p.x, p.y - 46, 0x38bdf8, 120);
@@ -4426,7 +4438,7 @@ export class StickmanGameEngine {
       return;
     }
 
-    if (this.tryChindSubstitute()) {
+    if (!undodgeable && this.tryChindSubstitute()) {
       this.pvpSync.sendEvade(p.x, p.y, true);
       return;
     }
@@ -4447,7 +4459,10 @@ export class StickmanGameEngine {
     const robot = this.isTakayoRobot(p);
     const directDamage = Math.max(0, Math.round(hit.dmg - interceptedDamage));
     if (robot && directDamage === 0) return;
-    let dmg = robot ? this.mitigateRobotBonus(directDamage, p, hit.isPhysical) : Math.max(2, directDamage);
+    const trueDamage = rival?.stance === 'aodawa' && Number.isFinite(hit.aodawaTrueDamage)
+      ? Math.max(0, Math.min(directDamage, hit.aodawaTrueDamage ?? 0)) : 0;
+    const normalDamage = directDamage - trueDamage;
+    let dmg = robot ? this.mitigateRobotBonus(normalDamage, p, hit.isPhysical) : Math.max(2, normalDamage);
 
     // Ronin Q 20% DMG Resist
     if (!piercing && this.characterId === 'ronin' && this.roninDmgResistTimer > 0) {
@@ -4472,12 +4487,13 @@ export class StickmanGameEngine {
     }
 
     // Absorb with Shield -> HP
+    dmg += trueDamage;
     if (piercing && dmg > 0) this.clearChindPetalsOnHit();
     const hpDmg = piercing ? this.mitigateCombatResolveDamage(p, dmg) : this.absorbPlayerDamageWithShield(dmg);
     p.hp = Math.max(0, p.hp - hpDmg);
     this.reflectGearDamage(hpDmg, rival);
     p.flashTimer = 0.14;
-    if (!robot && !highNoon) this.applyPvpHitEffects(p, rival, hit, piercing);
+    if (!robot && !highNoon && !this.isPlayerTimeFrozen()) this.applyPvpHitEffects(p, rival, hit, piercing);
 
     this.shakeIntensity = Math.max(this.shakeIntensity, hit.heavy ? 13 : 6);
     if (rival) {
@@ -5390,11 +5406,12 @@ export class StickmanGameEngine {
   }
 
   private replayDuelControl(c: DuelControl): void {
+    if (this.isPlayerTimeFrozen() && c.kind !== 'key' && c.kind !== 'move' && c.kind !== 'aim' &&
+        !(c.kind === 'pointer' && c.op !== 'press')) return;
     switch (c.kind) {
       case 'key': {
-        const event = new KeyboardEvent(c.down ? 'keydown' : 'keyup', { code: c.code });
-        if (c.down) this.handleKeyDown(event);
-        else this.handleKeyUp(event);
+        if (c.down) this.applyKeyDown(c.code);
+        else this.applyKeyUp(c.code);
         break;
       }
       case 'pointer': {
@@ -5438,7 +5455,12 @@ export class StickmanGameEngine {
       return;
     }
     if (this.captureDuel({ kind: 'key', code, down: true })) return;
+    this.applyKeyDown(code);
+  }
+
+  private applyKeyDown(code: string): void {
     this.keys.add(code);
+    if (this.isPlayerTimeFrozen()) return;
 
     if (code === 'KeyT') {
       this.toggleRig();
@@ -5481,11 +5503,9 @@ export class StickmanGameEngine {
       else this.tryDodge();
     } else if (code === 'KeyE') {
       if (this.characterId === 'gnyx') {
-        if (!e.repeat) {
-          this.gnyx.beginHoldE(this.skillECooldown, this.phase);
-        }
+        this.gnyx.beginHoldE(this.skillECooldown, this.phase);
       } else if (this.characterId === 'tfuneon') {
-        if (!e.repeat && this.player) {
+        if (this.player) {
           if (this.isAirborne(this.player)) {
             this.trySkillE();
           } else {
@@ -5525,7 +5545,7 @@ export class StickmanGameEngine {
         );
       }
     } else if (code === 'KeyF') {
-      if (!e.repeat) this.virtualSkillF();
+      this.virtualSkillF();
     } else if (code === 'KeyX') {
       this.tryFinisher();
     } else if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') {
@@ -5536,8 +5556,19 @@ export class StickmanGameEngine {
   private handleKeyUp(e: KeyboardEvent): void {
     if (e.code === 'KeyM' || e.code === 'KeyN') return;
     if (this.captureDuel({ kind: 'key', code: e.code, down: false })) return;
-    this.keys.delete(e.code);
-    if (e.code === 'KeyE' && this.characterId === 'tfuneon' && this.tfuneon.holdingE && this.player) {
+    this.applyKeyUp(e.code);
+  }
+
+  private applyKeyUp(code: string): void {
+    this.keys.delete(code);
+    if (this.isPlayerTimeFrozen()) {
+      if (code === 'KeyE') {
+        this.tfuneon.holdingE = false;
+        this.gnyx.holdingE = false;
+      }
+      return;
+    }
+    if (code === 'KeyE' && this.characterId === 'tfuneon' && this.tfuneon.holdingE && this.player) {
       const wasHold = this.tfuneon.holdETimer >= 0.25;
       this.tfuneon.holdingE = false;
       this.tfuneon.holdETimer = 0;
@@ -5551,7 +5582,7 @@ export class StickmanGameEngine {
         this.trySkillE();
       }
     }
-    if (e.code === 'KeyE' && this.characterId === 'gnyx' && this.gnyx.holdingE && this.player) {
+    if (code === 'KeyE' && this.characterId === 'gnyx' && this.gnyx.holdingE && this.player) {
       const gnyxMaxE = 6.0 * this.getEffectiveCooldownMult();
       const didCast = this.gnyx.releaseHoldE(
         this.player.x,
@@ -5641,6 +5672,7 @@ export class StickmanGameEngine {
   }
 
   private pressPointer(button: number): void {
+    if (this.isPlayerTimeFrozen()) return;
     if (this.mode === 'pvp_local' && this.pvpSync.isInputLocked()) return;
     if (button === 0 && this.characterId === 'moutte' && (this.moutte.lockRemaining > 0
       ? this.fireMoutteQ() : this.moutte.aiming && this.lockMoutteTarget(this.getMouseWorldPos(false)))) return;
@@ -5699,6 +5731,7 @@ export class StickmanGameEngine {
   private releasePointer(button: number): void {
     if (button === 0) {
       this.leftMouseDown = false;
+      if (this.isPlayerTimeFrozen()) return;
       if (this.characterId === 'mujinkafu' && this.mujinkafu.drawingQ) {
         this.mujinkafu.endDrawStroke();
       }
@@ -5715,6 +5748,7 @@ export class StickmanGameEngine {
 
   private isPlayerActionLocked(f: Fighter): boolean {
     return (
+      (f.isPlayer && this.isPlayerTimeFrozen()) ||
       f.state === 'hit' ||
       f.state === 'knockback' ||
       f.state === 'getup' ||
@@ -5948,6 +5982,7 @@ export class StickmanGameEngine {
   }
 
   private tryJump(): void {
+    if (this.isPlayerTimeFrozen()) return;
     if (this.enemyTraits.isPlayerRooted() || this.enemyTraits.isPlayerGrabbed()) return;
     const p = this.player;
     // During Aether Q 7s Storm Flight, W controls continuous mid-air altitude instead of ground jump!
@@ -5995,6 +6030,7 @@ export class StickmanGameEngine {
 
   /** Universal High-Skill Active Deflect (K / C / RMB): 0.24s Golden Perfect Window + 0.24s Guard Hold. */
   private tryDeflect(): void {
+    if (this.isPlayerTimeFrozen()) return;
     const p = this.player;
     if (p.state === 'kazetsuStormSlash' || (this.mode === 'pvp_local' && p.state === 'impaled')) return;
     if (this.characterId === 'juraen' && this.juraen.aimingE) {
@@ -6056,6 +6092,7 @@ export class StickmanGameEngine {
   }
 
   private tryDodge(): void {
+    if (this.isPlayerTimeFrozen()) return;
     const p = this.player;
     if (p.state === 'kazetsuStormSlash' || (this.mode === 'pvp_local' && p.state === 'impaled')) return;
     // If Ronin is currently hovering in Q (7s Manual Aim) -> pressing Q again ALSO launches 15 swords straight at cursor!
@@ -6218,7 +6255,9 @@ export class StickmanGameEngine {
         p.aodawaColumnsLeft = AODAWA_Q.columns - index - 1;
         p.aodawaNextPlacementAt = this.clock + AODAWA_Q.placementDelay;
         this.sonLam.plantAodawaColumn(clickWorld.x, index, true);
+        const vx = p.vx;
         this.beginAttack(p, { ...PLAYER_ATTACKS.aodawaSkillQ, duration: 0.23 });
+        p.vx = vx;
       }
       return;
     }
@@ -6289,11 +6328,7 @@ export class StickmanGameEngine {
   }
 
   private aodawaPlacementY(point: Vec2): number | undefined {
-    const halfWidth = aodawaColumnHalfWidth(AODAWA_Q.columns - (this.player.aodawaColumnsLeft ?? 0)) + 12;
-    if (Math.abs(point.x - this.player.x) > AODAWA_Q.range ||
-      point.x - halfWidth < this.arena.arenaLeft || point.x + halfWidth > this.arena.arenaRight ||
-      this.sonLam.hasAodawaColumnNear(point.x, halfWidth) ||
-      this.aodawaStoneSteps.some((step) => point.x + halfWidth >= step.left && point.x - halfWidth <= step.right)) return;
+    if (point.x < this.arena.arenaLeft || point.x > this.arena.arenaRight) return;
     if (!this.terrain.isVoidFloatingMode()) return this.aodawaFloorY(point.x);
     return this.terrain.voidRocks.getUndeformedSurfaceNearFeet(point.x, point.y);
   }
@@ -6342,7 +6377,7 @@ export class StickmanGameEngine {
   }
 
   private aodawaLeapRange(): number {
-    if (this.mode === 'pvp_local') return 710 * AODAWA_E.vision;
+    if (this.mode === 'pvp_local') return 710 * AODAWA_E.vision * AODAWA_BASIC.vision;
     const normalView = (this.app?.screen.width ?? 960) * 0.5 / (this.world.scale.x || 1);
     return normalView * AODAWA_E.vision;
   }
@@ -6462,8 +6497,8 @@ export class StickmanGameEngine {
       hit: (_, hit) => {
         if (hit.shot && (this.stopSonLamShot(hit.shot, stats.baseAtk * hit.power) ||
           this.sonLam.strikeSpirits(hit.shot.from, hit.shot.to, 24, stats.baseAtk * hit.power))) return false;
-        if (target.invincibleTimer > 0 || this.tryChindSubstitute() ||
-          (!hit.piercing && this.checkPlayerDefenseNegation(rival, target))) return false;
+        if ((!hit.undodgeable && target.invincibleTimer > 0) ||
+          (!hit.piercing && this.checkPlayerDefenseNegation(rival, target, hit.undodgeable))) return false;
         const before = target.hp;
         const spec = sonLamAttack(rival.stance as SonLamId, hit.aodawa === 'ridge' ? 'q' : hit.skill ? 'e' : 'basic');
         this.resolveIncomingHit(rival, target, {
@@ -6503,7 +6538,7 @@ export class StickmanGameEngine {
       },
       hit: (candidate, hit) => {
         const target = this.enemies.find((enemy) => enemy.id === candidate.id);
-        if (!target || target.invincibleTimer > 0 || target.state === 'death' || target.hp <= 0) return false;
+        if (!target || (!hit.undodgeable && target.invincibleTimer > 0) || target.state === 'death' || target.hp <= 0) return false;
         const physical = CHARACTER_DEFINITIONS[this.characterId].stats.damageType === 'physical';
         const armor = hit.piercing ? 0 : physical ? target.armor : target.magicArmor;
         const guard = !hit.piercing && target.state === 'block' && (p.x - target.x) * target.facing > 0 ? 0.56 : 1;
@@ -6521,6 +6556,7 @@ export class StickmanGameEngine {
         this.applyNewHeroDirectDamage(target.id, damage, dir * 70, 0, hit.stun ?? 0, Boolean(hit.piercing || hit.aodawa || hit.heavy), {
           isPhysical: physical, preserveMotion: hit.preserveMotion || target.isBoss || Boolean(hit.aodawa), extraLifesteal, forceCrit: hit.crit,
         });
+        if (hit.undodgeable && target.hp < before && this.mode === 'pvp_local') this.pvpMoutteLockedHit = true;
         if (hit.slow && target.hp < before && !this.isFighterControlImmune(target)) {
           if (target.isBoss) target.bossControlSlowTimer = Math.max(target.bossControlSlowTimer ?? 0, hit.slow);
           else target.slowTimer = Math.max(target.slowTimer, hit.slow);
@@ -6631,6 +6667,7 @@ export class StickmanGameEngine {
         return target ? ctx.hit(target, {
           power, skill: true, preserveMotion: true, crit: kind === 'e', heavy: kind === 'q',
           slow: kind === 'q' ? MOUTTE.birdSlow : kind === 'e' ? MOUTTE.dashSlow : undefined,
+          undodgeable: kind === 'q',
         }) : false;
       }, { ...this.moutteCenter(f), id: f.id }, (power) => {
         if (f.invincibleTimer > 0 || f.hp <= 1 || this.phase === 'lobby') return;
@@ -6658,7 +6695,7 @@ export class StickmanGameEngine {
       .map((target) => ({ ...this.moutteCenter(target), id: target.id, head: this.fighterHead(target) }));
   }
 
-  private updateSonLam(dt: number, draw: boolean): void {
+  private updateSonLam(dt: number, draw: boolean, freezeRival = false): void {
     const rival = this.mode === 'duel' && this.phase === 'playing' ? this.enemies[0] : undefined;
     const steps: AodawaStoneStep[] = [];
     const renderEffects = (effects: ReturnType<SonLamController['visuals']>) => {
@@ -6669,11 +6706,18 @@ export class StickmanGameEngine {
     };
     if (draw) this.sonLamGraphics.clear();
     if (this.characterId === 'moutte') this.updateMoutte(this.player, this.moutte, dt, draw);
-    if (rival?.stance === 'moutte') this.updateMoutte(rival, this.duelMoutte, dt, draw);
+    if (rival?.stance === 'moutte') {
+      if (!freezeRival) this.updateMoutte(rival, this.duelMoutte, dt, draw);
+      else if (draw) {
+        for (const effect of this.duelMoutte.visuals(this.moutteCenter(rival))) {
+          drawSonLamEffect(this.sonLamGraphics, effect, this.clock);
+        }
+      }
+    }
     if (rival && rival.stance !== 'moutte' && isSonLam(rival.stance) &&
         (rival.stance === 'aodawa' || (rival.state !== 'death' && rival.hp > 0))) {
       const ctx = this.buildDuelSonLamContext(rival);
-      this.duelSonLam.update(rival.stance, dt, ctx);
+      if (!freezeRival) this.duelSonLam.update(rival.stance, dt, ctx);
       if (draw || rival.stance === 'aodawa') renderEffects(this.duelSonLam.visuals(rival.stance, ctx.targets));
     }
     if (this.characterId !== 'moutte' && isSonLam(this.characterId) &&
@@ -6738,6 +6782,7 @@ export class StickmanGameEngine {
   }
 
   private tryPlayerAttack(clickWorld?: Vec2): void {
+    if (this.isPlayerTimeFrozen()) return;
     if (isSonLam(this.characterId)) {
       this.trySonLamAction(this.characterId, 'basic', clickWorld);
       return;
@@ -7408,6 +7453,7 @@ export class StickmanGameEngine {
   }
 
   private trySkillE(): void {
+    if (this.isPlayerTimeFrozen()) return;
     if (this.enemyTraits.isSkillLocked('E')) return;
     if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
     if (isSonLam(this.characterId)) {
@@ -7730,6 +7776,7 @@ export class StickmanGameEngine {
   }
 
   private trySkillQ(): void {
+    if (this.isPlayerTimeFrozen()) return;
     if (this.enemyTraits.isSkillLocked('Q')) return;
     if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
     if (isSonLam(this.characterId)) {
@@ -8468,6 +8515,313 @@ export class StickmanGameEngine {
     return null;
   }
 
+  private updateDuelOpponent(dt: number, rawDt: number): void {
+    if (this.duelAi.roundTransitionTimer > 0) {
+      this.duelAi.roundTransitionTimer = Math.max(0, this.duelAi.roundTransitionTimer - rawDt);
+      if (this.duelAi.roundTransitionTimer <= 0) {
+        if (this.duelAi.matchWinner) {
+          this.phase = 'gameover';
+          this.persistSave();
+          this.emitHud(true);
+        } else {
+          this.startNextDuelRound();
+        }
+      }
+    }
+
+    const rival = this.enemies[0];
+    if (rival) {
+      const playerCastingUlt =
+        this.player.state === 'skillQ' ||
+        this.player.state === 'airSkillQ' ||
+        this.player.state === 'denraiHighNoon' ||
+        this.player.state === 'aetherStormQ' ||
+        this.player.state === 'kazetsuSkillQ' ||
+        this.player.state === 'gnyxSkillQ' ||
+        this.player.state === 'juraenAimQ' ||
+        this.player.state === 'mujinkafuUltDraw' ||
+        this.player.state === 'takayoTransformQ' ||
+        this.player.state === 'oceanorSkillQ' ||
+        this.player.state === 'huyiyangSkillQ' ||
+        this.player.state === 'kenseiSkillQ' ||
+        this.player.state === 'chronosTimeStopQ' ||
+        this.player.state === 'nagozaeSkillQ' ||
+        this.player.state === 'zhimingDrawQ' ||
+        this.player.state === 'zhimingDragonQ' ||
+        this.player.state === 'tfuneonCloseCrushQ' ||
+        this.player.state === 'tfuneonSmgSprayQ' ||
+        this.mujinkafu.drawingQ ||
+        this.zhiming.drawingQ;
+      const playerHeavy = Boolean(this.player.currentAttack?.heavy);
+      this.duelAi.update({
+        dt,
+        clock: this.clock,
+        groundY: this.arena.groundY,
+        arenaLeft: this.arena.arenaLeft,
+        arenaRight: this.arena.arenaRight,
+        player: {
+          x: this.player.x,
+          y: this.player.y,
+          vx: this.player.vx,
+          vy: this.player.vy,
+          facing: this.player.facing,
+          hp: this.player.hp,
+          maxHp: this.player.maxHp,
+          scale: this.player.scale,
+          state: this.player.state,
+          stateTime: this.player.stateTime,
+          stateDuration: this.player.stateDuration,
+          invincibleTimer: this.player.invincibleTimer,
+          stunTimer: this.player.stunTimer,
+          onGround: this.isFighterGrounded(this.player),
+        },
+        playerHeroId: this.characterId,
+        playerHidden: this.denraiStealthTimer > 0,
+        playerCastingUlt,
+        playerAttackingHeavy: playerHeavy,
+        ai: {
+          x: rival.x,
+          y: rival.y,
+          vx: rival.vx,
+          vy: rival.vy,
+          facing: rival.facing,
+          hp: rival.hp,
+          maxHp: rival.maxHp,
+          scale: rival.scale,
+          state: rival.state,
+          stateTime: rival.stateTime,
+          stateDuration: rival.stateDuration,
+          invincibleTimer: rival.invincibleTimer,
+          stunTimer: rival.stunTimer,
+          onGround: this.isFighterGrounded(rival),
+        },
+        setAiPosition: (x, y, vx, vy, facing) => {
+          const speed = this.controlMoveMultiplier(rival);
+          const nextX = rival.x + (x - rival.x) * speed;
+          const clearX = aodawaWallLimit(rival.x, nextX, y, this.arena.groundY, this.aodawaStoneSteps);
+          rival.x = Math.max(this.arena.arenaLeft + 65, Math.min(this.arena.arenaRight - 65, clearX));
+          rival.y = Math.min(this.aodawaFloorY(rival.x), y);
+          rival.vx = clearX === nextX ? vx * speed : 0;
+          rival.vy = vy;
+          rival.facing = facing;
+          if (
+            rival.aiAnimTimer <= 0 &&
+            !rival.currentAttack &&
+            rival.state === 'idle' &&
+            Math.abs(vx) > 40 &&
+            this.isFighterGrounded(rival)
+          ) {
+            rival.state = 'run';
+          }
+        },
+        setAiState: (st, dur, invinc) => {
+          rival.currentAttack = null;
+          rival.state = st;
+          rival.stateTime = 0;
+          rival.stateDuration = dur;
+          rival.aiAnimTimer = dur;
+          if (invinc) rival.invincibleTimer = Math.max(rival.invincibleTimer, invinc);
+        },
+        triggerAiMelee: (heavy) => {
+          rival.aiAnimTimer = 0;
+          rival.facing = this.player.x >= rival.x ? 1 : -1;
+          if (isSonLam(rival.stance)) {
+            this.duelSonLam.prepare({ x: this.player.x, y: this.player.y - 48 });
+            const attack = heavy && rival.stance === 'aodawa' ? PLAYER_ATTACKS.aodawaCleave :
+              rival.stance === 'moutte' && this.duelMoutte.nextUsesLeftHand() ? PLAYER_ATTACKS.moutteStrikeL :
+              sonLamAttack(rival.stance, 'basic');
+            this.beginAttack(rival, { ...attack, nextCombo: undefined });
+            return;
+          }
+          const heroSpecMap: Record<Exclude<CharacterId, SonLamId>, { light: AttackSpec; heavy: AttackSpec }> = {
+            ronin: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack4 },
+            alkone: { light: PLAYER_ATTACKS.alkoneAttack1, heavy: PLAYER_ATTACKS.alkoneAttack4 },
+            denrai: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack3 },
+            chind: { light: PLAYER_ATTACKS.chindAttack1, heavy: PLAYER_ATTACKS.chindAttack3 },
+            aether: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack3 },
+            kazetsu: { light: PLAYER_ATTACKS.kazetsuAttack1, heavy: PLAYER_ATTACKS.kazetsuAttack4 },
+            gnyx: { light: PLAYER_ATTACKS.gnyxAttack1, heavy: PLAYER_ATTACKS.gnyxAttack3 },
+            juraen: this.duelAi.juraenHasLance
+              ? { light: PLAYER_ATTACKS.juraenLance1, heavy: PLAYER_ATTACKS.juraenLance3 }
+              : { light: PLAYER_ATTACKS.juraenDagger1, heavy: PLAYER_ATTACKS.juraenDagger2 },
+            mujinkafu: { light: PLAYER_ATTACKS.mujinkafuAtk1, heavy: PLAYER_ATTACKS.mujinkafuAtk3 },
+            takayo: { light: PLAYER_ATTACKS.takayoAttack1, heavy: PLAYER_ATTACKS.takayoAttack4 },
+            oceanor: { light: PLAYER_ATTACKS.oceanorAttack1, heavy: PLAYER_ATTACKS.oceanorAttack3 },
+            huyiyang: { light: PLAYER_ATTACKS.huyiyangThrow, heavy: PLAYER_ATTACKS.huyiyangSkillE },
+            kensei: { light: PLAYER_ATTACKS.kenseiAttack1, heavy: PLAYER_ATTACKS.kenseiAttack3 },
+            chronos: { light: PLAYER_ATTACKS.chronosCast, heavy: PLAYER_ATTACKS.chronosRewindE },
+            nagozae: { light: PLAYER_ATTACKS.nagozaeAttack1, heavy: PLAYER_ATTACKS.nagozaeAttack4 },
+            zhiming: { light: PLAYER_ATTACKS.zhimingAttack1, heavy: PLAYER_ATTACKS.zhimingAttack4 },
+            tfuneon: { light: PLAYER_ATTACKS.tfuneonBaton1, heavy: PLAYER_ATTACKS.tfuneonBaton3 },
+            veldris: { light: PLAYER_ATTACKS.veldrisShoot, heavy: PLAYER_ATTACKS.veldrisPierceShot },
+          };
+          const picked = heroSpecMap[rival.stance];
+          const visualSpec = heavy ? picked.heavy : picked.light;
+          const duelAttack: AttackSpec = {
+            ...visualSpec,
+            nextCombo: undefined,
+            damage: heavy ? 24 : 15,
+            knockbackX: heavy ? 320 : 140,
+            knockbackY: heavy ? -150 : -45,
+            hitstop: heavy ? 0.048 : 0.024,
+            energyGain: 0,
+          };
+          this.beginAttack(rival, duelAttack);
+        },
+        canCastQ: () => true,
+        castSharedSkill: (slot, dir) => {
+          if (slot === 'Q' && rival.stance === 'denrai') {
+            rival.aiAnimTimer = 0;
+            this.startDenraiHighNoon(rival, { x: this.player.x, y: this.player.y - 48 * this.player.scale });
+            return { label: 'Q · DUAL HIGH NOON', duration: rival.stateDuration };
+          }
+          if (slot === 'E' && rival.stance === 'takayo' && this.duelAi.newHeroes.isTakayoRobot()) {
+            rival.aiAnimTimer = 0;
+            this.startTakayoRocketPunch(rival, { x: this.player.x, y: this.player.y - 49 * this.player.scale });
+            return { label: 'E · ĐẤM TÊN LỬA', duration: rival.stateDuration };
+          }
+          if (isSonLam(rival.stance)) {
+            const action = slot === 'Q' ? 'q' : 'e';
+            rival.aiAnimTimer = 0;
+            rival.facing = dir;
+            this.duelSonLam.prepare({ x: this.player.x, y: this.player.y - 48 });
+            this.beginAttack(rival, sonLamAttack(rival.stance, action));
+            if (rival.stance === 'aodawa' && action === 'e') this.prepareAodawaLeap(rival, this.player.x);
+            return { label: action.toUpperCase(), duration: rival.stateDuration };
+          }
+          if (slot === 'Q') return null;
+          const binding = SHARED_SKILL_KITS[this.duelOpponentId]?.[slot];
+          if (!binding) return null;
+          rival.aiAnimTimer = 0;
+          rival.facing = dir;
+          binding.cast(rival, this.buildSharedSkillEnv(rival, true));
+          return { label: binding.label, duration: rival.stateDuration };
+        },
+        triggerAiDodge: (dir) => {
+          rival.currentAttack = null;
+          rival.state = 'dodge';
+          rival.stateTime = 0;
+          rival.stateDuration = 0.28;
+          rival.invincibleTimer = 0.34;
+          rival.facing = dir;
+          rival.vx = dir * 680;
+          this.vfx.spawnDodgeArc(rival.x, rival.y, dir, {
+            outer: rival.palette.slashOuter,
+            mid: rival.palette.outline,
+            core: rival.palette.slashCore,
+          });
+          this.vfx.spawnFloatingText(rival.x, rival.y - 104, 'EVADE!', 0x7dd3fc, 17);
+          sound.playDash(true);
+        },
+        damagePlayer: (rawDmg, kbX, kbY, heavy, stunSec, tag) => {
+          if (this.player.state === 'death' || this.duelAi.roundTransitionTimer > 0) return;
+          if (
+            this.characterId === 'kensei' &&
+            this.kensei.tryParryIncomingHit(
+              rival.x,
+              this.buildKenseiCtx({ x: rival.x, y: rival.y - 48 })
+            )
+          ) {
+            return;
+          }
+          if (this.tryChindSubstitute()) return;
+          if (this.alkoneBloodRageTimer > 0) {
+            this.vfx.spawnFloatingText(this.player.x, this.player.y - 108, 'IMMUNE!', 0xfef08a, 18);
+            return;
+          }
+          const debuffScale = (rival.atkDebuffTimer > 0 ? 0.8 : 1.0) * (rival.combatWeakenTimer > 0 ? 0.7 : 1.0) *
+            this.aodawaAttackMultiplier(rival);
+          const totalArmor = this.getEffectivePlayerArmor();
+          const red = 100 / (100 + Math.max(0, totalArmor));
+          let dmg = Math.max(4, Math.round(rawDmg * DUEL_BOT_BALANCE.damage * this.opponentGearDamageScale * debuffScale * red));
+          if (this.characterId === 'tfuneon') {
+            const swatRes = this.tfuneon.processIncomingDamage(
+              dmg,
+              this.tfuneon.stance === 'melee',
+              rival.x,
+              this.player.x,
+              this.player.y,
+              (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
+              (ev) => this.pushEvent('tfuneon', ev)
+            );
+            dmg = Math.max(2, Math.round(dmg * swatRes.dmgMult));
+            if (swatRes.reflectedDmg > 0) {
+              this.applyNewHeroDirectDamage(rival.id, swatRes.reflectedDmg, (rival.x >= this.player.x ? 1 : -1) * 160, -50, 0, false, {
+                tag: 'PHẢN 15%!',
+              });
+            }
+          }
+          const hpDmg = this.absorbPlayerDamageWithShield(dmg);
+          this.player.hp = Math.max(0, this.player.hp - hpDmg);
+          this.reflectGearDamage(hpDmg, rival);
+          this.player.flashTimer = 0.14;
+          const duelKb = this.computePlayerEdgeAwareKnockback(this.player, kbX, kbY);
+          const resistsCombatResolve = this.resistsHitReaction(this.player);
+          if (!resistsCombatResolve) {
+            this.player.vx = duelKb.vx;
+            this.player.vy = Math.min(this.player.vy, duelKb.vy);
+          }
+          const resistsFlinch = this.characterId === 'juraen' && this.player.hp > 0 &&
+            this.juraen.resistsChainHit(battleRandom);
+          if (!resistsCombatResolve && stunSec && stunSec > 0 && this.player.hp > 0 && !resistsFlinch) {
+            this.player.currentAttack = null;
+            this.player.state = 'stunned';
+            this.player.stateTime = 0;
+            this.player.stunTimer = Math.max(this.player.stunTimer, stunSec);
+            if (this.characterId === 'juraen') {
+              this.juraen.cancelELeapAim();
+              this.juraen.cancelQAim();
+            }
+          } else if (!resistsCombatResolve && heavy && this.player.hp > 0 && !resistsFlinch) {
+            this.player.currentAttack = null;
+            this.player.state = 'hit';
+            this.player.stateTime = 0;
+            this.player.stateDuration = 0.32;
+            if (this.characterId === 'juraen') {
+              this.juraen.cancelELeapAim();
+              this.juraen.cancelQAim();
+            }
+          }
+          this.shakeIntensity = Math.max(this.shakeIntensity, heavy ? 14 : 7);
+          this.vfx.spawnImpact(this.player.x, this.player.y - 52, (Math.sign(kbX || 1) as 1 | -1), rival.palette, heavy, this.stats.vfxScale);
+          this.spawnDamageNumber(this.player.x, this.player.y - 98, dmg, { kind: 'playerHit', heavy });
+          sound.playHit(heavy);
+          if (this.player.hp <= 0) {
+            this.handleDuelRoundEnd('ai');
+          }
+        },
+        triggerPlayerPerfectDodge: () => {
+          this.slowMoTimer = 0.28;
+          this.energy = Math.min(this.maxEnergy, this.energy + 25 * this.stats.energyGainMult);
+          this.vfx.spawnAuraRing(this.player.x, this.player.y - 46, 0x38bdf8, 125);
+          this.vfx.spawnFloatingText(this.player.x, this.player.y - 118, 'PERFECT DODGE! +25% NL', 0x7dd3fc, 20);
+          this.pushEvent('dodge', 'PERFECT DODGE!');
+          sound.playDash(true);
+        },
+        spawnAuraRing: (x, y, c, r) => this.vfx.spawnAuraRing(x, y, c, r),
+        spawnFloatingText: (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
+        addShake: (a) => {
+          this.shakeIntensity = Math.max(this.shakeIntensity, a);
+        },
+        pushEvent: (label) => this.pushEvent('combo', label),
+        playSlash: (step) => sound.playHeroBasicAttack(this.duelOpponentId, step >= 4, step),
+        playShoot: (heavy) =>
+          this.duelOpponentId === 'juraen'
+            ? sound.playJuraenPressureShot(heavy)
+            : sound.playGunshot(heavy),
+        playDash: () => sound.playDash(true),
+        playBurst: () => sound.playHeroBurst(this.duelOpponentId),
+      });
+    }
+  }
+
+  private isPlayerTimeFrozen(): boolean {
+    if (this.phase !== 'playing') return false;
+    if (this.mode === 'pvp_local') return this.lanTimeFrozen && !this.pvpSync.roundTransitionTimer;
+    return this.mode === 'duel' && !this.duelAi.roundTransitionTimer &&
+      this.enemies[0]?.stance === 'chronos' && this.duelAi.wave2Heroes.isChronosTimeStop();
+  }
+
   // --- Main Step ---
 
   private step(rawDt: number, draw: boolean): void {
@@ -8489,6 +8843,23 @@ export class StickmanGameEngine {
       this.renderScreenFlash(rawDt);
       return;
     }
+
+    if (this.isPlayerTimeFrozen()) {
+      if (this.mode === 'duel') {
+        this.clock += rawDt;
+        const rival = this.enemies[0];
+        if (rival) this.updateFighter(rival, rawDt, draw);
+        this.updateDuelOpponent(rawDt, rawDt);
+        this.vfx.update(rawDt, draw);
+      }
+      if (draw) {
+        this.renderFighterFrame(this.player);
+        if (!this.secondary) this.updateCamera(rawDt);
+        this.renderScreenFlash(rawDt);
+      }
+      return;
+    }
+    const chronosTimeStopped = this.characterId === 'chronos' && this.chronos.isTimeStopped();
 
     if (this.playerDropThroughTimer > 0) {
       this.playerDropThroughTimer = Math.max(0, this.playerDropThroughTimer - rawDt);
@@ -8522,8 +8893,8 @@ export class StickmanGameEngine {
     const zhimingSlowMo = this.characterId === 'zhiming' && this.zhiming.drawingQ;
     const chindSlowMo = this.player?.state === 'chindAimE';
     const juraenSlowMo = this.characterId === 'juraen' && this.juraen.aimingQ;
-    const remoteDomainScale = this.mode === 'pvp_local' && this.phase === 'playing' && !this.isTakayoRobot(this.player)
-      ? this.pvpSync.remoteDomainSlow : 1;
+    const remoteDomainScale = this.mode === 'pvp_local' && this.phase === 'playing' && !this.isTakayoRobot(this.player) &&
+      this.enemies[0]?.stance !== 'chronos' ? this.pvpSync.remoteDomainSlow : 1;
     const localTimeScale = mujinSlowMo
       ? this.mode === 'pvp_local'
         ? 0.68
@@ -8547,7 +8918,7 @@ export class StickmanGameEngine {
       : this.slowMoTimer > 0
       ? 0.28
       : 1;
-    const timeScale = Math.min(localTimeScale, remoteDomainScale);
+    const timeScale = chronosTimeStopped ? 1 : Math.min(localTimeScale, remoteDomainScale);
     if (this.slowMoTimer > 0) {
       this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
     }
@@ -8729,6 +9100,8 @@ export class StickmanGameEngine {
     const pvpRemote = this.mode === 'pvp_local' && this.phase === 'playing' ? this.enemies[0] ?? null : null;
     this.pvpShots = [];
     this.pvpAchikoBleed = undefined;
+    this.pvpMoutteLockedHit = false;
+    this.pvpAodawaTrueDamage = 0;
     this.pvpAodawaImpact = undefined;
     const pvpRemoteBefore = pvpRemote
       ? {
@@ -8747,7 +9120,7 @@ export class StickmanGameEngine {
       : null;
 
     // Phase 2 expansion systems (Maps 6–8 ONLY; zero overhead and zero behavior change on Maps 1–5)
-    if (this.activeExpansionMap && this.phase === 'playing') {
+    if (!chronosTimeStopped && this.activeExpansionMap && this.phase === 'playing') {
       if (this.triggerZones.isActive()) {
         this.triggerZones.update(this.player.x, (zone) => this.spawnExpansionTriggerZone(zone));
       }
@@ -8797,12 +9170,11 @@ export class StickmanGameEngine {
     }
 
     // Phase 3 composable enemy traits (Survival Waves, Boss Rush, Maps 6–8; zero overhead on Maps 1–5)
-    if (this.phase === 'playing' && this.mode !== 'pvp_local' && this.mode !== 'duel' && this.player) {
+    if (!chronosTimeStopped && this.phase === 'playing' && this.mode !== 'pvp_local' && this.mode !== 'duel' && this.player) {
       this.enemyTraits.update(dt, this.buildEnemyTraitContext());
     }
 
-    // Update Fighters (Chronos Q Time Stop freezes regular enemies & slows Boss by 85%!)
-    const chronosTimeStopped = this.characterId === 'chronos' && this.chronos.isTimeStopped();
+    // Time Stop pauses enemy physics, AI, attacks and status timers.
     this.updateFighter(this.player, dt, draw);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
@@ -8810,18 +9182,12 @@ export class StickmanGameEngine {
         continue;
       }
       if (e.hp <= 0 && !e.isDummy) this.handleEnemyKilled(this.player, e, e.facing);
-      const timeStopped = chronosTimeStopped && !e.killed && !this.isTakayoRobot(e);
-      const eDt = timeStopped ? (e.isBoss || e.archetype === 'duelist' ? dt * 0.15 : 0) : dt;
-      if (this.phase === 'playing' && eDt > 0 && !e.killed && e.state !== 'death') {
-        this.updateEnemyAI(e, eDt);
+      if (chronosTimeStopped) {
+        if (draw) this.renderFighterFrame(e);
+        continue;
       }
-      if (eDt > 0) {
-        this.updateFighter(e, eDt, draw);
-      } else {
-        // Frozen in Chronos Q Time Stop — keep exact pose & position while redrawing HP/flash!
-        e.flashTimer = Math.max(0, e.flashTimer - dt);
-        this.updateFighter(e, 0, draw);
-      }
+      if (this.phase === 'playing' && !e.killed && e.state !== 'death') this.updateEnemyAI(e, dt);
+      this.updateFighter(e, dt, draw);
 
       // Keep Lobby/Training dummies immortal & fresh
       if (e.isDummy && e.hp < e.maxHp * 0.45) {
@@ -8839,7 +9205,7 @@ export class StickmanGameEngine {
       }
     }
 
-    this.updateSonLam(dt, draw);
+    this.updateSonLam(dt, draw, chronosTimeStopped);
     // Update all dynamic projectiles, petals & waves
     this.updateFlyingSwords(dt);
     this.updateThrownDaggers(dt);
@@ -8856,9 +9222,8 @@ export class StickmanGameEngine {
       this.relicStormConduitCd = Math.max(0, this.relicStormConduitCd - dt);
     }
 
-    if (this.phase === 'playing' && this.player) {
-      const hazardDt = chronosTimeStopped ? 0 : dt;
-      this.hazards.update(hazardDt, {
+    if (!chronosTimeStopped && this.phase === 'playing' && this.player) {
+      this.hazards.update(dt, {
         playerX: this.player.x,
         playerY: this.player.y,
         playerInvincible: this.player.invincibleTimer > 0,
@@ -8998,10 +9363,12 @@ export class StickmanGameEngine {
           })),
         ];
         const tCb = this.buildTerrainCallbacks();
-        this.updateNaturalHazards(dt);
-        this.terrain.update(dt, this.player.x, terrainFighters, tCb, rawDt);
+        if (!chronosTimeStopped) {
+          this.updateNaturalHazards(dt);
+          this.terrain.update(dt, this.player.x, terrainFighters, tCb, rawDt);
+        }
         for (const tf of terrainFighters) {
-          if (!tf.isPlayer && tf.alive && tf.knockbackActive) {
+          if (!chronosTimeStopped && !tf.isPlayer && tf.alive && tf.knockbackActive) {
             this.terrain.checkWallCrash(tf, tCb);
           }
         }
@@ -9409,305 +9776,8 @@ export class StickmanGameEngine {
     this.chindMarks.container.visible = this.characterId === 'chind';
     this.duelAi.container.visible = this.mode === 'duel' && this.phase === 'playing';
 
-    // 1v1 HERO DUEL (VS AI DUELIST) BO3 ROUND TRANSITION & SMART AI UPDATE!
-    if (this.mode === 'duel' && this.phase === 'playing' && this.player) {
-      if (this.duelAi.roundTransitionTimer > 0) {
-        this.duelAi.roundTransitionTimer = Math.max(0, this.duelAi.roundTransitionTimer - rawDt);
-        if (this.duelAi.roundTransitionTimer <= 0) {
-          if (this.duelAi.matchWinner) {
-            this.phase = 'gameover';
-            this.persistSave();
-            this.emitHud(true);
-          } else {
-            this.startNextDuelRound();
-          }
-        }
-      }
-
-      const rival = this.enemies[0];
-      if (rival) {
-        const playerCastingUlt =
-          this.player.state === 'skillQ' ||
-          this.player.state === 'airSkillQ' ||
-          this.player.state === 'denraiHighNoon' ||
-          this.player.state === 'aetherStormQ' ||
-          this.player.state === 'kazetsuSkillQ' ||
-          this.player.state === 'gnyxSkillQ' ||
-          this.player.state === 'juraenAimQ' ||
-          this.player.state === 'mujinkafuUltDraw' ||
-          this.player.state === 'takayoTransformQ' ||
-          this.player.state === 'oceanorSkillQ' ||
-          this.player.state === 'huyiyangSkillQ' ||
-          this.player.state === 'kenseiSkillQ' ||
-          this.player.state === 'chronosTimeStopQ' ||
-          this.player.state === 'nagozaeSkillQ' ||
-          this.player.state === 'zhimingDrawQ' ||
-          this.player.state === 'zhimingDragonQ' ||
-          this.player.state === 'tfuneonCloseCrushQ' ||
-          this.player.state === 'tfuneonSmgSprayQ' ||
-          this.mujinkafu.drawingQ ||
-          this.zhiming.drawingQ;
-        const playerHeavy = Boolean(this.player.currentAttack?.heavy);
-        this.duelAi.update({
-          dt,
-          clock: this.clock,
-          groundY: this.arena.groundY,
-          arenaLeft: this.arena.arenaLeft,
-          arenaRight: this.arena.arenaRight,
-          player: {
-            x: this.player.x,
-            y: this.player.y,
-            vx: this.player.vx,
-            vy: this.player.vy,
-            facing: this.player.facing,
-            hp: this.player.hp,
-            maxHp: this.player.maxHp,
-            scale: this.player.scale,
-            state: this.player.state,
-            stateTime: this.player.stateTime,
-            stateDuration: this.player.stateDuration,
-            invincibleTimer: this.player.invincibleTimer,
-            stunTimer: this.player.stunTimer,
-            onGround: this.isFighterGrounded(this.player),
-          },
-          playerHeroId: this.characterId,
-          playerHidden: this.denraiStealthTimer > 0,
-          playerCastingUlt,
-          playerAttackingHeavy: playerHeavy,
-          ai: {
-            x: rival.x,
-            y: rival.y,
-            vx: rival.vx,
-            vy: rival.vy,
-            facing: rival.facing,
-            hp: rival.hp,
-            maxHp: rival.maxHp,
-            scale: rival.scale,
-            state: rival.state,
-            stateTime: rival.stateTime,
-            stateDuration: rival.stateDuration,
-            invincibleTimer: rival.invincibleTimer,
-            stunTimer: rival.stunTimer,
-            onGround: this.isFighterGrounded(rival),
-          },
-          setAiPosition: (x, y, vx, vy, facing) => {
-            const speed = this.controlMoveMultiplier(rival);
-            const nextX = rival.x + (x - rival.x) * speed;
-            const clearX = aodawaWallLimit(rival.x, nextX, y, this.arena.groundY, this.aodawaStoneSteps);
-            rival.x = Math.max(this.arena.arenaLeft + 65, Math.min(this.arena.arenaRight - 65, clearX));
-            rival.y = Math.min(this.aodawaFloorY(rival.x), y);
-            rival.vx = clearX === nextX ? vx * speed : 0;
-            rival.vy = vy;
-            rival.facing = facing;
-            if (
-              rival.aiAnimTimer <= 0 &&
-              !rival.currentAttack &&
-              rival.state === 'idle' &&
-              Math.abs(vx) > 40 &&
-              this.isFighterGrounded(rival)
-            ) {
-              rival.state = 'run';
-            }
-          },
-          setAiState: (st, dur, invinc) => {
-            rival.currentAttack = null;
-            rival.state = st;
-            rival.stateTime = 0;
-            rival.stateDuration = dur;
-            rival.aiAnimTimer = dur;
-            if (invinc) rival.invincibleTimer = Math.max(rival.invincibleTimer, invinc);
-          },
-          triggerAiMelee: (heavy) => {
-            rival.aiAnimTimer = 0;
-            rival.facing = this.player.x >= rival.x ? 1 : -1;
-            if (isSonLam(rival.stance)) {
-              this.duelSonLam.prepare({ x: this.player.x, y: this.player.y - 48 });
-              const attack = heavy && rival.stance === 'aodawa' ? PLAYER_ATTACKS.aodawaCleave :
-                rival.stance === 'moutte' && this.duelMoutte.nextUsesLeftHand() ? PLAYER_ATTACKS.moutteStrikeL :
-                sonLamAttack(rival.stance, 'basic');
-              this.beginAttack(rival, { ...attack, nextCombo: undefined });
-              return;
-            }
-            const heroSpecMap: Record<Exclude<CharacterId, SonLamId>, { light: AttackSpec; heavy: AttackSpec }> = {
-              ronin: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack4 },
-              alkone: { light: PLAYER_ATTACKS.alkoneAttack1, heavy: PLAYER_ATTACKS.alkoneAttack4 },
-              denrai: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack3 },
-              chind: { light: PLAYER_ATTACKS.chindAttack1, heavy: PLAYER_ATTACKS.chindAttack3 },
-              aether: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack3 },
-              kazetsu: { light: PLAYER_ATTACKS.kazetsuAttack1, heavy: PLAYER_ATTACKS.kazetsuAttack4 },
-              gnyx: { light: PLAYER_ATTACKS.gnyxAttack1, heavy: PLAYER_ATTACKS.gnyxAttack3 },
-              juraen: this.duelAi.juraenHasLance
-                ? { light: PLAYER_ATTACKS.juraenLance1, heavy: PLAYER_ATTACKS.juraenLance3 }
-                : { light: PLAYER_ATTACKS.juraenDagger1, heavy: PLAYER_ATTACKS.juraenDagger2 },
-              mujinkafu: { light: PLAYER_ATTACKS.mujinkafuAtk1, heavy: PLAYER_ATTACKS.mujinkafuAtk3 },
-              takayo: { light: PLAYER_ATTACKS.takayoAttack1, heavy: PLAYER_ATTACKS.takayoAttack4 },
-              oceanor: { light: PLAYER_ATTACKS.oceanorAttack1, heavy: PLAYER_ATTACKS.oceanorAttack3 },
-              huyiyang: { light: PLAYER_ATTACKS.huyiyangThrow, heavy: PLAYER_ATTACKS.huyiyangSkillE },
-              kensei: { light: PLAYER_ATTACKS.kenseiAttack1, heavy: PLAYER_ATTACKS.kenseiAttack3 },
-              chronos: { light: PLAYER_ATTACKS.chronosCast, heavy: PLAYER_ATTACKS.chronosRewindE },
-              nagozae: { light: PLAYER_ATTACKS.nagozaeAttack1, heavy: PLAYER_ATTACKS.nagozaeAttack4 },
-              zhiming: { light: PLAYER_ATTACKS.zhimingAttack1, heavy: PLAYER_ATTACKS.zhimingAttack4 },
-              tfuneon: { light: PLAYER_ATTACKS.tfuneonBaton1, heavy: PLAYER_ATTACKS.tfuneonBaton3 },
-              veldris: { light: PLAYER_ATTACKS.veldrisShoot, heavy: PLAYER_ATTACKS.veldrisPierceShot },
-            };
-            const picked = heroSpecMap[rival.stance];
-            const visualSpec = heavy ? picked.heavy : picked.light;
-            const duelAttack: AttackSpec = {
-              ...visualSpec,
-              nextCombo: undefined,
-              damage: heavy ? 24 : 15,
-              knockbackX: heavy ? 320 : 140,
-              knockbackY: heavy ? -150 : -45,
-              hitstop: heavy ? 0.048 : 0.024,
-              energyGain: 0,
-            };
-            this.beginAttack(rival, duelAttack);
-          },
-          canCastQ: () => true,
-          castSharedSkill: (slot, dir) => {
-            if (slot === 'Q' && rival.stance === 'denrai') {
-              rival.aiAnimTimer = 0;
-              this.startDenraiHighNoon(rival, { x: this.player.x, y: this.player.y - 48 * this.player.scale });
-              return { label: 'Q · DUAL HIGH NOON', duration: rival.stateDuration };
-            }
-            if (slot === 'E' && rival.stance === 'takayo' && this.duelAi.newHeroes.isTakayoRobot()) {
-              rival.aiAnimTimer = 0;
-              this.startTakayoRocketPunch(rival, { x: this.player.x, y: this.player.y - 49 * this.player.scale });
-              return { label: 'E · ĐẤM TÊN LỬA', duration: rival.stateDuration };
-            }
-            if (isSonLam(rival.stance)) {
-              const action = slot === 'Q' ? 'q' : 'e';
-              rival.aiAnimTimer = 0;
-              rival.facing = dir;
-              this.duelSonLam.prepare({ x: this.player.x, y: this.player.y - 48 });
-              this.beginAttack(rival, sonLamAttack(rival.stance, action));
-              if (rival.stance === 'aodawa' && action === 'e') this.prepareAodawaLeap(rival, this.player.x);
-              return { label: action.toUpperCase(), duration: rival.stateDuration };
-            }
-            if (slot === 'Q') return null;
-            const binding = SHARED_SKILL_KITS[this.duelOpponentId]?.[slot];
-            if (!binding) return null;
-            rival.aiAnimTimer = 0;
-            rival.facing = dir;
-            binding.cast(rival, this.buildSharedSkillEnv(rival, true));
-            return { label: binding.label, duration: rival.stateDuration };
-          },
-          triggerAiDodge: (dir) => {
-            rival.currentAttack = null;
-            rival.state = 'dodge';
-            rival.stateTime = 0;
-            rival.stateDuration = 0.28;
-            rival.invincibleTimer = 0.34;
-            rival.facing = dir;
-            rival.vx = dir * 680;
-            this.vfx.spawnDodgeArc(rival.x, rival.y, dir, {
-              outer: rival.palette.slashOuter,
-              mid: rival.palette.outline,
-              core: rival.palette.slashCore,
-            });
-            this.vfx.spawnFloatingText(rival.x, rival.y - 104, 'EVADE!', 0x7dd3fc, 17);
-            sound.playDash(true);
-          },
-          damagePlayer: (rawDmg, kbX, kbY, heavy, stunSec, tag) => {
-            if (this.player.state === 'death' || this.duelAi.roundTransitionTimer > 0) return;
-            if (
-              this.characterId === 'kensei' &&
-              this.kensei.tryParryIncomingHit(
-                rival.x,
-                this.buildKenseiCtx({ x: rival.x, y: rival.y - 48 })
-              )
-            ) {
-              return;
-            }
-            if (this.tryChindSubstitute()) return;
-            if (this.alkoneBloodRageTimer > 0) {
-              this.vfx.spawnFloatingText(this.player.x, this.player.y - 108, 'IMMUNE!', 0xfef08a, 18);
-              return;
-            }
-            const debuffScale = (rival.atkDebuffTimer > 0 ? 0.8 : 1.0) * (rival.combatWeakenTimer > 0 ? 0.7 : 1.0) *
-              this.aodawaAttackMultiplier(rival);
-            const totalArmor = this.getEffectivePlayerArmor();
-            const red = 100 / (100 + Math.max(0, totalArmor));
-            let dmg = Math.max(4, Math.round(rawDmg * DUEL_BOT_BALANCE.damage * this.opponentGearDamageScale * debuffScale * red));
-            if (this.characterId === 'tfuneon') {
-              const swatRes = this.tfuneon.processIncomingDamage(
-                dmg,
-                this.tfuneon.stance === 'melee',
-                rival.x,
-                this.player.x,
-                this.player.y,
-                (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
-                (ev) => this.pushEvent('tfuneon', ev)
-              );
-              dmg = Math.max(2, Math.round(dmg * swatRes.dmgMult));
-              if (swatRes.reflectedDmg > 0) {
-                this.applyNewHeroDirectDamage(rival.id, swatRes.reflectedDmg, (rival.x >= this.player.x ? 1 : -1) * 160, -50, 0, false, {
-                  tag: 'PHẢN 15%!',
-                });
-              }
-            }
-            const hpDmg = this.absorbPlayerDamageWithShield(dmg);
-            this.player.hp = Math.max(0, this.player.hp - hpDmg);
-            this.reflectGearDamage(hpDmg, rival);
-            this.player.flashTimer = 0.14;
-            const duelKb = this.computePlayerEdgeAwareKnockback(this.player, kbX, kbY);
-            const resistsCombatResolve = this.resistsHitReaction(this.player);
-            if (!resistsCombatResolve) {
-              this.player.vx = duelKb.vx;
-              this.player.vy = Math.min(this.player.vy, duelKb.vy);
-            }
-            const resistsFlinch = this.characterId === 'juraen' && this.player.hp > 0 &&
-              this.juraen.resistsChainHit(battleRandom);
-            if (!resistsCombatResolve && stunSec && stunSec > 0 && this.player.hp > 0 && !resistsFlinch) {
-              this.player.currentAttack = null;
-              this.player.state = 'stunned';
-              this.player.stateTime = 0;
-              this.player.stunTimer = Math.max(this.player.stunTimer, stunSec);
-              if (this.characterId === 'juraen') {
-                this.juraen.cancelELeapAim();
-                this.juraen.cancelQAim();
-              }
-            } else if (!resistsCombatResolve && heavy && this.player.hp > 0 && !resistsFlinch) {
-              this.player.currentAttack = null;
-              this.player.state = 'hit';
-              this.player.stateTime = 0;
-              this.player.stateDuration = 0.32;
-              if (this.characterId === 'juraen') {
-                this.juraen.cancelELeapAim();
-                this.juraen.cancelQAim();
-              }
-            }
-            this.shakeIntensity = Math.max(this.shakeIntensity, heavy ? 14 : 7);
-            this.vfx.spawnImpact(this.player.x, this.player.y - 52, (Math.sign(kbX || 1) as 1 | -1), rival.palette, heavy, this.stats.vfxScale);
-            this.spawnDamageNumber(this.player.x, this.player.y - 98, dmg, { kind: 'playerHit', heavy });
-            sound.playHit(heavy);
-            if (this.player.hp <= 0) {
-              this.handleDuelRoundEnd('ai');
-            }
-          },
-          triggerPlayerPerfectDodge: () => {
-            this.slowMoTimer = 0.28;
-            this.energy = Math.min(this.maxEnergy, this.energy + 25 * this.stats.energyGainMult);
-            this.vfx.spawnAuraRing(this.player.x, this.player.y - 46, 0x38bdf8, 125);
-            this.vfx.spawnFloatingText(this.player.x, this.player.y - 118, 'PERFECT DODGE! +25% NL', 0x7dd3fc, 20);
-            this.pushEvent('dodge', 'PERFECT DODGE!');
-            sound.playDash(true);
-          },
-          spawnAuraRing: (x, y, c, r) => this.vfx.spawnAuraRing(x, y, c, r),
-          spawnFloatingText: (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
-          addShake: (a) => {
-            this.shakeIntensity = Math.max(this.shakeIntensity, a);
-          },
-          pushEvent: (label) => this.pushEvent('combo', label),
-          playSlash: (step) => sound.playHeroBasicAttack(this.duelOpponentId, step >= 4, step),
-          playShoot: (heavy) =>
-            this.duelOpponentId === 'juraen'
-              ? sound.playJuraenPressureShot(heavy)
-              : sound.playGunshot(heavy),
-          playDash: () => sound.playDash(true),
-          playBurst: () => sound.playHeroBurst(this.duelOpponentId),
-        });
-      }
+    if (this.mode === 'duel' && this.phase === 'playing' && this.player && !chronosTimeStopped) {
+      this.updateDuelOpponent(dt, rawDt);
     }
 
     if (this.characterId === 'mujinkafu' && this.player) {
@@ -10143,7 +10213,7 @@ export class StickmanGameEngine {
         this.veldrisAimHoldTimer > 0
           ? this.veldrisAimAngle
           : Math.atan2(mw.y - (this.player.y - 54), mw.x - (this.player.x + this.player.facing * 26));
-      this.veldris.update(dt, this.buildVeldrisCtx(mw, aimA));
+      this.veldris.update(dt, this.buildVeldrisCtx(mw, aimA), draw);
     }
     if (this.roninSpeedBoostTimer > 0) this.roninSpeedBoostTimer = Math.max(0, this.roninSpeedBoostTimer - dt);
     if (this.alkoneBloodEdgeTimer > 0) this.alkoneBloodEdgeTimer = Math.max(0, this.alkoneBloodEdgeTimer - dt);
@@ -10229,6 +10299,8 @@ export class StickmanGameEngine {
             combatWeakenSec: newWeaken,
             shots: this.pvpShots.length ? this.pvpShots : undefined,
             achikoBleed: this.pvpAchikoBleed,
+            moutteLockedHit: this.pvpMoutteLockedHit || undefined,
+            aodawaTrueDamage: this.pvpAodawaTrueDamage || undefined,
             aodawaImpact: this.pvpAodawaImpact,
             denraiHighNoonPoint: this.player.state === 'denraiHighNoon' ? this.player.denraiHighNoonPoint : undefined,
           });
@@ -12381,7 +12453,18 @@ export class StickmanGameEngine {
     if (f.stance === 'denrai' && (f.isPlayer || this.mode === 'duel')) {
       f.renderer.container.visible = !this.isDenraiHiddenFromViewer(f);
     }
-    if (!draw && this.hitstopTimer <= 0) return;
+    if (draw || this.hitstopTimer > 0) {
+      this.renderFighterFrame(f, renderState, chindSwordDrawn, isJuraenCannon, denraiUsingIkAim, veldrisUsingIkAim);
+    }
+  }
+
+  private renderFighterFrame(
+    f: Fighter, renderState = f.state,
+    chindSwordDrawn = f.isPlayer && f.stance === 'chind' && this.sakuraPetals.length > 0,
+    isJuraenCannon = f.isPlayer && f.stance === 'juraen' && this.juraen.form === 'cannon',
+    denraiUsingIkAim = false,
+    veldrisUsingIkAim = false,
+  ): void {
     const energyAura =
       f.state === 'skillQ' || f.state === 'airSkillQ'
         ? 1
@@ -12719,28 +12802,37 @@ export class StickmanGameEngine {
     }
   }
 
-  private moveAodawaDuringPlacement(f: Fighter, dt: number): void {
+  private movePlayerDuringCast(f: Fighter, dt: number, turn: boolean): void {
     const move = this.getMoveInput();
     const grounded = this.isFighterGrounded(f);
     const speed = this.stats.moveSpeed * this.controlMoveMultiplier(f) * (grounded ? 1 : 0.92);
     f.vx += (move * speed - f.vx) * Math.min(1, dt * (grounded ? 18 : 10));
-    if (move && f.state === 'aodawaAimQ') f.facing = move;
+    if (move && turn) f.facing = move;
   }
 
   private updateAttackState(f: Fighter, dt: number): void {
     const spec = f.currentAttack!;
+    if (f.isPlayer && spec.state === 'chronosTimeStopQ') {
+      this.movePlayerDuringCast(f, dt, true);
+      if (f.stateTime >= f.stateDuration) {
+        f.currentAttack = null;
+        f.state = this.isFighterGrounded(f) ? 'idle' : 'fall';
+      }
+      return;
+    }
     if (f.isPlayer && spec.state === 'aodawaAimQ') {
-      this.moveAodawaDuringPlacement(f, dt);
+      this.movePlayerDuringCast(f, dt, true);
       if (f.stateTime >= f.stateDuration) this.cancelAodawaAim();
       return;
     }
     if (f.isPlayer && this.phase === 'playing' && spec.state === 'aodawaSkillQ') {
-      this.moveAodawaDuringPlacement(f, dt);
+      this.movePlayerDuringCast(f, dt, false);
       if (f.stateTime >= f.stateDuration) {
-        if (f.aodawaColumnsLeft) this.beginAttack(f, {
-          ...PLAYER_ATTACKS.aodawaAimQ, duration: AODAWA_Q.aimSeconds - f.stateTime,
-        });
-        else {
+        if (f.aodawaColumnsLeft) {
+          const vx = f.vx;
+          this.beginAttack(f, { ...PLAYER_ATTACKS.aodawaAimQ, duration: AODAWA_Q.aimSeconds - f.stateTime });
+          f.vx = vx;
+        } else {
           f.currentAttack = null;
           f.state = this.isFighterGrounded(f) ? 'idle' : 'fall';
         }
@@ -13599,8 +13691,8 @@ export class StickmanGameEngine {
   }
 
   /** Checks player-side dodge/i-frame/barrier/immunity against an incoming attack (shared by melee & aerial slam). */
-  private checkPlayerDefenseNegation(attacker: Fighter, target: Fighter): boolean {
-    if (target.invincibleTimer > 0) {
+  private checkPlayerDefenseNegation(attacker: Fighter, target: Fighter, undodgeable = false): boolean {
+    if (!undodgeable && target.invincibleTimer > 0) {
       if (target.state === 'dodge' && !attacker.perfectDodgedThisAttack) {
         attacker.perfectDodgedThisAttack = true;
         this.slowMoTimer = 0.28;
@@ -13637,7 +13729,7 @@ export class StickmanGameEngine {
       }
       return true;
     }
-    if (this.tryChindSubstitute()) {
+    if (!undodgeable && this.tryChindSubstitute()) {
       attacker.hitTargets.add(target.id);
       return true;
     }
@@ -14297,6 +14389,16 @@ export class StickmanGameEngine {
         // -20% DEF inside TOXIC_TANK cloud increases damage taken smoothly
         dmg = Math.round(dmg * (1 + BALANCE_RULES.toxicTankDefPenalty));
       }
+    }
+    if (attacker.stance === 'aodawa' &&
+        (spec.state === 'aodawaCut' || spec.state === 'aodawaCross' ||
+         spec.state === 'aodawaCleave' || spec.state === 'aodawaAirCut') &&
+        battleRandom() < AODAWA_BASIC.trueDamageChance) {
+      const baseAttack = attacker.isPlayer ? this.stats.baseAtk : CHARACTER_DEFINITIONS.aodawa.stats.baseAtk;
+      const bonus = Math.max(1, Math.round(baseAttack * AODAWA_BASIC.trueDamagePower));
+      dmg += bonus;
+      if (attacker.isPlayer && this.mode === 'pvp_local') this.pvpAodawaTrueDamage += bonus;
+      this.vfx.spawnFloatingText(target.x, target.y - 122, `+${bonus} ST CHUẨN`, 0xffefc2, 16);
     }
     if (target.isPlayer && spec.piercesArmor && dmg > 0) this.clearChindPetalsOnHit();
     const finalDmg = !target.isPlayer ? dmg : spec.piercesArmor
@@ -15217,6 +15319,7 @@ export class StickmanGameEngine {
       }
     }
     if (this.phase !== 'lobby') effectiveTargetZoom = defaultGameplayZoom(effectiveTargetZoom);
+    if (this.characterId === 'aodawa' && this.phase === 'playing') effectiveTargetZoom /= AODAWA_BASIC.vision;
     this.camZoom += (effectiveTargetZoom - this.camZoom) * (1 - Math.exp(-6.5 * rawDt));
     this.camTilt += (this.targetCamTilt - this.camTilt) * (1 - Math.exp(-7.5 * rawDt));
 
@@ -15729,7 +15832,7 @@ export class StickmanGameEngine {
     // Chronos Q Time Stop: store all damage as Time Marks to detonate ALL AT ONCE (+25%) when time resumes!
     if (
       this.characterId === 'chronos' &&
-      !robot && !opts?.bypassTimeStore &&
+      !opts?.bypassTimeStore &&
       this.chronos.tryStoreTimeDamage(target.id, dmg, target.x, target.y, (x, y, t, c, s) =>
         this.vfx.spawnFloatingText(x, y, t, c, s)
       )
@@ -16494,6 +16597,7 @@ export class StickmanGameEngine {
         isBoss: e.isBoss,
         isDummy: e.isDummy,
         state: e.state,
+        invincibleTimer: e.invincibleTimer,
       })),
       groundY: this.arena.groundY,
       arenaLeft: this.arena.arenaLeft,

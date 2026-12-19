@@ -1,5 +1,7 @@
 import type { Vec2 } from '../types';
 
+export const AODAWA_BASIC = { vision: 1.15, trueDamageChance: 0.25, trueDamagePower: 0.35 } as const;
+
 export const AODAWA_E = {
   vision: 1.35,
   slowSeconds: 3,
@@ -10,12 +12,11 @@ export const AODAWA_E = {
 } as const;
 
 export const AODAWA_Q = {
-  range: 1250,
   height: 250,
   columns: 7,
-  aimSeconds: 3,
+  aimSeconds: 6,
   placementDelay: 0.55,
-  columnSeconds: 3,
+  columnSeconds: 6,
   flatAttack: 25,
   weakenSeconds: 15,
   weakenMultiplier: 0.85,

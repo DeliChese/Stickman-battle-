@@ -36,6 +36,8 @@ export interface DuelCheckpoint {
   dodgeStyle?: Fighter['dodgeStyle'];
 }
 export interface DuelSide {
+  timeStopActive?: () => boolean;
+  setTimeFrozen?: (frozen: boolean) => void;
   oceanorCarry?: () => OceanorCarry | undefined;
   receiveOceanorCarry?: (carry: OceanorCarry) => void;
   sync: LocalPvpSyncController;
@@ -73,6 +75,8 @@ export class LocalPvpDuel {
   private tick = 0;
   private lastReceived = 0;
   private inputSeq = 0;
+  private pendingAim?: DuelControl;
+  private lastCheckpoint = 0;
   private seed = 0;
   private current?: Tick;
   public paused = false;
@@ -101,9 +105,24 @@ export class LocalPvpDuel {
       (control.kind === 'pointer' && control.op === 'release') || control.kind === 'eUp';
     if (this.paused && !release) return true;
     if (this.local === 'p1') this.enqueue('p1', control);
-    else this.send({ type: 'pvp_input', match: this.match, seq: ++this.inputSeq,
-      round: this.sides.p2.sync.roundNumber, control });
+    else if ((control.kind === 'pointer' && control.op === 'move') || (control.kind === 'aim' && control.active)) {
+      this.pendingAim = control;
+    } else {
+      this.flushAim();
+      this.sendInput(control);
+    }
     return true;
+  }
+
+  private sendInput(control: DuelControl): void {
+    this.send({ type: 'pvp_input', match: this.match, seq: ++this.inputSeq,
+      round: this.sides.p2.sync.roundNumber, control });
+  }
+
+  private flushAim(): void {
+    const aim = this.pendingAim;
+    this.pendingAim = undefined;
+    if (aim) this.sendInput(aim);
   }
 
   receive(packet: DuelWire) {
@@ -170,9 +189,10 @@ export class LocalPvpDuel {
     }
   }
 
-  advance(steps: number) {
+  advance(steps: number): boolean {
+    if (this.finished() || steps <= 0) return false;
     if (this.local === 'p1') {
-      if (this.paused || steps <= 0 || this.finished()) return;
+      if (this.paused) return false;
       for (let i = 0; i < steps; i++) {
         const t: Tick = { id: ++this.tick, controls: this.pending, hits: [] };
         this.pending = [];
@@ -180,20 +200,26 @@ export class LocalPvpDuel {
         this.outbound.push(t);
         if (this.finished()) break;
       }
-      this.outbound[this.outbound.length - 1].states = [this.sides.p1.read(), this.sides.p2.read()];
+      const last = this.outbound[this.outbound.length - 1];
+      if (last.id - this.lastCheckpoint >= 3 || this.outbound.some(tick => tick.verdict)) {
+        last.states = [this.sides.p1.read(), this.sides.p2.read()];
+        this.lastCheckpoint = last.id;
+      }
       this.send({ type: 'pvp_frame', match: this.match, ticks: this.outbound });
       this.outbound = [];
+      return true;
     } else {
-      // A slow host can deliver several ticks in a single message. Play a small
-      // reserve at 60 Hz, drain excess without losing presses or hit events, and
-      // always draw the last available tick even when the queue runs dry.
+      this.flushAim();
+      // Catch up on bursts without playing a whole queue in one screen refresh.
       const queued = this.incoming.length;
-      const count = Math.min(queued, 20, Math.max(steps, queued - 1));
+      const extra = Math.min(3, Math.max(0, Math.floor((queued - 1) / 3)));
+      const count = Math.min(queued, 10, steps + extra);
       for (let i = 0; i < count; i++) {
         const t = this.incoming.shift()!;
         this.tick = t.id;
         this.simulate(t, i === count - 1);
       }
+      return count > 0;
     }
   }
 
@@ -213,9 +239,15 @@ export class LocalPvpDuel {
     try {
       p1.target(p2.fighter(), p2.read());
       p2.target(p1.fighter(), p1.read());
-      for (const [slot, c] of t.controls) this.sides[slot].input(c);
+      this.syncTimeStop(p1, p2);
+      for (const [slot, c] of t.controls) {
+        this.sides[slot].input(c);
+        // Q may start Time Stop before the other player's next input in this tick.
+        this.syncTimeStop(p1, p2);
+      }
       p1.step(draw);
       p2.step(draw);
+      this.syncTimeStop(p1, p2);
       for (const [from, hit] of t.hits) {
         this.sides[from === 'p1' ? 'p2' : 'p1'].sync.handlePacket(hit);
       }
@@ -255,5 +287,10 @@ export class LocalPvpDuel {
       this.current = undefined;
       this.applying = false;
     }
+  }
+
+  private syncTimeStop(p1: DuelSide, p2: DuelSide): void {
+    p1.setTimeFrozen?.(Boolean(p2.timeStopActive?.()));
+    p2.setTimeFrozen?.(Boolean(p1.timeStopActive?.()));
   }
 }

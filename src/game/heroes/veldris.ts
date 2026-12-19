@@ -1,8 +1,7 @@
-import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
 
-import { segmentHitsHead, type HeadHurtbox } from '../features/hurtboxes';
+import { segmentDistance, segmentHitsHead, type HeadHurtbox } from '../features/hurtboxes';
 
 export interface VeldrisEnemyTarget {
   head?: HeadHurtbox;
@@ -14,6 +13,7 @@ export interface VeldrisEnemyTarget {
   isBoss: boolean;
   isDummy: boolean;
   state: string;
+  invincibleTimer?: number;
 }
 
 export interface VeldrisUpdateContext {
@@ -83,11 +83,9 @@ interface OrbitalBeamVfx {
 }
 
 interface PendingOrbitalStrike {
-  targetX: number;
-  targetY: number;
+  targetId: number;
   delay: number;
   damage: number;
-  fired: boolean;
 }
 
 interface PinpointMark {
@@ -111,6 +109,7 @@ export class VeldrisController {
   private bolts: RailBolt[] = [];
   private beams: OrbitalBeamVfx[] = [];
   private orbitalQueue: PendingOrbitalStrike[] = [];
+  private orbitalLock?: { id: number; remaining: number };
 
   constructor() {
     this.gfx.blendMode = 'add';
@@ -124,6 +123,7 @@ export class VeldrisController {
     this.bolts = [];
     this.beams = [];
     this.orbitalQueue = [];
+    this.orbitalLock = undefined;
     this.gfx.clear();
   }
 
@@ -233,7 +233,7 @@ export class VeldrisController {
     ctx.addShake(7);
   }
 
-  /** Skill Q: Mưa Tiễn Vệ Tinh — Hyper Railbeam + 5 converging orbital strikes */
+  /** Skill Q: Hyper Railbeam and one orbital strike on the target pinned by E. */
   public fireOrbitalQ(origin: Vec2, angle: number, ctx: VeldrisUpdateContext): void {
     const beamLen = 980;
     const endX = origin.x + Math.cos(angle) * beamLen;
@@ -273,7 +273,7 @@ export class VeldrisController {
       const t = Math.max(0, Math.min(1, ((ex - origin.x) * dx + (ey - origin.y) * dy) / lenSq));
       const px = origin.x + dx * t;
       const py = origin.y + dy * t;
-      if (Math.hypot(ex - px, ey - py) <= 68) {
+      if (!(enemy.invincibleTimer && enemy.invincibleTimer > 0) && Math.hypot(ex - px, ey - py) <= 68) {
         ctx.dealVeldrisDamage(
           enemy.id,
           mainDmg,
@@ -288,21 +288,13 @@ export class VeldrisController {
       }
     }
 
-    // Queue 5 orbital satellite emerald arrows targeting alive enemies or forward spread
-    const alive = ctx.enemies.filter((e) => e.hp > 0 && e.state !== 'death');
-    for (let i = 0; i < 5; i++) {
-      const target = alive.length > 0 ? alive[i % alive.length] : null;
-      const tx = target
-        ? target.x + (battleRandom() - 0.5) * 44
-        : origin.x + Math.cos(angle) * (240 + i * 115);
-      const ty = target ? target.y : ctx.groundY;
+    if (this.orbitalLock) {
       this.orbitalQueue.push({
-        targetX: Math.max(ctx.arenaLeft + 40, Math.min(ctx.arenaRight - 40, tx)),
-        targetY: ty,
-        delay: 0.1 + i * 0.085,
+        targetId: this.orbitalLock.id,
+        delay: 0.24,
         damage: 34 * ctx.damageMult * ctx.skillDmgMult,
-        fired: false,
       });
+      this.orbitalLock = undefined;
     }
 
     ctx.triggerScreenFlash(0x10b981, 0.26);
@@ -388,9 +380,13 @@ export class VeldrisController {
     }
   }
 
-  public update(dt: number, ctx: VeldrisUpdateContext): void {
+  public update(dt: number, ctx: VeldrisUpdateContext, draw = true): void {
     // 1. Decay marks & prune dead enemies
     const aliveIds = new Set(ctx.enemies.filter((e) => e.hp > 0 && e.state !== 'death').map((e) => e.id));
+    if (this.orbitalLock) {
+      this.orbitalLock.remaining -= dt;
+      if (this.orbitalLock.remaining <= 0 || !aliveIds.has(this.orbitalLock.id)) this.orbitalLock = undefined;
+    }
     for (const [id, m] of this.marks.entries()) {
       m.timer -= dt;
       if (m.timer <= 0 || !aliveIds.has(id)) {
@@ -413,8 +409,8 @@ export class VeldrisController {
 
       let consumed = false;
       for (const enemy of ctx.enemies) {
-        if (enemy.hp <= 0 || enemy.state === 'death' || b.hitIds.has(enemy.id)) continue;
-        const dist = Math.hypot(b.x - enemy.x, b.y - (enemy.y - 54));
+        if (enemy.hp <= 0 || enemy.state === 'death' || (enemy.invincibleTimer ?? 0) > 0 || b.hitIds.has(enemy.id)) continue;
+        const dist = segmentDistance({ x: enemy.x, y: enemy.y - 54 }, previous, b);
         if (dist <= (b.piercing ? 52 : 42) || segmentHitsHead(enemy.head, previous, b, b.piercing ? 8 : 4)) {
           b.hitIds.add(enemy.id);
 
@@ -439,6 +435,8 @@ export class VeldrisController {
           ctx.addEnergy(b.piercing ? 11 : 7);
 
           if (b.isTether) {
+            this.orbitalLock = { id: enemy.id, remaining: 5 };
+            ctx.pushEvent('ĐÃ GHIM MỤC TIÊU VỆ TINH');
             // Tether bolt slows enemies (Boss: 25% slow; regular: 35% slow) + draws green tether beam
             ctx.slowEnemy(enemy.id, 2.2, enemy.isBoss ? 0.75 : 0.65);
             this.beams.push({
@@ -471,15 +469,17 @@ export class VeldrisController {
     for (let i = this.orbitalQueue.length - 1; i >= 0; i--) {
       const strike = this.orbitalQueue[i];
       strike.delay -= dt;
-      if (strike.delay <= 0 && !strike.fired) {
-        strike.fired = true;
-        const skyX = strike.targetX - ctx.playerFacing * 120;
-        const skyY = strike.targetY - 640;
+      if (strike.delay <= 0) {
+        this.orbitalQueue.splice(i, 1);
+        const target = ctx.enemies.find((enemy) => enemy.id === strike.targetId && enemy.hp > 0 && enemy.state !== 'death');
+        if (!target) continue;
+        const skyX = target.x;
+        const skyY = target.y - 640;
         this.beams.push({
           x1: skyX,
           y1: skyY,
-          x2: strike.targetX,
-          y2: strike.targetY,
+          x2: target.x,
+          y2: target.y - 25,
           width: 14,
           color: 0x34d399,
           life: 0.28,
@@ -488,34 +488,30 @@ export class VeldrisController {
         this.beams.push({
           x1: skyX,
           y1: skyY,
-          x2: strike.targetX,
-          y2: strike.targetY,
+          x2: target.x,
+          y2: target.y - 25,
           width: 5,
           color: 0xffffff,
           life: 0.2,
           maxLife: 0.2,
         });
-        ctx.spawnAuraRing(strike.targetX, strike.targetY - 12, 0x10b981, 88);
+        ctx.spawnAuraRing(target.x, target.y - 12, 0x10b981, 88);
         ctx.addShake(6.5);
         ctx.playRailShot(false);
 
-        for (const enemy of ctx.enemies) {
-          if (enemy.hp <= 0 || enemy.state === 'death') continue;
-          if (Math.hypot(enemy.x - strike.targetX, enemy.y - strike.targetY) <= 105) {
-            ctx.dealVeldrisDamage(
-              enemy.id,
-              strike.damage,
-              ctx.playerFacing * 145,
-              -95,
-              0.2,
-              true,
-              true,
-              'VỆ TINH'
-            );
-            this.applyMarksAndMaybeDetonate(enemy, 1, ctx, true);
-          }
+        if ((target.invincibleTimer ?? 0) <= 0) {
+          ctx.dealVeldrisDamage(
+            target.id,
+            strike.damage,
+            ctx.playerFacing * 145,
+            -95,
+            0.2,
+            true,
+            true,
+            'VỆ TINH'
+          );
+          this.applyMarksAndMaybeDetonate(target, 1, ctx, true);
         }
-        this.orbitalQueue.splice(i, 1);
       }
     }
 
@@ -527,7 +523,7 @@ export class VeldrisController {
       }
     }
 
-    this.draw(ctx);
+    if (draw) this.draw(ctx);
   }
 
   private draw(ctx: VeldrisUpdateContext): void {
@@ -541,6 +537,11 @@ export class VeldrisController {
       const ex = sx + Math.cos(ctx.aimAngle) * 240;
       const ey = sy + Math.sin(ctx.aimAngle) * 240;
       g.moveTo(sx, sy).lineTo(ex, ey).stroke({ width: 1.6, color: 0x6ee7b7, alpha: 0.42 });
+    }
+
+    const pinned = ctx.enemies.find((enemy) => enemy.id === this.orbitalLock?.id);
+    if (pinned) {
+      g.ellipse(pinned.x, pinned.y - 6, 31, 9).stroke({ width: 2, color: 0xa7f3d0, alpha: 0.88 });
     }
 
     // Draw Pinpoint Lock reticles on marked enemies

@@ -74,6 +74,12 @@ Mỗi trong 5 Map có bố cục địa hình riêng gồm 3 yếu tố tương 
 
 Moutte dùng `heroes/moutte.ts` để lưu vệt điện, giáp điện và trạng thái ngắm Q. Lôi Bộ kiểm tra đường lao một lần để tính cú trúng trực tiếp, rồi kiểm tra vùng điện rộng hơn để tính từng nhịp giật nhẹ. Engine giữ ID mục tiêu đã ghim khi Sư Điểu đuổi theo. Cú lao và Sư Điểu chỉ phát hiệu ứng nổ tại mục tiêu chịu đòn. PvP LAN đồng bộ hành trình, điểm nổ và thời gian làm chậm.
 
+Trong Q của Chronos, các đối thủ và đạn của họ dừng cập nhật. PvP LAN áp dụng trạng thái đóng băng theo thứ tự input của máy chủ, kể cả khi hai bên bấm chiêu trong cùng một bước. Sư Điểu của Moutte mang thông tin ghim trong gói trúng đòn để cả hai máy xử lý giống nhau khi đối thủ né.
+
+Veldris chỉ đưa tia vệ tinh vào hàng chờ sau khi E trúng địch. Q tiêu một lượt ghim và tia chỉ kiểm tra đúng ID đã ghim. Siêu Tiễn ngang vẫn đi theo hướng ngắm.
+
+Máy khách LAN gom cập nhật con trỏ liên tiếp theo khung hình, gửi phím và thao tác bấm ngay khi nhận. Khung bù mạng đi qua đủ các bước chiến đấu với giới hạn số bước mỗi lần vẽ. Độ phân giải thích ứng theo thời gian khung hình trong trận. Hiệu ứng và tốc độ mô phỏng vẫn dùng cùng dữ liệu.
+
 ### Cân bằng PvE, thiên tai và hồi sinh (2026-12)
 
 `features/pveBalance.ts` giữ các hệ số quái/bot; HP nhân một lần trong `spawnEnemy`, tốc đánh tại `beginAttack`, sát thương tại các cổng melee/hazard. Tenacity dùng nhịp đếm control riêng, giảm sức mạnh slow và giảm hất văng; không áp gói PvE cho dummy/duelist. AI caster ngắm đón, ưu tiên thoát vùng nguy hiểm và kiểm tra lối đi/mép vực trước khi né.

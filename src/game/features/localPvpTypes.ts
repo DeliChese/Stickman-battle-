@@ -148,6 +148,8 @@ export interface PvpActionPacket {
 }
 
 export interface PvpHitPacket {
+  moutteLockedHit?: boolean;
+  aodawaTrueDamage?: number;
   shots?: Array<{ path: SonLamShotPath; damage: number }>;
   piercingArrow?: boolean;
   achikoBleed?: { seconds: number; dps: number };

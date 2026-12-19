@@ -5,6 +5,8 @@ import { StickmanGameEngine } from '../src/game/engine.ts';
 import { ENEMY_ATTACKS } from '../src/game/attacks.ts';
 import { localPvpClient } from '../src/game/features/localPvpClient.ts';
 import { withDuelSeed } from '../src/game/features/duelRandom.ts';
+import { AODAWA_Q } from '../src/game/heroes/aodawa.ts';
+import { VeldrisController } from '../src/game/heroes/veldris.ts';
 import {
   createDefaultCampaignProgress, getCampaignStageStyle, isCampaignStageUnlocked,
   recordCampaignStageClear, sanitizeCampaignProgress, STAGES_PER_MAP,
@@ -97,7 +99,7 @@ test('all three F heroes break hitstun, halve burst damage and retain their cool
   assert.ok(resisted > 160 && resisted < 240);
 });
 
-test('LAN uses the defender’s F state for incoming damage and hitstun', (t) => {
+test('LAN applies F protection and freezes only the opponent during Chronos Q', (t) => {
   const game = training(t, 'chronos');
   const match = {
     matchId: 'resolve', roomId: 'TEST', arenaTheme: 'sakura_ruins', bestOf: 3,
@@ -127,6 +129,98 @@ test('LAN uses the defender’s F state for incoming damage and hitstun', (t) =>
   assert.equal(guest.player.hp, hp - 30);
   assert.equal(guest.player.slowTimer, 0);
   assert.notEqual(guest.player.state, 'stunned');
+
+  guest.energy = host.otherSide.energy = guest.maxEnergy;
+  host.energy = guest.otherSide.energy = host.maxEnergy;
+  guest.virtualSkillQ();
+  const advance = (frames) => {
+    for (let i = 0; i < frames; i++) {
+      host.duelSession.advance(1);
+      guest.duelSession.advance(1);
+    }
+  };
+  advance(1);
+  const frozenX = host.player.x;
+  const casterX = guest.player.x;
+  const frozenStateTime = host.player.stateTime;
+  host.setVirtualMove(1, 0);
+  host.virtualSkillQ();
+  host.virtualAttack();
+  guest.setVirtualMove(-1, 0);
+  advance(24);
+  assert.equal(host.player.x, frozenX);
+  assert.equal(host.player.stateTime, frozenStateTime);
+  assert.equal(guest.otherSide.player.x, frozenX);
+  assert.equal(host.energy, host.maxEnergy);
+  assert.ok(guest.player.x < casterX);
+  advance(220);
+  assert.ok(host.player.x > frozenX);
+});
+
+test('Chronos stops Boss physics and attack timers while moving during Q', (t) => {
+  const game = training(t, 'chronos');
+  const boss = game.enemies[0];
+  boss.isBoss = true;
+  boss.vx = 250;
+  boss.currentAttack = ENEMY_ATTACKS.attack2;
+  boss.state = ENEMY_ATTACKS.attack2.state;
+  boss.stateTime = 0.2;
+  const x = boss.x;
+  const playerX = game.player.x;
+  game.energy = game.maxEnergy;
+  game.virtualSkillQ();
+  game.setVirtualMove(1, 0);
+  for (let i = 0; i < 12; i++) game.step(1 / 60, false);
+  assert.equal(boss.x, x);
+  assert.equal(boss.stateTime, 0.2);
+  assert.ok(game.player.x > playerX);
+});
+
+test('Aodawa clicks the same living column again while running', (t) => {
+  const game = training(t, 'aodawa');
+  game.energy = game.maxEnergy;
+  const player = game.player;
+  const ground = { x: player.x + 1350, y: game.arena.groundY };
+  game.virtualSkillQ();
+  game.setVirtualMove(1, 0);
+  game.trySonLamAction('aodawa', 'basic', ground);
+  assert.equal(player.aodawaColumnsLeft, AODAWA_Q.columns - 1);
+  const startX = player.x;
+  for (let i = 0; i < 38; i++) game.step(1 / 60, false);
+  assert.ok(player.x > startX);
+  const raised = { x: ground.x, y: game.aodawaFloorY(ground.x) };
+  assert.ok(raised.y < ground.y);
+  game.trySonLamAction('aodawa', 'basic', raised);
+  assert.equal(player.aodawaColumnsLeft, AODAWA_Q.columns - 2);
+  const afterClick = player.x;
+  game.step(1 / 60, false);
+  assert.ok(player.x > afterClick);
+});
+
+test('Veldris Q calls exactly one satellite beam and only after E hits its target', () => {
+  const veldris = new VeldrisController();
+  const origin = { x: 0, y: -54 };
+  const hit = [];
+  const noop = () => {};
+  const enemy = { id: 1, x: 280, y: 0, hp: 1000, state: 'idle' };
+  const bystander = { ...enemy, id: 2, x: 310, y: 0 };
+  const ctx = {
+    playerX: 0, playerY: 0, playerFacing: 1, aimAngle: 0, heroLevel: 1, enemies: [enemy, bystander],
+    damageMult: 1, skillDmgMult: 1, passiveProcMult: 1, arenaLeft: -200, arenaRight: 2000, groundY: 0,
+    addShake: noop, addEnergy: noop, slowEnemy: noop, triggerScreenFlash: noop, spawnAuraRing: noop,
+    playRailShot: noop, playDetonate: noop, pushEvent: noop, spawnFloatingText: noop, reduceSkillECooldown: noop,
+    dealVeldrisDamage: (id, _dmg, _x, _y, _stun, _heavy, _guard, tag) => {
+      if (tag === 'VỆ TINH') hit.push(id);
+    },
+  };
+  veldris.fireOrbitalQ(origin, Math.PI, ctx);
+  veldris.update(0.5, ctx, false);
+  assert.deepEqual(hit, []);
+  veldris.fireTetherE(origin, 0, ctx);
+  for (let i = 0; i < 15; i++) veldris.update(1 / 60, ctx, false);
+  veldris.fireOrbitalQ(origin, Math.PI, ctx);
+  veldris.update(0.5, ctx, false);
+  assert.deepEqual(hit, [enemy.id]);
 });
 
 test('ChinD substitutes a damaging skill, then another skill takes HP and removes all 34 petals', (t) => {

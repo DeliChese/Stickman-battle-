@@ -216,7 +216,7 @@ export class DuelAiWave2HeroesExtension {
 
     if (heroId === 'chronos') {
       setStatus('Q: ĐÓNG BĂNG THỜI GIAN!', 2.6);
-      this.chronosTimeStopTimer = 2.4;
+      this.chronosTimeStopTimer = 3.5;
       ctx.setAiState('chronosTimeStopQ', 0.52, 0.35);
       ctx.spawnAuraRing(ai.x, ai.y - 50, 0xfbbf24, 280);
       ctx.playBurst();

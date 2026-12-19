@@ -170,6 +170,12 @@ test('Moutte Q locks a real LAN opponent and both clients agree on the damage', 
   assert.equal(host.player.hp, 1000);
   assert.equal(guest.energy, 100);
   guest.virtualSkillQ(-1, 0);
+  for (const player of [host.player, guest.otherSide.player]) {
+    player.state = 'dodge';
+    player.stateTime = 0;
+    player.stateDuration = 1.1;
+    player.invincibleTimer = 1.1;
+  }
   advance(42);
   assert.ok(host.player.hp < 1000);
   assert.ok(host.player.slowTimer > 1);
