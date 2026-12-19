@@ -178,7 +178,7 @@ import {
 import { DuelAiController } from './features/duelAi';
 import { LocalPvpSyncController } from './features/localPvpSync';
 import { rollPvpWinReward, type PvpMatchReward } from './features/localPvpRewards';
-import { LocalPvpDuel, type DuelControl, type DuelSide, type DuelWire } from './features/localPvpDuel';
+import { LocalPvpDuel, type DuelControl, type DuelSide, type DuelWire, type OceanorCarry } from './features/localPvpDuel';
 import { LocalPvpVfxRenderer } from './features/localPvpVfx';
 import { PvpHeroBridge } from './features/pvpHeroBridge';
 import { localPvpClient } from './features/localPvpClient';
@@ -383,7 +383,7 @@ export class StickmanGameEngine {
   private readonly mujinkafu = new MujinkafuController();
   private readonly takayo = new TakayoController();
   private readonly oceanor = new OceanorController();
-  private oceanorCarry?: Vec2;
+  private oceanorCarry?: OceanorCarry;
   private readonly huyiyang = new HuyiyangController();
   private readonly cinematicMotion = new CinematicMotionController();
   private denraiAimAngle = 0;
@@ -2599,9 +2599,12 @@ export class StickmanGameEngine {
         this.step(STEP_SECONDS, draw);
       },
       oceanorCarry: () => this.oceanorCarry,
-      receiveOceanorCarry: ({ x, y }) => {
+      receiveOceanorCarry: ({ x, y, caughtDuringDodge }) => {
         const p = this.player;
-        if (p.hp <= 0 || p.invincibleTimer > 0 || this.isFighterControlImmune(p) || this.isPlayerTimeFrozen()) return;
+        const caughtDodger = caughtDuringDodge === true && p.state === 'dodge';
+        if (p.hp <= 0 || (p.invincibleTimer > 0 && !caughtDodger) ||
+          this.isFighterControlImmune(p) || this.isPlayerTimeFrozen()) return;
+        if (caughtDodger) p.invincibleTimer = 0;
         p.x = x;
         p.y = y;
         p.vx = p.vy = 0;
@@ -16237,17 +16240,22 @@ export class StickmanGameEngine {
         }
         this.applyNewHeroDirectDamage(enemyId, rawDmg, kbX, kbY, stunSec, heavy, { forceCrit, tag });
       },
-      moveEnemyTo: (enemyId: number, x: number, y: number, state?: 'impaled' | 'thrown' | 'stunned') => {
+      moveEnemyTo: (
+        enemyId: number, x: number, y: number, state?: 'impaled' | 'thrown' | 'stunned', caughtDuringDodge?: boolean,
+      ) => {
         const en = this.enemies.find((e) => e.id === enemyId && e.state !== 'death' && !e.isBoss);
-        if (!en || en.hp <= 0 || en.invincibleTimer > 0 || this.isTakayoRobot(en)) return;
+        if (!en || en.hp <= 0 || this.isFighterControlImmune(en) || this.isEnemyHardControlImmune(en)) return;
+        const caughtDodger = caughtDuringDodge === true && en.state === 'dodge';
+        if (en.invincibleTimer > 0 && !caughtDodger) return;
         const point = {
           x: Math.max(this.arena.arenaLeft + 55, Math.min(this.arena.arenaRight - 55, x)),
           y: Math.min(this.arena.groundY, Math.max(MIN_AIR_Y + 25, y)),
         };
         if (this.mode === 'pvp_local') {
-          this.oceanorCarry = point;
+          this.oceanorCarry = caughtDodger ? { ...point, caughtDuringDodge: true } : point;
           return;
         }
+        if (caughtDodger) en.invincibleTimer = 0;
         en.x = point.x;
         en.y = point.y;
         en.vx = 0;

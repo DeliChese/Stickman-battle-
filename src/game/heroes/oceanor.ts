@@ -5,6 +5,7 @@ import type { SkeletonJoints, Vec2 } from '../types';
 export const OCEANOR_BASE_ATK = 30;
 export const OCEANOR_SHARK_OUTBOUND_MULT = 2.5; // 250% baseAtk Guaranteed CRIT!
 export const OCEANOR_SHARK_RETURN_MULT = 1.5; // 150% baseAtk on return bite!
+export const OCEANOR_SHARK_DODGE_ESCAPE_CHANCE = 0.4;
 export const OCEANOR_SKEWER_BASE_DMG = 100; // Giant Trident Skewer: 100 ATK + 15% Bonus CRIT Rate!
 export const OCEANOR_SKEWER_BONUS_CRIT = 0.15;
 export const OCEANOR_E_BEAM_RANGE = 850;
@@ -58,7 +59,9 @@ export interface OceanorUpdateContext {
     forceCrit: boolean,
     tag?: string
   ) => void;
-  moveEnemyTo: (enemyId: number, x: number, y: number, state?: 'impaled' | 'thrown' | 'stunned') => void;
+  moveEnemyTo: (
+    enemyId: number, x: number, y: number, state?: 'impaled' | 'thrown' | 'stunned', caughtDuringDodge?: boolean,
+  ) => void;
   addEnergy: (amount: number) => void;
   addShake: (amount: number) => void;
   spawnAuraRing: (x: number, y: number, color: number, radius: number) => void;
@@ -91,6 +94,7 @@ interface GreatWhiteSharkState {
   outboundMinTime: number;
   hitIdsOutbound: Set<number>;
   hitIdsReturn: Set<number>;
+  escapedIds: Set<number>;
   draggedIds: number[];
   jawOpen: number;
   wake: Vec2[];
@@ -152,6 +156,7 @@ export class OceanorController {
     outboundMinTime: 0,
     hitIdsOutbound: new Set(),
     hitIdsReturn: new Set(),
+    escapedIds: new Set(),
     draggedIds: [],
     jawOpen: 0,
     wake: [],
@@ -182,6 +187,7 @@ export class OceanorController {
     this.shark.active = false;
     this.shark.hitIdsOutbound.clear();
     this.shark.hitIdsReturn.clear();
+    this.shark.escapedIds.clear();
     this.shark.draggedIds = [];
     this.shark.wake = [];
     this.skewer.active = false;
@@ -343,6 +349,7 @@ export class OceanorController {
       outboundMinTime: 1.2,
       hitIdsOutbound: new Set(),
       hitIdsReturn: new Set(),
+      escapedIds: new Set(),
       draggedIds: [],
       jawOpen: 1,
       wake: [{ x: ctx.playerX, y: ctx.groundY - 24 }],
@@ -359,7 +366,8 @@ export class OceanorController {
     const targets = [...pulledIds];
     if (targets.length < 3) {
       for (const e of ctx.enemies) {
-        if (e.state === 'death' || targets.includes(e.id) || (e.invincibleTimer ?? 0) > 0) continue;
+        if (e.state === 'death' || targets.includes(e.id) || this.shark.escapedIds.has(e.id) ||
+          (e.invincibleTimer ?? 0) > 0) continue;
         if (Math.abs(e.x - (ctx.playerX + facing * 110)) <= 170) {
           targets.push(e.id);
           if (targets.length >= 3) break;
@@ -458,21 +466,36 @@ export class OceanorController {
 
       const multiplier = returning ? OCEANOR_SHARK_RETURN_MULT : OCEANOR_SHARK_OUTBOUND_MULT;
       const damage = Math.round(OCEANOR_BASE_ATK * multiplier * ctx.damageMult);
+      let catchesDuringDodge: Set<number> | undefined;
       for (const enemy of alive) {
-        if (hitIds.has(enemy.id) || (enemy.invincibleTimer ?? 0) > 0) continue;
+        if (hitIds.has(enemy.id)) continue;
+        const canCarry = returning && !enemy.isBoss && !enemy.resistsCarry;
+        const dodging = canCarry && enemy.state === 'dodge';
+        const invincible = (enemy.invincibleTimer ?? 0) > 0;
+        if (invincible && !dodging) continue;
         if (pointToSegDist(enemy.x, enemy.y - 46, prevX, prevY, s.x, s.y) > SHARK_BITE_RADIUS) continue;
         hitIds.add(enemy.id);
-        this.soakedEnemies.set(enemy.id, 5);
-        ctx.dealOceanDamage(enemy.id, damage, s.facing * (returning ? 120 : 240), returning ? -60 : -145,
-          enemy.isBoss ? 0 : returning ? 0.6 : 0.45, true, !returning);
-        if (returning && !enemy.isBoss && !enemy.resistsCarry) s.draggedIds.push(enemy.id);
+        if (dodging && battleRandom() < OCEANOR_SHARK_DODGE_ESCAPE_CHANCE) {
+          s.escapedIds.add(enemy.id);
+          ctx.spawnFloatingText(enemy.x, enemy.y - 106, 'THOÁT CÁ MẬP!', 0x67e8f9, 17);
+          continue;
+        }
+        if (!invincible) {
+          this.soakedEnemies.set(enemy.id, 5);
+          ctx.dealOceanDamage(enemy.id, damage, s.facing * (returning ? 120 : 240), returning ? -60 : -145,
+            enemy.isBoss ? 0 : returning ? 0.6 : 0.45, true, !returning);
+        }
+        if (canCarry) {
+          s.draggedIds.push(enemy.id);
+          if (dodging) (catchesDuringDodge ??= new Set()).add(enemy.id);
+        }
         ctx.addShake(returning ? 12 : 16);
         ctx.playSplash();
       }
 
       for (const [index, id] of s.draggedIds.entries()) {
         const offset = Math.min(index * 12, 60);
-        ctx.moveEnemyTo(id, s.x + s.facing * (32 - offset), s.y + 35, 'impaled');
+        ctx.moveEnemyTo(id, s.x + s.facing * (32 - offset), s.y + 35, 'impaled', catchesDuringDodge?.has(id));
       }
 
       if (!returning && !prey && s.outboundMinTime <= 0 && Math.abs(s.x - edge) < 1) s.phase = 'returning';

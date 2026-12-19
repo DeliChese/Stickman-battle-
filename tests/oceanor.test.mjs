@@ -34,6 +34,54 @@ test('Oceanor Q pursues distant airborne targets in both directions and carries 
   assert.ok([...hits.values()].every((count) => count >= 3));
 });
 
+test('Oceanor rolls once for a returning dodge and leaves escaped targets out of the skewer', (t) => {
+  const random = t.mock.method(Math, 'random', () => 0);
+  for (const [roll, dodging, invincibleTimer, expectedCatch] of [
+    [0.399, true, 0.3, false],
+    [0.4, true, 0.3, true],
+    [0, false, 0, true],
+  ]) {
+    random.mock.mockImplementation(() => roll);
+    random.mock.resetCalls();
+    const oceanor = new OceanorController();
+    const enemy = { id: 1, x: 1100, y: 500, hp: 500, state: 'idle', invincibleTimer: 0 };
+    const bites = [];
+    const moves = [];
+    const ctx = {
+      playerX: 1000, playerY: 500, playerFacing: 1, mouseWorld: { x: 1400, y: 500 },
+      arenaLeft: 0, arenaRight: 3000, groundY: 500, enemies: [enemy],
+      damageMult: 1, critRate: 0, critDamage: 1, vfxScale: 1, clock: 0,
+      dealOceanDamage(_id, damage) { bites.push(damage); },
+      moveEnemyTo(_id, x, y, state, caughtDuringDodge) {
+        moves.push({ state, caughtDuringDodge });
+        Object.assign(enemy, { x, y, state, invincibleTimer: 0 });
+      },
+      addShake: noop, spawnAuraRing: noop, spawnFloatingText: noop, pushEvent: noop,
+      playSharkRoar: noop, playSplash: noop, playLightning: noop,
+    };
+    oceanor.summonGreatWhiteSharkQ(ctx);
+    oceanor.update(1 / 60, ctx);
+    assert.deepEqual(bites, [75]);
+    enemy.state = dodging ? 'dodge' : 'idle';
+    enemy.invincibleTimer = invincibleTimer;
+    oceanor.update(1.2, ctx);
+    assert.equal(random.mock.callCount(), dodging ? 1 : 0);
+    assert.equal(moves.length > 0, expectedCatch);
+    if (expectedCatch) assert.equal(Boolean(moves[0].caughtDuringDodge), dodging);
+    assert.deepEqual(bites, invincibleTimer > 0 ? [75] : [75, 45]);
+
+    if (!expectedCatch) {
+      enemy.state = 'idle';
+      enemy.invincibleTimer = 0;
+      for (let i = 0; i < 120 && oceanor.isSharkActive(); i++) oceanor.update(1 / 60, ctx);
+      assert.equal(oceanor.isSharkActive(), false);
+      assert.equal(random.mock.callCount(), 1);
+      assert.equal(moves.length, 0);
+      assert.deepEqual(bites, [75]);
+    }
+  }
+});
+
 test('Oceanor E damages the real PvP opponent and Q carries them across the caster', (t) => {
   t.mock.method(sound, 'setBgmScene', noop);
   const muted = sound.muted;
@@ -81,4 +129,14 @@ test('Oceanor E damages the real PvP opponent and Q carries them across the cast
   assert.ok(crossed);
   assert.equal(guest.oceanor.isSharkActive(), false);
   assert.ok(host.player.hp < 4800);
+
+  host.player.state = 'dodge';
+  host.player.invincibleTimer = 0.3;
+  const carry = { x: host.player.x + 10, y: host.player.y };
+  const { receiveOceanorCarry } = host.duelSide();
+  receiveOceanorCarry(carry);
+  assert.equal(host.player.state, 'dodge');
+  receiveOceanorCarry({ ...carry, caughtDuringDodge: true });
+  assert.equal(host.player.state, 'impaled');
+  assert.equal(host.player.invincibleTimer, 0);
 });

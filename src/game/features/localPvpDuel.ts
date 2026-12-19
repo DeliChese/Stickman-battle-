@@ -50,7 +50,7 @@ export interface DuelSide {
   finish: () => void;
 }
 
-export interface OceanorCarry { x: number; y: number }
+export interface OceanorCarry { x: number; y: number; caughtDuringDodge?: boolean }
 
 interface Tick {
   id: number;

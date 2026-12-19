@@ -154,7 +154,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Chỉ số chuẩn:** `162 HP` • `30 baseAtk (Lai)` • `10 Giáp / 18 Giáp Phép` • `moveSpeed 374` • `CD E 7.2s / CD Q 14.4s`.
 * **Nội tại (*Thủy Ấn & Xoáy Triều*):** Đòn đánh làm ướt địch (*Thủy Ấn 5s*); đòn 3 gọi **Xoáy Nước** gây sát thương phụ & hồi năng lượng; địch dính *Thủy Ấn* trúng `E` chịu thêm **+15% ST**.
 * **E (*Đinh Ba Lôi Hải* — CD 7.2s):** Giơ Đinh Ba bắn **Tia Sét Đại Dương** cực mạnh xuyên xa, gây **Choáng 1.2s** (Boss: làm chậm 25%) & **Đẩy lùi cực mạnh**.
-* **Q (*Cá Mập Trắng & Đinh Ba Khổng Lồ* — hồi 14,4 giây):** Cá mập lớn hơn 45%, chủ động đuổi mục tiêu trên toàn đấu trường theo cả chiều ngang và độ cao. Lượt đi cắn chí mạng 250% ATK gốc. Lượt về cắn 150% ATK gốc và kéo mọi mục tiêu đủ điều kiện về xuyên qua Oceanor, kể cả đối thủ PvP. Đinh ba đâm xiên rồi ném mục tiêu, tạo sét diện rộng. Boss miễn kéo và ném, chịu Sóng Thủy Lôi Xung Kích.
+* **Q (*Cá Mập Trắng & Đinh Ba Khổng Lồ* — hồi 14,4 giây):** Cá mập lớn hơn 45%, chủ động đuổi mục tiêu trên toàn đấu trường theo cả chiều ngang và độ cao. Lượt đi cắn chí mạng 250% ATK gốc. Lượt về cắn 150% ATK gốc và kéo mục tiêu đủ điều kiện về xuyên qua Oceanor, kể cả đối thủ PvP. Mục tiêu đang né có 40% cơ hội thoát khi cá mập chạm lần đầu ở lượt về. Thoát thành công thì cá mập bỏ mục tiêu đó đến hết lượt Q và đinh ba không đâm xiên mục tiêu nhờ đứng gần. Đinh ba đâm xiên rồi ném mục tiêu, tạo sét diện rộng. Boss miễn kéo và ném, chịu Sóng Thủy Lôi Xung Kích.
 
 ### 12. HUYIYANG — *Bạo Pháo Hoa Đăng* (Xạ Thủ • Độ khó 4/7 ★ • Sức mạnh 5/5 • Cơ động 4/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Tông đỏ chu sa + vàng đèn lồng (`#ef4444` / `#facc15`), nón chóp truyền thống, bọc pháo đỏ bên hông và quả pháo đang cháy ngòi trên tay.
