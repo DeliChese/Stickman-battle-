@@ -1294,7 +1294,7 @@ export class DuelAiController {
     const { ai, player } = ctx;
     const def = CHARACTER_DEFINITIONS[this.opponentId];
     this.skillECd = (this.opponentId === 'takayo' && this.newHeroes.isTakayoRobot()
-      ? TAKAYO_ROBOT_E_CD : def.stats.baseCdE) * 1.12;
+      ? TAKAYO_ROBOT_E_CD : def.stats.baseCdE) * def.stats.cooldownMult * 1.12;
     this.energy = Math.min(this.maxEnergy, this.energy + 12);
 
     // Ưu tiên KIT DÙNG CHUNG (cùng code với người chơi) — hoạt ảnh & chiêu thức giữ nguyên 100%.
@@ -1473,7 +1473,7 @@ export class DuelAiController {
     const { ai, player } = ctx;
     const def = CHARACTER_DEFINITIONS[this.opponentId];
     if (this.opponentId !== 'kensei') this.energy = 0;
-    this.skillQCd = def.stats.baseCdQ * 1.15;
+    this.skillQCd = def.stats.baseCdQ * def.stats.cooldownMult * 1.15;
     ctx.spawnAuraRing(ai.x, ai.y - 52, def.palette.slashCore, 155);
     ctx.pushEvent(`${def.name} TUNG TUYỆT CHIÊU [Q]!`);
     ctx.playBurst();

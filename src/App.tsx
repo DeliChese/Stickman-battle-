@@ -9,6 +9,7 @@ import {
   Hand,
   Heart,
   Home,
+  Lock,
   Maximize2,
   Music,
   Pause,
@@ -1464,12 +1465,12 @@ export default function App({ progress, onAccountExit }: {
           <div className="center-overlay">
             <div className="cmp-victory-card" style={{ borderColor: `${clearedArena.accentHex}88` }}>
               <div className="cmp-victory-kicker font-display" style={{ color: clearedArena.accentHex }}>
-                {clearedArena.name} · STAGE {cv.stage}/{STAGES_PER_MAP} HOÀN THÀNH
+                {clearedArena.name} · {cv.difficulty === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'} · STAGE {cv.stage}/{STAGES_PER_MAP} HOÀN THÀNH
                 {hud.terrainSeed > 0 ? ` · SEED #${hud.terrainSeed}` : ''}
               </div>
               <h2 className="cmp-victory-title font-display">VƯỢT ẢI THÀNH CÔNG!</h2>
 
-              {unlockedArena && (
+              {unlockedArena && cv.difficulty === 'NORMAL' && (
                 <div className="cmp-unlock-banner font-display">
                   <Sparkles size={16} color="#fde047" />
                   <span>ĐÃ MỞ KHÓA BẢN ĐỒ MỚI: {unlockedArena.name.toUpperCase()}!</span>
@@ -1492,11 +1493,17 @@ export default function App({ progress, onAccountExit }: {
               </div>
 
               <div className="cmp-victory-actions">
+                {cv.difficulty === 'HARDCORE' && cv.unlockedNextStage === null && !unlockedArena &&
+                  (cv.stage < STAGES_PER_MAP || cv.mapId !== 'astral_void_spire') && (
+                  <button type="button" className="util-btn font-display" disabled>
+                    <Lock size={15} /> Vượt ải Thường để mở đường
+                  </button>
+                )}
                 {cv.unlockedNextStage !== null && (
                   <button
                     type="button"
                     className="cta-btn font-display"
-                    onClick={() => engineRef.current?.startCampaignStage(cv.mapId, cv.unlockedNextStage!)}
+                    onClick={() => engineRef.current?.startCampaignStage(cv.mapId, cv.unlockedNextStage!, undefined, cv.difficulty)}
                   >
                     <Play size={17} fill="currentColor" /> STAGE {cv.unlockedNextStage} TIẾP THEO
                   </button>
@@ -1505,7 +1512,7 @@ export default function App({ progress, onAccountExit }: {
                   <button
                     type="button"
                     className="cta-btn font-display"
-                    onClick={() => engineRef.current?.startCampaignStage(unlockedArena.id, 1)}
+                    onClick={() => engineRef.current?.startCampaignStage(unlockedArena.id, 1, undefined, cv.difficulty)}
                   >
                     <Play size={17} fill="currentColor" /> SANG {unlockedArena.name.toUpperCase()} — STAGE 1
                   </button>
@@ -1526,7 +1533,7 @@ export default function App({ progress, onAccountExit }: {
                   type="button"
                   className="util-btn font-display"
                   style={{ padding: '11px 16px' }}
-                  onClick={() => engineRef.current?.startCampaignStage(cv.mapId, cv.stage)}
+                  onClick={() => engineRef.current?.startCampaignStage(cv.mapId, cv.stage, undefined, cv.difficulty)}
                 >
                   <RotateCcw size={14} /> Đánh Lại
                 </button>
@@ -1635,6 +1642,11 @@ export default function App({ progress, onAccountExit }: {
               </div>
 
               <div className="cmp-victory-actions">
+                {ev.mode === 'HARDCORE' && ev.unlockedNextStage === null && ev.stage < 20 && (
+                  <button type="button" className="util-btn font-display" disabled>
+                    <Lock size={15} /> Vượt ải Thường để mở đường
+                  </button>
+                )}
                 {ev.unlockedNextStage !== null && (
                   <button
                     type="button"

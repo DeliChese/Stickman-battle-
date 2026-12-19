@@ -5,7 +5,7 @@ import { NewHeroVisualOptions, renderNewHeroVisuals } from './render/newHeroVisu
 import { EnemyVisualOptions, renderEnemyVisuals } from './render/enemyVisuals';
 import { SpineCharacterView, spineRegistry } from './render/spineAdapter';
 import { drawSonLamWeapon } from './render/sonLamVisuals';
-import { drawMoutteWings } from './render/moutteVisuals';
+import { drawMoutteRegalia, drawMoutteWings } from './render/moutteVisuals';
 import type { SonLamId } from './heroes/sonLamAttacks';
 
 export class FighterRenderer {
@@ -611,6 +611,10 @@ export class FighterRenderer {
           joints.elbowR.y + (joints.handR.y - joints.elbowR.y) * 0.72
         )
         .stroke({ width: 6.5 * scale, color: 0x334155, alpha: 0.96 * alphaMult, cap: 'round' });
+    }
+
+    if (options.sonLamHero === 'moutte') {
+      drawMoutteRegalia(bd, joints, facing, scale, alphaMult, options.clock, options.fighterState);
     }
 
     // 4. Expressive glowing eyes — OR ChinD Simple Matte-Black Mask with 2 Rectangular White/Blue Eyes!

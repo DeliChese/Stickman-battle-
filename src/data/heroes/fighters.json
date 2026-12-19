@@ -79,10 +79,10 @@
     },
     "description": "Đấu sĩ cơ giáp hạng S. Dạng Robot Đại Cỡ dùng hai găng thủy lực và đẩy cú đấm bằng tên lửa ở khuỷu tay.",
     "skills": {
-      "passive": "Giáp Titan (+26 Giáp, +16 GP). Trong dạng Q nhận thêm +60 Giáp, +30 GP & đòn đấm tạo chấn động.",
+      "passive": "Giáp Titan (+26 Giáp, +16 GP). Trong dạng Q nhận thêm +85 Giáp, +45 GP & đòn đấm tạo chấn động.",
       "basic": "Combo 4 đòn luân phiên hai tay. Đòn 3 đấm móc hất tung (115% ATK), đòn 4 đập bằng cả hai găng và phá giáp.",
       "skillE": "Vật Ngã (7,8 giây) — Tóm ném ra sau (-20% ATK địch 10 giây, +20% tầm nhìn). Trong Q (4,2 giây): đấm theo hướng chuột, gây 260% ATK trước hệ số Robot và choáng 1,35 giây.",
-      "skillQ": "Robot Đại Cỡ (10s · 16.8s) — +85 Giáp, +45 Giáp Phép, +8% tốc chạy, +55% ST, -28% tốc đánh. Chỉ chịu sát thương trực tiếp. Miễn khống chế, hiệu ứng xấu và sát thương theo thời gian. Đáp đất gây địa chấn choáng 0,3s."
+      "skillQ": "Robot Đại Cỡ (10s · 16.8s) — +85 Giáp, +45 Giáp Phép, +8% tốc chạy, +55% ST, -28% tốc đánh. Chỉ chịu sát thương trực tiếp. Ánh vàng báo miễn khống chế, khựng đòn và hiệu ứng xấu trong suốt dạng Robot. Đáp đất gây địa chấn choáng 0,3s."
     },
     "accentHex": "#6366f1",
     "palette": {
@@ -141,7 +141,7 @@
     },
     "description": "Kiếm sĩ trường đao chuyên đỡ chuẩn (Parry) chặn 100% sát thương và phản chém tức thì.",
     "skills": {
-      "passive": "Kiếm Tâm: Parry chuẩn tích Kiếm Khí (tối đa 3), cường hóa +35% ST & +6 NL cho đòn kế.",
+      "passive": "Kiếm Tâm: Parry chuẩn tích Kiếm Khí (tối đa 3), cường hóa +35% ST & +6 NL cho đòn kế. [F] Giải Khống. Có 50% cơ hội kháng gián đoạn khi trúng đòn.",
       "basic": "Combo 3 nhát Trường Đao, mỗi đòn cách nhau ít nhất 1,5 giây. Đòn 3 phá giáp. Trong Q bắn kèm Ảo Ảnh Kiếm.",
       "skillE": "Tuyệt Phản (5.4s) — Thế Parry 0.24s chặn 100% ST, phản Sóng Chân Không (Choáng 0.9s), hồi +22 NL & reset E.",
       "skillQ": "Kiếm Vực (4.5s · 15.6s) — Nới Parry lên 0.4s, đòn thường phóng Ảo Ảnh, kết thúc chém đứt không gian."

@@ -92,6 +92,14 @@ Ba đợt rễ cách nhau 0.3 giây, tối đa ba hạt; nổ hạt lên Boss ti
 
 Lốc gió **0.4 → 0.2s** choáng; refresh xoáy và choáng nhát giữa **0.5 → 0.25s**; choáng nhát cuối **1.0 → 0.5s**. Bot Duel nhát cuối **0.75 → 0.5s** trước giảm CC liên tiếp. Quái tiếp tục áp kháng CC chung sau các số này.
 
+### Giải Khống, Thế Thân và Lôi Bộ
+
+- Kensei, TFuneon và Chronos có 50% cơ hội kháng khựng. F thoát khống chế ngay và cho 2 giây miễn khống chế, giảm 50% sát thương nhận, hồi cơ bản 24 giây.
+- TFuneon giảm 10% hồi chiêu và có 27 giáp / 18 giáp phép. Kazetsu còn 0,935× tốc đánh.
+- ChinD né đòn hoặc chiêu đầu tiên khi bật Q và tạo 34 hoa. Đòn trúng tiếp theo gây sát thương và phá toàn bộ hoa. Takayo có ánh vàng và miễn gián đoạn trong 10 giây dạng Robot.
+- Moutte dùng trang phục Lôi Vũ. E đi tối đa 24 m và tạo vệt điện 2 giây. Mỗi 0,4 giây còn ở trong vệt, sát thương tick tăng thêm 50% mức tick đầu. Q cho 3 giây từ lúc ghim để bắn, hụt cửa sổ chịu 50% hồi chiêu.
+- Các đòn ném được kiểm tra bằng đường bay quét qua đầu. Chiến Dịch lưu kết quả Hardcore riêng và lấy tiến độ Normal để mở ải cho cả hai chế độ.
+
 ## File trong bản vá
 
 | File | Thay đổi |

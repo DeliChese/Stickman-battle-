@@ -84,7 +84,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Nội tại (*Dị Thể <20% HP*):** Khi HP tụt dưới 20%, ChinD tự hóa **Dị Thể** — đội thêm **nón Kasa đen của Nhật Bản**, 2 mắt mặt nạ chuyển **XANH DƯƠNG rực sáng**, nhận **+15% sát thương vật lý**, **-10% hồi chiêu** và **+5% thời gian chiêu**.
 * **Đánh thường (`Click/J`):** Tầm trung dùng **chuỗi mắt xích đầu giáo uốn lượn** nhịp quăng chậm đầm lực (lia ngang / tung chéo / quật dọc).
 * **E (*Xích Giáo Lửa 10m — Radar Không Hỗ Trợ*):** Bước lùi, hơi cúi đầu mắt ngẩng lên và vòng chuỗi xích sau lưng; **làm chậm thời gian 3s** kèm **Radar hình nón quét lên xuống liên tục KHÔNG tự ngắm**. Bấm dừng (`E` / `Click`) ở góc nào, chuỗi xích mũi giáo lửa đâm xuyên **10m (`500px` trên bản đồ 100m)** theo đúng góc đó, gây **+120% sát thương bộc phát** & ép toàn bộ địch trúng vào hoạt ảnh **bị đâm xuyên (`impaled`)**!
-* **Q (*Anh Đào Thế Thân Khắp 100m + `[F]` Gọi Hoa Bay Về + Click Biến Chém*):** Đòn đánh đầu tiên sắp trúng ChinD làm vỡ thành **56 cánh hoa anh đào rơi thưa khắp bản đồ 100m** (chạm đất biến mất), ChinD rút **kiếm thẳng**. Người chơi **click chuột vào vị trí bất kỳ (đất/không trong phạm vi đánh địch)** để biến đến chém rồi rút về cánh hoa an toàn gần địch (**đánh xịt -2 lá**, **trúng đòn mất hết hoa ngay!**). Khi sắp hết hoa gần địch, bấm **`F`** để gọi hoa từ xa bay về vùng đánh tiếp tục combat — bấm **`F` lần nữa** để hủy gọi khi cần an toàn! Kết hợp bấm **`R`** bê kẻ địch ném ngang ngã dồn đội địch (`stunned`).
+* **Q (*Anh Đào Thế Thân Khắp 100m + `[F]` Gọi Hoa Bay Về + Click Biến Chém*):** Khi thế thân đã bật, đòn hoặc chiêu đầu tiên chạm ChinD được né và tạo **34 cánh hoa anh đào rơi thưa khắp bản đồ 100m** (chạm đất biến mất), ChinD rút **kiếm thẳng**. Người chơi **click chuột vào vị trí bất kỳ (đất/không trong phạm vi đánh địch)** để biến đến chém rồi rút về cánh hoa an toàn gần địch (**đánh xịt -2 lá**, **đòn hoặc chiêu kế tiếp trúng vẫn gây sát thương và làm mất hết hoa**). Khi sắp hết hoa gần địch, bấm **`F`** để gọi hoa từ xa bay về vùng đánh tiếp tục combat — bấm **`F` lần nữa** để hủy gọi khi cần an toàn! Kết hợp bấm **`R`** bê kẻ địch ném ngang ngã dồn đội địch (`stunned`).
 
 ### 5. AETHER — *Lôi Tinh Pháp Sư* (Pháp Sư • Độ khó 3/7 ★ *(dễ tiếp cận hơn Ronin trong PvE)* • Sức mạnh 5/5 • Cơ động 2/5)
 * **Nhận diện:** Áo choàng pháp sư lam đen, mũ trùm phép, **Túi Phép phát sáng** bên hông và **Trượng Lôi Tinh (Astral Thunder Staff)** phát quang đỉnh tinh thể. Chỉ số: **+5 Giáp / +25 Giáp Phép** (cùng hệ thống Giáp Phép mới cho cả 4 tướng cũ: Ronin +15, Alkone +12, ChinD +10, Denrai +8).
@@ -100,7 +100,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 ### 6. KAZETSU — *Phong Lưu Kiếm Khách* (Sát Thủ • Hạng B • Miễn phí • Độ khó 2/7 ★ • Sức mạnh 3/5 • Cơ động 4/5 • ✅ Đã Triển Khai)
 * **Nhận diện:** Viền lục gió nhạt (`#bef264`), băng đô dài bay theo hướng chạy (dựng ngược khi đầy Gió), katana mảnh (`wind_katana`) + vỏ tre.
-* **Chỉ số chuẩn:** `150 HP` • `2 Giáp / 6 Giáp Phép` *(giáp mỏng đúng chất Sát Thủ)* • `moveSpeed 405` • `damageMult 1.00` • `attackSpeedMult 1.10` • `dodgeSpeedMult 1.12` • `energyGainMult 1.10`.
+* **Chỉ số chuẩn:** `150 HP` • `2 Giáp / 6 Giáp Phép` *(giáp mỏng đúng chất Sát Thủ)* • `moveSpeed 405` • `damageMult 1.00` • `attackSpeedMult 0.935` (giảm 15%) • `dodgeSpeedMult 1.12` • `energyGainMult 1.10`.
 * **Nội tại (*Phong Lực* — 0..100 Gió):** Chạy (+10/s), trên không (+14/s), Né (+15), đánh trúng (+6), dùng E (+25); đứng yên >1.5s tụt -12/s. Từ `≥50 Gió`: +8% tốc chạy. Đạt `100 Gió` (*Phong Khai*, giữ tối đa 6s): đòn đánh thường kế tiếp bắn thêm **Lốc Xoáy** xuyên địch (`26 ST`, tầm `300px`, hất tung `0.4s`).
 * **Đánh thường (`Click/J`):** Combo 4 đòn kiếm gió (`14 → 16 → 18 [đánh 2 phía] → 30 [nặng, phá giáp]`), có `Chạy+Click` (*Phong Tiến*) và 2 đòn trên không (*Phi Yến* → *Lạc Phong Đạp*) — **không có chiêu chém sau như Ronin**.
 * **E (*Ngự Phong Bộ* — Hồi 5.0s):** Lướt `220px` (ngang trên đất hoặc chéo lên 45° trên không, 1 lần/nhảy), `0.18s` đầu miễn nhiễm, cuối đường nổ sóng đẩy `18 ST`. Lướt xuyên đòn/đạn địch (*Thuận Phong*) hoàn **40% CD E + 20 Gió**.
@@ -145,7 +145,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **Chỉ số chuẩn:** `280 HP` • `31 ATK Vật Lý` • `26 Giáp / 16 Giáp Phép` • `moveSpeed 348` • `CD E 7.8s (4.2s trong Q) / CD Q 16.8s`.
 * **Đánh thường (`Click/J`):** Combo bốn đòn luân phiên hai tay. Đòn ba đấm móc hất tung. Đòn bốn đập bằng cả hai găng và phá giáp. Có húc vai khi chạy và bổ xuống từ trên không.
 * **E thường (*Vật Ngã Phá Giáp* — CD 7.8s):** Lao tới — **phải tóm trúng địch** mới kích hoạt hiệu ứng: vật ngã địch ra sau lưng 1 đoạn (Boss miễn ném → đập chấn động + làm chậm 25%), **giảm 20% mọi ATK đối phương trong 10s**, **gây thêm +5% ST vật lý trong 10s**, và **mở rộng tầm nhìn +20% trong 10s**!
-* **Q (*BIẾN HÌNH ROBOT ĐẠI CỠ* — 10s • CD 16.8s):** Lúc biến hình **bật văng kẻ địch gần ra tầm xa kèm Choáng `1.0s`**! Tăng **+85 Giáp / +45 Giáp Phép**, **+8% tốc chạy**, **+55% sát thương**, **-28% tốc đánh**, **+20% tầm nhìn** và mở khóa **E Đấm Tên Lửa**. Dạng Robot chỉ nhận sát thương trực tiếp và miễn khống chế, hiệu ứng xấu, sát thương theo thời gian.
+* **Q (*BIẾN HÌNH ROBOT ĐẠI CỠ* — 10s • CD 16.8s):** Lúc biến hình **bật văng kẻ địch gần ra tầm xa kèm Choáng `1.0s`**! Tăng **+85 Giáp / +45 Giáp Phép**, **+8% tốc chạy**, **+55% sát thương**, **-28% tốc đánh**, **+20% tầm nhìn** và mở khóa **E Đấm Tên Lửa**. Ánh vàng hiển thị suốt dạng Robot. Takayo vẫn nhận sát thương trực tiếp và miễn choáng, khựng đòn, khống chế, hiệu ứng xấu và sát thương theo thời gian.
 * **E trong Q (*Đấm Tên Lửa* — hồi 4,2 giây):** Khóa hướng chuột khi bấm E, kích ống đẩy ở khuỷu tay rồi lao theo cú đấm. Gây 260% ATK trước hệ số Robot, hất lùi và choáng 1,35 giây. Boss chịu làm chậm 25% trong 2 giây.
 
 ### 11. OCEANOR — *Hải Vương Đinh Ba* (Triệu Hồi • Độ khó 4/7 ★ • Sức mạnh 5/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
@@ -204,15 +204,15 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 ### 17. TFUNEON — *Đặc Nhiệm Lá Chắn SWAT* (Đa Năng / Hybrid • Độ khó 5/7 ★ • Sức mạnh 7/9 • Cơ động 5/9 • ✅ Đã Triển Khai)
 * **Nhận diện (`swat_shield`):** Tông Xanh Lam Chiến Thuật & Bạc Thép (`#3b82f6` / `#60a5fa`), mũ bảo hộ chiến thuật có kính chắn visor, **Khiên Chống Đạn SWAT** có khe nhìn, mang 2 dùi cui (**Dùi Cui Thép** & **Dùi Cui Điện**), **Súng Trường Tác Chiến** và **Tiểu Liên (SMG)** nòng rực nhiệt. Âm thanh **100% Web Audio Synth** (không cần file ngoài).
-* **Chỉ số chuẩn:** `255 HP` • `31 baseAtk (Vật Lý)` • `30 Giáp / 18 Giáp Phép` • `20% CRIT / 172% ST CRIT` • `moveSpeed 368` • `CD E 6.4s / CD Q 14.4s`.
+* **Chỉ số chuẩn:** `255 HP` • `31 baseAtk (Vật Lý)` • `27 Giáp / 18 Giáp Phép` • `20% CRIT / 172% ST CRIT` • `moveSpeed 360` • giảm 10% hồi chiêu, E còn `5,94s` và Q còn `12,96s` trước trang bị.
 * **Nội tại (*Tự Đổi Cự Ly & Thanh Ức Chế `0–100`*):**
   * **Tự động chuyển vũ khí theo khoảng cách:** Trong phạm vi **`<= 1.5m` (`75px`)** tự cầm **Dùi Cui Thép + Khiên SWAT** (giảm **`22%`** ST nhận vào); ngoài **`> 1.5m`** tự rút **Súng Trường Tác Chiến** bắn sát thương cao (6 viên, hồi chiêu ngắn, nạp đạn `1.45s` — lộn né `Shift/RMB` nạp nhanh!).
   * **Thanh Ức Chế (`0–100`):** Khi trúng đòn lúc cầm khiên hoặc Thủ Sâu tích đầy `100` → **CƯỜNG HÓA CẢ E VÀ Q trong `5.0s`** (`+30%` ST). **Cơ chế hồi phục bảo hiểm:** Nếu hết `5.0s` mà không dùng cường hóa, TFuneon **tự hồi `15%` HP tối đa và nhận `+25%` Giáp trong `6.0s`**!
-* **E (*3 Chế Độ SWAT* — CD 6.4s):**
+* **E (*3 Chế Độ SWAT* — CD 5,94s):**
   * **Chạm E trên đất:** Dùng Khiên SWAT **đẩy lùi địch `5m` (`250px`)** đồng thời rút **Dùi Cui Điện** chích điện gây choáng ngắn (Boss: làm chậm 25%).
   * **Giữ E (`>= 0.25s`) hoặc bấm `[R]` (*Thủ Sâu SWAT*):** Đặt khiên thủ sâu giảm **`55%`** ST nhận vào, **phản `15%` mọi sát thương bất kỳ của kẻ địch** và tích nhanh thanh Ức Chế.
   * **Trên không (`Nhảy + E` — *Đập Đầu Áp Chế*):** Lao từ trên cao bổ thẳng vào đầu địch — nếu địch không đỡ khiên lập tức gây **Choáng `2.0s` và quật ngã xuống đất** (nếu địch đang chắn sẽ phá giáp `Guard Break`).
-* **Q (*Tách Tầm Chiến Thuật — Phương Án B* — CD 14.4s):**
+* **Q (*Tách Tầm Chiến Thuật — Phương Án B* — CD 12,96s):**
   * **Cận chiến (`<= 2.2m` / `110px`):** Đập mạnh bằng **Khiên SWAT** rồi gồng cơ tay quất **Dùi Cui Áp Chế** gây **Choáng `1.6s`** và **ST Chí Mạng chắc chắn = `baseAtk + 90% * baseAtk` (`190% baseAtk`)**!
   * **Tầm xa (`> 2.2m`):** Rút **Tiểu Liên (SMG)** xả liên thanh theo hướng chuột tới khi **nóng nòng (`0 → 100%`)**, nhận **`+20%` Xuyên Giáp Vật Lý**, **`+50` sát thương cộng thêm**, tốc độ di chuyển giảm nhẹ (`0.84x`).
 
@@ -227,6 +227,10 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 > * **Cập nhật 7★ ChinD (Hoa Anh Đào Thủ Công + 7 Vết Cắt Sát):** Nâng ChinD lên **7/7 ★** (`Sức mạnh 8/9 • Cơ động 7/9`). Khi mở Q Hoa Anh Đào (không trừ hoa): **Chuột Trái (`LMB`)** tiến đánh (trúng trực tiếp tăng vọt ST Chí Mạng; hụt nhưng đường lướt đi ngang qua địch & bấm LMB đúng lúc chạm địch sẽ tính 1 lần để lại **Vết Cắt Sát `10% ATK`** bền lâu rồi **dịch chuyển thẳng đến điểm bấm ban đầu** — tích đủ **7 vết** tự siết chặt **nổ máu cao + gây sốc + giảm 30% khả năng chiến đấu trong 24s**); **Chuột Phải (`RMB`)** chủ động tốc biến sang bông hoa khác để né (không bấm RMB sẽ không tự rút về hoa!).
 > * **Tăng lượng HP toàn dàn tướng & PvP 1v1 Duel:** Tăng HP gốc toàn bộ 17 tướng (~`190–280 HP`) và tăng hệ số HP trong **1v1 Hero Duel** (`3.2x` cho người chơi, `3.6x` cho AI đối thủ) để giao tranh PvP bền bỉ, không bị kết thúc quá nhanh sau vài đòn.
 
+### Giải Khống của Kensei, TFuneon và Chronos
+
+Ba tướng có 50% cơ hội giữ thế khi trúng đòn hoặc chiêu gây khựng. Bấm F hoặc chạm nút Giải Khống khi bị dồn đòn để thoát khống chế ngay. Trong 2 giây tiếp theo, tướng miễn choáng, hất văng, khựng đòn và làm chậm, đồng thời giảm 50% sát thương nhận. Hồi chiêu cơ bản 24 giây. Áp dụng cho PvE và PvP LAN.
+
 ### Tướng Dự Kiến Đợt Tiếp Theo (Backlog Thiết Kế)
 * **IGNIS** (*Hỏa Ngục Pháo Thủ* • Pháp Sư • 4★): Cầu lửa parabol + Rocket Jump phản lực + kích nổ lõi dung nham.
 * **ORION** (*Tinh Tú Thuật Sư* • Pháp Sư • 5★): Cắm Điểm Sao, đạn khúc xạ, E nối lưới laser chòm sao.
@@ -239,7 +243,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 | :--- | :--- | :---: | :---: | :--- |
 | **FUTUGO** | Pháp sư | B | 3★ | 230 HP, 27 ATK, damageMult 1.12, tốc đánh 1.06. Hạt 98% ATK; E 110 độ bền/5s (CD 5.6s). Q ba đợt ×90% ATK, bán kính 145px; nổ 48% ATK/hạt (Boss ×0.7), slow 1.1s, CD 12s. |
 | **AODAWA** | Đấu sĩ | S | 7★ | Giáp thân, giáp chân và mũ đá. Combo chém → quật → chọc. Đòn chọc hoặc E trúng địch tích tối đa ba tầng Thế Sơn. E Thạch Trấn nhảy đập, Q Địa Mạch Phá nâng nền và tiêu Thế Sơn để tăng sát thương. |
-| **MOUTTE** | Pháp sư | S+ | 6★ | Đánh thường luân phiên hất tia điện phép từ hai tay, tầm 7 m. E Lôi Bộ tốc biến 12 m, để vệt điện trong 2 giây. Mỗi địch trúng vệt một lần với 220% ATK sát thương phép chí mạng ×1,5. Giáp điện bằng 10% máu trong tối đa 5 giây. Q Sư Điểu Lôi Quang gồng điện, mở tầm nhìn +20% với vòng ngắm 16 m và cho phép đánh thường, dùng E. Bấm Q để hủy, hồi cơ bản 10 giây. Click ghim địch trong vòng để tiêu 100 năng lượng và đẩy sư điểu bám địch kể cả khi nó bay hoặc rời vòng. Cú chạm gây 320% ATK lên mục tiêu đã ghim, hồi cơ bản 20 giây tính từ lúc ghim. |
+| **MOUTTE** | Pháp sư | S+ | 6★ | Trang phục Lôi Vũ với mũ giáp, lõi ngực và giáp tay phát điện. Đánh thường luân phiên hai tay, tầm 7 m. E Lôi Bộ tốc biến 24 m, để vệt điện 2 giây và cấp khiên bằng 10% máu trong tối đa 5 giây. Địch nhận cú sốc phép đầu tiên. Đứng trong vệt sẽ bị làm chậm và giật mỗi 0,4 giây, sát thương tăng dần theo thời gian đứng liên tục. Moutte cũng chịu giật phụ bằng nửa cường độ. Q mở vòng ngắm 16 m, tăng tầm nhìn 20%. Click ghim địch bằng dây điện và vòng khóa, sau đó bấm Q hoặc click trong 3 giây để tiêu 100 năng lượng và bắn Sư Điểu. Chim sét bám theo địch đã ghim và nổ lớn khi chạm, gây 320% ATK phép cho mục tiêu. Hồi cơ bản 20 giây từ lúc bắn. Quá hạn ghim hoặc hủy ngắm hồi 10 giây. |
 | **ACHIKO** | Hybrid xạ thủ · triệu hồi | SS | 6★ | Mũi tên vật lý đặt Dấu Săn trong 5 giây. E hiện trước đường bay của ưng, tầm tối đa 13 m. Ưng gây sát thương một lần lên mỗi địch nó bay qua và rỉ máu trong 3 giây. Q mở góc nhìn thêm 40% và cho ngắm tối đa 2,4 giây. Bấm đánh hoặc Q lần nữa để thả một đại tiễn bay thẳng xuyên giáp và vật cản. Trúng địch thường gây choáng 2 giây. Boss chịu làm chậm theo luật chung. Sau khi bắn, Achiko tăng 45% tốc bắn và thêm 10% hút máu trong 5 giây. |
 
 Bộ chiêu và thông số gốc dùng chung trong PvE và PvP. Bụi gai cản cầu phép thông thường và các viên đạn như đạn lục DENRAI hoặc đạn súng trường TFUNEON. Dấu Săn đi theo nhân vật thật nếu NAGOZAE hoán đổi vị trí.
@@ -266,7 +270,8 @@ Nội tại ẩn của Sơn Lâm không liệt kê trên thẻ tướng. **Achik
      * **Frost Cryomancer (`E-06`):** Băng Sư Cực Hàn — gọi **Liên Hoàn 3 Băng Trụ** làm chậm 40% + **Vòng Băng Đẩy Lùi** khi bị áp sát.
      * **Gravity Warden (`E-07`):** Thủ Vệ Trọng Lực — mở **Giếng Trọng Lực** hút vào tâm rồi phát nổ + phóng **Sóng Đảo Chiều**.
      * **Soul Necromancer (`E-08`):** Tử Linh Dẫn Hồn — thả **Bầy Oan Hồn Truy Đuổi** + khắc **Ấn Tế Hút Hồn** vừa đốt người chơi vừa hồi `12% HP` cho đồng minh quanh nó!
-6. **5 Boss Độc Quyền + Phase 2 (`<50% HP`) & Chiến Dịch 5 Map × 10 Stage:**
+6. **5 Boss Độc Quyền + Phase 2 (`<50% HP`) & Chiến Dịch 5 Map × 15 Stage:**
+   * Normal quyết định ải và bản đồ đã mở cho cả hai độ khó. Hardcore lưu kết quả riêng. Khi vượt ải Hardcore ở mốc cao nhất Normal đã mở, nút tiếp tục khóa cho đến khi vượt ải tương ứng ở Normal. Map mở rộng cũng dùng clear Normal của map trước làm điều kiện.
    * **SHOGUN KUROGANE (`B-01` — Map 1):** Sóng Lửa Chấn Địa (Phase 2 2 chiều), **Nhảy Bổ Thiên Thạch**, Hỏa Trụ Liên Hoàn.
    * **VEXA (`B-02` — Map 2):** Mưa Huyết Cầu, **Tia Huyết Laser Quét Sàn**, Huyết Ấn Hấp Huyết + dịch chuyển lùi.
    * **RAIDEN-X (`B-03` — Map 3):** Thiên Lôi Trận, Tốc Biến Lôi Ảnh + Chém Xoay, **Sét Trời Xuyên Không** khắc chế tướng bay ở Phase 2.

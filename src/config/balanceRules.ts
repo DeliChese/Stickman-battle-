@@ -502,8 +502,7 @@ export function getExpansionClearedStage(
 /**
  * Unified sequential unlock check matching Maps 1–5:
  *   Map 6 requires Map 5 (astral_void_spire) Stage 15 cleared.
- *   Map 7 requires Map 6 Stage 20 cleared (Normal or Hardcore).
- *   Map 8 requires Map 7 Stage 20 cleared (Normal or Hardcore).
+ *   Maps 7–8 require Stage 20 of the previous map in Normal.
  */
 export function isExpansionMapUnlocked(
   campaignProgress: CampaignProgressData,
@@ -515,8 +514,15 @@ export function isExpansionMapUnlocked(
   }
   const prevId: ExpansionMapId = mapId === 'map7' ? 'map6' : 'map7';
   const prevNormal = expansionProgress[getExpansionStageKey(prevId, 'NORMAL')] ?? 0;
-  const prevHardcore = expansionProgress[getExpansionStageKey(prevId, 'HARDCORE')] ?? 0;
-  return Math.max(prevNormal, prevHardcore) >= EXPANSION_STAGE_SCALING.stagesPerMap;
+  return prevNormal >= EXPANSION_STAGE_SCALING.stagesPerMap;
+}
+
+export function isExpansionStageUnlocked(
+  campaign: CampaignProgressData, expansion: ExpansionProgressState, mapId: ExpansionMapId, stage: number,
+): boolean {
+  return isExpansionMapUnlocked(campaign, expansion, mapId) && Number.isInteger(stage) && stage >= 1 &&
+    stage <= EXPANSION_MAP_BY_ID[mapId].stageCount &&
+    stage <= getExpansionClearedStage(expansion, mapId, 'NORMAL') + 1;
 }
 
 export function getExpansionUnlockRequirementLabel(mapId: ExpansionMapId): string {

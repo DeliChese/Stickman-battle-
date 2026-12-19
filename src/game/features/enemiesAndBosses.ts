@@ -1,3 +1,4 @@
+import { segmentHitsHead, type HeadHurtbox } from './hurtboxes';
 import { Container, Graphics } from 'pixi.js';
 import { EnemyArchetype, FighterPalette, Vec2 } from '../types';
 import { IGNIS_BOSS_PALETTE } from './bestiaryCatalog';
@@ -187,6 +188,7 @@ export const RANGER_ENEMY_PALETTE: FighterPalette = {
 };
 
 export interface BossHazardContext {
+  playerHead?: HeadHurtbox;
   interceptProjectile?: (from: Vec2, to: Vec2, damage: number, blockable: boolean) => boolean;
   playerX: number;
   playerY: number;
@@ -725,7 +727,7 @@ export class EnemyHazardsManager {
           p.kind === 'groundWave'
             ? ctx.groundY - ctx.playerY < 46
             : Math.abs(p.y - py) <= p.radius + 36;
-        if (hitX && hitY) {
+        if ((hitX && hitY) || (p.kind !== 'groundWave' && segmentHitsHead(ctx.playerHead, from, p, p.radius))) {
           p.hitPlayer = true;
           if (ctx.playerDodging || ctx.playerInvincible) {
             if (ctx.playerDodging) {

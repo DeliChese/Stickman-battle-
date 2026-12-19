@@ -21,6 +21,12 @@ test('Moutte can strike and blink while aiming indefinitely, then lock a target 
   assert.equal(kit.lock(origin, target), true);
   assert.equal(kit.aiming, false);
   assert.equal(kit.hasVision, true);
+  assert.equal(kit.lockRemaining, 3);
+  assert.equal(kit.update(3, origin, [target], (_, kind) => {
+    assert.notEqual(kind, 'q');
+    return true;
+  }), true);
+  assert.equal(kit.fire(), undefined);
 });
 
 test('Moutte launches from the caster, pursues an airborne target outside the ring and hits only that target', () => {
@@ -28,6 +34,7 @@ test('Moutte launches from the caster, pursues an airborne target outside the ri
   const target = { id: 1, x: 700, y: 0 };
   kit.aiming = true;
   assert.equal(kit.lock(origin, target), true);
+  assert.equal(kit.fire()?.id, target.id);
   target.x = 1100;
   target.y = -225;
   const neighbors = [target, { id: 2, x: 1090, y: -225 }, { id: 3, x: 700, y: 0 }];
@@ -45,23 +52,26 @@ test('Moutte launches from the caster, pursues an airborne target outside the ri
   assert.equal(kit.hasVision, false);
 });
 
-test('Moutte leaves a one-hit trail and the remaining shield expires after five seconds', () => {
+test('Moutte trail repeats and ramps, and leaving resets the ramp while the shield expires normally', () => {
   const kit = new MoutteController();
   const target = { id: 1, x: 130, y: 0 };
   kit.blink(origin, { x: MOUTTE.blink, y: 0 }, 200);
   assert.equal(kit.absorb(8), 0);
   assert.equal(kit.shield, 12);
   const hits = [];
-  const hit = (id, kind) => { hits.push([id, kind]); return true; };
-  kit.update(1, origin, [target], hit);
-  kit.update(1, origin, [target], hit);
-  assert.deepEqual(hits, [[1, 'e']]);
+  const hit = (id, kind, power) => { hits.push([id, kind, power]); return true; };
+  kit.update(0.8, origin, [target], hit);
+  assert.deepEqual(hits, [[1, 'e', MOUTTE.ePower], [1, 'eTick', 0.3], [1, 'eTick', 0.3 * 1.5]]);
+  kit.update(0.2, origin, [], hit);
+  kit.update(0.4, origin, [target], hit);
+  assert.deepEqual(hits.at(-1), [1, 'eTick', 0.3]);
+  kit.update(0.6, origin, [], hit);
   assert.equal(kit.visuals(origin).some(({ shape }) => shape === 'moutteTrail'), false);
   kit.update(3, origin, [target], hit);
   assert.equal(kit.shield, 0);
 });
 
-test('Moutte E moves twelve meters and the trail still hits after the blink finishes', (t) => {
+test('Moutte E moves 24 meters, slows targets and deals repeated damage after the blink', (t) => {
   t.mock.method(sound, 'setBgmScene', () => {});
   const previousMute = sound.muted;
   sound.muted = true;
@@ -79,12 +89,16 @@ test('Moutte E moves twelve meters and the trail still hits after the blink fini
   const hp = dummy.hp;
   game.trySkillE();
   game.activateMoutte(caster, 'moutteSkillE');
-  assert.equal(caster.x - startX, 600);
+  assert.equal(caster.x - startX, 1200);
   game.updateMoutte(caster, game.moutte, 1 / 60, false);
   assert.ok(dummy.hp < hp);
   const after = dummy.hp;
   game.updateMoutte(caster, game.moutte, 1 / 60, false);
   assert.equal(dummy.hp, after);
+  assert.ok(dummy.slowTimer > 0);
+  game.updateMoutte(caster, game.moutte, 0.4, false);
+  assert.ok(dummy.hp < after);
+  assert.ok(caster.slowTimer > 0);
 });
 
 test('Moutte Q locks a real LAN opponent and both clients agree on the damage', (t) => {
@@ -124,10 +138,34 @@ test('Moutte Q locks a real LAN opponent and both clients agree on the damage', 
   assert.equal(guest.moutte.aiming, true);
   assert.equal(host.otherSide.moutte.aiming, true);
   guest.captureDuel({ kind: 'pointer', op: 'press', button: 0, x: host.player.x, y: host.player.y - 57 });
-  advance(6);
+  advance(32);
   assert.equal(guest.moutte.aiming, false);
+  assert.ok(guest.moutte.lockRemaining > 0);
   assert.equal(host.player.hp, 1000);
+  assert.equal(guest.energy, 100);
+  guest.virtualSkillQ(-1, 0);
   advance(42);
   assert.ok(host.player.hp < 1000);
   assert.equal(guest.otherSide.player.hp, host.player.hp);
+});
+
+test('Moutte Q expires in the engine at half cooldown and keeps the energy until the shot', (t) => {
+  t.mock.method(sound, 'setBgmScene', () => {});
+  const previousMute = sound.muted;
+  sound.muted = true;
+  t.after(() => { sound.muted = previousMute; });
+  const game = new StickmanGameEngine({}, () => {});
+  game.characterId = 'moutte';
+  game.mode = 'training';
+  game.startGame();
+  game.energy = game.maxEnergy;
+  const dummy = game.enemies[0];
+  game.player.x = dummy.x - 350;
+  game.virtualSkillQ();
+  assert.equal(game.lockMoutteTarget(game.moutteCenter(dummy)), true);
+  const hp = dummy.hp;
+  game.updateMoutte(game.player, game.moutte, 3, false);
+  assert.equal(dummy.hp, hp);
+  assert.equal(game.energy, game.maxEnergy);
+  assert.equal(game.skillQCooldown, 10);
 });

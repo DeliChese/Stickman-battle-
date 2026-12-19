@@ -81,7 +81,7 @@
     },
     "description": "Thuật sư thời gian tua ngược hồi máu và đóng băng toàn sàn để nổ dồn sát thương.",
     "skills": {
-      "passive": "Bóng Thời Gian: Lưu vị trí & HP của 3.5s trước để đánh dấu điểm tua về.",
+      "passive": "Bóng Thời Gian: Lưu vị trí & HP của 3.5s trước để đánh dấu điểm tua về. [F] Giải Khống. Có 50% cơ hội kháng gián đoạn khi trúng đòn.",
       "basic": "Bắn Tia Cát Thời Gian tầm xa gây ST Phép & Làm chậm 15% (1.5s).",
       "skillE": "Đảo Ngược (9.6s) — Tua về Bóng 3.5s trước, hồi 70% HP đã mất & nổ xung nhịp tại 2 điểm.",
       "skillQ": "Đóng Băng (3.5s · 19.2s) — Dừng quái & đạn (Boss chậm 85%), tích toàn bộ ST nổ dồn +25%."
@@ -269,8 +269,8 @@
     "skills": {
       "passive": "Cánh Lôi Quang giúp Moutte lơ lửng sát sàn.",
       "basic": "Tia Điện luân phiên hất tia sét từ tay phải và tay trái. Tầm 7 m, gây 78% ATK sát thương phép.",
-      "skillE": "Lôi Bộ (4,5 giây) tốc biến 12 m theo hướng ngắm, để vệt điện trong 2 giây. Mỗi địch chịu 220% ATK sát thương phép chí mạng ×1,5 mỗi lần dùng. Nhận giáp điện bằng 10% máu tối đa trong tối đa 5 giây.",
-      "skillQ": "Sư Điểu Lôi Quang (20 giây) gồng điện ở hai tay, mở tầm nhìn thêm 20% và hiện vòng ngắm 16 m. Vẫn đánh thường và dùng E. Bấm Q lần nữa để hủy và hồi 10 giây. Click ghim địch trong vòng để dùng 100 năng lượng và đẩy sư điểu thẳng tới mục tiêu, kể cả khi mục tiêu đã ra ngoài vòng hoặc đang ở trên không. Chạm mục tiêu gây 320% ATK sát thương phép."
+      "skillE": "Lôi Bộ (4,5 giây) tốc biến 24 m, để vệt điện trong 2 giây. Địch trúng lần đầu chịu 220% ATK phép chí mạng ×1,5. Ai còn trong vệt sẽ bị làm chậm và giật mỗi 0,4 giây với sát thương tăng dần. Nhận khiên bằng 10% máu tối đa trong 5 giây.",
+      "skillQ": "Sư Điểu Lôi Quang (20 giây) mở vòng ngắm 16 m và tăng tầm nhìn 20%. Click ghim mục tiêu bằng dây điện, sau đó bấm Q hoặc click trong 3 giây để dùng 100 năng lượng phóng Sư Điểu bám theo mục tiêu. Cú chạm gây 320% ATK phép. Hủy ngắm hoặc quá hạn ghim sẽ hồi 10 giây."
     },
     "accentHex": "#ffcd45",
     "palette": {

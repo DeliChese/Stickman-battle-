@@ -8,8 +8,12 @@ import {
   SkillHintSnapshot,
 } from '../types';
 import { HeroStatusPillSource } from './heroStatusPills';
+import { hasCombatResolve } from './combatResolve';
 
 export interface HeroSkillHintSource extends HeroStatusPillSource {
+  moutteLockRemaining?: number;
+  combatResolveTimer?: number;
+  combatResolveCooldown?: number;
   achikoAimingQ?: boolean;
   aodawaAimingQ?: boolean;
   accentHex: string;
@@ -211,7 +215,7 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
     case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'THIÊN KHÔNG LIỆP';
     case 'aodawa': return s.aodawaAimingQ ? 'HỦY NGẮM' : 'ĐỊA MẠCH PHÁ';
     case 'futugo': return 'CỔ MỘC';
-    case 'moutte': return 'SƯ ĐIỂU LÔI QUANG';
+    case 'moutte': return (s.moutteLockRemaining ?? 0) > 0 ? 'BẮN SƯ ĐIỂU' : 'SƯ ĐIỂU LÔI QUANG';
     case 'tfuneon':
       return s.tfuneonSmgActive
         ? `SMG ${s.tfuneonSmgHeat}%`
@@ -265,6 +269,21 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
 }
 
 function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
+  if (hasCombatResolve(s.characterId)) {
+    const active = s.combatResolveTimer ?? 0;
+    const cooldown = s.combatResolveCooldown ?? 0;
+    return [{
+      id: 'combat.resolve',
+      keyLabel: 'F',
+      action: 'skillF',
+      label: 'GIẢI KHỐNG',
+      title: 'Thoát khống chế ngay. Miễn khống chế và giảm 50% sát thương nhận trong 2 giây.',
+      icon: 'sparkle',
+      iconColor: '#ffd36a',
+      highlight: active > 0 ? 'ready-ult' : '',
+      overlayText: active > 0 || cooldown > 0 ? `${(active || cooldown).toFixed(1)}s` : undefined,
+    }];
+  }
   switch (s.characterId) {
     case 'tfuneon':
       return [

@@ -231,6 +231,8 @@ export interface Fighter {
   aodawaLeap?: { from: Vec2; to: Vec2; range: number; blocked: boolean; trackAim: boolean };
   aodawaSlamSlow?: number;
   bossControlSlowTimer?: number;
+  combatResolveTimer?: number;
+  combatResolveCooldown?: number;
   aodawaWeaken?: number;
   aodawaLaunched?: boolean;
   aodawaColumnsLeft?: number;

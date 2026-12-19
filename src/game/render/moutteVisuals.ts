@@ -89,6 +89,37 @@ export function drawMoutteWings(
   }
 }
 
+export function drawMoutteRegalia(
+  g: Graphics, j: SkeletonJoints, facing: 1 | -1, s: number,
+  alpha: number, clock: number, state?: FighterState,
+): void {
+  const charge = state === 'moutteAimQ' || state === 'moutteSkillQ';
+  const chest = (x: number, y: number) => [j.chest.x + x * facing * s, j.chest.y + y * s];
+  const pulse = 0.72 + Math.sin(clock * (charge ? 11 : 5)) * 0.18;
+  g.poly([...chest(-25, -10), ...chest(-14, -19), ...chest(13, -18), ...chest(26, -8),
+    ...chest(14, 10), ...chest(0, 16), ...chest(-15, 9)])
+    .fill({ color: 0x221b2c, alpha: alpha * 0.98 }).stroke({ color: 0xe5a448, width: 1.8 * s, alpha });
+  g.poly([...chest(0, -13), ...chest(8, -4), ...chest(0, 8), ...chest(-8, -4)])
+    .fill({ color: 0xf4ad3b, alpha: alpha * 0.34 });
+  const [gemX, gemY] = chest(0, -4);
+  g.circle(gemX, gemY, 9 * s).fill({ color: gold, alpha: alpha * pulse * 0.23 })
+    .circle(gemX, gemY, 3.5 * s).fill({ color: white, alpha: alpha * pulse });
+  const visorX = j.head.x + facing * 7 * s;
+  g.moveTo(j.head.x - facing * 14 * s, j.head.y + 4 * s)
+    .quadraticCurveTo(j.head.x - facing * 17 * s, j.head.y - 18 * s, visorX, j.head.y - 17 * s)
+    .lineTo(j.head.x + facing * 18 * s, j.head.y - 8 * s)
+    .lineTo(visorX, j.head.y - 5 * s)
+    .lineTo(j.head.x - facing * 7 * s, j.head.y - 7 * s).closePath()
+    .fill({ color: 0x2f2440, alpha }).stroke({ color: gold, width: 1.5 * s, alpha: alpha * 0.9 });
+  for (const [elbow, hand] of [[j.elbowL, j.handL], [j.elbowR, j.handR]]) {
+    const u = { x: elbow.x + (hand.x - elbow.x) * 0.63, y: elbow.y + (hand.y - elbow.y) * 0.63 };
+    g.moveTo(u.x, u.y).lineTo(hand.x, hand.y)
+      .stroke({ color: 0x995d2f, width: 10 * s, alpha, cap: 'round' })
+      .moveTo(u.x, u.y).lineTo(hand.x, hand.y)
+      .stroke({ color: gold, width: 2 * s, alpha: alpha * pulse });
+  }
+}
+
 export function drawMoutteHands(
   g: Graphics, j: SkeletonJoints, facing: 1 | -1, s: number,
   p: FighterPalette, alpha: number, clock: number, state?: FighterState,
@@ -153,17 +184,35 @@ export function drawMoutteEffect(g: Graphics, fx: MoutteFx, clock: number): void
     }
     return;
   }
-  if (shape === 'moutteMark') {
-    g.poly([x, y - 30, x + 9, y - 20, x, y - 10, x - 9, y - 20])
-      .stroke({ color: white, width: 2, alpha: 0.94 });
+  if (shape === 'moutteMark' || shape === 'mouttePinCaster') {
+    const radius = shape === 'moutteMark' ? 64 : 54;
+    g.circle(x, y, radius).stroke({ color: gold, width: 6, alpha: 0.25 * fade });
+    g.circle(x, y, radius).stroke({ color: white, width: 1.8, alpha: 0.8 });
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + clock * 1.9;
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      bolt(g, x + dx * (radius - 10), y + dy * (radius - 10),
+        x + dx * (radius + 8), y + dy * (radius + 8), clock + i, 3, 2, fade);
+    }
+    if (shape === 'moutteMark') {
+      g.poly([x, y - 86, x + 9, y - 75, x, y - 65, x - 9, y - 75])
+        .fill({ color: gold, alpha: 0.68 }).stroke({ color: white, width: 1.6, alpha: 0.94 });
+    }
     return;
   }
   if ('end' in fx) {
+    if (shape === 'moutteTether') {
+      bolt(g, x, y, fx.end.x, fx.end.y, clock, 12, 2.6, fade);
+      return;
+    }
     const trail = shape === 'moutteTrail';
     if (trail) {
       g.moveTo(x, y).lineTo(fx.end.x, fx.end.y)
         .stroke({ color: gold, width: MOUTTE.trailRadius * 2, alpha: 0.07 * fade, cap: 'round' });
-      bolt(g, x, y + 18, fx.end.x, fx.end.y + 18, clock + 2, 20, 2, fade * 0.54);
+      for (const offset of [-33, -15, 18]) {
+        bolt(g, x, y + offset, fx.end.x, fx.end.y + offset, clock + offset, 20, 2, fade * 0.52);
+      }
     }
     bolt(g, x, y, fx.end.x, fx.end.y, clock, trail ? 23 : 8, trail ? 3 : 2, fade);
     if (!trail) {
@@ -175,9 +224,19 @@ export function drawMoutteEffect(g: Graphics, fx: MoutteFx, clock: number): void
   if (!('angle' in fx)) return;
   const c = Math.cos(fx.angle);
   const s = Math.sin(fx.angle);
-  const at = (a: number, b: number): [number, number] => [x + a * c - b * s, y + a * s + b * c];
+  const scale = MOUTTE.birdScale;
+  const at = (a: number, b: number): [number, number] => [x + (a * c - b * s) * scale, y + (a * s + b * c) * scale];
   if (shape === 'moutteContact') {
-    const reach = 22 + (1 - fade) * 38;
+    const reach = 30 + (1 - fade) * 54;
+    const pulse = 1 - fade;
+    g.circle(x, y, 28 + pulse * 36).fill({ color: white, alpha: fade ** 3 * 0.47 });
+    g.circle(x, y, 35 + pulse * 120).stroke({ color: gold, width: 12 * fade + 1, alpha: fade * 0.58 });
+    g.circle(x, y, 22 + pulse * 82).stroke({ color: white, width: 2.5, alpha: fade * 0.85 });
+    for (let ray = 0; ray < 8; ray++) {
+      const angle = (ray / 8) * Math.PI * 2 + fx.angle;
+      const d = reach * 1.5;
+      bolt(g, x, y, x + Math.cos(angle) * d, y + Math.sin(angle) * d, clock + ray, 8, 2.6, fade * 0.68);
+    }
     g.moveTo(...at(-reach * 0.65, -15)).lineTo(...at(reach, 13))
       .stroke({ color: gold, width: 12, alpha: fade * 0.22 })
       .moveTo(...at(-reach * 0.65, -15)).lineTo(...at(reach, 13))

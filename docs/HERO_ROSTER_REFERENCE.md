@@ -13,7 +13,7 @@
 | 3 | `denrai` | **DENRAI** | Xạ Thủ Cao Bồi | Xạ Thủ | 5★ | 210 | 25 | Vật lý | 0 / 8 | 385 | 1.05x | 6.2 / 9.6 | `revolver` |
 | 4 | `chind` | **CHIND** | Xích Ảnh Dị Sát | Sát Thủ | 7★ | 225 | 34 | Vật lý | 0 / 10 | 405 | 0.88x | 7.8 / 9.6 | `chain_spear` |
 | 5 | `aether` | **AETHER** | Lôi Tinh Pháp Sư | Pháp Sư | 3★ | 205 | 29 | Phép | 5 / 25 | 355 | 0.96x | 12.0 / 20.4 | `magic_staff` |
-| 6 | `kazetsu` | **KAZETSU** | Phong Lưu Kiếm Khách | Sát Thủ | 2★ | 218 | 26 | Vật lý | 2 / 6 | 410 | 1.10x | 6.0 / 14.4 | `wind_katana` |
+| 6 | `kazetsu` | **KAZETSU** | Phong Lưu Kiếm Khách | Sát Thủ | 2★ | 218 | 26 | Vật lý | 2 / 6 | 410 | 0.935x | 6.0 / 14.4 | `wind_katana` |
 | 7 | `gnyx` | **G-NYX** | Chủ Nhân Con Rối | Triệu Hồi · S | 4★ | 218 | 29 | Phép | 6 / 16 | 356 | 0.98x | 7.2 / 16.8 | `puppet_strings` |
 | 8 | `juraen` | **JURAEN** | Hiệp Sĩ Xích Thương | Đa Năng | 6★ | 235 | 25 | Lai | 12 / 8 | 360 | 1.00x | 6.6 / 12.0 | `gun_lance` |
 | 9 | `mujinkafu` | **MUJINKAFU** | Vô Ảnh Kiếm Tôn | Sát Thủ | 7★ | 190 | 24 | Vật lý | 0 / 6 | 420 | 1.18x | 8.4 / 16.8 | `invisible_blade` |
@@ -24,7 +24,7 @@
 | 14 | `chronos` | **CHRONOS** | Thời Không Thuật Sư | Pháp Sư | 5★ | 205 | 28 | Phép | 6 / 22 | 364 | 1.02x | 9.6 / 19.2 | `chrono_clock` |
 | 15 | `nagozae` | **NAGOZAE** | Ảnh Độn Phân Thân | Sát Thủ | 5★ | 196 | 26 | Vật lý | 4 / 8 | 422 | 1.18x | 6.6 / 15.6 | `shadow_kunai` |
 | 16 | `zhiming` | **ZHIMING** | Thần Long Kiếm Pháp Sư | Pháp Sư | 7★ | 210 | 29 | Lai | 6 / 16 | 382 | 1.06x | 7.2 / 15.6 | `dragon_alcohol_sword` |
-| 17 | `tfuneon` | **TFUNEON** | Đặc Nhiệm Lá Chắn SWAT | Đa Năng | 5★ | 255 | 31 | Vật lý | 24 / 16 | 360 | 1.00x | 6.6 / 14.4 | `swat_shield` |
+| 17 | `tfuneon` | **TFUNEON** | Đặc Nhiệm Lá Chắn SWAT | Đa Năng | 5★ | 255 | 31 | Vật lý | 27 / 18 | 360 | 1.00x | 5.94 / 12.96 | `swat_shield` |
 | 18 | `veldris` | **VELDRIS** | Thợ Săn Tiễn Ray Nhật Thực | Xạ Thủ | 5★ | 198 | 27 | Vật lý | 4 / 10 | 396 | 1.08x | 6.0 / 13.8 | `railbow` |
 | 19 | `futugo` | **FUTUGO** | Pháp Sư Gieo Mầm | Pháp Sư · B | 3★ | 230 | 27 | Phép | 8 / 18 | 350 | 1.06x | 5.6 / 12 | `seed_staff` |
 | 20 | `aodawa` | **AODAWA** | Đao Thủ Thế Núi | Đấu Sĩ · S | 7★ | 266 | 34 | Vật lý | 19 / 9 | 340 | 0.95x | 12 / 15 | `stone_cleaver` |
@@ -62,7 +62,7 @@
 1. **RONIN:** Kiếm Ý 5 đòn phóng Song Sóng Hỏa Kiếm (+12 HP, +15% tốc chạy). Q treo giữa trời 7s tự chỉ chuột bắn 15 kiếm; không bắn đáp đất choáng 5m & hoàn 90% CD.
 2. **ALKONE:** Phi đao Tam Giác Ngược (▽) + `[R]` tốc biến tới dao; nhặt đủ 3 dao nổ X-Cross & Huyết Nhãn (+20% ST). Q Huyết Nộ 5s miễn ST vật lý, đánh vô hạn, 6 đòn kích 100% CRIT.
 3. **DENRAI** có ổ 6 viên, né để nạp đầy. Bắn thường theo chuột tới khoảng 27,5m và ưu tiên đồng xu đang bay. Lùi kích Tiêu Điểm 11 giây (+30% tầm nhìn, xuyên khiên). E tung xu cao trong tối đa 3,4 giây, ẩn khỏi đối thủ PvP trong 1,85 giây, tăng 25% tốc chạy và 20% tầm nhìn. Vùng xanh gây Độc leo thang 10→20%/s, vùng đỏ tự phản. Q bắn 12 phát xuyên mọi địch trên đường đạn tới khoảng 34,4m và tăng 25% tầm nhìn.
-4. **CHIND (7★):** Dưới 20% HP hóa Dị Thể (Nón Kasa + mắt lam). E Radar 10m không auto-aim. Q 64 hoa anh đào thủ công: LMB tiến đánh / gắn Vết Cắt Sát (đủ 7 vết tự siết nổ máu & -30% chiến đấu 24s), RMB tự biến sang hoa né đòn, `[F]` gọi hoa, `[R]` bê ném.
+4. **CHIND (7★):** Dưới 20% HP hóa Dị Thể (Nón Kasa + mắt lam). E Radar 10m không auto-aim. Q né đòn hoặc chiêu đầu tiên và tạo 34 hoa anh đào. Trúng đòn khi đã có hoa gây sát thương và làm mất toàn bộ hoa. LMB tiến đánh / gắn Vết Cắt Sát (đủ 7 vết tự siết nổ máu & -30% chiến đấu 24s), RMB tự biến sang hoa né đòn, `[F]` gọi hoa, `[R]` bê ném.
 5. **AETHER:** Toàn bộ ST Phép. E Lôi Quang 360° giữ chuột xoay quanh người (+15% xuyên GP, chậm 40%). Q Cắm trượng bay tự do `[W/S]` trong 7s bão sét.
 6. **KAZETSU (hạng B, mở khóa miễn phí):** Phong Lực 0–100 phóng Lốc Xoáy hất tung. E lướt xuyên đạn hoàn 40% CD. Q tạo bão tại con trỏ, gây sát thương mỗi 0,45 giây rồi quay chém 8 nhát với tối thiểu 0,15 giây giữa hai lần trúng trên mỗi mục tiêu. Trong PvP LAN, đối thủ chịu choáng theo từng nhịp trúng.
 7. **G-NYX:** Điều khiển Hình Nhân (120 HP, 78% ST) nối 10 sợi chỉ (`[R]` đổi Theo Chân / Giữ Chỗ). Kẹp Chỉ +55% ST & Choáng. Q Sân Khấu Rối Ma trói 10 địch lan 62% ST (Độc Diễn Boss +38% ST).

@@ -166,9 +166,11 @@ export interface CampaignProgressData {
   unlockedMaps: ArenaThemeId[];
   clearedStages: Record<ArenaThemeId, number>;
   bestStyleByStage: Record<string, StyleRankGrade>;
+  hardcoreBestStyleByStage: Record<string, StyleRankGrade>;
 }
 
 export interface CampaignVictorySummary {
+  difficulty: DifficultyMode;
   mapId: ArenaThemeId;
   stage: number;
   soulsEarned: number;

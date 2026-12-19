@@ -49,6 +49,7 @@ test('engine routes Moutte Q cancellation, basic and E inputs, and a PvP target 
     skillQCooldown: 0, skillECooldown: 0, attackCooldown: 0,
     getEffectiveCooldownMult: () => 1, applySkillHpCost: noop,
     isAirborne: () => false, pvpSync: { isInputLocked: () => false },
+    enemyTraits: { isSkillLocked: () => false },
     getMouseWorldPos: () => ({ x: rival.x, y: rival.y - 57 }),
     beginAttack: (_, spec) => states.push(spec.state),
   });
@@ -68,9 +69,12 @@ test('engine routes Moutte Q cancellation, basic and E inputs, and a PvP target 
   engine.trySkillQ();
   engine.pressPointer(0);
   assert.equal(engine.moutte.aiming, false);
+  assert.equal(engine.energy, 100);
+  assert.equal(engine.skillQCooldown, 0);
+  assert.equal(engine.moutte.visuals(engine.moutteCenter(engine.player)).some((fx) => fx.shape === 'moutteTether'), true);
+  engine.trySkillQ();
   assert.equal(engine.energy, 0);
   assert.equal(engine.skillQCooldown, 20);
-  assert.equal(engine.moutte.visuals(engine.moutteCenter(engine.player)).some((fx) => fx.shape === 'moutteMark'), true);
 });
 
 test('tower fires exactly at 10-second boundaries, independent of frame size and visual phase', () => {

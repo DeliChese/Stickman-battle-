@@ -5,6 +5,14 @@ export function drawTakayoRobot(
   body: Graphics, glow: Graphics, j: SkeletonJoints, facing: 1 | -1, s: number,
   alpha: number, clock: number, progress?: number,
 ): void {
+  const pulse = 0.6 + Math.sin(clock * 5) * 0.15;
+  glow.ellipse(j.chest.x, j.chest.y + 9 * s, 52 * s, 72 * s)
+    .fill({ color: 0xffbe42, alpha: alpha * pulse * 0.15 });
+  for (let i = 0; i < 3; i++) {
+    const angle = clock * 1.5 + i * Math.PI * 2 / 3;
+    glow.arc(j.chest.x, j.chest.y, 60 * s, angle, angle + 0.83)
+      .stroke({ color: 0xffd55a, width: 2.2 * s, alpha: alpha * pulse });
+  }
   const panel = (points: number[], color: number, rim = 0x82bed6) => {
     body.poly(points).fill({ color, alpha }).stroke({ color: rim, width: 1.5 * s, alpha });
   };

@@ -1,37 +1,41 @@
 import type { Vec2 } from '../types';
-import { segmentDistance } from '../features/hurtboxes';
+import { segmentDistance, segmentHitsHead, type HeadHurtbox } from '../features/hurtboxes';
 
 export const MOUTTE = {
   range: 800, launchTime: 0.16, releaseTime: 0.42, birdSpeed: 1850, vision: 1.2,
-  blink: 600, trailRadius: 60, trailTime: 2, shieldTime: 5, shieldRatio: 0.1,
+  blink: 1200, trailRadius: 60, trailTime: 2, trailTick: 0.4, shieldTime: 5, shieldRatio: 0.1,
+  trailTickPower: 0.30, trailRamp: 0.5, trailSlow: 0.45, selfShockScale: 0.5,
+  lockTime: 3, birdScale: 1.55, impactTime: 0.38,
   basicRange: 350, basicPower: 0.78, ePower: 2.2 * 1.5, qPower: 3.2,
 } as const;
 
 export type MoutteFx =
-  | { shape: 'moutteRing' | 'moutteShield' | 'moutteRelease'; x: number; y: number; fade: number }
-  | { shape: 'moutteArc' | 'moutteTrail'; x: number; y: number; end: Vec2; fade: number }
+  | { shape: 'moutteRing' | 'moutteShield' | 'moutteRelease' | 'mouttePinCaster'; x: number; y: number; fade: number }
+  | { shape: 'moutteArc' | 'moutteTrail' | 'moutteTether'; x: number; y: number; end: Vec2; fade: number }
   | { shape: 'moutteBird' | 'moutteContact'; x: number; y: number; angle: number; fade: number }
   | { shape: 'moutteMark'; x: number; y: number; fade: number };
 
-interface Target extends Vec2 { id: number }
+interface Target extends Vec2 { id: number; head?: HeadHurtbox }
 
 export class MoutteController {
   aiming = false;
   aim?: Vec2;
 
-  get hasVision(): boolean { return this.aiming || Boolean(this.cast); }
+  get hasVision(): boolean { return this.aiming || Boolean(this.pin || this.cast); }
+  get lockRemaining(): number { return this.pin?.left ?? 0; }
   get releaseProgress(): number | undefined {
     return this.releaseLeft > 0 ? 1 - this.releaseLeft / MOUTTE.releaseTime : undefined;
   }
   get active(): boolean {
-    return Boolean(this.cast || this.trail || this.arc || this.contact || this.shieldTime || this.releaseLeft);
+    return Boolean(this.pin || this.cast || this.trail || this.arc || this.contact || this.shieldTime || this.releaseLeft);
   }
   shield = 0;
   shieldTime = 0;
   private leftNext = false;
   private releaseLeft = 0;
+  private pin?: { target: Target; left: number };
   private cast?: { id: number; target: Vec2; launchIn: number; position?: Vec2; angle: number };
-  private trail?: { from: Vec2; to: Vec2; left: number; hit: Set<number> };
+  private trail?: { from: Vec2; to: Vec2; left: number; hit: Set<number>; occupants: Map<number, number> };
   private arc?: { from: Vec2; to: Vec2; left: number };
   private contact?: { point: Vec2; angle: number; left: number };
 
@@ -47,19 +51,27 @@ export class MoutteController {
     this.leftNext = false;
     this.releaseLeft = 0;
     this.shield = this.shieldTime = 0;
-    this.cast = this.trail = this.arc = this.contact = undefined;
+    this.pin = this.cast = this.trail = this.arc = this.contact = undefined;
   }
 
   lock(origin: Vec2, target: Target): boolean {
     if (!this.aiming || this.cast || Math.hypot(target.x - origin.x, target.y - origin.y) > MOUTTE.range) return false;
     this.aiming = false;
-    this.releaseLeft = MOUTTE.releaseTime;
-    this.cast = { id: target.id, target: { x: target.x, y: target.y }, launchIn: MOUTTE.launchTime, angle: 0 };
+    this.pin = { target, left: MOUTTE.lockTime };
     return true;
   }
 
+  fire(): Target | undefined {
+    const target = this.pin?.target;
+    if (!target) return undefined;
+    this.pin = undefined;
+    this.releaseLeft = MOUTTE.releaseTime;
+    this.cast = { id: target.id, target, launchIn: MOUTTE.launchTime, angle: 0 };
+    return target;
+  }
+
   blink(from: Vec2, to: Vec2, maxHp: number): void {
-    this.trail = { from, to, left: MOUTTE.trailTime, hit: new Set() };
+    this.trail = { from, to, left: MOUTTE.trailTime, hit: new Set(), occupants: new Map() };
     this.shield = Math.ceil(maxHp * MOUTTE.shieldRatio);
     this.shieldTime = MOUTTE.shieldTime;
   }
@@ -73,13 +85,18 @@ export class MoutteController {
   strike(origin: Vec2, aim: Vec2, targets: Target[], hit: (id: number) => boolean): void {
     const angle = Math.atan2(aim.y - origin.y, aim.x - origin.x);
     const end = { x: origin.x + Math.cos(angle) * MOUTTE.basicRange, y: origin.y + Math.sin(angle) * MOUTTE.basicRange };
-    const target = targets.filter((t) => segmentDistance(t, origin, end) <= 36)
+    const target = targets.filter((t) => segmentDistance(t, origin, end) <= 36 || segmentHitsHead(t.head, origin, end, 6))
       .sort((a, b) => Math.hypot(a.x - origin.x, a.y - origin.y) - Math.hypot(b.x - origin.x, b.y - origin.y))[0];
     if (target && hit(target.id)) Object.assign(end, { x: target.x, y: target.y });
     this.arc = { from: origin, to: end, left: 0.19 };
   }
 
-  update(dt: number, launchOrigin: Vec2, targets: Target[], hit: (id: number, kind: 'e' | 'q') => boolean): void {
+  update(
+    dt: number, launchOrigin: Vec2, targets: Target[],
+    hit: (id: number, kind: 'e' | 'eTick' | 'q', power: number) => boolean,
+    caster?: Target,
+    shockCaster?: (power: number) => void,
+  ): boolean {
     this.shieldTime = Math.max(0, this.shieldTime - dt);
     this.releaseLeft = Math.max(0, this.releaseLeft - dt);
     if (!this.shieldTime) this.shield = 0;
@@ -87,20 +104,46 @@ export class MoutteController {
     if (this.contact && (this.contact.left -= dt) <= 0) this.contact = undefined;
     const trail = this.trail;
     if (trail) {
-      for (const t of targets) {
-        if (!trail.hit.has(t.id) && segmentDistance(t, trail.from, trail.to) <= MOUTTE.trailRadius && hit(t.id, 'e')) {
-          trail.hit.add(t.id);
+      const step = Math.min(dt, trail.left);
+      const inside = new Set<number>();
+      for (const t of caster ? [...targets, caster] : targets) {
+        if (segmentDistance(t, trail.from, trail.to) > MOUTTE.trailRadius &&
+            !segmentHitsHead(t.head, trail.from, trail.to, MOUTTE.trailRadius)) continue;
+        inside.add(t.id);
+        const self = t === caster;
+        if (!self && !trail.hit.has(t.id) && hit(t.id, 'e', MOUTTE.ePower)) trail.hit.add(t.id);
+        const previous = trail.occupants.get(t.id) ?? 0;
+        const elapsed = previous + step;
+        const beforeTick = Math.floor((previous + 1e-8) / MOUTTE.trailTick);
+        const nextTick = Math.floor((elapsed + 1e-8) / MOUTTE.trailTick);
+        for (let tick = beforeTick + 1; tick <= nextTick; tick++) {
+          const power = MOUTTE.trailTickPower * (1 + (tick - 1) * MOUTTE.trailRamp);
+          if (self) shockCaster?.(power * MOUTTE.selfShockScale);
+          else hit(t.id, 'eTick', power);
         }
+        trail.occupants.set(t.id, elapsed);
+      }
+      for (const id of trail.occupants.keys()) {
+        if (!inside.has(id)) trail.occupants.delete(id);
       }
       if ((trail.left -= dt) <= 0) this.trail = undefined;
     }
+    if (this.pin) {
+      const target = targets.find((candidate) => candidate.id === this.pin!.target.id);
+      this.pin.left -= dt;
+      if (!target || this.pin.left <= 0) {
+        this.pin = undefined;
+        return true;
+      }
+      this.pin.target = target;
+    }
     const cast = this.cast;
-    if (!cast) return;
+    if (!cast) return false;
     const target = targets.find((candidate) => candidate.id === cast.id);
     if (target) cast.target = target;
     const flightTime = Math.max(0, dt - cast.launchIn);
     cast.launchIn = Math.max(0, cast.launchIn - dt);
-    if (cast.launchIn > 0) return;
+    if (cast.launchIn > 0) return false;
     const position = cast.position ??= { ...launchOrigin };
     const dx = cast.target.x - position.x;
     const dy = cast.target.y - position.y;
@@ -110,17 +153,24 @@ export class MoutteController {
     if (remaining > travel) {
       position.x += dx * travel / remaining;
       position.y += dy * travel / remaining;
-      return;
+      return false;
     }
     this.cast = undefined;
-    if (target && hit(target.id, 'q')) {
-      this.contact = { point: cast.target, angle: cast.angle, left: 0.24 };
+    if (target && hit(target.id, 'q', MOUTTE.qPower)) {
+      this.contact = { point: cast.target, angle: cast.angle, left: MOUTTE.impactTime };
     }
+    return false;
   }
 
   visuals(origin: Vec2): MoutteFx[] {
     const effects: MoutteFx[] = [];
     if (this.aiming) effects.push({ ...origin, shape: 'moutteRing', fade: 1 });
+    if (this.pin) {
+      const fade = Math.max(0.25, this.pin.left / MOUTTE.lockTime);
+      effects.push({ ...origin, shape: 'mouttePinCaster', fade });
+      effects.push({ ...origin, shape: 'moutteTether', end: this.pin.target, fade });
+      effects.push({ ...this.pin.target, shape: 'moutteMark', fade });
+    }
     if (this.releaseProgress !== undefined) effects.push({ ...origin, shape: 'moutteRelease', fade: this.releaseProgress });
     if (this.shield > 0) effects.push({ ...origin, shape: 'moutteShield', fade: 1 });
     const trail = this.trail;
@@ -132,7 +182,7 @@ export class MoutteController {
     }
     if (this.arc) effects.push({ ...this.arc.from, shape: 'moutteArc', end: this.arc.to, fade: this.arc.left / 0.19 });
     if (this.contact) effects.push({
-      ...this.contact.point, shape: 'moutteContact', angle: this.contact.angle, fade: this.contact.left / 0.24,
+      ...this.contact.point, shape: 'moutteContact', angle: this.contact.angle, fade: this.contact.left / MOUTTE.impactTime,
     });
     return effects;
   }

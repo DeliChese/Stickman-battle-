@@ -1,3 +1,4 @@
+import type { DifficultyMode } from '../../types/mapExpansion';
 import {
   ArenaModifierId,
   ArenaThemeId,
@@ -71,6 +72,7 @@ export function createDefaultCampaignProgress(): CampaignProgressData {
       astral_void_spire: 0,
     },
     bestStyleByStage: {},
+    hardcoreBestStyleByStage: {},
   };
 }
 
@@ -117,6 +119,13 @@ export function sanitizeCampaignProgress(raw?: Partial<CampaignProgressData> | n
     unlockedMaps: CAMPAIGN_MAP_ORDER.filter((m) => unlockedSet.has(m)),
     clearedStages,
     bestStyleByStage,
+    hardcoreBestStyleByStage: Object.fromEntries(
+      Object.entries(raw.hardcoreBestStyleByStage ?? {}).filter(([key, grade]) => {
+        const [map, stage] = key.split(':');
+        return CAMPAIGN_MAP_ORDER.includes(map as ArenaThemeId) && Number.isInteger(Number(stage)) &&
+          Number(stage) >= 1 && Number(stage) <= STAGES_PER_MAP && /^(D|C|B|A|S|SS|SSS)$/.test(grade);
+      }),
+    ),
   };
 }
 
@@ -140,22 +149,52 @@ export function isCampaignStageUnlocked(
   stage: number
 ): boolean {
   if (!isCampaignMapUnlocked(progress, mapId)) return false;
-  if (stage < 1 || stage > STAGES_PER_MAP) return false;
+  if (!Number.isInteger(stage) || stage < 1 || stage > STAGES_PER_MAP) return false;
   const highestCleared = progress.clearedStages[mapId] ?? 0;
   return stage <= highestCleared + 1;
+}
+
+export function getCampaignStageStyle(
+  progress: CampaignProgressData, mapId: ArenaThemeId, stage: number, difficulty: DifficultyMode,
+): StyleRankGrade | undefined {
+  const grades = difficulty === 'HARDCORE' ? progress.hardcoreBestStyleByStage : progress.bestStyleByStage;
+  return grades[`${mapId}:${stage}`];
+}
+
+export function countCampaignClears(progress: CampaignProgressData, mapId: ArenaThemeId, difficulty: DifficultyMode): number {
+  if (difficulty === 'NORMAL') return progress.clearedStages[mapId] ?? 0;
+  return Object.keys(progress.hardcoreBestStyleByStage).filter((key) => key.startsWith(`${mapId}:`)).length;
 }
 
 export function recordCampaignStageClear(
   progress: CampaignProgressData,
   mapId: ArenaThemeId,
   stage: number,
-  peakStyle: StyleRankGrade
+  peakStyle: StyleRankGrade,
+  difficulty: DifficultyMode = 'NORMAL',
 ): {
   nextProgress: CampaignProgressData;
   isFirstClear: boolean;
   unlockedNextStage: number | null;
   unlockedNextMapId: ArenaThemeId | null;
 } {
+  if (difficulty === 'HARDCORE') {
+    const key = `${mapId}:${stage}`;
+    const prevStyle = getCampaignStageStyle(progress, mapId, stage, difficulty);
+    const nextMap = getNextMapId(mapId);
+    return {
+      nextProgress: {
+        ...progress,
+        hardcoreBestStyleByStage: {
+          ...progress.hardcoreBestStyleByStage,
+          [key]: prevStyle && compareStyleGrades(prevStyle, peakStyle) > 0 ? prevStyle : peakStyle,
+        },
+      },
+      isFirstClear: !prevStyle,
+      unlockedNextStage: isCampaignStageUnlocked(progress, mapId, stage + 1) ? stage + 1 : null,
+      unlockedNextMapId: stage === STAGES_PER_MAP && nextMap && isCampaignMapUnlocked(progress, nextMap) ? nextMap : null,
+    };
+  }
   const prevCleared = progress.clearedStages[mapId] ?? 0;
   const isFirstClear = stage > prevCleared;
   const nextCleared = Math.max(prevCleared, Math.min(STAGES_PER_MAP, stage));
@@ -177,6 +216,7 @@ export function recordCampaignStageClear(
 
   return {
     nextProgress: {
+      ...progress,
       unlockedMaps: CAMPAIGN_MAP_ORDER.filter((m) => nextUnlockedMaps.includes(m)),
       clearedStages: {
         ...progress.clearedStages,

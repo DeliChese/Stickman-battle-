@@ -32,6 +32,7 @@ import {
   getExpansionUnlockRequirementLabel,
   isExpansionMapId,
   isExpansionMapUnlocked,
+  isExpansionStageUnlocked,
 } from '../config/balanceRules';
 import map6FrostFortressBg from '../assets/images/map6_frost_fortress_1797651964376.jpg';
 import map7AshValleyBg from '../assets/images/map7_ash_valley_1797651964016.jpg';
@@ -46,6 +47,8 @@ import {
   CAMPAIGN_MAP_ORDER,
   STAGES_PER_MAP,
   getCampaignStageDefinition,
+  countCampaignClears,
+  getCampaignStageStyle,
   getCampaignStagesForMap,
   getPreviousMapId,
   isCampaignMapUnlocked,
@@ -142,10 +145,11 @@ export function CampaignMapPage({
   );
 
   const mapUnlocked = isCampaignMapUnlocked(hud.campaignProgress, selectedMapId);
-  const highestCleared = hud.campaignProgress.clearedStages[selectedMapId] ?? 0;
+  const normalCleared = hud.campaignProgress.clearedStages[selectedMapId] ?? 0;
+  const clearedCount = countCampaignClears(hud.campaignProgress, selectedMapId, difficultyMode);
 
   const [selectedStage, setSelectedStage] = useState<number>(() =>
-    Math.min(STAGES_PER_MAP, Math.max(1, highestCleared + 1))
+    Math.min(STAGES_PER_MAP, Math.max(1, normalCleared + 1))
   );
   const [customSeedInput, setCustomSeedInput] = useState<string>('');
 
@@ -175,9 +179,12 @@ export function CampaignMapPage({
     selectedMapId,
     selectedStage
   );
-  const selectedStageCleared = highestCleared >= selectedStage;
+  const stageCleared = (stage: number) => difficultyMode === 'NORMAL'
+    ? normalCleared >= stage
+    : Boolean(getCampaignStageStyle(hud.campaignProgress, selectedMapId, stage, difficultyMode));
+  const selectedStageCleared = stageCleared(selectedStage);
   const totalClearedStages = CAMPAIGN_MAP_ORDER.reduce(
-    (sum, id) => sum + (hud.campaignProgress.clearedStages[id] ?? 0),
+    (sum, id) => sum + countCampaignClears(hud.campaignProgress, id, difficultyMode),
     0
   );
   const unlockedMapCount = CAMPAIGN_MAP_ORDER.filter((id) =>
@@ -303,7 +310,7 @@ export function CampaignMapPage({
             {CAMPAIGN_MAP_ORDER.map((mapId, index) => {
               const arena = ARENA_THEMES.find((t) => t.id === mapId)!;
               const unlocked = isCampaignMapUnlocked(hud.campaignProgress, mapId);
-              const cleared = hud.campaignProgress.clearedStages[mapId] ?? 0;
+              const cleared = countCampaignClears(hud.campaignProgress, mapId, difficultyMode);
               const completed = cleared >= STAGES_PER_MAP;
               const selected = !activeExpansion && mapId === selectedMapId;
               const reqPrevId = getPreviousMapId(mapId);
@@ -578,7 +585,10 @@ export function CampaignMapPage({
 
                   <div className="cmp-exp-stage-grid">
                     {Array.from({ length: activeExpansion.stageCount }, (_, i) => i + 1).map((stageNum) => {
-                      const cleared = activeExpansionCleared >= stageNum;
+                      const unlocked = isExpansionStageUnlocked(
+                        hud.campaignProgress, hud.expansionProgress, activeExpansion.id, stageNum,
+                      );
+                      const cleared = unlocked && activeExpansionCleared >= stageNum;
                       const active = selectedExpansionStage === stageNum;
                       const isBoss = stageNum === activeExpansion.stageCount;
                       const isMilestone = stageNum === 5 || stageNum === 10 || stageNum === 15;
@@ -588,7 +598,8 @@ export function CampaignMapPage({
                           type="button"
                           className={`cmp-stage-node font-display ${active ? 'selected' : ''} ${
                             cleared ? 'cleared' : ''
-                          } ${isBoss ? 'final-boss' : isMilestone ? 'mini-boss' : ''}`}
+                          } ${isBoss ? 'final-boss' : isMilestone ? 'mini-boss' : ''} ${unlocked ? '' : 'locked'}`}
+                          disabled={!unlocked}
                           style={{
                             borderColor: active
                               ? activeExpansion.accentHex
@@ -610,7 +621,7 @@ export function CampaignMapPage({
                             ) : null}
                           </div>
                           <div className="cmp-node-rank">
-                            {cleared ? 'Đã vượt' : isBoss ? 'Boss' : isMilestone ? 'Mốc mảnh' : 'Dự kiến'}
+                            {!unlocked ? 'Khóa' : cleared ? 'Đã vượt' : isBoss ? 'Boss' : isMilestone ? 'Mốc mảnh' : 'Dự kiến'}
                           </div>
                         </button>
                       );
@@ -626,7 +637,7 @@ export function CampaignMapPage({
                         <span className="cmp-boss-tag">GIAI ĐOẠN 1 · CẤU HÌNH</span>
                       </div>
                       <p className="cmp-stage-brief-sub">
-                        {activeExpansion.hazardSummary} · Map 1–5 giữ nguyên 100% hành vi và phần thưởng.
+                        {activeExpansion.hazardSummary} · Tiến độ Thường quyết định các ải được mở.
                       </p>
                     </div>
 
@@ -727,7 +738,7 @@ export function CampaignMapPage({
                   <span>STAGE 1 → {STAGES_PER_MAP}</span>
                   <span className="cmp-stage-legend">
                     <span className="cmp-leg-item">
-                      <Check size={12} color="#4ade80" /> {highestCleared}/{STAGES_PER_MAP}
+                      <Check size={12} color="#4ade80" /> {clearedCount}/{STAGES_PER_MAP}
                     </span>
                     <span>·</span>
                     <span className="cmp-leg-item">
@@ -746,10 +757,10 @@ export function CampaignMapPage({
                           selectedMapId,
                           st.stage
                         );
-                        const cleared = highestCleared >= st.stage;
+                        const cleared = stageCleared(st.stage);
                         const active = st.stage === selectedStage;
                         const bestRank =
-                          hud.campaignProgress.bestStyleByStage[`${selectedMapId}:${st.stage}`];
+                          getCampaignStageStyle(hud.campaignProgress, selectedMapId, st.stage, difficultyMode);
 
                         return (
                           <div key={st.stage} className="cmp-node-wrap">

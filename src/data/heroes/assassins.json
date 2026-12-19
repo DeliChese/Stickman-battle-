@@ -80,12 +80,12 @@
       "power": 8,
       "mobility": 7
     },
-    "description": "Siêu sát thủ xích giáo và 64 cánh hoa anh đào, tốc biến thủ công tích 7 Vết Sát kích nổ.",
+    "description": "Siêu sát thủ xích giáo và 34 cánh hoa anh đào, tốc biến thủ công tích 7 Vết Sát kích nổ.",
     "skills": {
       "passive": "Dưới 20% HP hóa Dị Thể (Kasa): +15% ST, -10% hồi chiêu, +5% thời gian chiêu.",
       "basic": "Quăng chuỗi xích đầu giáo tầm trung đầm lực (ngang / chéo / dọc).",
       "skillE": "Xích Giáo Lửa (7.8s) — Chậm thời gian 3s quét Radar thủ công, phóng xích xuyên 10m (+120% ST).",
-      "skillQ": "Anh Đào Thế Thân (9.6s) — Hóa 64 hoa: LMB lướt chém CRIT / gắn Vết Sát (7 vết nổ máu & -30% chiến đấu 24s), RMB né sang hoa khác, [F] gọi hoa, [R] bê ném."
+      "skillQ": "Anh Đào Thế Thân (9.6s) — Né đòn hoặc chiêu đầu tiên, tạo 34 hoa. Đòn kế tiếp trúng sẽ gây sát thương và làm mất toàn bộ hoa. LMB lướt chém CRIT / gắn Vết Sát (7 vết nổ máu & -30% chiến đấu 24s), RMB né sang hoa khác, [F] gọi hoa, [R] bê ném."
     },
     "accentHex": "#c084fc",
     "palette": {
@@ -177,7 +177,7 @@
       "moveSpeed": 410,
       "damageMult": 1.12,
       "reachMult": 1,
-      "attackSpeedMult": 1.1,
+      "attackSpeedMult": 0.935,
       "cooldownMult": 1,
       "bladeLengthMult": 1.04,
       "bladeCurvature": 5.2,
