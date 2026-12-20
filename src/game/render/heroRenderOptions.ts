@@ -148,6 +148,17 @@ export function buildHeroRenderOptions(heroId: CharacterId, params: BuildHeroRen
     hasKohanoGear: heroId === 'kohano',
     hasEnaderGear: heroId === 'enader',
     enaderSniperMode: heroId === 'enader' && (st === 'enaderSniperQ' || st === 'enaderSniperFire'),
+    hasTakiiroGear: heroId === 'takiiro',
+    takiiroSpatialActive:
+      heroId === 'takiiro' &&
+      (st === 'takiiroSpatialR' ||
+        st === 'takiiroFist1' ||
+        st === 'takiiroFist2' ||
+        st === 'takiiroFist3' ||
+        st === 'takiiroAirFist' ||
+        st === 'takiiroSphereSlam'),
+    takiiroPulling: heroId === 'takiiro' && st === 'takiiroPullE',
+    takiiroUltActive: heroId === 'takiiro' && st === 'takiiroMeteorQ',
     hasBackwardsCap: heroId === 'alkone',
     juggleDaggerPhase: heroId === 'alkone' && st === 'idle' ? (params.clock * 0.78) % 1 : undefined,
     empoweredBlades: isAttacking,

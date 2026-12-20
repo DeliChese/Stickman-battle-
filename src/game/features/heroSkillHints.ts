@@ -60,6 +60,7 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   veldris: { atk: 'NỎ ĐIỆN TỪ', e: 'NEO LỘN', q: 'VỆ TINH Q' },
   kohano: { atk: 'GẬY SẮT', e: 'KHÓA Q 2.8s', q: 'SIẾT CỔ' },
   enader: { atk: 'SÚNG LỤC', e: 'THÀNH PHỐ', q: 'SNIPER Q' },
+  takiiro: { atk: 'TIA LỤC', e: 'ẤN KÉO', q: 'THIÊN THẠCH' },
 };
 
 function buildBasicLabel(s: HeroSkillHintSource): string {
@@ -134,6 +135,14 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
         : s.enaderReloading
         ? 'NẠP ĐẠN...'
         : `${s.enaderAmmo ?? 8}/${s.enaderMaxAmmo ?? 8} LỤC`;
+    case 'takiiro':
+      return (s.takiiroRBuffRemaining ?? 0) > 0
+        ? s.comboStep > 0
+          ? `QUYỀN ${s.comboStep}/3`
+          : 'QUYỀN KG'
+        : (s.takiiroPassiveStacks ?? 0) > 0
+        ? `TIA ${s.takiiroPassiveStacks}/6`
+        : 'TIA LỤC 15M';
     case 'mujinkafu':
       return s.mujinkafuDrawingQ
         ? 'DRAWING!'
@@ -182,6 +191,8 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
       return 'KHÓA Q 2.8s';
     case 'enader':
       return s.enaderCityActive ? `${s.enaderNpcAlive ?? 0}/10 NPC` : 'THÀNH PHỐ';
+    case 'takiiro':
+      return s.takiiroPullWarning ? 'ĐANG GHIM!' : 'ẤN KÉO CRIT';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? 'ĐẤM TÊN LỬA' : 'VẬT NGÃ';
     case 'oceanor':
@@ -254,6 +265,8 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
         : s.enaderCityActive
         ? 'SCOUTER Q'
         : 'CẦN [E]';
+    case 'takiiro':
+      return s.takiiroQActive ? `VÔ TRỌNG ${s.takiiroQRemaining ?? 0}s` : 'THIÊN THẠCH';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? `${s.takayoRobotTimer}s ROBOT` : 'TITAN Q';
     case 'oceanor':
@@ -509,6 +522,39 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
         },
       ];
 
+    case 'takiiro': {
+      const rBuff = s.takiiroRBuffRemaining ?? 0;
+      const rCd = s.takiiroRCooldown ?? 0;
+      const icd = s.takiiroSphereIcd ?? 0;
+      const uses = s.takiiroSphereUses ?? 0;
+      const maxUses = s.takiiroSphereMaxUses ?? 2;
+      const canSphere = rBuff > 0 && icd <= 0 && uses < maxUses;
+      return [
+        {
+          id: 'takiiro.spatialR',
+          keyLabel: 'R',
+          action: 'skillR',
+          label: rBuff > 0 ? (canSphere ? 'CẦU ĐÁ!' : `LỰC TRƯỜNG ${rBuff}s`) : 'LỰC TRƯỜNG',
+          title:
+            'Kích hoạt Không Gian Lực Trường (12s · 18s CD sau khi hết): chuyển đánh thường sang 3 đòn Quyền Không Gian (+12% Tốc Đánh) và bấm [R] để đập Quả Cầu Đá (ICD 6s, tối đa 2 lần).',
+          icon: 'zap',
+          iconColor: rBuff > 0 ? '#4ade80' : rCd > 0 ? '#94a3b8' : '#22c55e',
+          highlight: canSphere ? 'ready-ult' : rBuff > 0 || rCd <= 0 ? 'air-ready' : '',
+          overlayText:
+            rBuff > 0
+              ? icd > 0
+                ? `${icd}s`
+                : uses >= maxUses
+                ? '2/2'
+                : undefined
+              : rCd > 0
+              ? `${rCd}s`
+              : undefined,
+          overlaySmall: rBuff > 0 && uses >= maxUses,
+        },
+      ];
+    }
+
     default:
       return [];
   }
@@ -583,6 +629,7 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     s.veldrisSatelliteActive ||
     (s.kohanoUltTimer ?? 0) > 0 ||
     s.enaderSniperActive ||
+    Boolean(s.takiiroQActive) ||
     s.roninAimingQTimer > 0;
 
   const skillQIconActive =

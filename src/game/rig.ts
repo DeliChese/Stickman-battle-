@@ -1329,6 +1329,28 @@ export function evaluateTargetPose(
           scaleY: 1,
         };
       }
+      if (stance === 'takiiro') {
+        // Gravity Lord hovering stance: calmly suspended slightly above ground, tattered cloak billowing, sigil hand poised!
+        const hover = Math.sin(animClock * 2.8);
+        return {
+          hipY: -8 + hover * 3.6,
+          hipX: 0,
+          torso: -0.04 + hover * 0.02,
+          head: 0.04 - hover * 0.015,
+          upperArmL: -0.18 + hover * 0.04,
+          lowerArmL: 0.52 - hover * 0.05,
+          upperArmR: 0.62 - hover * 0.05,
+          lowerArmR: 0.48 + hover * 0.04,
+          upperLegL: -0.14,
+          lowerLegL: -0.22 + hover * 0.04,
+          upperLegR: 0.16,
+          lowerLegR: -0.28 - hover * 0.04,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1,
+          scaleY: 1,
+        };
+      }
       if (stance === 'chind') {
         // Calm upright aristocratic stance:
         // Left hand resting calmly on the diagonal sword scabbard at left hip,

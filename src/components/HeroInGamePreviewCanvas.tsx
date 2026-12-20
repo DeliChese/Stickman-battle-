@@ -89,6 +89,8 @@ function getPreviewFlourishState(heroId: CharacterId): FighterState {
       return 'kohanoAttack1';
     case 'enader':
       return 'enaderPistol';
+    case 'takiiro':
+      return 'takiiroBeam';
     default:
       return 'attack2';
   }

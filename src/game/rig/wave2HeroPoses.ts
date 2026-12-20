@@ -1172,6 +1172,186 @@ export function evaluateWave2HeroActionPose(
         scaleY: 1 - kick * 0.05,
       };
     }
+    // --- TAKII-RO (Gravity Lord Hybrid SS) ---
+    case 'takiiroBeam':
+    case 'takiiroAirBeam': {
+      const recoil = Math.exp(-norm * 6.5) * 0.24;
+      const isAir = state === 'takiiroAirBeam';
+      return {
+        hipY: isAir ? -12 : -7,
+        hipX: -recoil * 10,
+        torso: 0.06 - recoil * 0.2,
+        head: -0.04,
+        upperArmL: -0.32,
+        lowerArmL: 0.55,
+        upperArmR: 1.54 - recoil * 0.42,
+        lowerArmR: 0.08,
+        upperLegL: -0.18,
+        lowerLegL: -0.34,
+        upperLegR: 0.22,
+        lowerLegR: -0.38,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'takiiroFist1': {
+      const s = smoothstep(Math.min(1, norm * 2.5));
+      return {
+        hipY: -4,
+        hipX: s * 14,
+        torso: 0.14 + s * 0.22,
+        head: -0.06,
+        upperArmL: -0.55,
+        lowerArmL: 0.85,
+        upperArmR: 0.35 + s * 1.32,
+        lowerArmR: 0.5 - s * 0.42,
+        upperLegL: -0.42,
+        lowerLegL: -0.28,
+        upperLegR: 0.5,
+        lowerLegR: -0.32,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'takiiroFist2': {
+      const s = smoothstep(Math.min(1, norm * 2.4));
+      return {
+        hipY: -5,
+        hipX: s * 16,
+        torso: 0.22 - s * 0.14,
+        head: -0.05,
+        upperArmL: 0.25 + s * 1.4,
+        lowerArmL: 0.55 - s * 0.45,
+        upperArmR: -0.45,
+        lowerArmR: 0.72,
+        upperLegL: -0.46,
+        lowerLegL: -0.3,
+        upperLegR: 0.54,
+        lowerLegR: -0.34,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'takiiroFist3': {
+      const s = smoothstep(Math.min(1, norm * 2.1));
+      return {
+        hipY: -6 + s * 8,
+        hipX: s * 20,
+        torso: -0.18 + s * 0.52,
+        head: -0.08,
+        upperArmL: 1.45 * s + 0.15,
+        lowerArmL: 0.22,
+        upperArmR: 1.62 * s + 0.2,
+        lowerArmR: 0.15,
+        upperLegL: -0.56,
+        lowerLegL: -0.36,
+        upperLegR: 0.62,
+        lowerLegR: -0.42,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1 + s * 0.08,
+        scaleY: 1 - s * 0.05,
+      };
+    }
+    case 'takiiroAirFist': {
+      const s = smoothstep(Math.min(1, norm * 2.3));
+      return {
+        hipY: -10,
+        hipX: s * 12,
+        torso: 0.24,
+        head: -0.06,
+        upperArmL: -0.35,
+        lowerArmL: 0.7,
+        upperArmR: 0.5 + s * 1.15,
+        lowerArmR: 0.35 - s * 0.28,
+        upperLegL: -0.36,
+        lowerLegL: -0.68,
+        upperLegR: 0.44,
+        lowerLegR: -0.62,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'takiiroPullE': {
+      // Raise hand to pin -> yank sharply inward -> slam downward!
+      const yank = smoothstep(Math.max(0, (norm - 0.42) / 0.35));
+      return {
+        hipY: -9 + yank * 5,
+        hipX: -yank * 10,
+        torso: -0.08 + yank * 0.28,
+        head: -0.06,
+        upperArmL: -0.3 + yank * 0.5,
+        lowerArmL: 0.55,
+        upperArmR: 1.68 - yank * 1.25,
+        lowerArmR: 0.12 + yank * 0.92,
+        upperLegL: -0.22,
+        lowerLegL: -0.32,
+        upperLegR: 0.28,
+        lowerLegR: -0.36,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'takiiroSpatialR': {
+      const burst = Math.sin(norm * Math.PI);
+      return {
+        hipY: -12 - burst * 6,
+        hipX: 0,
+        torso: -0.14 * burst,
+        head: -0.16 * burst,
+        upperArmL: -0.65 - burst * 0.55,
+        lowerArmL: 0.55,
+        upperArmR: 0.95 + burst * 0.55,
+        lowerArmR: 0.45,
+        upperLegL: -0.24,
+        lowerLegL: -0.38,
+        upperLegR: 0.26,
+        lowerLegR: -0.42,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'takiiroSphereSlam': {
+      const slam = smoothstep(Math.max(0, (norm - 0.62) / 0.32));
+      const hover = Math.sin(animClock * 10) * 3;
+      return {
+        hipY: -12 + hover + slam * 10,
+        hipX: slam * 16,
+        torso: -0.12 + slam * 0.48,
+        head: -0.06,
+        upperArmL: 1.25 - slam * 0.6,
+        lowerArmL: 0.35,
+        upperArmR: 1.85 - slam * 1.15,
+        lowerArmR: 0.25,
+        upperLegL: -0.26,
+        lowerLegL: -0.38,
+        upperLegR: 0.32,
+        lowerLegR: -0.44,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
+    case 'takiiroMeteorQ': {
+      // Levitating sovereign pose: both arms raised summoning colossal obsidian meteor, then plunging hand down!
+      const drop = smoothstep(Math.max(0, (norm - 0.58) / 0.22));
+      const hover = Math.sin(animClock * 7) * 4;
+      return {
+        hipY: -18 + hover,
+        hipX: 0,
+        torso: -0.18 + drop * 0.34,
+        head: -0.22 + drop * 0.28,
+        upperArmL: 2.35 - drop * 0.85,
+        lowerArmL: 0.2,
+        upperArmR: 2.48 - drop * 1.1,
+        lowerArmR: 0.16,
+        upperLegL: -0.16,
+        lowerLegL: -0.36,
+        upperLegR: 0.2,
+        lowerLegR: -0.42,
+        bladeLenR: 0,
+        bladeLenL: 0,
+      };
+    }
     default:
       return null;
   }

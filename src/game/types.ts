@@ -45,7 +45,8 @@ export type CharacterId =
   | 'moutte'
   | 'achiko'
   | 'kohano'
-  | 'enader';
+  | 'enader'
+  | 'takiiro';
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
 
@@ -249,6 +250,7 @@ export type WeaponStyle =
   | 'hawk_bow'
   | 'iron_bat'
   | 'tactical_pistol'
+  | 'gravity_sigil'
   | 'tbd';
 
 export type DodgeStyle = 'roll' | 'slide' | 'hop';
@@ -477,6 +479,17 @@ export type FighterState =
   | 'enaderCityE'
   | 'enaderSniperQ'
   | 'enaderSniperFire'
+  // Takii-ro (Gravity Lord Hybrid SS)
+  | 'takiiroBeam'
+  | 'takiiroAirBeam'
+  | 'takiiroFist1'
+  | 'takiiroFist2'
+  | 'takiiroFist3'
+  | 'takiiroAirFist'
+  | 'takiiroPullE'
+  | 'takiiroSpatialR'
+  | 'takiiroSphereSlam'
+  | 'takiiroMeteorQ'
   // Enemy & Boss dedicated skill animations
   | 'enemyStrikerDash'
   | 'enemyShieldBash'
@@ -863,6 +876,7 @@ export interface HudSnapshot {
       | 'veldris'
       | 'kohano'
       | 'enader'
+      | 'takiiro'
       | 'style'
       | 'wallCrash'
       | 'finisher'

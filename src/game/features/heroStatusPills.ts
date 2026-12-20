@@ -147,6 +147,19 @@ export interface HeroStatusPillSource {
   enaderSniperActive?: boolean;
   enaderSniperFireCd?: number;
   enaderNpcSpeedTimer?: number;
+  // Takii-ro
+  takiiroPassiveStacks?: number;
+  takiiroShredRemaining?: number;
+  takiiroShredPct?: number;
+  takiiroPullWarning?: boolean;
+  takiiroRBuffRemaining?: number;
+  takiiroRCooldown?: number;
+  takiiroSphereIcd?: number;
+  takiiroSphereUses?: number;
+  takiiroSphereMaxUses?: number;
+  takiiroQActive?: boolean;
+  takiiroQRemaining?: number;
+  takiiroQShield?: number;
 }
 
 /**
@@ -1151,6 +1164,103 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           cssClass: 'resist',
           icon: 'crosshair',
           priority: 203,
+        });
+      }
+      break;
+    }
+
+    case 'takiiro': {
+      if (s.takiiroQActive) {
+        pills.push({
+          id: 'takiiro.meteorQ',
+          characterId: 'takiiro',
+          kind: 'timer',
+          label: 'THIÊN THẠCH [Q] · +40% TẦM NHÌN',
+          value: `(${s.takiiroQRemaining ?? 0}s)`,
+          detail: (s.takiiroQShield ?? 0) > 0 ? `· KHIÊN ${s.takiiroQShield} HP` : '· KHÔNG BẤT TỬ',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'sparkle',
+          priority: 205,
+        });
+      }
+      if ((s.takiiroRBuffRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'takiiro.spatialR',
+          characterId: 'takiiro',
+          kind: 'timer',
+          label: 'LỰC TRƯỜNG [R] · QUYỀN KHÔNG GIAN',
+          value: `(${s.takiiroRBuffRemaining}s)`,
+          detail: '· +12% TỐC ĐÁNH',
+          tone: 'empowered',
+          cssClass: 'empowered',
+          icon: 'zap',
+          priority: 206,
+        });
+        const uses = s.takiiroSphereUses ?? 0;
+        const maxUses = s.takiiroSphereMaxUses ?? 2;
+        const icd = s.takiiroSphereIcd ?? 0;
+        pills.push({
+          id: 'takiiro.sphereIcd',
+          characterId: 'takiiro',
+          kind: icd > 0 ? 'timer' : 'stack',
+          label: 'QUẢ CẦU ĐÁ [R]',
+          value: uses >= maxUses ? `${uses}/${maxUses} HẾT` : icd > 0 ? `(${icd}s)` : `SẴN SÀNG ${uses}/${maxUses}`,
+          tone: uses < maxUses && icd <= 0 ? 'empowered' : 'default',
+          cssClass: uses < maxUses && icd <= 0 ? 'stab-ready' : 'resist',
+          icon: 'flame',
+          priority: 207,
+        });
+      } else if ((s.takiiroRCooldown ?? 0) > 0) {
+        pills.push({
+          id: 'takiiro.rCooldown',
+          characterId: 'takiiro',
+          kind: 'timer',
+          label: 'HỒI LỰC TRƯỜNG [R]',
+          value: `(${s.takiiroRCooldown}s)`,
+          tone: 'default',
+          cssClass: 'resist',
+          icon: 'clock',
+          priority: 207,
+        });
+      }
+      if (s.takiiroPullWarning) {
+        pills.push({
+          id: 'takiiro.pullWarn',
+          characterId: 'takiiro',
+          kind: 'toggle',
+          label: 'ẤN KÉO [E] · GHIM CRIT 100%',
+          tone: 'empowered',
+          cssClass: 'stab-ready',
+          icon: 'crosshair',
+          priority: 208,
+        });
+      }
+      if ((s.takiiroShredRemaining ?? 0) > 0) {
+        const pct = Math.round((s.takiiroShredPct ?? 0.12) * 100);
+        pills.push({
+          id: 'takiiro.shred',
+          characterId: 'takiiro',
+          kind: 'timer',
+          label: `PHÁ GIÁP & KHÁNG -${pct}%`,
+          value: `(${s.takiiroShredRemaining}s)`,
+          tone: 'danger',
+          cssClass: 'venom-danger',
+          icon: 'shield',
+          priority: 209,
+        });
+      }
+      if ((s.takiiroPassiveStacks ?? 0) > 0) {
+        pills.push({
+          id: 'takiiro.stacks',
+          characterId: 'takiiro',
+          kind: 'stack',
+          label: 'XIỀNG TRỌNG LỰC',
+          value: `${s.takiiroPassiveStacks}/6`,
+          tone: (s.takiiroPassiveStacks ?? 0) >= 4 ? 'empowered' : 'default',
+          cssClass: (s.takiiroPassiveStacks ?? 0) >= 4 ? 'empowered' : 'resist',
+          icon: 'sparkle',
+          priority: 210,
         });
       }
       break;

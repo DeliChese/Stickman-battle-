@@ -382,6 +382,58 @@ export class LocalPvpVfxRenderer {
         case 'enaderNpc':
           // Rendered as full articulated FighterRenderer rigs by engine.ts
           break;
+
+        case 'takiiroBeam': {
+          const len = Math.hypot(item.vx, item.vy) || 1;
+          const ux = item.vx / len;
+          const uy = item.vy / len;
+          const tx = item.x - ux * 64;
+          const ty = item.y - uy * 64;
+          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 14, color: 0x065f46, alpha: 0.36, cap: 'round' });
+          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 7.5, color: 0x22c55e, alpha: 0.92, cap: 'round' });
+          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 3, color: 0xdcfce7, alpha: 0.98, cap: 'round' });
+          break;
+        }
+
+        case 'takiiroPull': {
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 10, color: 0x065f46, alpha: 0.34, cap: 'round' });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 4.2, color: 0x22c55e, alpha: 0.9, cap: 'round' });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 1.8, color: 0xdcfce7, alpha: 0.96, cap: 'round' });
+          if (item.warn) {
+            g.circle(item.x2, item.y2, 48).stroke({ width: 3.2, color: 0x4ade80, alpha: 0.95 });
+            g.circle(item.x2, item.y2, 34).stroke({ width: 1.6, color: 0xdcfce7, alpha: 0.85 });
+          }
+          break;
+        }
+
+        case 'takiiroSphere': {
+          if (item.parry) {
+            g.circle(item.x, item.y, 34).stroke({ width: 3.4, color: 0xfacc15, alpha: 0.95 });
+          } else {
+            g.circle(item.x, item.y, item.r + 8).fill({ color: 0x065f46, alpha: 0.3 });
+            g.circle(item.x, item.y, item.r).fill({ color: 0x1f2937, alpha: 0.88 });
+            g.circle(item.x, item.y, item.r).stroke({ width: 3, color: 0x22c55e, alpha: 0.94 });
+            g.moveTo(item.x - item.r * 0.5, item.y - 8)
+              .lineTo(item.x + item.r * 0.45, item.y + 10)
+              .stroke({ width: 2.5, color: 0xa855f7, alpha: 0.9 });
+          }
+          break;
+        }
+
+        case 'takiiroMeteor': {
+          g.ellipse(item.zx, item.zy - 4, item.zr, item.zr * 0.24).fill({ color: 0x064e3b, alpha: 0.26 });
+          g.ellipse(item.zx, item.zy - 4, item.zr, item.zr * 0.24).stroke({ width: 4, color: 0x22c55e, alpha: 0.88 });
+          g.ellipse(item.zx, item.zy - 4, item.zr * 0.72, item.zr * 0.17).stroke({ width: 2, color: 0xa855f7, alpha: 0.72 });
+          if (!item.imp) {
+            g.ellipse(item.zx, item.zy - 4, item.zr * 0.55, item.zr * 0.14).stroke({ width: 3, color: 0xef4444, alpha: 0.9 });
+            g.circle(item.mx, item.my, 58).fill({ color: 0x1f2937, alpha: 0.96 });
+            g.circle(item.mx, item.my, 58).stroke({ width: 4, color: 0xef4444, alpha: 0.92 });
+            g.moveTo(item.mx - 28, item.my - 14)
+              .lineTo(item.mx + 24, item.my + 12)
+              .stroke({ width: 3.5, color: 0x4ade80, alpha: 0.95 });
+          }
+          break;
+        }
       }
     }
   }

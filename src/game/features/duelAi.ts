@@ -1473,7 +1473,8 @@ export class DuelAiController {
       case 'chronos':
       case 'nagozae':
       case 'zhiming':
-      case 'tfuneon': {
+      case 'tfuneon':
+      case 'takiiro': {
         this.wave2Heroes.castSkillE(
           this.opponentId,
           ctx,
@@ -1630,7 +1631,8 @@ export class DuelAiController {
       case 'chronos':
       case 'nagozae':
       case 'zhiming':
-      case 'tfuneon': {
+      case 'tfuneon':
+      case 'takiiro': {
         this.wave2Heroes.castSkillQ(this.opponentId, ctx, dir, (l, d) => this.setStatus(l, d));
         break;
       }

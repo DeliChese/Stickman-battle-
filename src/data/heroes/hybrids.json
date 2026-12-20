@@ -184,5 +184,68 @@
       "dodgeSpeedMult": 1,
       "energyGainMult": 1
     }
+  },
+  "takiiro": {
+    "id": "takiiro",
+    "name": "TAKII-RO",
+    "titleVi": "Chúa Tể Trọng Lực",
+    "tier": "SS",
+    "summonQuote": "Trọng lực ở đây do ta quyết định.",
+    "role": "hybrid",
+    "roleLabelVi": "Đa Năng",
+    "archetype": "Trọng Lực · Lực Trường [R]",
+    "weaponStyle": "gravity_sigil",
+    "weaponName": "Ấn Chú Trọng Lực & Mảnh Hắc Diện Thạch",
+    "playable": true,
+    "hasRevealCinematic": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Siêu Khó",
+    "ratings": {
+      "power": 9,
+      "mobility": 6
+    },
+    "description": "Chúa Tể Trọng Lực lơ lửng bắn tia năng lượng lục tích 6 cộng dồn trói & phá giáp, kéo mục tiêu chí mạng [E], kích hoạt Quyền Không Gian [R] đập Quả Cầu Đá và triệu hồi Thiên Thạch Vô Trọng [Q] mở tầm nhìn +40%.",
+    "skills": {
+      "passive": "Xiềng Trọng Lực — Tia năng lượng lục dạng thường (tầm 15m theo con trỏ) tích dấu lên mục tiêu. Đủ 6 đòn kích hoạt Trói 1.5s và giảm -12% Giáp & Kháng Phép trong 4.0s (-18% ở Lv.2). Với Boss PvE: chuyển Trói thành Làm Chậm 25% (1.5s), giữ nguyên giảm giáp.",
+      "basic": "Dạng thường: phóng tia năng lượng lục tốc độ cao tầm 15m hướng con trỏ. Khi kích hoạt [R]: chuyển sang chuỗi 3 đòn Quyền Không Gian cận chiến (+12% Tốc Đánh, tăng Phá Giáp Thế).",
+      "skillE": "Ấn Kéo Vô Hình (11s) — Ghim kẻ địch gần con trỏ nhất trong 14m (ưu tiên mục tiêu có cộng dồn Nội Tại), hiện vòng cảnh báo 0.28s rồi kéo thẳng trước mặt Takii-ro và đập đất chắc chắn Chí Mạng (100% Crit) +25% ST Chí Mạng. Boss PvE: không dịch chuyển, kích hoạt nén trọng lực tại chỗ + Làm Chậm 25%.",
+      "skillQ": "Thiên Thạch Vô Trọng (100 NL · 22s) — Tạo Vùng Không Trọng Lực tại con trỏ (tầm 10m, bán kính 4m) nâng bổng và rối loạn địch 2.2s. Takii-ro bay lên mở rộng tầm nhìn +40% (KHÔNG bất tử, nhận lá chắn 15% HP hiện tại, tắt ngay khi đáp đất), giáng Thiên Thạch Không Thể Đỡ gây sát thương diện rộng & phá giáp thế cực mạnh. [R] Không Gian Lực Trường (12s · 18s CD sau khi hết): kích hoạt Quyền Không Gian & mở khóa Đập Quả Cầu Đá (ICD 6s, tối đa 2 lần)."
+    },
+    "accentHex": "#22c55e",
+    "palette": {
+      "core": "#0f172a",
+      "outline": "#22c55e",
+      "glow": "#10b981",
+      "slashOuter": "#065f46",
+      "slashMid": "#22c55e",
+      "slashCore": "#dcfce7",
+      "eye": "#4ade80",
+      "aura": "#22c55e",
+      "bladeEdge": "#4ade80",
+      "bladeHilt": "#1e1b4b",
+      "scarfPrimary": "#064e3b",
+      "scarfTrim": "#4ade80"
+    },
+    "stats": {
+      "maxHp": 225,
+      "baseAtk": 30,
+      "damageType": "hybrid",
+      "critRate": 0.22,
+      "critDamage": 1.75,
+      "armor": 11,
+      "magicArmor": 17,
+      "moveSpeed": 376,
+      "baseCdE": 11,
+      "baseCdQ": 22,
+      "damageMult": 1.08,
+      "attackSpeedMult": 1.04,
+      "reachMult": 1.08,
+      "cooldownMult": 1.0,
+      "bladeLengthMult": 1.0,
+      "bladeCurvature": 0,
+      "vfxScale": 1.18,
+      "dodgeSpeedMult": 1.1,
+      "energyGainMult": 1.06
+    }
   }
 }

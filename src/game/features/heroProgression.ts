@@ -1144,6 +1144,48 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
       },
     ],
   },
+  takiiro: {
+    powerCapOffset: 0,
+    powerBaseOffset: 0,
+    growth: {
+      hpPctAtMax: 0.54,
+      atkPctAtMax: 0.6,
+      armorAtMax: 16,
+      magicArmorAtMax: 22,
+      critRateAtMax: 0.11,
+      critDamageAtMax: 0.32,
+      attackSpeedPctAtMax: 0.11,
+      cdrPctAtMax: 0.1,
+      energyGainPctAtMax: 0.14,
+      moveSpeedFlatAtMax: 16,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Áp Suất Xuyên Giáp',
+        effectText: 'Giảm Giáp & Kháng Phép từ nội tại tăng từ 12% → 18% (4.0s); mỗi tia năng lượng cơ bản trúng địch hồi thêm +1.5 Năng Lượng.',
+        combatMods: { passiveProcDmgPct: 0.16 },
+      },
+      {
+        level: 3,
+        title: 'Trọng Lực Trùng Phạt',
+        effectText: 'Cú đập [E] tăng +20% Phá Giáp Thế; kéo trúng mục tiêu đang chịu giảm giáp từ nội tại hoàn lại 1.5s hồi chiêu [E].',
+        combatMods: { guardBreakPct: 0.2 },
+      },
+      {
+        level: 4,
+        title: 'Lõi Đá Không Gian',
+        effectText: 'Khi buff [R] đang kích hoạt, nhận +5% Hút Máu và -6% Hồi Chiêu mọi kỹ năng; Cú Đập Quả Cầu Đá gây thêm +18% sát thương.',
+        combatMods: { skillDmgPct: 0.18 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Thiên Thể Hủy Diệt',
+        effectText: 'Thiên Thạch [Q] tăng +24% sát thương; lá chắn khi lơ lửng tăng 15% → 22% HP hiện tại; mục tiêu trúng tâm thiên thạch lập tức nhận đủ 18% giảm Giáp & Kháng Phép trong 4.0s.',
+        combatMods: { skillDmgPct: 0.24 },
+      },
+    ],
+  },
 };
 
 function createFallbackProfile(role: HeroRole, tier: HeroTier): HeroProgressionProfile {

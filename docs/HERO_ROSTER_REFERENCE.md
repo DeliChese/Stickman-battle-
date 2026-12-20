@@ -1,10 +1,10 @@
-# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 24 Nhân Vật (Hero Roster Reference)
+# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 25 Nhân Vật (Hero Roster Reference)
 
 > Nguồn dữ liệu thực tế trích xuất từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng thứ 19+.
 
 ---
 
-## 1. Bảng Tổng Hợp Chỉ Số Gốc (24 Tướng)
+## 1. Bảng Tổng Hợp Chỉ Số Gốc (25 Tướng)
 
 | # | ID | Tên | Danh Hiệu | Role · Hạng | Sao ★ | HP | Base ATK | Loại ST | Giáp / GP | Tốc Chạy | Tốc Đánh | CD E / Q (s) | Vũ Khí (`weaponStyle`) |
 | :-: | :--- | :--- | :--- | :--- | :-: | :-: | :-: | :--- | :-: | :-: | :-: | :-: | :--- |
@@ -32,6 +32,7 @@
 | 22 | `achiko` | **ACHIKO** | Ưng Thủ Vân Lâm | Đa Năng · S | 4★ | 201 | 34 | Vật lý | 6 / 10 | 392 | 1.04x | 5.6 / 16.0 | `hawk_bow` |
 | 23 | `kohano` | **KOHANO** | Ẩn Ảnh Gậy Sắt | Sát Thủ · S+ | 5★ | 220 | 30 | Vật lý | 8 / 10 | 412 | 1.06x | 10.0 / 12.0 | `iron_bat` |
 | 24 | `enader` | **ENADER** | Ảo Ảnh Xạ Thủ | Xạ Thủ · SS (0.25× Gacha) | 4★ | 200 | 28 | Vật lý | 8 / 12 | 350 | 1.05x | 10.0 / 17.0 | `tactical_pistol` |
+| 25 | `takiiro` | **TAKII-RO** | Chúa Tể Trọng Lực | Đa Năng · SS | 6★ | 225 | 30 | Lai | 11 / 17 | 376 | 1.04x | 11.0 / 22.0 (R: 18.0) | `gravity_sigil` |
 
 **ACHIKO:** Tên thường là đạn bay có thân, lông và đầu mũi. Ưng Truy hiện đường bay trước khi thả ưng, tầm tối đa 13 m (+25%). Ưng đánh dọc đường bay, gây rỉ máu 3 nhịp trong 3 giây. Thiên Không Liệp mở góc nhìn 40%, cho ngắm trong 2,4 giây và phóng một đại tiễn có tầm 120 m. Đại tiễn xuyên giáp, khiên và vật cản, gây choáng 2 giây lên mục tiêu thường. Sau khi bắn, Achiko nhận +45% tốc bắn và +10% hút máu trong 5 giây.
 
@@ -44,7 +45,7 @@
 - **Xạ Thủ (`marksman` — 4 tướng):** `denrai`, `huyiyang`, `veldris`, `enader`
 - **Pháp Sư (`mage` — 5 tướng):** `aether`, `chronos`, `zhiming`, `futugo`, `moutte`
 - **Triệu Hồi (`summoner` — 2 tướng):** `gnyx`, `oceanor`
-- **Đa Năng (`hybrid` — 3 tướng):** `juraen`, `tfuneon`, `achiko`
+- **Đa Năng (`hybrid` — 4 tướng):** `juraen`, `tfuneon`, `achiko`, `takiiro`
 
 > **Lưu ý mở rộng:** Mọi tướng mới bắt buộc khai báo hồ sơ tiến cấp 5 bậc tại `HERO_PROGRESSION_REGISTRY` (`src/game/features/heroProgression.ts`) — TypeScript kiểm tra exhaustive theo `CharacterId`. Không thêm thuần `tank` hay `support`.
 
@@ -59,7 +60,7 @@
 
 ---
 
-## 4. Tóm Tắt Cơ Chế Độc Quyền Của 24 Tướng
+## 4. Tóm Tắt Cơ Chế Độc Quyền Của 25 Tướng
 
 1. **RONIN:** Kiếm Ý 5 đòn phóng Song Sóng Hỏa Kiếm (+12 HP, +15% tốc chạy). Q treo giữa trời 7s tự chỉ chuột bắn 15 kiếm; không bắn đáp đất choáng 5m & hoàn 90% CD.
 2. **ALKONE:** Phi đao Tam Giác Ngược (▽) + `[R]` tốc biến tới dao; nhặt đủ 3 dao nổ X-Cross & Huyết Nhãn (+20% ST). Q Huyết Nộ 5s miễn ST vật lý, đánh vô hạn, 6 đòn kích 100% CRIT.
@@ -81,3 +82,4 @@
 18. **VELDRIS (Hạng A · 5★ · Xạ Thủ):** Nỏ Ray Nhật Thực bắn 360° theo vị trí chuột kèm 2-Bone IK. Mỗi phát gắn **Dấu Khóa Tiễn** (tối đa 3 tầng); bắn xa `>5m` nhận bonus sát thương cự ly; phát thứ 3 phóng **Tiễn Xuyên Giáp** xuyên toàn hàng; đủ 3 tầng tự **Kích Nổ Khóa Tiễn** (phá mạnh Giáp Thế + hoàn CD chiêu E; mở khóa hiệu ứng nảy mục tiêu ở Cấp 5). E Lộn Ngược Móc Dây ghim chốt từ trường + bắn giật lùi tạo khoảng cách. Q Vệ Tinh Nhật Thực oanh kích chùm tia ray đa nhịp theo vị trí mục tiêu.
 19. **KOHANO (Hạng S+ · 5★ · Sát Thủ thuần · Hoodie Streetwear đa sắc):** Đòn thường Gậy Bóng Chày Sắt combo 5 nhịp (nhịp cuối `×2` sát thương, hồi `0.7s`). E (`10s`) lộn sau né đòn rồi lao theo chuột gây xuất huyết + **Khóa Tuyệt Chiêu Q `2.8s`** (hiện đồng hồ đếm ngược cho cả hai người chơi) và mở cửa sổ `[R]` Bật Ngược Thoát Thân; `[F]` Tốc Biến (`12s`). Q Siết Cổ 1v1 (`100` NL, `12s`, không gọi phân thân) tăng `+25%` tốc chạy, tăng né và `+20%` kháng khống chế, lao thẳng tới địch gần con trỏ khóa siết cổ 1v1 kèm 2 dư ảnh holographic đan chéo (thuần VFX); giữ `LMB` tăng ST, địch nhấn `E` kháng cự; vỡ kháng cự giáng gậy `×1.5` chí mạng + choáng `2s` (Boss đổi thành đột kích dư ảnh làm chậm `25%` trong `3s` + nổ `×1.5` CRIT × `bossMarkScale = 0.7`). Nội tại Cấp 2–5 riêng (Cú Vung Gậy Sắt, Bước Hẻm Đêm, Đoạt Khí Săn Lẻ, Thức Tỉnh · Bóng Đêm Trùm Phố).
 20. **ENADER (Hạng SS · 4★ · Xạ Thủ · Hiếm `gachaWeight: 0.25`):** HP gốc `200`, tốc chạy `350`. Đánh thường Súng Lục `8` viên (tầm `25m`, nhịp `0.15s`, nạp `2.0s` / `1.7s` từ Cấp 2). E Ảo Ảnh Thành Phố ép nền bản đồ thành đô thị đêm (đồng bộ cả PvP), triệu hồi **`10` NPC thường dân (`70 HP`/NPC, tổng `700 HP`)** chắn đạn/chiêu và **mở rộng `+40%` tầm nhìn bản đồ** (GSAP mượt, khóa chặt trong biên `5000px`, thu về ngay khi ảo ảnh tan/hết trận). Ảo ảnh chỉ tan và bắt đầu hồi E (`10s`) khi cả `10` NPC bị hạ. Q Scouter Sniper (`100` NL, `17s`, yêu cầu E đang bật) bỏ balo, kích hoạt kính Scouter 1 mắt + súng tỉa railgun không thể né tầm toàn bản đồ (giảm `10%` ST mỗi phát, tự kế thừa tầm nhìn `+40%` của E, không cộng dồn thêm), khóa tia laser đỏ, bắn mỗi `2.0s` để lại vệt trắng-cyan. Nội tại Cấp 2–5 riêng (Băng Đạn Chiến Thuật, Mạng Lưới Ảo Ảnh, Thấu Kính Scouter, Thức Tỉnh · Sát Thủ Bóng Đô Thị).
+21. **TAKII-RO (Hạng SS · 6★ · Đa Năng Hybrid · Chúa Tể Trọng Lực):** HP gốc `225`, ATK `30`, Giáp/GP `11/17`, Tốc chạy `376`. Nội tại **Xiềng Trọng Lực**: đòn thường dạng gốc bắn tia xanh phát sáng xa `15m` theo chuột; đủ `6` đòn trói `1.5s` (Boss chuyển thành Làm Chậm `25%`) và giảm `12%` Giáp/Kháng Phép `4s` (`-18%` & `+1.5` NL/tia ở Cấp 2). **E Ấn Kéo Vô Hình (`11s`)**: ghim địch gần chuột trong `14m` (ưu tiên mục tiêu có cộng dồn), hiện vòng xanh `0.28s` rồi kéo về trước nện **100% Crit + `+25%` Crit DMG** (Boss ép trọng lực tại chỗ + Làm Chậm `25%`). **R Không Gian Lực Trường (Buff `12s` · CD `18s` sau buff)**: chuyển LMB sang cận chiến 3 nhịp Quyền Đá (`+12%` tốc đánh, tăng Phá Giáp Thế) + mở khóa **Nghiền Cầu Đá** (ICD `6s`, tối đa `2` lần/buff, đòn mở đầu Vàng ✦ Parryable `0.24s`, Boss bỏ qua nhấc/xoay để ép trực tiếp + chậm `2s`). **Q Thiên Thạch Vô Trọng (`100` NL, `22s`)**: đặt Vùng Vô Trọng `10m`/`4m` (`2.2s`), bay lên mở rộng tầm nhìn **`+40%`** (GSAP, khóa biên `5000px`, hiện trên Minimap), **không bất tử** — chỉ nhận khiên tạm `15%` HP hiện tại (`22%` ở Cấp 5, mất ngay khi đáp đất), rồi thả thiên thạch Đỏ ⚠ Không Thể Chặn. Nội tại Cấp 2–5 riêng (Áp Suất Xuyên Giáp, Trọng Lực Trùng Phạt, Lõi Đá Không Gian, Thức Tỉnh · Thiên Thể Hủy Diệt).

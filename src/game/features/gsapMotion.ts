@@ -11,12 +11,15 @@ export class CinematicMotionController {
     flashAlpha: 0,
     flashColor: 0xfef08a,
     enaderVisionDivisor: 1,
+    takiiroVisionDivisor: 1,
   };
 
   private activeTimeline: gsap.core.Timeline | null = null;
   private chargeTween: gsap.core.Tween | null = null;
   private enaderVisionTween: gsap.core.Tween | null = null;
   private enaderVisionActive = false;
+  private takiiroVisionTween: gsap.core.Tween | null = null;
+  private takiiroVisionActive = false;
 
   /**
    * Smoothly eases Enader's gameplay camera view range between 1.0x and 1.4x (+40%)
@@ -29,6 +32,22 @@ export class CinematicMotionController {
     this.enaderVisionTween = gsap.to(this.cameraState, {
       enaderVisionDivisor: active ? Math.max(1, targetDivisor) : 1,
       duration: active ? 0.52 : 0.42,
+      ease: active ? 'power2.out' : 'power2.inOut',
+      overwrite: 'auto',
+    });
+  }
+
+  /**
+   * Smoothly eases Takii-ro's gameplay camera view range between 1.0x and 1.4x (+40%)
+   * strictly while Weightless Meteor [Q] is active; restores cleanly on landing/death/reset.
+   */
+  public setTakiiroUltVision(active: boolean, targetDivisor = 1.4): void {
+    if (this.takiiroVisionActive === active) return;
+    this.takiiroVisionActive = active;
+    this.takiiroVisionTween?.kill();
+    this.takiiroVisionTween = gsap.to(this.cameraState, {
+      takiiroVisionDivisor: active ? Math.max(1, targetDivisor) : 1,
+      duration: active ? 0.42 : 0.36,
       ease: active ? 'power2.out' : 'power2.inOut',
       overwrite: 'auto',
     });
@@ -135,10 +154,14 @@ export class CinematicMotionController {
     this.enaderVisionTween?.kill();
     this.enaderVisionTween = null;
     this.enaderVisionActive = false;
+    this.takiiroVisionTween?.kill();
+    this.takiiroVisionTween = null;
+    this.takiiroVisionActive = false;
     gsap.killTweensOf(this.cameraState);
     this.cameraState.focusWeight = 0;
     this.cameraState.flashAlpha = 0;
     this.cameraState.enaderVisionDivisor = 1;
+    this.cameraState.takiiroVisionDivisor = 1;
   }
 }
 

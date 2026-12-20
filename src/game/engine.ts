@@ -262,6 +262,12 @@ import { TFuneonController } from './heroes/tfuneon';
 import { VeldrisController, VeldrisUpdateContext } from './heroes/veldris';
 import { KohanoController, KOHANO_CONFIG, type KohanoTargetView } from './heroes/kohano';
 import { EnaderController, ENADER_CONFIG, drawEnaderCityHudOverlay } from './heroes/enader';
+import {
+  TakiiroController,
+  TAKIIRO_CONFIG,
+  drawTakiiroUltHudOverlay,
+  type TakiiroTargetView,
+} from './heroes/takiiro';
 import { boxHitsHead, segmentDistance, segmentHitsHead } from './features/hurtboxes';
 import { SonLamController, type SonLamContext, type SonLamHit, type SonLamShotPath } from './heroes/sonLam';
 import {
@@ -400,6 +406,7 @@ export class StickmanGameEngine {
   private readonly veldris = new VeldrisController();
   private readonly kohano = new KohanoController();
   private readonly enader = new EnaderController();
+  private readonly takiiro = new TakiiroController();
   private enaderAimAngle = 0;
   private kohanoBleedTargets = new Map<number, { timer: number; tickAcc: number; dps: number }>();
   private readonly pvpDecoyLayer = new Container();
@@ -695,6 +702,7 @@ export class StickmanGameEngine {
       this.veldris.container,
       this.kohano.container,
       this.enader.container,
+      this.takiiro.container,
       this.pvpDecoyLayer,
       this.pvpDecoyHpGfx,
       this.sonLamGraphics
@@ -2913,6 +2921,59 @@ export class StickmanGameEngine {
         sound.playDash();
         this.pushEvent('kohano', 'R: BẬT NGƯỢC THOÁT THÂN!');
       }
+    } else if (this.characterId === 'takiiro' && this.player) {
+      if (this.takiiro.isSpatialRActive()) {
+        if (this.takiiro.canTriggerSphereSlam()) {
+          const near = this.findNearestEnemy(this.player.x);
+          if (near && Math.abs(near.x - this.player.x) <= 235) {
+            this.player.facing = near.x >= this.player.x ? 1 : -1;
+            const started = this.takiiro.startSphereSlam(
+              this.player.x,
+              this.player.y,
+              this.player.facing,
+              {
+                id: near.id,
+                x: near.x,
+                y: near.y,
+                hp: near.hp,
+                maxHp: near.maxHp,
+                isBoss: near.isBoss,
+                isDummy: near.isDummy,
+                state: near.state,
+              },
+              this.arena.groundY,
+              this.stats.heroLevel
+            );
+            if (started) {
+              this.beginAttack(this.player, PLAYER_ATTACKS.takiiroSphereSlam);
+              sound.playSkillE();
+              this.vfx.spawnAuraRing(near.x, near.y - 46, 0x4ade80, 96);
+              this.pushEvent(
+                'takiiro',
+                near.isBoss
+                  ? 'R: NGHIỀN CẦU ĐÁ!'
+                  : 'R: QUẢ CẦU ĐÁ HẮC DIỆN THẠCH!'
+              );
+            }
+          } else {
+            this.vfx.spawnFloatingText(this.player.x, this.player.y - 114, 'ÁP SÁT ĐỊCH ĐỂ ĐẬP CẦU ĐÁ!', 0x4ade80, 14);
+          }
+        }
+      } else if (this.takiiro.activateSpatialR()) {
+        this.beginAttack(this.player, PLAYER_ATTACKS.takiiroSpatialR);
+        sound.playUltimateCharge();
+        this.vfx.spawnAuraRing(this.player.x, this.player.y - 46, 0x22c55e, 145);
+        this.vfx.spawnAuraRing(this.player.x, this.player.y - 46, 0xa855f7, 108);
+        this.pushEvent('takiiro', 'R: KHÔNG GIAN LỰC TRƯỜNG!');
+      } else if (this.takiiro.rCooldown > 0) {
+        this.vfx.spawnFloatingText(
+          this.player.x,
+          this.player.y - 114,
+          `LỰC TRƯỜNG [R] HỒI ${this.takiiro.rCooldown.toFixed(1)}s`,
+          0x94a3b8,
+          14
+        );
+      }
     }
   }
 
@@ -3601,6 +3662,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.takiiro.reset();
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -3806,9 +3868,14 @@ export class StickmanGameEngine {
   }
 
   private getEffectiveCooldownMult(): number {
+    const takiiroLv4Cdr =
+      this.characterId === 'takiiro'
+        ? 1 - this.takiiro.getSpatialCdrBonus(this.stats.heroLevel)
+        : 1.0;
     return (
       this.stats.cooldownMult *
       (this.isChindAberration() ? 0.9 : 1.0) *
+      takiiroLv4Cdr *
       this.relicMods.skillCdMult *
       this.cursedMods.cdMult
     );
@@ -3857,6 +3924,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.takiiro.reset();
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -3944,6 +4012,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.takiiro.reset();
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -4385,6 +4454,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.kohanoBleedTargets.clear();
     this.enader.reset();
+    this.takiiro.reset();
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -4426,6 +4496,7 @@ export class StickmanGameEngine {
     this.veldris.reset();
     this.kohano.reset();
     this.enader.reset();
+    this.takiiro.reset();
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
 
@@ -4529,6 +4600,8 @@ export class StickmanGameEngine {
     else if (this.enader.cityActive) statusTag = 'ẢO ẢNH THÀNH PHỐ';
     else if (this.kohano.lastSilencedTimer > 0) statusTag = 'CÂM LẶNG Q';
     else if (this.kohano.ultTimer > 0) statusTag = 'BẮT LẺ';
+    else if (this.takiiro.meteorQ) statusTag = 'THIÊN THẠCH VÔ TRỌNG';
+    else if (this.takiiro.rBuffTimer > 0) statusTag = 'LỰC TRƯỜNG [R]';
     else if (this.tfuneon.isFortifying()) statusTag = 'THỦ KHIÊN';
     else if (this.zhiming.isDrunk()) statusTag = 'TÚY KIẾM';
 
@@ -4554,6 +4627,9 @@ export class StickmanGameEngine {
       kohanoUlt: this.characterId === 'kohano' && this.kohano.ultTimer > 0,
       kohanoSilence: this.characterId === 'kohano' && this.kohano.lastSilencedTimer > 0,
       kohanoSilenceRemaining: this.characterId === 'kohano' ? Number(this.kohano.lastSilencedTimer.toFixed(1)) : 0,
+      takiiroSpatial: this.characterId === 'takiiro' && this.takiiro.rBuffTimer > 0,
+      takiiroPulling: this.characterId === 'takiiro' && this.takiiro.pullE !== null,
+      takiiroUlt: this.characterId === 'takiiro' && this.takiiro.meteorQ !== null,
       statusTag,
     };
   }
@@ -5007,6 +5083,10 @@ export class StickmanGameEngine {
         hasEnaderGear: f.stance === 'enader',
         enaderSniperMode: f.stance === 'enader' && Boolean(meta.enaderSniper),
         enaderAimAngle: f.stance === 'enader' ? meta.enaderAimAngle : undefined,
+        hasTakiiroGear: f.stance === 'takiiro',
+        takiiroSpatialActive: f.stance === 'takiiro' && Boolean(meta.takiiroSpatial),
+        takiiroPulling: f.stance === 'takiiro' && Boolean(meta.takiiroPulling),
+        takiiroUltActive: f.stance === 'takiiro' && Boolean(meta.takiiroUlt),
         bloodRageActive: Boolean(meta.alkoneBloodRage),
         empoweredBlades: isAttacking || Boolean(meta.alkoneBloodRage),
         vfxIntensity: 1,
@@ -5340,6 +5420,44 @@ export class StickmanGameEngine {
           x2: r(tr.x2),
           y2: r(tr.y2),
           a: Number(Math.max(0, tr.life / tr.maxLife).toFixed(2)),
+        });
+      }
+    }
+    if (this.characterId === 'takiiro' && p) {
+      for (const b of this.takiiro.beams) {
+        fx.push({ k: 'takiiroBeam', x: r(b.x), y: r(b.y), vx: r(b.vx), vy: r(b.vy) });
+      }
+      if (this.takiiro.pullE) {
+        const pe = this.takiiro.pullE;
+        fx.push({
+          k: 'takiiroPull',
+          x1: r(pe.casterX + pe.facing * 24),
+          y1: r(pe.casterY - 56),
+          x2: r(pe.targetX),
+          y2: r(pe.targetY - 46),
+          warn: pe.phase === 'warning',
+        });
+      }
+      if (this.takiiro.sphereSeq) {
+        const sq = this.takiiro.sphereSeq;
+        fx.push({
+          k: 'takiiroSphere',
+          x: r(sq.targetX),
+          y: r(sq.targetY - 46),
+          r: sq.phase === 'slam' || sq.phase === 'boss_crush' ? 52 : 38,
+          parry: sq.phase === 'starter',
+        });
+      }
+      if (this.takiiro.meteorQ) {
+        const mq = this.takiiro.meteorQ;
+        fx.push({
+          k: 'takiiroMeteor',
+          zx: r(mq.zoneX),
+          zy: r(mq.zoneY),
+          zr: r(mq.zoneRadius),
+          mx: r(mq.meteorX),
+          my: r(mq.meteorY),
+          imp: mq.impacted,
         });
       }
     }
@@ -5899,7 +6017,7 @@ export class StickmanGameEngine {
           (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
           (label) => this.pushEvent('gnyx', label)
         );
-      } else if (this.characterId === 'kohano') {
+      } else if (this.characterId === 'kohano' || this.characterId === 'takiiro') {
         this.virtualSkillR();
       }
     } else if (code === 'KeyF') {
@@ -7661,6 +7779,60 @@ export class StickmanGameEngine {
       return;
     }
 
+    // --- TAKII-RO (SS GRAVITY LORD HYBRID): Base 15m Green Beam OR [R] 3-Hit Spatial Fist Melee ---
+    if (this.characterId === 'takiiro') {
+      if (this.takiiro.meteorQ) return;
+      if (this.takiiro.isSpatialRActive()) {
+        // Spatial Strike Mode: fast 3-hit melee combo (+12% Atk Spd, enhanced Posture Break)
+        if (p.currentAttack && p.currentAttack.nextCombo) {
+          const cancelAt = p.currentAttack.cancelAfter / p.attackSpeedScale;
+          if (p.stateTime >= cancelAt) {
+            this.beginAttack(p, PLAYER_ATTACKS[p.currentAttack.nextCombo]);
+          } else {
+            p.bufferedAttack = true;
+          }
+          return;
+        }
+        if (this.attackCooldown > 0) return;
+        if (p.state === 'dodge' && p.stateTime < 0.14) return;
+        if (this.isAirborne(p)) {
+          if (p.airComboUsed) return;
+          p.airComboUsed = true;
+          this.beginAttack(p, PLAYER_ATTACKS.takiiroAirFist);
+          return;
+        }
+        this.beginAttack(p, PLAYER_ATTACKS.takiiroFist1);
+        return;
+      }
+
+      // Base form: rapid 15m (750px) luminous emerald energy beam toward cursor (screenToWorld)
+      if (this.attackCooldown > 0) return;
+      const aim =
+        clickWorld ??
+        (this.hasMousePos
+          ? this.getMouseWorldPos()
+          : { x: p.x + p.facing * 480, y: p.y - 54 });
+      if (Math.abs(aim.x - p.x) > 10) p.facing = aim.x >= p.x ? 1 : -1;
+      const originX = p.x + p.facing * 24;
+      const originY = p.y - 56;
+      const isCrit = battleRandom() < this.stats.critRate;
+      const dmg = Math.max(
+        1,
+        Math.round(
+          this.stats.baseAtk *
+            TAKIIRO_CONFIG.beamDamageScale *
+            this.getEffectiveDamageMult() *
+            (isCrit ? this.stats.critDamage : 1)
+        )
+      );
+      this.takiiro.fireBeam(originX, originY, aim.x, aim.y, dmg, isCrit, this.stats.heroLevel);
+      this.beginAttack(p, this.isAirborne(p) ? PLAYER_ATTACKS.takiiroAirBeam : PLAYER_ATTACKS.takiiroBeam);
+      sound.playLightningBeam();
+      this.attackCooldown = TAKIIRO_CONFIG.beamFireInterval / this.stats.attackSpeedMult;
+      this.attackMaxCooldown = this.attackCooldown;
+      return;
+    }
+
     // --- G-NYX PUPPET SUMMONER KIT ---
     if (this.characterId === 'gnyx') {
       if (p.currentAttack && p.currentAttack.nextCombo) {
@@ -7976,6 +8148,53 @@ export class StickmanGameEngine {
       this.beginAttack(p, PLAYER_ATTACKS.enaderCityE);
       this.vfx.spawnAuraRing(p.x, p.y - 44, 0x06b6d4, 220);
       this.pushEvent('enader', `ẢO ẢNH THÀNH PHỐ: 10 NPC (${ENADER_CONFIG.npcMaxHp} HP) · +40% TẦM NHÌN!`);
+      return;
+    }
+
+    // Takii-ro [E] Invisible Pull: check valid target within 14m BEFORE consuming cooldown!
+    if (this.characterId === 'takiiro') {
+      if (this.takiiro.meteorQ || this.takiiro.pullE) return;
+      const mw =
+        this.phase === 'playing' && this.hasMousePos
+          ? this.getMouseWorldPos()
+          : { x: p.x + p.facing * 320, y: p.y - 48 };
+      const targets: TakiiroTargetView[] = this.targetableEnemies().map((e) => ({
+        id: e.id,
+        x: e.x,
+        y: e.y,
+        hp: e.hp,
+        maxHp: e.maxHp,
+        isBoss: e.isBoss,
+        isDummy: e.isDummy,
+        state: e.state,
+      }));
+      const started = this.takiiro.beginPullE(
+        p.x,
+        p.y,
+        p.facing,
+        mw,
+        targets,
+        this.arena.arenaLeft,
+        this.arena.arenaRight,
+        this.stats.heroLevel
+      );
+      if (!started) {
+        this.vfx.spawnFloatingText(p.x, p.y - 116, 'KHÔNG CÓ ĐỊCH TRONG 14M!', 0x4ade80, 14);
+        return;
+      }
+      p.facing = started.facing;
+      const baseE = CHARACTER_DEFINITIONS.takiiro.stats.baseCdE;
+      this.skillECooldown = baseE * this.getEffectiveCooldownMult();
+      this.applySkillHpCost();
+      this.beginAttack(p, PLAYER_ATTACKS.takiiroPullE);
+      sound.playSkillE();
+      this.vfx.spawnAuraRing(started.targetX, started.targetY - 46, 0x4ade80, 74);
+      this.pushEvent(
+        'takiiro',
+        started.targetIsBoss
+          ? 'E: NÉN TRỌNG LỰC CRIT!'
+          : 'E: ẤN KÉO VÔ HÌNH!'
+      );
       return;
     }
 
@@ -8417,6 +8636,35 @@ export class StickmanGameEngine {
       return;
     }
 
+    if (this.characterId === 'takiiro') {
+      const mw =
+        this.phase === 'playing' && this.hasMousePos
+          ? this.getMouseWorldPos()
+          : { x: p.x + p.facing * 260, y: this.arena.groundY };
+      if (Math.abs(mw.x - p.x) > 10) p.facing = mw.x >= p.x ? 1 : -1;
+      const mq = this.takiiro.beginMeteorQ(
+        p.x,
+        p.y,
+        this.arena.groundY,
+        mw,
+        this.arena.arenaLeft,
+        this.arena.arenaRight,
+        p.hp,
+        this.stats.heroLevel
+      );
+      // NO invulnerability — strictly temporary shield (15% / 22% current HP) expiring on landing!
+      this.playerShield += mq.shieldGranted;
+      this.playerMaxShield = Math.max(this.playerMaxShield, this.playerShield);
+      this.cinematicMotion.setTakiiroUltVision(true, TAKIIRO_CONFIG.qVisionZoomDivisor);
+      this.ultimateDimAlpha = 0.34;
+      this.beginAttack(p, PLAYER_ATTACKS.takiiroMeteorQ);
+      sound.playUltimateCharge();
+      this.vfx.spawnAuraRing(mq.zoneX, mq.zoneY - 12, 0x22c55e, mq.zoneRadius);
+      this.vfx.spawnAuraRing(p.x, p.y - 48, 0xa855f7, 118);
+      this.pushEvent('takiiro', 'Q: THIÊN THẠCH VÔ TRỌNG!');
+      return;
+    }
+
     if (this.characterId === 'takayo') {
       p.invincibleTimer = 0.65;
       this.skillECooldown = 0; // Rocket Punch is ready as soon as the robot transforms.
@@ -8736,6 +8984,7 @@ export class StickmanGameEngine {
     const takayoAtkSlow = f.isPlayer && this.characterId === 'takayo' ? this.takayo.getAttackSpeedMult() : 1.0;
     const zhimingDrunkAtk = f.isPlayer && this.characterId === 'zhiming' ? this.zhiming.getAttackSpeedMult() : 1.0;
     const enaderCityAtk = f.isPlayer && this.characterId === 'enader' ? this.enader.getCityAttackSpeedMult(this.stats.heroLevel) : 1.0;
+    const takiiroSpatialAtk = f.isPlayer && this.characterId === 'takiiro' ? this.takiiro.getSpatialAttackSpeedMult() : 1.0;
     const archerySpeed = spec.state === 'achikoShot'
       ? (f.isPlayer ? this.sonLam : this.duelSonLam).shootingSpeed : 1;
     const fixedTiming = spec.state === 'aodawaAimQ' || spec.state === 'achikoAimQ' || spec.state === 'juraenLeapDive' ||
@@ -8750,7 +8999,7 @@ export class StickmanGameEngine {
     }
     const kenseiBasicSpeed = spec.state.startsWith('kenseiAttack') || spec.state === 'kenseiAir1' ? KENSEI_BASIC_SPEED : 1;
     const speedScale = (fixedTiming ? 1
-      : (f.isPlayer ? this.stats.attackSpeedMult * takayoAtkSlow * zhimingDrunkAtk * enaderCityAtk *
+      : (f.isPlayer ? this.stats.attackSpeedMult * takayoAtkSlow * zhimingDrunkAtk * enaderCityAtk * takiiroSpatialAtk *
         (this.terrain.natural.active('fatigue') ? NATURAL_HAZARDS.attackSpeedMultiplier : 1)
         : isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * juraenSpeed * archerySpeed * kenseiBasicSpeed) * tacticalAtkAnimMult * traitAtkAnimMult;
     f.attackSpeedScale = speedScale;
@@ -9188,6 +9437,7 @@ export class StickmanGameEngine {
             veldris: { light: PLAYER_ATTACKS.veldrisShoot, heavy: PLAYER_ATTACKS.veldrisPierceShot },
             kohano: { light: PLAYER_ATTACKS.kohanoAttack1, heavy: PLAYER_ATTACKS.kohanoAttack5 },
             enader: { light: PLAYER_ATTACKS.enaderPistol, heavy: PLAYER_ATTACKS.enaderSniperFire },
+            takiiro: { light: PLAYER_ATTACKS.takiiroFist1, heavy: PLAYER_ATTACKS.takiiroFist3 },
           };
           const picked = heroSpecMap[rival.stance];
           const visualSpec = kenseiBasic ? PLAYER_ATTACKS[kenseiBasic] : heavy ? picked.heavy : picked.light;
@@ -10311,6 +10561,7 @@ export class StickmanGameEngine {
     this.veldris.container.visible = this.characterId === 'veldris';
     this.kohano.container.visible = this.characterId === 'kohano';
     this.enader.container.visible = this.characterId === 'enader';
+    this.takiiro.container.visible = this.characterId === 'takiiro';
     this.chindMarks.container.visible = this.characterId === 'chind';
     this.duelAi.container.visible = this.mode === 'duel' && this.phase === 'playing';
 
@@ -11089,6 +11340,290 @@ export class StickmanGameEngine {
       Boolean(this.player && this.player.hp > 0) &&
       this.enader.isCityVisionActive();
     this.cinematicMotion.setEnaderCityVision(enaderVisionOn, ENADER_CONFIG.cityVisionZoomDivisor);
+
+    // --- TAKII-RO (SS GRAVITY LORD HYBRID) UPDATE LOOP ---
+    if (this.characterId === 'takiiro' && this.player) {
+      const p = this.player;
+      if (p.hp <= 0 || p.state === 'death') {
+        const strip = this.takiiro.cancelMeteorQOnInterrupt();
+        if (strip > 0) this.playerShield = Math.max(0, this.playerShield - strip);
+      } else {
+        const takiiroTargets: TakiiroTargetView[] = this.targetableEnemies().map((e) => ({
+          id: e.id,
+          x: e.x,
+          y: e.y,
+          hp: e.hp,
+          maxHp: e.maxHp,
+          isBoss: e.isBoss,
+          isDummy: e.isDummy,
+          isDeflecting: e.state === 'block' || e.state === 'kenseiParryE',
+          isDashingOrBlinking:
+            e.state === 'dodge' ||
+            e.state === 'dash' ||
+            e.state === 'kohanoBlinkF' ||
+            e.state === 'kohanoEscapeR' ||
+            e.state === 'nagozaeSkillE',
+          state: e.state,
+        }));
+        const takiiroLv = this.stats.heroLevel;
+        this.takiiro.update(
+          dt,
+          p.x,
+          p.y,
+          takiiroTargets,
+          this.getEffectiveCooldownMult(),
+          {
+            onBeamHit: (
+              targetId,
+              dmg,
+              isCrit,
+              passiveTriggered,
+              rootSec,
+              bossSlowSec,
+              shredPct,
+              _shredDuration,
+              bonusEnergy,
+              hitX,
+              hitY
+            ) => {
+              const en = this.enemies.find((e) => e.id === targetId && e.hp > 0 && e.state !== 'death');
+              if (!en) return;
+              const shred = this.takiiro.getTargetArmorShredPct(en.id);
+              this.applyMagicDamage(p, en, dmg, passiveTriggered, false, shred);
+              if (bonusEnergy > 0) {
+                this.energy = Math.min(this.maxEnergy, this.energy + bonusEnergy);
+              }
+              if (isCrit) {
+                this.vfx.spawnImpactFlareAsset(hitX, hitY, 0x4ade80, 0.32 * this.stats.vfxScale);
+              }
+              if (passiveTriggered) {
+                if (en.isBoss) {
+                  en.slowTimer = Math.max(en.slowTimer, bossSlowSec);
+                  this.vfx.spawnFloatingText(
+                    en.x,
+                    en.y - 118,
+                    `XIỀNG TRỌNG LỰC · CHẬM 25% · -${Math.round(shredPct * 100)}% GIÁP!`,
+                    0x4ade80,
+                    16
+                  );
+                } else {
+                  en.stunTimer = Math.max(en.stunTimer, rootSec);
+                  en.state = 'stunned';
+                  en.stateTime = 0;
+                  en.vx = 0;
+                  this.vfx.spawnFloatingText(
+                    en.x,
+                    en.y - 118,
+                    `TRÓI ${rootSec.toFixed(1)}s · -${Math.round(shredPct * 100)}% GIÁP!`,
+                    0x4ade80,
+                    17
+                  );
+                }
+                sound.playGuardBreak();
+                this.vfx.spawnAuraRing(en.x, en.y - 44, 0x22c55e, 112);
+              }
+            },
+            onPullMoveTarget: (targetId, nx, ny) => {
+              const en = this.enemies.find((e) => e.id === targetId && e.hp > 0 && e.state !== 'death');
+              if (!en || en.isBoss) return;
+              en.x = Math.max(this.arena.arenaLeft + 52, Math.min(this.arena.arenaRight - 52, nx));
+              en.y = Math.min(this.arena.groundY, ny);
+              en.vx = 0;
+              en.vy = 0;
+            },
+            onPullSlam: (
+              targetId,
+              isBoss,
+              slamX,
+              slamY,
+              _guaranteedCrit,
+              critDmgBonus,
+              postureMult,
+              bossSlowSec,
+              cdRefundSec
+            ) => {
+              const en = this.enemies.find((e) => e.id === targetId && e.hp > 0 && e.state !== 'death');
+              if (!en) return;
+              const critMult = this.stats.critDamage + critDmgBonus;
+              const raw = Math.round(
+                this.stats.baseAtk * TAKIIRO_CONFIG.eSlamDamageScale * this.getEffectiveDamageMult() * critMult
+              );
+              const shred = this.takiiro.getTargetArmorShredPct(en.id);
+              this.applyMagicDamage(p, en, raw, true, false, shred);
+              const dir: 1 | -1 = en.x >= p.x ? 1 : -1;
+              this.applyEnemyPostureDamage(
+                en,
+                Math.round(
+                  computePostureCrackDamage('heavy', en.maxGuardHp, en.isBoss) *
+                    this.stats.guardBreakMult *
+                    postureMult
+                ),
+                dir
+              );
+              if (isBoss && bossSlowSec > 0) {
+                en.slowTimer = Math.max(en.slowTimer, bossSlowSec);
+              } else {
+                en.vy = -125;
+              }
+              if (cdRefundSec > 0) {
+                this.skillECooldown = Math.max(0, this.skillECooldown - cdRefundSec);
+                this.vfx.spawnFloatingText(p.x, p.y - 120, `-${cdRefundSec.toFixed(1)}s CD [E]!`, 0x4ade80, 15);
+              }
+              this.shakeIntensity = Math.max(this.shakeIntensity, 13);
+              sound.playHit(true);
+              this.vfx.spawnImpactFlareAsset(slamX, slamY - 46, 0x4ade80, 0.45 * this.stats.vfxScale);
+              this.vfx.spawnFloatingText(
+                en.x,
+                en.y - 116,
+                isBoss ? 'NÉN TRỌNG LỰC CRIT 100%!' : 'ĐẬP TRỌNG LỰC CRIT 100%!',
+                0xfef08a,
+                19
+              );
+            },
+            onSphereParried: (_targetId, x, y) => {
+              this.vfx.spawnFloatingText(x, y - 40, 'ĐÃ PARRY QUẢ CẦU ĐÁ!', 0xfacc15, 17);
+              sound.playPerfectDeflect(1);
+            },
+            onSphereMoveTarget: (targetId, nx, ny, floatActive) => {
+              const en = this.enemies.find((e) => e.id === targetId && e.hp > 0 && e.state !== 'death');
+              if (!en || en.isBoss) return;
+              en.x = Math.max(this.arena.arenaLeft + 52, Math.min(this.arena.arenaRight - 52, nx));
+              en.y = Math.min(this.arena.groundY, ny);
+              if (floatActive) {
+                en.vx = 0;
+                en.vy = 0;
+              }
+            },
+            onSphereDetonate: (centerX, centerY, radius, primaryId, _isBossPrimary, dmgMult, stunSec, bossSlowSec) => {
+              const baseRaw = Math.round(
+                this.stats.baseAtk *
+                  TAKIIRO_CONFIG.rSphereDamageScale *
+                  this.getEffectiveDamageMult() *
+                  dmgMult
+              );
+              for (const en of this.targetableEnemies()) {
+                if (en.id !== primaryId && Math.hypot(en.x - centerX, en.y - centerY) > radius) continue;
+                const shred = this.takiiro.getTargetArmorShredPct(en.id);
+                const isCrit = battleRandom() < this.stats.critRate;
+                const raw = isCrit ? Math.round(baseRaw * this.stats.critDamage) : baseRaw;
+                this.applyMagicDamage(p, en, raw, true, false, shred);
+                const dir: 1 | -1 = en.x >= centerX ? 1 : -1;
+                this.applyEnemyPostureDamage(
+                  en,
+                  Math.round(
+                    computePostureCrackDamage('heavy', en.maxGuardHp, en.isBoss) *
+                      this.stats.guardBreakMult *
+                      1.35
+                  ),
+                  dir
+                );
+                if (en.isBoss) {
+                  en.slowTimer = Math.max(en.slowTimer, bossSlowSec > 0 ? bossSlowSec : TAKIIRO_CONFIG.rSphereBossSlowDuration);
+                } else if (stunSec > 0) {
+                  en.stunTimer = Math.max(en.stunTimer, stunSec);
+                  en.state = 'stunned';
+                  en.stateTime = 0;
+                }
+              }
+              this.shakeIntensity = Math.max(this.shakeIntensity, 16);
+              sound.playGuardBreak();
+              this.vfx.spawnAuraRing(centerX, centerY - 22, 0x22c55e, radius);
+              this.vfx.spawnFloatingText(centerX, centerY - 114, 'QUẢ CẦU ĐÁ HẮC DIỆN THẠCH!', 0x4ade80, 19);
+            },
+            onZeroGZoneTick: (zoneX, zoneY, radius, tickDt) => {
+              for (const en of this.targetableEnemies()) {
+                if (en.isBoss) continue;
+                // PvP counterplay: dashes/blinks escape the Zero-G Zone cleanly!
+                if (
+                  en.state === 'dodge' ||
+                  en.state === 'kohanoBlinkF' ||
+                  en.state === 'kohanoEscapeR' ||
+                  en.state === 'nagozaeSkillE'
+                ) {
+                  continue;
+                }
+                const dist = Math.abs(en.x - zoneX);
+                if (dist <= radius) {
+                  const targetLiftY = zoneY - 82;
+                  if (en.y > targetLiftY) {
+                    en.y = Math.max(targetLiftY, en.y - 165 * tickDt);
+                  }
+                  en.vy = Math.min(en.vy, 0);
+                  en.vx *= Math.pow(0.84, tickDt * 60);
+                  en.slowTimer = Math.max(en.slowTimer, 0.35);
+                }
+              }
+            },
+            onMeteorImpact: (zoneX, zoneY, radius, dmgMult, applyFullShred, shredPct, shredDuration) => {
+              const baseRaw = Math.round(
+                this.stats.baseAtk *
+                  TAKIIRO_CONFIG.qMeteorDamageScale *
+                  this.getEffectiveDamageMult() *
+                  dmgMult
+              );
+              for (const en of this.targetableEnemies()) {
+                if (Math.abs(en.x - zoneX) > radius + 34) continue;
+                if (applyFullShred) {
+                  this.takiiro.applyPassiveShredDirect(en.id, en.x, en.y, shredPct, shredDuration);
+                }
+                const shred = this.takiiro.getTargetArmorShredPct(en.id);
+                const isCrit = battleRandom() < this.stats.critRate;
+                const raw = isCrit ? Math.round(baseRaw * this.stats.critDamage) : baseRaw;
+                // Red Unblockable Meteor crashes right through guard!
+                en.guardHp = Math.max(0, en.guardHp - Math.round(en.maxGuardHp * 0.48));
+                this.applyMagicDamage(p, en, raw, true, false, shred);
+                const dir: 1 | -1 = en.x >= zoneX ? 1 : -1;
+                this.applyEnemyPostureDamage(
+                  en,
+                  Math.round(
+                    computePostureCrackDamage('heavy', en.maxGuardHp, en.isBoss) *
+                      this.stats.guardBreakMult *
+                      1.65
+                  ),
+                  dir
+                );
+                if (en.isBoss) {
+                  en.slowTimer = Math.max(en.slowTimer, 2.0);
+                } else {
+                  en.vy = -210;
+                }
+              }
+              this.shakeIntensity = Math.max(this.shakeIntensity, 22);
+              sound.playGuardBreak();
+              this.vfx.spawnAuraRing(zoneX, zoneY - 22, 0x22c55e, radius * 1.25);
+              this.vfx.spawnAuraRing(zoneX, zoneY - 22, 0xa855f7, radius * 0.9);
+              this.vfx.spawnFloatingText(zoneX, zoneY - 128, 'THIÊN THẠCH VÔ TRỌNG!!', 0x4ade80, 22);
+            },
+            onQEnded: (stripShieldAmount) => {
+              if (stripShieldAmount > 0) {
+                this.playerShield = Math.max(0, this.playerShield - stripShieldAmount);
+              }
+              this.cinematicMotion.setTakiiroUltVision(false, TAKIIRO_CONFIG.qVisionZoomDivisor);
+            },
+            onRBuffExpired: (cooldownSec) => {
+              this.pushEvent('takiiro', `HẾT LỰC TRƯỜNG [R] — HỒI ${cooldownSec.toFixed(0)}s!`);
+            },
+          },
+          true,
+          this.clock
+        );
+
+        // Keep Takii-ro smoothly levitating during [Q] Weightless Meteor (vulnerable; NOT invincible!)
+        if (this.takiiro.meteorQ) {
+          p.y = this.takiiro.meteorQ.levitateY;
+          p.vy = 0;
+          p.vx *= Math.pow(0.86, dt * 60);
+        }
+        // Lv.4 passive: +5% Lifesteal while [R] is active applies automatically in applyMagicDamage / applyMeleeHit!
+        void takiiroLv;
+      }
+    }
+    const takiiroVisionOn =
+      this.phase === 'playing' &&
+      this.characterId === 'takiiro' &&
+      Boolean(this.player && this.player.hp > 0) &&
+      this.takiiro.isUltVisionActive();
+    this.cinematicMotion.setTakiiroUltVision(takiiroVisionOn, TAKIIRO_CONFIG.qVisionZoomDivisor);
     if (this.roninSpeedBoostTimer > 0) this.roninSpeedBoostTimer = Math.max(0, this.roninSpeedBoostTimer - dt);
     if (this.alkoneBloodEdgeTimer > 0) this.alkoneBloodEdgeTimer = Math.max(0, this.alkoneBloodEdgeTimer - dt);
     if (this.denraiFocusTimer > 0) this.denraiFocusTimer = Math.max(0, this.denraiFocusTimer - dt);
@@ -12572,14 +13107,23 @@ export class StickmanGameEngine {
     extraTag?: string
   ): void {
     if (this.isDenraiStealthed(target)) return;
-    const totalMagicPen = Math.min(0.85, magicPenPct + (attacker.isPlayer ? this.stats.magicPenPct : 0));
+    const takiiroShred =
+      attacker.isPlayer && this.characterId === 'takiiro'
+        ? this.takiiro.getTargetArmorShredPct(target.id)
+        : 0;
+    const totalMagicPen = Math.min(
+      0.85,
+      magicPenPct + takiiroShred + (attacker.isPlayer ? this.stats.magicPenPct : 0)
+    );
     const robotArmor = this.mode !== 'pvp_local' && this.isTakayoRobot(target) ? TAKAYO_ROBOT_BONUS_MAGIC_ARMOR : 0;
     const effMagicArmor = Math.max(0, (target.magicArmor + robotArmor) * (1 - totalMagicPen));
     const dmg = Math.max(1, Math.round(rawDmg * (100 / (100 + effMagicArmor))));
     target.hp = Math.max(target.isDummy ? 1 : 0, target.hp - dmg);
     target.flashTimer = 0.1;
     if (attacker.isPlayer && !target.isPlayer) {
-      const totalLifesteal = this.stats.lifestealPct + this.relicMods.lifestealPct;
+      const takiiroLs =
+        this.characterId === 'takiiro' ? this.takiiro.getSpatialLifestealBonus(this.stats.heroLevel) : 0;
+      const totalLifesteal = this.stats.lifestealPct + this.relicMods.lifestealPct + takiiroLs;
       if (totalLifesteal > 0) {
         healLivingFighter(attacker, Math.max(1, Math.round(dmg * totalLifesteal)));
       }
@@ -13579,6 +14123,10 @@ export class StickmanGameEngine {
         hasEnaderGear: f.stance === 'enader',
         enaderSniperMode: f.stance === 'enader' && f.isPlayer && this.enader.sniperActive,
         enaderAimAngle: f.stance === 'enader' && f.isPlayer ? this.enaderAimAngle : undefined,
+        hasTakiiroGear: f.stance === 'takiiro',
+        takiiroSpatialActive: f.stance === 'takiiro' && f.isPlayer && this.takiiro.isSpatialRActive(),
+        takiiroPulling: f.stance === 'takiiro' && f.isPlayer && this.takiiro.pullE !== null,
+        takiiroUltActive: f.stance === 'takiiro' && f.isPlayer && this.takiiro.meteorQ !== null,
         aetherFlightAltitudeFrac:
           f.isPlayer && this.characterId === 'aether' && this.aetherStormTimer > 0
             ? Math.max(0, Math.min(1, (this.arena.groundY - f.y) / 360))
@@ -14195,7 +14743,13 @@ export class StickmanGameEngine {
       spec.state === 'enaderSniperFire' ||
       spec.state === 'kohanoEscapeR' ||
       spec.state === 'kohanoBlinkF' ||
-      spec.state === 'kohanoUltQ'
+      spec.state === 'kohanoUltQ' ||
+      spec.state === 'takiiroBeam' ||
+      spec.state === 'takiiroAirBeam' ||
+      spec.state === 'takiiroPullE' ||
+      spec.state === 'takiiroSpatialR' ||
+      spec.state === 'takiiroSphereSlam' ||
+      spec.state === 'takiiroMeteorQ'
     ) {
       if (spec.state !== 'veldrisSkillE' && spec.state !== 'kohanoEscapeR') {
         f.vx *= Math.pow(0.84, dt * 60);
@@ -15145,10 +15699,12 @@ export class StickmanGameEngine {
       dmg = Math.round(dmg * 1.05); // Takayo E: +5% Physical Damage!
     }
     if (attacker.isPlayer && !target.isPlayer) {
+      const takiiroShred =
+        this.characterId === 'takiiro' ? this.takiiro.getTargetArmorShredPct(target.id) : 0;
       const totalPen =
-        baseCharStats.damageType === 'magic'
+        (baseCharStats.damageType === 'magic'
           ? this.stats.magicPenPct + this.relicMods.armorPenBonus * 0.5
-          : this.stats.armorPenPct + this.relicMods.armorPenBonus;
+          : this.stats.armorPenPct + this.relicMods.armorPenBonus) + takiiroShred;
       const relevantArmor = baseCharStats.damageType === 'magic' ? target.magicArmor : target.armor;
       if (totalPen > 0 && relevantArmor > 0) {
         const normalMit = 100 / (100 + relevantArmor);
@@ -15169,7 +15725,9 @@ export class StickmanGameEngine {
         );
       const kohanoIsoLs =
         this.characterId === 'kohano' ? this.kohano.getIsolatedLifesteal(this.stats.heroLevel, isIsolated) : 0;
-      const totalLifesteal = this.stats.lifestealPct + this.relicMods.lifestealPct + kohanoIsoLs;
+      const takiiroLs =
+        this.characterId === 'takiiro' ? this.takiiro.getSpatialLifestealBonus(this.stats.heroLevel) : 0;
+      const totalLifesteal = this.stats.lifestealPct + this.relicMods.lifestealPct + kohanoIsoLs + takiiroLs;
       if (totalLifesteal > 0) {
         const heal = Math.max(1, Math.round(dmg * totalLifesteal));
         healLivingFighter(attacker, heal);
@@ -15475,6 +16033,8 @@ export class StickmanGameEngine {
           ? this.kohano.getHit5OrEPostureMult(this.stats.heroLevel)
           : this.characterId === 'enader'
           ? this.enader.getCityPostureBreakMult(this.stats.heroLevel)
+          : this.characterId === 'takiiro'
+          ? this.takiiro.getSpatialPostureMult()
           : 1;
       this.applyEnemyPostureDamage(
         target,
@@ -16336,13 +16896,18 @@ export class StickmanGameEngine {
       this.phase === 'playing' && this.characterId === 'enader'
         ? Math.max(1, this.cinematicMotion.cameraState.enaderVisionDivisor)
         : 1;
+    const takiiroVisionDivisor =
+      this.phase === 'playing' && this.characterId === 'takiiro'
+        ? Math.max(1, this.cinematicMotion.cameraState.takiiroVisionDivisor)
+        : 1;
+    const expandedVisionDivisor = Math.max(enaderVisionDivisor, takiiroVisionDivisor);
     const baseScale = Math.max(0.66, Math.min(1.02, w / 1420));
     const drawnUltimateActive = this.mujinkafu.drawingQ || this.player.state === 'mujinkafuUltSheathe' ||
       this.zhiming.drawingQ || this.zhiming.greatDragon.active;
     const zoom = baseScale * this.camZoom /
       (drawnUltimateActive ? DRAWN_ULTIMATE_RANGE_MULT : 1) /
       (this.phase === 'playing' && this.moutte.hasVision ? MOUTTE.vision : 1) /
-      enaderVisionDivisor;
+      expandedVisionDivisor;
 
     let shakeX = 0;
     let shakeY = 0;
@@ -16370,7 +16935,7 @@ export class StickmanGameEngine {
     ) {
       const baseWideZoom = this.characterId === 'huyiyang'
         ? Math.min(1, this.camZoom / defaultGameplayZoom(this.targetZoom)) : 1;
-      const wideZoom = baseWideZoom / enaderVisionDivisor;
+      const wideZoom = baseWideZoom / expandedVisionDivisor;
       this.world.scale.set(wideZoom);
       this.world.rotation = 0;
       this.world.pivot.y = 0;
@@ -16380,8 +16945,8 @@ export class StickmanGameEngine {
       return;
     }
 
-    // Clamp expanded Enader City Vision viewport strictly inside the 5000px (100m) arena bounds
-    if (this.phase === 'playing' && enaderVisionDivisor > 1.005) {
+    // Clamp expanded Enader/Takii-ro +40% Vision viewport strictly inside the 5000px (100m) arena bounds
+    if (this.phase === 'playing' && expandedVisionDivisor > 1.005) {
       const arenaW = this.arena.arenaRight - this.arena.arenaLeft;
       const halfViewW = (w * 0.5) / Math.max(0.1, zoom);
       if (halfViewW * 2 >= arenaW) {
@@ -16427,6 +16992,13 @@ export class StickmanGameEngine {
     if (this.phase === 'playing' && this.characterId === 'enader' && enaderDiv > 1.01) {
       const visionAlpha = Math.max(0, Math.min(1, (enaderDiv - 1) / (ENADER_CONFIG.cityVisionZoomDivisor - 1)));
       drawEnaderCityHudOverlay(g, w, h, visionAlpha, this.clock);
+    }
+
+    // Takii-ro [Q] Weightless Meteor +40% Gravity Field Corner Framing
+    const takiiroDiv = this.cinematicMotion.cameraState.takiiroVisionDivisor;
+    if (this.phase === 'playing' && this.characterId === 'takiiro' && takiiroDiv > 1.01) {
+      const visionAlpha = Math.max(0, Math.min(1, (takiiroDiv - 1) / (TAKIIRO_CONFIG.qVisionZoomDivisor - 1)));
+      drawTakiiroUltHudOverlay(g, w, h, visionAlpha, this.clock);
     }
 
     // Mujinkafu Q VÔ HÌNH TRẢM — High-Contrast Monochrome Drawing Frame Overlay!
@@ -17872,6 +18444,25 @@ export class StickmanGameEngine {
       enaderSniperActive: this.enader.sniperActive,
       enaderSniperFireCd: Number(this.enader.sniperFireCooldown.toFixed(1)),
       enaderNpcSpeedTimer: Number(this.enader.npcKillSpeedTimer.toFixed(1)),
+      ...(() => {
+        const top = this.takiiro.getTopPassiveHudState();
+        return {
+          takiiroPassiveStacks: top.stacks,
+          takiiroShredRemaining: Number(top.shredRemaining.toFixed(1)),
+          takiiroShredPct: top.shredPct,
+          takiiroPullWarning: this.takiiro.pullE?.phase === 'warning',
+          takiiroRBuffRemaining: Number(this.takiiro.rBuffTimer.toFixed(1)),
+          takiiroRCooldown: Number(this.takiiro.rCooldown.toFixed(1)),
+          takiiroSphereIcd: Number(this.takiiro.sphereIcd.toFixed(1)),
+          takiiroSphereUses: this.takiiro.sphereTriggersUsed,
+          takiiroSphereMaxUses: TAKIIRO_CONFIG.rSphereMaxTriggers,
+          takiiroQActive: this.takiiro.meteorQ !== null,
+          takiiroQRemaining: this.takiiro.meteorQ
+            ? Number(Math.max(0, this.takiiro.meteorQ.duration - this.takiiro.meteorQ.timer).toFixed(1))
+            : 0,
+          takiiroQShield: this.takiiro.meteorQ?.shieldActive ? Math.ceil(this.playerShield) : 0,
+        };
+      })(),
     };
 
     this.onHudUpdate({

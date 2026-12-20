@@ -4,14 +4,14 @@
 
 ## 1. Roster Tier Distribution & Economy
 
-- **Total Playable Heroes:** 24 (4 SS · 6 S+ · 6 S · 3 A+ · 2 A · 3 B)
-- **Acquisition Split:** 10 Gacha-Only (SS, S+) · 14 Direct-Buy (S, A+, A, B)
+- **Total Playable Heroes:** 25 (5 SS · 6 S+ · 6 S · 3 A+ · 2 A · 3 B)
+- **Acquisition Split:** 11 Gacha-Only (SS, S+) · 14 Direct-Buy (S, A+, A, B)
 - **Hero Gacha Cost:** 220 Souls / 1 roll · 1980 Souls / 10 rolls · Shards per unlock/upgrade: 40
 - **Pity Thresholds:** Guaranteed ≥ S Hero at 25 rolls · Guaranteed ≥ S+ Hero at 70 rolls
 
 | Tier | Count | Direct Buy | Cinematic Slot | Lv.5 Power Target | Lv.1→Lv.5 Emeralds | Full Hero Gacha % | Shards (1–5) Gacha % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SS** | 4 | Gacha-Only | Yes | 1100 | 895 (90/160/255/390) | 0.20% | 1.60% |
+| **SS** | 5 | Gacha-Only | Yes | 1100 | 895 (90/160/255/390) | 0.20% | 1.60% |
 | **S+** | 6 | Gacha-Only | Yes | 1005 | 668 (68/120/190/290) | 0.75% | 4.20% |
 | **S** | 6 | 12,750 Souls | No | 980 | 493 (50/88/140/215) | 1.75% | 7.20% |
 | **A+** | 3 | 7,200 Souls | No | 935 | 357 (36/64/102/155) | 2.60% | 10.50% |
@@ -20,14 +20,15 @@
 
 - **General Hero Gacha Breakdown (100.00% Total):** Full Hero **16.00%** · Shards (1–5) **64.00%** · Emeralds **20.00%** (+3: 11%, +6: 5.5%, +12: 2.5%, +25: 0.8%, +50: 0.2%).
 
-## 2. All 24 Playable Heroes — Stats, Ratings, Gacha & Lv.5 Power
+## 2. All 25 Playable Heroes — Stats, Ratings, Gacha & Lv.5 Power
 
 | Hero | ID | Tier | Role | Diff ★ | Label | Power/Mob | HP | ATK | ARM/MR | SPD | DmgMult | Lv.1→Lv.5 Power | Full Pull % | Shard Pull % | Direct Buy |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 34 | 0/10 | 405 | 1.15 | 567→1113 | 0.0615% | 0.4923% | Gacha |
-| **ENADER** | `enader` | **SS** | marksman | 4★ | Đột Kích | 9/4 | 200 | 28 | 8/12 | 350 | 1.08 | 558→1100 | 0.0154% (0.25×) | 0.1231% | Gacha |
-| **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 564→1098 | 0.0615% | 0.4923% | Gacha |
-| **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 563→1106 | 0.0615% | 0.4923% | Gacha |
+| **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 34 | 0/10 | 405 | 1.15 | 567→1113 | 0.0471% | 0.3765% | Gacha |
+| **ENADER** | `enader` | **SS** | marksman | 4★ | Đột Kích | 9/4 | 200 | 28 | 8/12 | 350 | 1.08 | 558→1100 | 0.0118% (0.25×) | 0.0941% | Gacha |
+| **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 564→1098 | 0.0471% | 0.3765% | Gacha |
+| **TAKII-RO** | `takiiro` | **SS** | hybrid | 6★ | Siêu Khó | 9/6 | 225 | 30 | 11/17 | 376 | 1.08 | 559→1101 | 0.0471% | 0.3765% | Gacha |
+| **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 563→1106 | 0.0471% | 0.3765% | Gacha |
 | **ALKONE** | `alkone` | **S+** | assassin | 6★ | Siêu Khó | 8/7 | 205 | 31 | 10/12 | 370 | 1.18 | 544→1006 | 0.1250% | 0.7000% | Gacha |
 | **CHRONOS** | `chronos` | **S+** | mage | 5★ | Chiến Thuật | 8/6 | 205 | 28 | 6/22 | 364 | 1.06 | 543→1006 | 0.1250% | 0.7000% | Gacha |
 | **JURAEN** | `juraen` | **S+** | hybrid | 6★ | Siêu Khó | 8/6 | 235 | 25 | 12/8 | 360 | 1.02 | 544→1002 | 0.1250% | 0.7000% | Gacha |
@@ -71,6 +72,13 @@
 - **Lv.3 — Đoạn Hồn Chí Mạng:** Sát thương Chí Mạng +28% & giảm 7% hồi chiêu.
 - **Lv.4 — Hư Không Thu Kiếm:** Hút máu +5.5% & Phá Giáp Thế +25%.
 - **Lv.5 — Thức Tỉnh · Vô Ảnh Tuyệt Diệt:** Nội tại rút kiếm +35% ST · Kỹ năng +28% ST.
+
+### TAKII-RO (`takiiro` · SS · hybrid)
+- **Lv.5 Scaling Bonus:** +54% HP · +60% ATK · +16 Armor · +22 MR · Power Rating 559 → **1101**
+- **Lv.2 — Áp Suất Xuyên Giáp:** Giảm Giáp/Kháng Phép từ Nội tại tăng từ 12% lên 18% và mỗi tia cơ bản hồi thêm +1.5 Năng Lượng.
+- **Lv.3 — Trọng Lực Trùng Phạt:** [E] Ấn Kéo Vô Hình tăng +20% Phá Giáp Thế và giảm 1.5s hồi chiêu nếu mục tiêu đang bị giảm giáp từ Nội tại.
+- **Lv.4 — Lõi Đá Không Gian:** Khi [R] Không Gian Lực Trường đang bật, nhận +5% Hút Máu, -6% Hồi Chiêu và +18% sát thương Nghiền Cầu Đá.
+- **Lv.5 — Thức Tỉnh · Thiên Thể Hủy Diệt:** [Q] Thiên Thạch Vô Trọng tăng +24% sát thương va chạm, khiên tạm khi lơ lửng tăng từ 15% lên 22% HP hiện tại, và tâm thiên thạch lập tức áp dụng giảm 18% Giáp/Kháng Phép trong 4.0s.
 
 ### ZHIMING (`zhiming` · SS · mage)
 - **Lv.5 Scaling Bonus:** +62% HP · +68% ATK · +20 Armor · +26 MR · Power Rating 563 → **1106**

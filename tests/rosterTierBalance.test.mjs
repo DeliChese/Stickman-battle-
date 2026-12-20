@@ -23,6 +23,7 @@ import {
 import { normalizeSaveData } from '../src/game/features/relicsAndSave.ts';
 
 const EXPECTED_ROSTER = {
+  takiiro: { role: 'hybrid', tier: 'SS', diff: 6, label: 'Siêu Khó', power: 9, mobility: 6 },
   enader: { role: 'marksman', tier: 'SS', diff: 4, label: 'Đột Kích', power: 9, mobility: 4 },
   zhiming: { role: 'mage', tier: 'SS', diff: 7, label: 'Cực Hạn', power: 9, mobility: 6 },
   chind: { role: 'assassin', tier: 'SS', diff: 7, label: 'Cực Hạn', power: 9, mobility: 8 },
@@ -49,9 +50,9 @@ const EXPECTED_ROSTER = {
   kazetsu: { role: 'assassin', tier: 'B', diff: 2, label: 'Nhập Môn', power: 6, mobility: 8 },
 };
 
-test('all 24 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
+test('all 25 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
   const playable = CHARACTER_LIST.filter((h) => h.playable);
-  assert.equal(playable.length, 24);
+  assert.equal(playable.length, 25);
 
   const counts = { SS: 0, 'S+': 0, S: 0, 'A+': 0, A: 0, B: 0 };
   for (const [id, spec] of Object.entries(EXPECTED_ROSTER)) {
@@ -66,11 +67,11 @@ test('all 24 heroes match the standardized tier, difficulty, label, and power/mo
     counts[hero.tier] += 1;
   }
 
-  assert.deepEqual(counts, { SS: 4, 'S+': 6, S: 6, 'A+': 3, A: 2, B: 3 });
+  assert.deepEqual(counts, { SS: 5, 'S+': 6, S: 6, 'A+': 3, A: 2, B: 3 });
 
   const gachaOnlyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) === null).length;
   const directBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) !== null).length;
-  assert.equal(gachaOnlyCount, 10);
+  assert.equal(gachaOnlyCount, 11);
   assert.equal(directBuyCount, 14);
 });
 
@@ -104,7 +105,7 @@ test('Ronin and Alkone outlier base stats and growth curves match rebalance spec
   );
 });
 
-test('all 24 heroes have bespoke Lv.2-Lv.5 passives and Lv.5 power within +-15 of tier target', () => {
+test('all 25 heroes have bespoke Lv.2-Lv.5 passives and Lv.5 power within +-15 of tier target', () => {
   const genericTitles = new Set([
     'Cường Hóa Kỹ Năng I',
     'Phá Giáp Thế',
@@ -113,6 +114,7 @@ test('all 24 heroes have bespoke Lv.2-Lv.5 passives and Lv.5 power within +-15 o
   ]);
 
   const customChecks = {
+    takiiro: ['Áp Suất Xuyên Giáp', 'Trọng Lực Trùng Phạt', 'Lõi Đá Không Gian', 'Thức Tỉnh · Thiên Thể Hủy Diệt'],
     futugo: ['Mầm Nảy Rễ Sâu', 'Bụi Gai Cứng Cáp', 'Sinh Lực Rừng Xanh', 'Thức Tỉnh · Cổ Thụ Bừng Nở'],
     aodawa: ['Đại Đao Trầm Trọng', 'Dư Chấn Thạch Trấn', 'Thế Núi Vững Chắc', 'Thức Tỉnh · Địa Mạch Sụp Đổ'],
     moutte: ['Tia Sét Liên Hoàn', 'Vệt Điện Quá Tải', 'Đôi Cánh Lôi Quang', 'Thức Tỉnh · Thiên Lôi Phán Quyết'],

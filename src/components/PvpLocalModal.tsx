@@ -53,7 +53,8 @@ const NAME_STORAGE_KEY = 'stickman_pvp_player_name_v1';
 
 function RevealPortrait({ heroId, portrait }: { heroId: CharacterId; portrait?: string }) {
   const hero = CHARACTER_DEFINITIONS[heroId];
-  const noStaticPortrait = heroId === 'moutte' || heroId === 'kohano' || heroId === 'enader';
+  const noStaticPortrait =
+    heroId === 'moutte' || heroId === 'kohano' || heroId === 'enader' || heroId === 'takiiro';
   const src = portrait ?? (noStaticPortrait ? undefined : `/assets/pvp-portraits/${heroId}.png`);
   return (
     <div className="pvp-portrait" style={{ color: hero.accentHex }}>

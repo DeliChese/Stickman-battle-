@@ -78,7 +78,7 @@ export class DuelAiWave2HeroesExtension {
   }
 
   public castSkillE(
-    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon',
+    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon' | 'takiiro',
     ctx: DuelUpdateContext,
     dir: 1 | -1,
     setStatus: (label: string, dur: number) => void,
@@ -185,11 +185,24 @@ export class DuelAiWave2HeroesExtension {
         });
         ctx.playShoot(true);
       }
+      return;
+    }
+
+    if (heroId === 'takiiro') {
+      const dist = Math.abs(player.x - ai.x);
+      if (dist <= 700) {
+        setStatus('E: ẤN KÉO VÔ HÌNH — CHÍ MẠNG!', 1.25);
+        ctx.setAiState('takiiroPullE', 0.62, 0.3);
+        ctx.spawnAuraRing(player.x, player.y - 46, 0x4ade80, 96);
+        ctx.playBurst();
+        if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
+        else ctx.damagePlayer(32, -dir * 260, -120, true, 0.55, 'ẤN KÉO CRIT!');
+      }
     }
   }
 
   public castSkillQ(
-    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon',
+    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon' | 'takiiro',
     ctx: DuelUpdateContext,
     dir: 1 | -1,
     setStatus: (label: string, dur: number) => void
@@ -282,6 +295,19 @@ export class DuelAiWave2HeroesExtension {
         this.tfuneonSmgDir = dir;
         ctx.spawnAuraRing(ai.x, ai.y - 52, 0x60a5fa, 125);
         ctx.playShoot(true);
+      }
+      return;
+    }
+
+    if (heroId === 'takiiro') {
+      setStatus('Q: THIÊN THẠCH VÔ TRỌNG!', 1.8);
+      ctx.setAiState('takiiroMeteorQ', 1.25, 0.4);
+      ctx.spawnAuraRing(player.x, ctx.groundY - 12, 0x22c55e, 195);
+      ctx.playBurst();
+      ctx.addShake(18);
+      if (Math.abs(player.x - ai.x) <= 560) {
+        if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
+        else ctx.damagePlayer(46, dir * 240, -185, true, 0.9, 'THIÊN THẠCH VÔ TRỌNG!');
       }
     }
   }

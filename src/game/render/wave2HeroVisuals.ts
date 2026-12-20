@@ -39,6 +39,11 @@ export interface Wave2HeroVisualOptions {
   hasEnaderGear?: boolean;
   enaderSniperMode?: boolean;
   enaderAimAngle?: number;
+  // Takii-ro (Gravity Lord — tattered midnight-indigo/emerald hooded cloak + 4 orbiting obsidian rock shards)
+  hasTakiiroGear?: boolean;
+  takiiroSpatialActive?: boolean;
+  takiiroPulling?: boolean;
+  takiiroUltActive?: boolean;
 }
 
 export function renderWave2HeroVisuals(
@@ -1210,6 +1215,171 @@ export function renderWave2HeroVisuals(
       bd.circle(mz.x, mz.y, 4.2 * scale).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
       gl.circle(mz.x, mz.y, 4.2 * scale).fill({ color: 0xf59e0b, alpha: 0.6 * alphaMult });
       gl.circle(mz.x, mz.y, 2.2 * scale).fill({ color: 0xfef2f2, alpha: 0.99 * alphaMult });
+    }
+  }
+
+  // 8. TAKII-RO — Gravity Lord: Tattered Midnight-Indigo Hooded Cloak, Dark Emerald Inner Lining,
+  //    Glowing Emerald Trims & Eyes, and 4 Orbiting Obsidian Rock Shards (emerald + violet veins)!
+  if (opts.hasTakiiroGear) {
+    const hx = joints.head.x;
+    const hy = joints.head.y;
+    const cx = joints.chest.x;
+    const cy = joints.chest.y;
+    const hipX = joints.hip.x;
+    const hipY = joints.hip.y;
+    const spatial = Boolean(opts.takiiroSpatialActive);
+    const ult = Boolean(opts.takiiroUltActive);
+    const pulling = Boolean(opts.takiiroPulling);
+    const waveA = Math.sin(clock * (spatial ? 9.5 : 4.8)) * 4.5 * scale;
+    const waveB = Math.cos(clock * (spatial ? 8.2 : 4.1)) * 3.8 * scale;
+
+    // 8a. Anti-gravity subtle levitation ring underneath floating cloak hem
+    const ringY = Math.max(joints.footL.y, joints.footR.y) + 8 * scale;
+    gl.ellipse(hipX, ringY, (spatial ? 28 : 22) * scale, 5.5 * scale).stroke({
+      width: (spatial ? 2.4 : 1.7) * scale,
+      color: 0x22c55e,
+      alpha: (spatial ? 0.78 : 0.45) * alphaMult,
+    });
+
+    // 8b. Inner Dark Emerald Mantle Layer (#064e3b) billowing beneath outer cloak
+    const innerCloak = [
+      cx - facing * 9 * scale, cy - 4 * scale,
+      cx + facing * 10 * scale, cy - 2 * scale,
+      hipX + facing * (14 + waveB * 0.25) * scale, hipY + 34 * scale,
+      hipX + facing * 2 * scale, hipY + 41 * scale,
+      hipX - facing * (13 - waveA * 0.3) * scale, hipY + 38 * scale,
+      hipX - facing * (24 + waveB * 0.4) * scale, hipY + 33 * scale,
+      hipX - facing * 15 * scale, hipY + 6 * scale,
+    ];
+    bd.poly(innerCloak).fill({ color: 0x064e3b, alpha: 0.96 * alphaMult });
+
+    // 8c. Outer Long Tattered Midnight-Indigo Cloak (#0f172a / #1e1b4b) with tattered bottom splits
+    const outerCloak = [
+      hx - facing * 11 * scale, hy + 5 * scale,
+      cx + facing * 11 * scale, cy - 3 * scale,
+      hipX + facing * (12 + waveA * 0.2) * scale, hipY + 26 * scale,
+      hipX + facing * 6 * scale, hipY + 38 * scale,
+      hipX - facing * 1 * scale, hipY + 30 * scale,
+      hipX - facing * (10 + waveA * 0.35) * scale, hipY + 42 * scale,
+      hipX - facing * (18 + waveB * 0.45) * scale, hipY + 30 * scale,
+      hipX - facing * (29 + waveA * 0.55) * scale, hipY + 36 * scale,
+      cx - facing * 17 * scale, cy + 12 * scale,
+    ];
+    bd.poly(outerCloak).fill({ color: 0x0f172a, alpha: 0.98 * alphaMult });
+    // Deep indigo folded shoulder panel (#1e1b4b) for multi-tone depth
+    const shoulderMantle = [
+      hx - facing * 11 * scale, hy + 4 * scale,
+      cx + facing * 12 * scale, cy - 3 * scale,
+      cx + facing * 10 * scale, cy + 12 * scale,
+      cx - facing * 14 * scale, cy + 14 * scale,
+    ];
+    bd.poly(shoulderMantle).fill({ color: 0x1e1b4b, alpha: 0.96 * alphaMult });
+
+    // Luminous emerald trim lines along front lapels & tattered cloak edge (#22c55e / #4ade80)
+    gl.moveTo(cx + facing * 10 * scale, cy - 2 * scale)
+      .lineTo(hipX + facing * (11 + waveA * 0.2) * scale, hipY + 25 * scale)
+      .lineTo(hipX + facing * 6 * scale, hipY + 37 * scale)
+      .stroke({ width: 2.1 * scale, color: spatial ? 0x4ade80 : 0x22c55e, alpha: 0.92 * alphaMult, cap: 'round', join: 'round' });
+    gl.moveTo(hipX - facing * (10 + waveA * 0.35) * scale, hipY + 41 * scale)
+      .lineTo(hipX - facing * (18 + waveB * 0.45) * scale, hipY + 30 * scale)
+      .lineTo(hipX - facing * (29 + waveA * 0.55) * scale, hipY + 35 * scale)
+      .stroke({ width: 1.6 * scale, color: 0x22c55e, alpha: 0.72 * alphaMult, cap: 'round', join: 'round' });
+    // Central glowing emerald gravity emblem on chest
+    gl.poly([
+      cx + facing * 3 * scale, cy + 1 * scale,
+      cx + facing * 7 * scale, cy + 6 * scale,
+      cx + facing * 3 * scale, cy + 11 * scale,
+      cx - facing * 1 * scale, cy + 6 * scale,
+    ]).stroke({ width: 1.7 * scale, color: 0x4ade80, alpha: 0.92 * alphaMult, join: 'round' });
+
+    // 8d. Deep Pointed Hood over Head (#0f172a + #1e1b4b + emerald rim) & Luminous Green Eyes
+    const hoodPts = [
+      hx - facing * (headR * 1.45), hy + headR * 0.65,
+      hx - facing * (headR * 1.55), hy - headR * 0.45,
+      hx - facing * (headR * 0.55), hy - headR * 1.38,
+      hx + facing * (headR * 0.95), hy - headR * 1.05,
+      hx + facing * (headR * 1.18), hy - headR * 0.12,
+      hx + facing * (headR * 0.42), hy + headR * 0.52,
+    ];
+    bd.poly(hoodPts).fill({ color: 0x1e1b4b, alpha: 0.99 * alphaMult });
+    // Shadowed inner face recess inside hood
+    bd.circle(hx + facing * 2.2 * scale, hy + 0.4 * scale, headR * 0.74).fill({
+      color: 0x050814,
+      alpha: 0.98 * alphaMult,
+    });
+    // Crisp glowing emerald hood brow trim
+    gl.moveTo(hx - facing * (headR * 0.55), hy - headR * 1.36)
+      .lineTo(hx + facing * (headR * 0.95), hy - headR * 1.04)
+      .lineTo(hx + facing * (headR * 1.16), hy - headR * 0.12)
+      .stroke({ width: 2.2 * scale, color: 0x22c55e, alpha: 0.94 * alphaMult, cap: 'round', join: 'round' });
+    // Piercing twin luminous green eyes peering out of shadowed hood
+    const eyeY = hy - 1.2 * scale;
+    const eye1X = hx + facing * 3.0 * scale;
+    const eye2X = hx + facing * 7.6 * scale;
+    gl.circle(eye1X, eyeY, (spatial || ult ? 3.2 : 2.4) * scale).fill({ color: 0x22c55e, alpha: 0.55 * alphaMult });
+    gl.circle(eye2X, eyeY, (spatial || ult ? 3.2 : 2.4) * scale).fill({ color: 0x22c55e, alpha: 0.55 * alphaMult });
+    gl.poly([
+      eye1X - facing * 2.2 * scale, eyeY - 1.2 * scale,
+      eye1X + facing * 2.4 * scale, eyeY,
+      eye1X - facing * 1.4 * scale, eyeY + 1.4 * scale,
+    ]).fill({ color: 0x4ade80, alpha: 0.99 * alphaMult });
+    gl.poly([
+      eye2X - facing * 2.2 * scale, eyeY - 1.2 * scale,
+      eye2X + facing * 2.4 * scale, eyeY,
+      eye2X - facing * 1.4 * scale, eyeY + 1.4 * scale,
+    ]).fill({ color: 0xdcfce7, alpha: 0.99 * alphaMult });
+
+    // 8e. Active Hand Visuals: Spatial Strike Gauntlets [R] OR Gravity Sigil Ring (Base / [E] / [Q])
+    if (spatial) {
+      for (const hd of [joints.handL, joints.handR]) {
+        const gr = (8.5 + Math.sin(clock * 16) * 1.2) * scale;
+        gl.circle(hd.x, hd.y, gr * 1.35).fill({ color: 0x065f46, alpha: 0.35 * alphaMult });
+        gl.circle(hd.x, hd.y, gr).stroke({ width: 2.6 * scale, color: 0x4ade80, alpha: 0.95 * alphaMult });
+        gl.circle(hd.x, hd.y, gr * 0.55).stroke({ width: 1.5 * scale, color: 0xa855f7, alpha: 0.82 * alphaMult });
+      }
+    } else if (pulling || ult || opts.fighterState === 'takiiroBeam' || opts.fighterState === 'takiiroAirBeam') {
+      const hr = joints.handR;
+      const sr = (ult ? 15 : 10.5) * scale;
+      gl.circle(hr.x, hr.y, sr).stroke({ width: 2.2 * scale, color: 0x4ade80, alpha: 0.94 * alphaMult });
+      gl.circle(hr.x, hr.y, sr * 0.5).fill({ color: 0xdcfce7, alpha: 0.85 * alphaMult });
+    }
+
+    // 8f. 4 Orbiting Obsidian-Gray Rock Shards (#1f2937) inlaid with Emerald (#4ade80) & Cosmic Violet (#a855f7) veins
+    const orbitSpeed = spatial ? 5.6 : ult ? 4.4 : 2.1;
+    const orbitRx = (spatial ? 38 : 31) * scale;
+    const orbitRy = (spatial ? 16 : 13) * scale;
+    const orbitCy = cy + 3 * scale;
+    for (let i = 0; i < 4; i++) {
+      const ang = clock * orbitSpeed + (i * Math.PI) / 2;
+      const sx = cx + Math.cos(ang) * orbitRx;
+      const sy = orbitCy + Math.sin(ang) * orbitRy + Math.sin(clock * 3.5 + i * 1.7) * 4.5 * scale;
+      const depthScale = (0.82 + 0.28 * ((Math.sin(ang) + 1) * 0.5)) * scale;
+      const r = (spatial ? 6.8 : 5.6) * depthScale;
+
+      // Subtle emerald aura halo behind shard
+      gl.circle(sx, sy, r * 1.55).fill({
+        color: spatial ? 0x22c55e : 0x065f46,
+        alpha: (spatial ? 0.34 : 0.24) * alphaMult,
+      });
+      // Angular obsidian rock polygon
+      const rockPts = [
+        sx - r * 1.05, sy - r * 0.35,
+        sx - r * 0.2, sy - r * 1.15,
+        sx + r * 0.95, sy - r * 0.45,
+        sx + r * 0.65, sy + r * 0.85,
+        sx - r * 0.55, sy + r * 0.95,
+      ];
+      bd.poly(rockPts).fill({ color: 0x1f2937, alpha: 0.98 * alphaMult });
+      bd.poly(rockPts).stroke({ width: 1.1 * scale, color: 0x0f172a, alpha: 0.92 * alphaMult, join: 'round' });
+      // Emerald glowing vein
+      gl.moveTo(sx - r * 0.55, sy - r * 0.25)
+        .lineTo(sx + r * 0.1, sy + r * 0.1)
+        .lineTo(sx + r * 0.62, sy - r * 0.3)
+        .stroke({ width: (spatial ? 2.1 : 1.6) * scale, color: 0x4ade80, alpha: 0.96 * alphaMult, cap: 'round' });
+      // Cosmic violet fracture accent line
+      gl.moveTo(sx + r * 0.08, sy + r * 0.1)
+        .lineTo(sx - r * 0.25, sy + r * 0.68)
+        .stroke({ width: 1.3 * scale, color: 0xa855f7, alpha: 0.86 * alphaMult, cap: 'round' });
     }
   }
 }
