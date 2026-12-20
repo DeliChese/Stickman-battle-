@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc -b && vite build",
-    "test": "node --import ./tests/registerTypeScript.mjs --test --test-isolation=none tests/*.test.mjs",
+    "check:docs": "node --import ./tests/registerTypeScript.mjs scripts/checkDocsSync.mjs",
+    "test": "node --import ./tests/registerTypeScript.mjs --test tests/*.test.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 3000"
   },
   "dependencies": {

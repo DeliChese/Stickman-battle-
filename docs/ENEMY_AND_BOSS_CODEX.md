@@ -1,29 +1,31 @@
 # STICKMAN BATTLE — Bách Khoa Kẻ Địch & Boss (Enemy & Boss Codex)
 
-> Nguồn chân lý về toàn bộ **8 chủng kẻ địch thường/tinh nhuệ** và **5 Boss độc quyền** (tổng **13 thực thể** trong Sổ Tay Kẻ Địch). Dữ liệu đồng bộ trực tiếp với `src/game/features/bestiaryCatalog.ts`, `src/game/attacks/enemyAttacks.ts`, `src/game/rig/enemyPoses.ts`, `src/game/render/enemyVisuals.ts`, `src/game/features/enemiesAndBosses.ts` và `src/game/features/enemyAiController.ts`.
+> Nguồn chân lý về toàn bộ **11 chủng kẻ địch (`4` Quái Thường + `7` Tinh Nhuệ)** và **5 Boss độc quyền** (tổng **16 thực thể** trong Sổ Tay Kẻ Địch). Dữ liệu đồng bộ trực tiếp với `src/data/enemies/*.json`, `src/game/features/bestiaryCatalog.ts`, `src/game/attacks/enemyAttacks.ts`, `src/game/rig/enemyPoses.ts`, `src/game/render/enemyVisuals.ts`, `src/game/features/enemiesAndBosses.ts`, `src/game/features/enemyAiController.ts` và `src/game/features/enemyTraits.ts`.
 
 ---
 
 ## 1. Bảng Chỉ Số Gốc & Phân Loại (16 Thực Thể)
 
-| Mã | Archetype | Tên Hiển Thị | Phân Loại | Sao Nguy Hiểm | HP Gốc | ATK Gốc | Giáp / GP | Speed | Né / Đỡ | Guard HP | Xuất Hiện Lần Đầu |
+| Mã | Archetype | Tên Hiển Thị | Phân Loại | Sao Nguy Hiểm | HP Gốc | ATK Gốc | Giáp / GP | Speed | Né / Đỡ | Guard HP | Xuất Hiện Lần Đầu (`firstSeenHint`) |
 | :-: | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
-| `E-01` | `striker` | Chiến Binh Bóng Đêm | Quái Thường | 1★ | 130 | 14 | 8 / 10 | 255 | 20% / 42% | 95 | Map 1 · Wave 1 |
+| `E-01` | `striker` | Chiến Binh Bóng Đêm | Quái Thường | 1★ | 130 | 14 | 8 / 10 | 255 | 20% / 42% | 95 | Map 1 · Đêm Trăng Đỏ / Wave 1 |
 | `E-02` | `shield` | Thiết Khiên Vệ Binh | Quái Thường | 2★ | 170 | 16 | 24 / 10 | 215 | 8% / 68% | 145 | Map 1 Stage 3 · Wave 2 |
 | `E-03` | `ranger` | Pháp Sư Tinh Thể | Quái Thường | 2★ | 115 | 15 | 6 / 22 | 245 | 32% / 16% | 65 | Map 1 Stage 2 · Wave 3 |
 | `E-04` | `assassin` | Sát Thủ Vực Thẳm | Quái Thường | 3★ | 122 | 17 | 5 / 10 | 330 | 46% / 18% | 70 | Map 1 Stage 3 · Wave 1 |
-| `E-05` | `berserker` | Cuồng Chiến Đao Phủ | Tinh Nhuệ | 3★ | 220 | 24 | 16 / 8 | 248 | 10% / 22% | 110 | Map 2+ · Wave 4+ |
-| `E-06` | `cryomancer` | Băng Sư Cực Hàn | Tinh Nhuệ | 4★ | 155 | 19 | 10 / 26 | 235 | 26% / 20% | 85 | Map 2 Stage 6+ · Wave 5+ |
-| `E-07` | `chrono_warden` | Thủ Vệ Trọng Lực | Tinh Nhuệ | 4★ | 190 | 21 | 18 / 24 | 250 | 30% / 38% | 120 | Map 3+ · Wave 7+ |
-| `E-08` | `necro_summoner` | Tử Linh Dẫn Hồn | Tinh Nhuệ | 4★ | 165 | 18 | 10 / 28 | 228 | 24% / 16% | 80 | Map 4+ · Wave 8+ |
-| `E-09` | `sky_stalker` | Dạ Ưng Hư Không | Tinh Nhuệ | 4★ | 150 | 22 | 9 / 18 | 310 | 22% / 10% | 75 | Map 2+ · Wave 3+ |
-| `E-10` | `slag_guard` | Vệ Binh Xỉ Lửa | Tinh Nhuệ | 4★ | 260 | 31 | 28 / 16 | 209 | 19% / 27% | 150 | Map 4 ải 11 và 14 |
-| `E-11` | `void_archer` | Ảnh Tiễn Hư Không | Tinh Nhuệ | 4★ | 180 | 22 | 8 / 20 | 238 | 23% / 14% | 120 | Map 5 ải 9 và 12 |
-| `B-01` | `boss_kurogane` | **SHOGUN KUROGANE** | Boss | 4★ | 560 | 26 | 22 / 10 | 275 | 14% / 48% | 180 | Map 1 St.10 · Wave 3 · BR 1 |
-| `B-02` | `boss_vexa` | **VEXA** | Boss | 4★ | 520 | 25 | 8 / 24 | 280 | 28% / 25% | 155 | Map 2 St.10 · Wave 6 · BR 2 |
-| `B-03` | `boss_raiden` | **RAIDEN-X** | Boss | 5★ | 580 | 27 | 14 / 18 | 305 | 36% / 34% | 170 | Map 3 St.10 · Wave 9 · BR 3 |
-| `B-04` | `boss_ignis` | **IGNIS TITAN** | Boss | 5★ | 680 | 31 | 26 / 14 | 242 | 12% / 50% | 210 | Map 4 St.10 · Wave 12 · BR 4 |
-| `B-05` | `boss_eclipse` | **ECLIPSE SOVEREIGN** | Boss Tối Thượng | 5★ | 760 | 32 | 22 / 24 | 300 | 34% / 44% | 220 | Map 5 St.10 · Act 3 · BR 5 |
+| `E-05` | `berserker` | Cuồng Chiến Đao Phủ | Tinh Nhuệ | 3★ | 220 | 24 | 16 / 8 | 248 | 10% / 22% | 110 | Map 2+ · Wave 4+ · Đột Kích Tinh Anh |
+| `E-06` | `cryomancer` | Băng Sư Cực Hàn | Tinh Nhuệ | 4★ | 155 | 19 | 10 / 26 | 235 | 26% / 20% | 85 | Map 2 Stage 6+ · Wave 5+ · Chương II |
+| `E-07` | `chrono_warden` | Thủ Vệ Trọng Lực | Tinh Nhuệ | 4★ | 190 | 21 | 18 / 24 | 250 | 30% / 38% | 120 | Map 3+ · Wave 7+ · Chương II–III |
+| `E-08` | `necro_summoner` | Tử Linh Dẫn Hồn | Tinh Nhuệ | 4★ | 165 | 18 | 10 / 28 | 228 | 24% / 16% | 80 | Map 4+ · Wave 8+ · Chương III |
+| `E-09` | `sky_stalker` | Dạ Ưng Hư Không | Tinh Nhuệ | 4★ | 150 | 22 | 9 / 18 | 310 | 22% / 10% | 75 | Map 2+ · Tháp Hư Không · Wave 3+ |
+| `E-10` | `slag_guard` | Vệ Binh Xỉ Lửa | Tinh Nhuệ | 4★ | 260 | 31 | 28 / 16 | 209 | 19% / 27% | 150 | Map 4 · Ải 11 và 14 |
+| `E-11` | `void_archer` | Ảnh Tiễn Hư Không | Tinh Nhuệ | 4★ | 180 | 22 | 8 / 20 | 238 | 23% / 14% | 120 | Map 5 · Ải 9 và 12 |
+| `B-01` | `boss_kurogane` | **SHOGUN KUROGANE** | Boss | 4★ | 560 | 26 | 22 / 10 | 275 | 14% / 48% | 180 | Map 1 Stage 15 · Survival Wave 3 · Boss Rush 1 |
+| `B-02` | `boss_vexa` | **VEXA** | Boss | 4★ | 520 | 25 | 8 / 24 | 280 | 28% / 25% | 155 | Map 2 Stage 15 · Survival Wave 6 · Boss Rush 2 |
+| `B-03` | `boss_raiden` | **RAIDEN-X** | Boss | 5★ | 580 | 27 | 14 / 18 | 305 | 36% / 34% | 170 | Map 3 Stage 15 · Survival Wave 9 · Boss Rush 3 |
+| `B-04` | `boss_ignis` | **IGNIS TITAN** | Boss | 5★ | 680 | 31 | 26 / 14 | 242 | 12% / 50% | 210 | Map 4 Stage 15 · Survival Wave 12 · Boss Rush 4 |
+| `B-05` | `boss_eclipse` | **ECLIPSE SOVEREIGN** | Boss Tối Thượng | 5★ | 760 | 32 | 22 / 24 | 300 | 34% / 44% | 220 | Map 5 Stage 15 · Đột Kích Chương III · Boss Rush 5 |
+
+> **Cân bằng PvE toàn cục (`src/game/features/pveBalance.ts`):** Khi vào trận PvE (Campaign, Survival, Boss Rush, Expedition — không áp lên Dummy/Duelist), quái và Boss nhận thêm hệ số `×1.25 HP`, `×1.38 ST`, `×1.12 tốc chạy/bay`, `×1.265 tốc đánh/nhịp đặc chiêu`, `+5% né`, `25% kháng CC` và phản ứng đỡ/né `×1.30`. Riêng Stage Campaign giảm `60%` tỷ lệ khựng (`stageFlinchScale = 0.4`), tăng `20%` nhịp hồi đòn thường và `+10%` thưởng Souls.
 
 ---
 
@@ -35,7 +37,7 @@
   - *Rig & Skill:* Thế đứng kiếm sĩ gập gối. Ở tầm trung (`125–285px`) dùng **`enemyStrikerDash`** (*Nguyệt Lướt Xung Kích*) thu kiếm rồi lướt chém nhanh phá vị trí.
 - **`shield` (E-02):**
   - *Visual:* Mũ trụ visor lam + Đại Khiên Thép (`Tower Shield`) cầm tay trái.
-  - *Rig & Skill:* Bước đi nặng nề thủ khiên. Có chiêu **`enemyShieldBash`** (*Khiên Xung Kích*) húc mạnh kèm sóng đẩy lùi & phá nhịp.
+  - *Rig & Skill:* Bước đi nặng nề thủ khiên. Có chiêu **`enemyShieldBash`** (*Khiên Xung Kích*, báo Đỏ ⚠ Không Thể Chặn) húc mạnh kèm sóng đẩy lùi & phá nhịp.
 - **`ranger` (E-03):**
   - *Visual:* Áo choàng vai tinh thể + Trượng Lục Bảo có tinh thể xoay.
   - *Rig & Skill:* **Lơ lửng bay khỏi sàn**, di chuyển lùi giữ cự ly. Dùng animation **`enemyCastSpell`**: Wave sớm bắn cầu phép đơn, từ Wave/Map giữa bắn **Quạt 3 Tia Tinh Thể** phủ cả trên không.
@@ -43,17 +45,17 @@
   - *Visual:* Mũ trùm bóng tím + 2 dải ruy-băng bay + Song Đoản Kiếm Hư Vô.
   - *Rig & Skill:* Tư thế sát thủ cúi thấp cực linh hoạt. Chiêu **`enemyAssassinBlink`** (*Ảnh Bộ Ám Sát*) tan vào khói tím dịch chuyển sau lưng người chơi và chém X-Cross.
 
-### B. Quái Tinh Nhuệ Màn Sau
+### B. 7 Quái Tinh Nhuệ Màn Sau
 - **`berserker` (E-05):**
   - *Visual:* Sừng bò lửa + giáp vai gai + Đại Cưa Hỏa Đao khổng lồ. Dưới 50% HP bùng phát **Hào Quang Huyết Cuồng** (`enemyFrenzyActive`).
-  - *Rig & Skill:* Dáng khom nặng vác đại đao. Chiêu **`enemyBerserkerSlam`** (*Nộ Trảm Vỡ Đất*) nhảy bổ đại đao tạo sóng lửa lăn dọc sàn đấu; dưới 50% HP tăng `+28%` tốc độ chạy và spam đòn áp sát.
+  - *Rig & Skill:* Dáng khom nặng vác đại đao. Chiêu **`enemyBerserkerSlam`** (*Nộ Trảm Vỡ Đất*, báo Đỏ ⚠) nhảy bổ đại đao tạo sóng lửa lăn dọc sàn đấu; dưới 50% HP tăng `+28%` tốc độ chạy và spam đòn áp sát.
 - **`cryomancer` (E-06):**
   - *Visual:* Vương miện băng + Trường Kích Hàn Băng + 3 mảnh tinh thể băng bay quỹ đạo quanh thân.
   - *Rig & Skill:* Lơ lửng lạnh lùng, giơ kích thi triển **`enemyCastSpell`**:
     1. *Liên Hoàn Băng Trụ (`iceSpike`):* 3 gai băng nối tiếp mọc dưới chân người chơi kèm **Làm Chậm 40% (1.8s)**.
     2. *Vòng Băng Đẩy Lùi (`frostNova`):* Khi bị áp sát `<130px`, kích nổ vòng sương lạnh đẩy văng + làm chậm.
 - **`chrono_warden` (E-07):**
-  - *Visual:* 2 vòng trọng lực hư không xoay chéo sau lưng + cầu năng lượng hai tay. Trong Stage, Neo Trọng Lực cho miễn khống chế cứng.
+  - *Visual:* 2 vòng trọng lực hư không xoay chéo sau lưng + cầu năng lượng hai tay. Trong Stage, nội tại **Neo Trọng Lực** cho miễn choáng, trói và hất tung (vẫn có thể phá thế hoặc làm chậm).
   - *Rig & Skill:* Lơ lửng cân bằng, dùng **`enemyCastSpell`**:
     1. *Giếng Trọng Lực (`gravityWell`):* Mở hố đen hút mạnh người chơi vào tâm trong `1.1s` rồi phát nổ diện rộng.
     2. *Sóng Đảo Chiều (`voidWave`):* Bắn sóng hư không tốc độ cao xuyên phòng thủ nhẹ.
@@ -62,31 +64,37 @@
   - *Rig & Skill:* Lơ lửng tà dị, dùng **`enemyCastSpell`**:
     1. *Bầy Oan Hồn (`homingWraith`):* Thả 2–3 oan hồn xanh tự bẻ lái đuổi theo người chơi.
     2. *Ấn Tế Hút Hồn (`cursedSigil`):* Khắc trận pháp dưới sàn gây sát thương lên người chơi và **hồi 12% Max HP cho mọi kẻ địch đứng gần**!
-
-- **`slag_guard` (E-10):** Giáp ngực lõi xỉ, chùy quai lò. Miễn choáng, kéo và hất tung. Có thể phá thế hoặc làm chậm. `enemySlagSweep` quét chùy tầm thấp sau cảnh báo đỏ.
-- **`void_archer` (E-11):** Mũ chóp tím, cung lưỡi liềm. `enemyVoidArrow` báo đỏ, giương cung rồi bắn mũi tên đi thẳng.
+- **`sky_stalker` (E-09 — Dạ Ưng Hư Không):**
+  - *Visual:* Đôi cánh lưỡi liềm xanh-tím (`#38bdf8` / `#7c3aed`) + móng vuốt săn mồi, mắt hồng phát sáng.
+  - *Rig & Skill:* Điều khiển bởi `src/game/features/flyingEnemyAi.ts` — **bay lơ lửng tự do**, miễn rơi vực, tạt sườn trên không và dùng *Ưng Kích Lao Xiên* khóa mục tiêu bằng tia ngắm đỏ `0.68s` trước khi bổ nhào tốc độ cao.
+- **`slag_guard` (E-10 — Vệ Binh Xỉ Lửa):**
+  - *Visual:* Giáp ngực lõi xỉ rực cam (`#fb923c`), cầm Chùy Quai Lò nặng.
+  - *Rig & Skill:* Nội tại **Lõi Neo Lò** miễn choáng, trói và hất tung (có thể phá thế hoặc làm chậm). Chiêu **`enemySlagSweep`** báo đỏ rồi quét chùy tầm thấp diện rộng.
+- **`void_archer` (E-11 — Ảnh Tiễn Hư Không):**
+  - *Visual:* Mũ chóp tím (`#b28eff`), cầm Cung Lưỡi Liềm.
+  - *Rig & Skill:* Chiêu **`enemyVoidArrow`** giương cung báo đỏ rồi bắn mũi tên bay thẳng xuyên khe đảo đá (không tự bẻ lái sau khi rời dây).
 
 ### C. 5 Boss Độc Quyền (Multi-Skill + Phase 2 `<50% HP`)
-1. **SHOGUN KUROGANE (`boss_kurogane`):**
+1. **SHOGUN KUROGANE (`boss_kurogane` — Map 1 Stage 15):**
    - *Visual:* Mũ giáp Kabuto sừng vàng, giáp vai đại tướng, Đại Odachi Thiết Hỏa.
-   - *Chiêu:* Sóng Lửa Chấn Địa (`shockwave` — Phase 2 bắn 2 chiều), **Nhảy Bổ Thiên Thạch (`bossMeteorSlam`)**, **Hỏa Trụ Liên Hoàn (`firePillar` Phase 2)**.
-2. **VEXA (`boss_vexa`):**
+   - *Chiêu:* Sóng Lửa Chấn Địa (`shockwave` — Phase 2 bắn 2 chiều), **Nhảy Bổ Thiên Thạch (`bossMeteorSlam`, báo Đỏ ⚠)**, **Hỏa Trụ Liên Hoàn (`firePillar` Phase 2)**.
+2. **VEXA (`boss_vexa` — Map 2 Stage 15):**
    - *Visual:* Vòng hào quang Huyết Nguyệt sau đầu, áo choàng ma sư, Huyết Trượng Lưỡi Hái.
    - *Chiêu:* Mưa Huyết Cầu (`bloodOrb` 3–5 tia quạt), **Tia Huyết Laser Quét Sàn (`laserBeam`)**, **Huyết Ấn Hấp Huyết (`cursedSigil` + dịch chuyển lùi ở Phase 2)**.
-3. **RAIDEN-X (`boss_raiden`):**
+3. **RAIDEN-X (`boss_raiden` — Map 3 Stage 15):**
    - *Visual:* Vòng Trống Sấm Raijin sau lưng với các hạt sét xoay, Song Lôi Kiếm.
    - *Chiêu:* Thiên Lôi Trận (`lightningStrike` 3–5 cột), **Tốc Biến Lôi Ảnh (`enemyAssassinBlink` + `bossSpinCleave`)**, **Sét Trời Xuyên Không (`skyLightning` ở Phase 2 đánh cả tướng đang bay như Aether!)**.
-4. **IGNIS TITAN (`boss_ignis` — Boss Map 4 Mới):**
+4. **IGNIS TITAN (`boss_ignis` — Map 4 Stage 15):**
    - *Visual:* Sừng lò rèn, lõi lò phản ứng dung nham cháy giữa ngực, Cự Chùy Dung Nham khổng lồ.
-   - *Chiêu:* **Đập Búa Dung Nham (`bossMagmaSlam` + `lavaPool` tồn tại 4.5s đốt sàn)**, Mưa Xỉ Lửa (`firePillar` + `shockwave`), **Quá Nhiệt Lò Hạch (Phase 2: sóng lửa 2 chiều + `gravityWell` nhiệt hút về phía chùy)**.
-5. **ECLIPSE SOVEREIGN (`boss_eclipse` — Boss Tối Thượng Map 5 & Act 3):**
+   - *Chiêu:* **Đập Búa Dung Nham (`bossMagmaSlam`, báo Đỏ ⚠ + `lavaPool` tồn tại 4.5s đốt sàn)**, Mưa Xỉ Lửa (`firePillar` + `shockwave`), **Quá Nhiệt Lò Hạch (Phase 2: sóng lửa 2 chiều + `gravityWell` nhiệt hút về phía chùy)**.
+5. **ECLIPSE SOVEREIGN (`boss_eclipse` — Map 5 Stage 15 & Đột Kích Chương III):**
    - *Visual:* Vòng hào quang Nhật Thực kép (vàng + tím đứt đoạn), tinh tú quay quanh, Song Kiếm Nhật Thực.
    - *Chiêu:* **Nhật Thực Lôi Chấn (`shockwave` 2 chiều + `lightningStrike`)**, **Hố Đen Nhật Thực (`gravityWell` + `laserBeam`)**, **Tinh Tú Trừng Phạt (Phase 2: 5 cột sét sao băng + `bossSpinCleave` + tốc biến liên hoàn)**.
 
 ---
 
 ## 3. Quy Tắc Sổ Tay Kẻ Địch (Bestiary Discovery Rules)
-- Lưu bền vững trong `localStorage` (`stickman_battle_save_v2.bestiaryProgress`).
+- Lưu bền vững trong `localStorage` khóa **`stickman_battle_save_v1`** (`version: 2`, trường `bestiaryProgress`) và đồng bộ lên bản lưu tài khoản SQLite LAN nếu đã đăng nhập.
 - **Tự động mở khóa (`recordBestiaryEncounter`)** khi thực thể đó xuất hiện trong **Chiến Dịch, Đột Kích, Survival Waves, Boss Rush** (KHÔNG tính Phòng Tập Training Dummy hay Lobby Dummy).
 - Thông báo banner vàng/tím ngay khi mở khóa thực thể mới: `MỞ KHÓA SỔ TAY: <Tên Tiếng Việt>!`.
 - Thực thể chưa gặp bị che hoàn toàn tên (`???`), silhouette bí ẩn chung, khóa ổ khóa, chỉ hiển thị mã (`E-05`, `B-04`) và gợi ý khu vực xuất hiện (`firstSeenHint`).
@@ -123,8 +131,8 @@
   - Lần 2: `50%` thời lượng.
   - Lần 3: Miễn nhiễm trong `6s`.
 
-### D. Phân Bổ Mặc Định Theo Archetype
-| Archetype | Traits Mặc Định (`+ HARDCORE_SKILL_LOCK` nếu ở Hardcore với Elite/Boss) |
+### D. Phân Bổ Mặc Định Theo Archetype (Đủ 16 Thực Thể)
+| Archetype | Traits Mặc Định (`+ HARDCORE_SKILL_LOCK` ở Hardcore cho Boss & 5 Tinh Nhuệ `berserker..sky_stalker`) |
 | :--- | :--- |
 | `striker` | `FAST_TEMPO` |
 | `shield` | `COUNTER_SHIELD`, `LINK_TETHER` |
@@ -135,9 +143,10 @@
 | `chrono_warden` | `LINK_TETHER`, `GROUND_AMBUSH` |
 | `necro_summoner` | `SUMMONER`, `SELF_HEAL` |
 | `sky_stalker` | `AERIAL_GRAB`, `STEALTH` |
+| `slag_guard` | `FAST_TEMPO` *(mặc định fallback)* |
+| `void_archer` | `FAST_TEMPO` *(mặc định fallback)* |
 | `boss_kurogane` | `COUNTER_SHIELD`, `FAST_TEMPO`, `LIFESTEAL` |
 | `boss_vexa` | `LIFESTEAL`, `ROOT_BIND`, `SUMMONER` |
 | `boss_raiden` | `FAST_TEMPO`, `AERIAL_GRAB`, `COUNTER_SHIELD` |
 | `boss_ignis` | `SELF_HEAL`, `GROUND_AMBUSH`, `VOLATILE_DEATH` |
 | `boss_eclipse` | `STEALTH`, `LINK_TETHER`, `ROOT_BIND`, `LIFESTEAL` |
-

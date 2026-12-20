@@ -1,5 +1,7 @@
 # Void Tower, thiên tai và cân bằng — 2026-12
 
+> **Lưu ý lịch sử (Historical Patch Snapshot):** Tài liệu này lưu lại delta của đợt cân bằng tháng 2026-12. Một số hạng mục sau đó đã tiếp tục được cập nhật ở các bản vá kế tiếp — cụ thể: **Ronin** đã được chuẩn hóa về Hạng **`S`** (`255 HP`, `31 ATK`, `22/15 Giáp/GP`, `damageMult 1.12`, mua thẳng `12,750 Souls`) và giao diện cảm ứng **`MobileAovControls.tsx`** đã bị gỡ trong đợt chuyển sang desktop-only web. Luôn đối chiếu số liệu hiện hành tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md), [`docs/HERO_ROSTER_REFERENCE.md`](HERO_ROSTER_REFERENCE.md) và [`docs/GAME_ARCHITECTURE_SPEC.md`](GAME_ARCHITECTURE_SPEC.md).
+
 Các giá trị dưới đây là delta so với trạng thái workspace ngay trước bản vá. Workspace đã có nhiều thay đổi khác; danh sách file cuối trang chỉ liệt kê phạm vi bản vá này.
 
 ## Tháp Hư Không và đá che chắn
