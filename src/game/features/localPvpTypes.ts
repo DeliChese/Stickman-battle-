@@ -85,6 +85,7 @@ export interface PvpHeroVisualMeta {
   enaderAimAngle?: number;
   kohanoUlt?: boolean;
   kohanoSilence?: boolean;
+  kohanoSilenceRemaining?: number;
   statusTag?: string | null;
 }
 
@@ -112,7 +113,8 @@ export type PvpLiveFxItem =
   | { k: 'enaderBullet'; x: number; y: number; vx: number; vy: number; crit: boolean }
   | { k: 'enaderLaser'; x1: number; y1: number; x2: number; y2: number; locked: boolean }
   | { k: 'enaderTrail'; x1: number; y1: number; x2: number; y2: number; a: number }
-  | { k: 'kohanoClone'; id: number; x: number; y: number; f: 1 | -1; hp: number; maxHp: number; mv: boolean; atk: boolean };
+  | { k: 'kohanoLockRing'; x: number; y: number; r: number }
+  | { k: 'kohanoAfterimage'; x: number; y: number; f: 1 | -1; c: number };
 
 export interface PvpStatePacket {
   type: 'pvp_state';

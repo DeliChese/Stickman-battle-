@@ -14,8 +14,8 @@
     "difficultyStars": 5,
     "difficultyLabel": "Căn Nhịp",
     "ratings": {
-      "power": 7,
-      "mobility": 5
+      "power": 8,
+      "mobility": 7
     },
     "description": "Xạ thủ cao bồi bắn tự do 360° theo chuột, tung xu phản xạ đạn độc và xả song súng sấm sét.",
     "skills": {
@@ -73,7 +73,7 @@
     "weaponStyle": "firecrackers",
     "weaponName": "Imperial Crimson Firecrackers",
     "playable": true,
-    "difficultyStars": 4,
+    "difficultyStars": 3,
     "difficultyLabel": "Bùng Nổ",
     "ratings": {
       "power": 7,
@@ -135,10 +135,10 @@
     "weaponStyle": "railbow",
     "weaponName": "Eclipse Rail-Crossbow",
     "playable": true,
-    "difficultyStars": 5,
+    "difficultyStars": 4,
     "difficultyLabel": "Tâm Ngắm",
     "ratings": {
-      "power": 8,
+      "power": 7,
       "mobility": 7
     },
     "description": "Xạ thủ bắn tỉa cơ động dùng Nỏ Điện Quang 360°, tích 3 điểm Mạch Ngắm kích nổ Xuyên Tâm phá giáp và lộn dây mở góc bắn.",
@@ -198,36 +198,36 @@
     "weaponStyle": "tactical_pistol",
     "weaponName": "Cyan Tactical Pistol & Scouter Rail-Sniper",
     "playable": true,
-    "difficultyStars": 6,
+    "difficultyStars": 4,
     "difficultyLabel": "Đột Kích",
     "ratings": {
       "power": 9,
-      "mobility": 7
+      "mobility": 4
     },
-    "description": "Xạ thủ đặc nhiệm cực hiếm (tỷ lệ SS ×0.25). Ép toàn bộ bản đồ thành ảo ảnh thành phố với 10 NPC 90 HP chắn đạn và mở khóa súng tỉa Scouter tầm toàn bản đồ.",
+    "description": "Xạ thủ trinh sát đặc nhiệm cực hiếm (tỷ lệ SS ×0.25). Biến đấu trường thành Ảo Ảnh Thành Phố với 10 NPC 70 HP mở rộng +40% tầm nhìn bản đồ và khai hỏa Súng Tỉa Scouter xuyên toàn bản đồ.",
     "skills": {
-      "passive": "8 viên súng lục tầm 25m (0.15s/viên, nạp lại 2.0s). HP cơ bản cao vượt trội (260 HP).",
-      "basic": "Súng Lục Đặc Nhiệm — Bắn 8 viên theo hướng chuột tầm 25m (0.15s giữa mỗi viên, nạp đạn 2s).",
-      "skillE": "Ảo Ảnh Thành Phố (10s sau khi tan) — Ép bản đồ thành cảnh thành phố với 10 NPC (90 HP mỗi người) tự di chuyển chắn sát thương/chiêu thức. Tồn tại tới khi mọi NPC bị hạ.",
-      "skillQ": "Súng Tỉa Scouter (17s · Cần Ảo Ảnh [E] & 100 NL) — Cởi balo, bật kính Scouter 1 mắt, rút súng tỉa toàn bản đồ với tia laser đỏ. Mỗi phát 2s (-10% ST) để lại vệt trắng không thể né, duy trì đến khi Ảo Ảnh tan."
+      "passive": "8 viên súng lục đặc nhiệm tầm 25m (0.15s/viên, nạp lại 2.0s). Định vị chiến thuật dựa vào lớp NPC Ảo Ảnh và tầm nhìn mở rộng.",
+      "basic": "Súng Lục Đặc Nhiệm — Bắn 8 viên theo hướng chuột tầm 25m (0.15s giữa mỗi viên, nạp đạn 2.0s).",
+      "skillE": "Ảo Ảnh Thành Phố (10s sau khi tan) — Triển khai 10 NPC di chuyển (70 HP mỗi người) chắn sát thương và mở rộng +40% tầm nhìn bản đồ chỉ trong thời gian Ảo Ảnh tồn tại.",
+      "skillQ": "Súng Tỉa Scouter (17s · Cần Ảo Ảnh [E] & 100 NL) — Cởi balo, bật kính Scouter 1 mắt, rút súng tỉa toàn bản đồ với tia laser đỏ-hổ phách (2.0s/phát, -10% ST mỗi phát, vệt trắng không thể né), thừa hưởng tầm nhìn +40% từ [E] đến khi Ảo Ảnh tan."
     },
     "accentHex": "#06b6d4",
     "palette": {
-      "core": "#08141a",
+      "core": "#1e293b",
       "outline": "#06b6d4",
       "glow": "#22d3ee",
       "slashOuter": "#0e7490",
-      "slashMid": "#22d3ee",
-      "slashCore": "#ecfeff",
-      "eye": "#67e8f9",
+      "slashMid": "#06b6d4",
+      "slashCore": "#f8fafc",
+      "eye": "#f59e0b",
       "aura": "#06b6d4",
-      "bladeEdge": "#a5f3fc",
-      "bladeHilt": "#164e63",
-      "scarfPrimary": "#0891b2",
-      "scarfTrim": "#a5f3fc"
+      "bladeEdge": "#e2e8f0",
+      "bladeHilt": "#312e81",
+      "scarfPrimary": "#312e81",
+      "scarfTrim": "#e2e8f0"
     },
     "stats": {
-      "maxHp": 260,
+      "maxHp": 200,
       "baseAtk": 28,
       "damageType": "physical",
       "critRate": 0.25,
@@ -236,7 +236,7 @@
       "baseCdQ": 17,
       "armor": 8,
       "magicArmor": 12,
-      "moveSpeed": 400,
+      "moveSpeed": 350,
       "damageMult": 1.08,
       "reachMult": 1.15,
       "attackSpeedMult": 1.05,

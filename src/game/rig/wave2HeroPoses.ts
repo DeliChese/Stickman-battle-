@@ -96,20 +96,22 @@ export function evaluateWave2HeroIdlePose(stance: CharacterId, animClock: number
     };
   }
   if (stance === 'kohano') {
-    const bob = Math.sin(animClock * 3.1);
+    // Relaxed asymmetric street-assassin idle: off-hand tucked into hoodie pocket,
+    // right arm resting up near shoulder slinging the Midnight Iron Bat diagonally!
+    const bob = Math.sin(animClock * 2.8);
     return {
-      hipY: 5 + bob * 1.2,
-      hipX: 0,
-      torso: 0.16 + bob * 0.02,
-      head: -0.08,
-      upperArmL: 0.42,
-      lowerArmL: 0.78,
-      upperArmR: -0.35 + bob * 0.04,
-      lowerArmR: 1.05,
-      upperLegL: -0.44,
-      lowerLegL: -0.26,
-      upperLegR: 0.48,
-      lowerLegR: -0.28,
+      hipY: 4 + bob * 1.1,
+      hipX: -1,
+      torso: 0.09 + bob * 0.018,
+      head: -0.05,
+      upperArmL: -0.22 + bob * 0.015,
+      lowerArmL: 0.62,
+      upperArmR: 0.56 + bob * 0.03,
+      lowerArmR: 1.52,
+      upperLegL: -0.36,
+      lowerLegL: -0.18,
+      upperLegR: 0.44,
+      lowerLegR: -0.22,
       bladeLenR: 0,
       bladeLenL: 0,
       scaleX: 1,

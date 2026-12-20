@@ -391,10 +391,12 @@ test('only fighters receive a finisher target or can launch X', () => {
   assert.equal(evaluations, 1);
 });
 
-test('Ronin uses existing S+ ownership/shop rules and Kensei data has zero Q cooldown', () => {
-  assert.equal(CHARACTER_DEFINITIONS.ronin.tier, 'S+');
-  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.ronin.tier), null);
-  assert.ok(isHeroOwned('ronin', { ronin: 1 }, {}, 'S+')); // existing ownership survives promotion
+test('Ronin S-tier direct-buy, Chronos S+ exclusivity, ownership survival, and Kensei zero Q cooldown', () => {
+  assert.equal(CHARACTER_DEFINITIONS.ronin.tier, 'S');
+  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.ronin.tier), 12750);
+  assert.ok(isHeroOwned('ronin', { ronin: 1 }, {}, 'S')); // existing ownership survives tier shift
+  assert.equal(CHARACTER_DEFINITIONS.chronos.tier, 'S+');
+  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.chronos.tier), null);
   assert.equal(STARTER_HERO_ID, 'kazetsu');
   assert.equal(CHARACTER_DEFINITIONS.kensei.stats.baseCdQ, 0);
 });

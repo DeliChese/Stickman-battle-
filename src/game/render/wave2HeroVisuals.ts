@@ -31,9 +31,11 @@ export interface Wave2HeroVisualOptions {
   veldrisAimAngle?: number;
   veldrisEmpowered?: boolean;
   veldrisShotCount?: number;
-  // Kohano (Deep-Blue & Black Fighter/Summoner — white mask, round glasses, headphones, iron bat)
+  // Kohano (Multi-Color Street Hoodie Assassin — angled hood dome, drawstrings, reflective glasses, iron bat)
   hasKohanoGear?: boolean;
-  // Enader (Cyan Tactical Marksman — backpack/shades/pistol <-> Scouter/rail-sniper)
+  fighterState?: string;
+  state?: string;
+  // Enader (Tactical Recon Marksman — slate-indigo coat, cyan seams, white harness, amber scouter)
   hasEnaderGear?: boolean;
   enaderSniperMode?: boolean;
   enaderAimAngle?: number;
@@ -643,7 +645,7 @@ export function renderWave2HeroVisuals(
     }
   }
 
-  // 8. KOHANO — White Baseball Player Uniform with Deep-Blue Raglan Sleeves, White Face Mask, Round Glasses, Over-Ear Headphones & Iron Baseball Bat
+  // 8. KOHANO — Multi-Color Street Hoodie Assassin (Oversized Navy/Cobalt Hoodie, Angled Hood Dome, Physics Drawstrings, Rolled Cuffs, Reflective Glasses & Diagonal Shoulder-Slung Iron Bat)
   if (opts.hasKohanoGear) {
     const hx = joints.head.x;
     const hy = joints.head.y;
@@ -651,8 +653,11 @@ export function renderWave2HeroVisuals(
     const cy = joints.chest.y;
     const hipX = joints.hip.x;
     const hipY = joints.hip.y;
+    const fState = opts.fighterState ?? opts.state;
+    const isIdle = fState === 'idle' || fState === undefined;
+    const isFlip = fState === 'kohanoSkillE' || fState === 'kohanoEscapeR' || fState === 'dodge';
 
-    // Baseball uniform torso axis for clean garment polygons
+    // Torso axis vectors for crisp multi-tone color-blocked hoodie polygons
     const tdx = joints.neck.x - hipX;
     const tdy = joints.neck.y - hipY;
     const tlen = Math.hypot(tdx, tdy) || 1;
@@ -661,170 +666,227 @@ export function renderWave2HeroVisuals(
     const tnx = -tuy;
     const tny = tux;
 
-    // Back pants & leg stripes (white baseball pants + deep-blue outer seam + navy cleats)
+    // 8a. Street Joggers (deep midnight navy + cobalt panel + cyan piping) & High-Top Sneakers (violet/magenta highlights)
     for (const [hipP, kneeP, footP, back] of [
       [hipX, joints.kneeL, joints.footL, true],
       [hipX, joints.kneeR, joints.footR, false],
     ] as const) {
-      const pantCol = back ? 0xcbd5e1 : 0xf1f5f9;
-      const stripeCol = back ? 0x1e3a8a : 0x2563eb;
-      const sockCol = back ? 0x172554 : 0x1e3a8a;
-      // Thigh + shin white baseball pants
+      const pantBase = back ? 0x0b1224 : 0x0f172a;
+      const panelCol = back ? 0x1e3a8a : 0x1d4ed8;
+      const pipeCol = back ? 0x2563eb : 0x38bdf8;
+      const shoeAccent = back ? 0xa855f7 : 0xf43f5e;
+      // Relaxed tapered street joggers
       bd.moveTo(hipP, hipY).lineTo(kneeP.x, kneeP.y)
-        .stroke({ width: 9.8 * scale, color: pantCol, alpha: 0.98 * alphaMult, cap: 'round', join: 'round' });
-      bd.moveTo(kneeP.x, kneeP.y).lineTo(footP.x, footP.y - 3 * scale)
-        .stroke({ width: 8.6 * scale, color: pantCol, alpha: 0.98 * alphaMult, cap: 'round', join: 'round' });
-      // Deep-blue knee stirrup / high baseball sock
-      bd.moveTo(
-        kneeP.x + (footP.x - kneeP.x) * 0.45,
-        kneeP.y + (footP.y - kneeP.y) * 0.45
-      ).lineTo(footP.x, footP.y - 1 * scale)
-        .stroke({ width: 7.4 * scale, color: sockCol, alpha: 0.98 * alphaMult, cap: 'round' });
-      // Crisp blue side stripe down the pants
-      gl.moveTo(hipP - facing * 2.5 * scale, hipY + 2 * scale)
-        .lineTo(kneeP.x - facing * 2.2 * scale, kneeP.y)
-        .lineTo(footP.x - facing * 1.8 * scale, footP.y - 6 * scale)
-        .stroke({ width: 1.9 * scale, color: stripeCol, alpha: 0.9 * alphaMult, join: 'round' });
-      // Athletic baseball cleat with bright white toe-cap
-      bd.ellipse(footP.x + facing * 3.2 * scale, footP.y + 0.5 * scale, 7.6 * scale, 3.6 * scale)
+        .stroke({ width: 10.6 * scale, color: pantBase, alpha: 0.99 * alphaMult, cap: 'round', join: 'round' });
+      bd.moveTo(kneeP.x, kneeP.y).lineTo(footP.x, footP.y - 4 * scale)
+        .stroke({ width: 8.2 * scale, color: pantBase, alpha: 0.99 * alphaMult, cap: 'round', join: 'round' });
+      // Layered cobalt side panel on thigh
+      bd.moveTo(hipP + facing * 1.4 * scale, hipY + 3 * scale)
+        .lineTo(kneeP.x + facing * 1.6 * scale, kneeP.y)
+        .stroke({ width: 4.4 * scale, color: panelCol, alpha: 0.92 * alphaMult, cap: 'round' });
+      // Crisp electric cyan side piping
+      gl.moveTo(hipP - facing * 2.4 * scale, hipY + 2 * scale)
+        .lineTo(kneeP.x - facing * 2.0 * scale, kneeP.y)
+        .lineTo(footP.x - facing * 1.6 * scale, footP.y - 6 * scale)
+        .stroke({ width: 1.5 * scale, color: pipeCol, alpha: 0.88 * alphaMult, join: 'round' });
+      // Jogger ankle cuff
+      bd.circle(footP.x, footP.y - 4.2 * scale, 4.4 * scale)
+        .fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
+      // Chunky street high-top sneaker (navy upper, crisp white midsole, neon magenta/violet heel accent)
+      bd.ellipse(footP.x + facing * 3.4 * scale, footP.y + 0.4 * scale, 8.4 * scale, 4.2 * scale)
         .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      gl.ellipse(footP.x + facing * 5.2 * scale, footP.y + 0.3 * scale, 3.6 * scale, 2.0 * scale)
-        .fill({ color: back ? 0x60a5fa : 0xe2e8f0, alpha: 0.9 * alphaMult });
+      bd.moveTo(footP.x - 4.2 * scale, footP.y + 2.8 * scale)
+        .lineTo(footP.x + facing * 10.2 * scale, footP.y + 2.8 * scale)
+        .stroke({ width: 2.2 * scale, color: 0xf0f9ff, alpha: 0.96 * alphaMult, cap: 'round' });
+      gl.moveTo(footP.x - facing * 3.5 * scale, footP.y - 1.2 * scale)
+        .lineTo(footP.x + facing * 4.5 * scale, footP.y - 1.2 * scale)
+        .stroke({ width: 2.1 * scale, color: shoeAccent, alpha: 0.94 * alphaMult, cap: 'round' });
     }
 
-    // Raglan deep-blue sleeves + white batting forearm cuffs
-    for (const [shP, elP, haP, back] of [
-      [joints.shoulderL, joints.elbowL, joints.handL, true],
-      [joints.shoulderR, joints.elbowR, joints.handR, false],
-    ] as const) {
-      const sleeveCol = back ? 0x172554 : 0x1e3a8a;
-      const trimCol = back ? 0x3b82f6 : 0x60a5fa;
-      bd.moveTo(shP.x, shP.y).lineTo(elP.x, elP.y)
-        .stroke({ width: 8.8 * scale, color: sleeveCol, alpha: 0.99 * alphaMult, cap: 'round' });
-      gl.moveTo(shP.x, shP.y).lineTo(elP.x, elP.y)
-        .stroke({ width: 2.0 * scale, color: trimCol, alpha: 0.65 * alphaMult, cap: 'round' });
-      // Forearm athletic undershirt + wrist batting tape
-      bd.moveTo(elP.x, elP.y).lineTo(haP.x, haP.y)
-        .stroke({ width: 6.4 * scale, color: back ? 0x0f172a : 0x1e293b, alpha: 0.98 * alphaMult, cap: 'round' });
-      const wx = elP.x + (haP.x - elP.x) * 0.78;
-      const wy = elP.y + (haP.y - elP.y) * 0.78;
-      bd.circle(wx, wy, 3.8 * scale).fill({ color: 0xf8fafc, alpha: 0.96 * alphaMult });
-      // Batting glove
-      bd.circle(haP.x, haP.y, 4.2 * scale).fill({ color: 0x1d4ed8, alpha: 0.98 * alphaMult });
-      gl.circle(haP.x, haP.y, 4.2 * scale).stroke({ width: 1.0 * scale, color: 0x93c5fd, alpha: 0.85 * alphaMult });
+    // 8b. Oversized Hoodie Back Sleeve (L) with Rolled-Up Cuff (when idle, hand tucks into kangaroo pocket!)
+    {
+      const shL = joints.shoulderL;
+      const elL = joints.elbowL;
+      const haL = joints.handL;
+      const cuffLX = elL.x + (haL.x - elL.x) * 0.34;
+      const cuffLY = elL.y + (haL.y - elL.y) * 0.34;
+      // Loose upper hoodie sleeve
+      bd.moveTo(shL.x, shL.y).lineTo(elL.x, elL.y)
+        .stroke({ width: 10.6 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
+      bd.moveTo(shL.x, shL.y).lineTo(elL.x, elL.y)
+        .stroke({ width: 5.2 * scale, color: 0x1d4ed8, alpha: 0.86 * alphaMult, cap: 'round' });
+      bd.moveTo(elL.x, elL.y).lineTo(cuffLX, cuffLY)
+        .stroke({ width: 8.8 * scale, color: 0x1e293b, alpha: 0.99 * alphaMult, cap: 'round' });
+      // Rolled-up cuff band with cyan trim
+      gl.circle(cuffLX, cuffLY, 4.6 * scale).stroke({ width: 1.5 * scale, color: 0x38bdf8, alpha: 0.85 * alphaMult });
+      // Clear forearm & taped wrist/hand (tucked neatly toward pocket when idle)
+      if (!isIdle) {
+        bd.moveTo(cuffLX, cuffLY).lineTo(haL.x, haL.y)
+          .stroke({ width: 5.6 * scale, color: 0x334155, alpha: 0.98 * alphaMult, cap: 'round' });
+        bd.circle(haL.x, haL.y, 4.0 * scale).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
+        gl.circle(haL.x, haL.y, 4.0 * scale).stroke({ width: 1.2 * scale, color: 0x38bdf8, alpha: 0.84 * alphaMult });
+      }
     }
 
-    // White Button-Up Baseball Jersey Torso (layered shading + navy pinstripes + front placket!)
-    const topL = { x: joints.neck.x - tnx * 10.6 * scale - tux * 2 * scale, y: joints.neck.y - tny * 10.6 * scale - tuy * 2 * scale };
-    const topR = { x: joints.neck.x + tnx * 10.6 * scale - tux * 2 * scale, y: joints.neck.y + tny * 10.6 * scale - tuy * 2 * scale };
-    const botR = { x: hipX + tnx * 8.4 * scale + tux * 1.5 * scale, y: hipY + tny * 8.4 * scale + tuy * 1.5 * scale };
-    const botL = { x: hipX - tnx * 8.4 * scale + tux * 1.5 * scale, y: hipY - tny * 8.4 * scale + tuy * 1.5 * scale };
-    const jerseyPts = [topL.x, topL.y, topR.x, topR.y, botR.x, botR.y, botL.x, botL.y];
-    bd.poly(jerseyPts).fill({ color: 0xf8fafc, alpha: 0.99 * alphaMult });
-    // Soft cool-blue shaded back panel for depth
+    // 8c. Oversized Multi-Color Street Hoodie Torso (Midnight Navy + Cobalt Geometric Panels + Cyan Piping + Violet/Magenta Pocket Trim)
+    const topL = { x: joints.neck.x - tnx * 12.2 * scale - tux * 2.5 * scale, y: joints.neck.y - tny * 12.2 * scale - tuy * 2.5 * scale };
+    const topR = { x: joints.neck.x + tnx * 12.2 * scale - tux * 2.5 * scale, y: joints.neck.y + tny * 12.2 * scale - tuy * 2.5 * scale };
+    const botR = { x: hipX + tnx * 11.4 * scale + tux * 4.2 * scale, y: hipY + tny * 11.4 * scale + tuy * 4.2 * scale };
+    const botL = { x: hipX - tnx * 11.4 * scale + tux * 4.2 * scale, y: hipY - tny * 11.4 * scale + tuy * 4.2 * scale };
+    const hoodiePts = [topL.x, topL.y, topR.x, topR.y, botR.x, botR.y, botL.x, botL.y];
+    // Primary deep midnight navy body
+    bd.poly(hoodiePts).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
+    // Geometric cobalt chest & shoulder color-blocking panel
+    const midL = { x: topL.x * 0.48 + botL.x * 0.52, y: topL.y * 0.48 + botL.y * 0.52 };
+    const midR = { x: topR.x * 0.56 + botR.x * 0.44, y: topR.y * 0.56 + botR.y * 0.44 };
+    bd.poly([topL.x, topL.y, topR.x, topR.y, midR.x, midR.y, midL.x, midL.y])
+      .fill({ color: 0x1d4ed8, alpha: 0.94 * alphaMult });
+    // Lighter cobalt diagonal chest chevron panel for silhouette depth
     bd.poly([
-      topL.x, topL.y,
-      (topL.x + topR.x) * 0.5, (topL.y + topR.y) * 0.5,
-      (botL.x + botR.x) * 0.5, (botL.y + botR.y) * 0.5,
-      botL.x, botL.y,
-    ]).fill({ color: 0xdbeafe, alpha: 0.52 * alphaMult });
-    // Navy outer edge + vertical baseball pinstripes
-    bd.poly(jerseyPts).stroke({ width: 1.5 * scale, color: 0x1e3a8a, alpha: 0.95 * alphaMult, join: 'round' });
-    for (const s of [-0.55, -0.2, 0.2, 0.55]) {
-      const px1 = joints.neck.x + tnx * (s * 10.6 * scale) - tux * 2 * scale;
-      const py1 = joints.neck.y + tny * (s * 10.6 * scale) - tuy * 2 * scale;
-      const px2 = hipX + tnx * (s * 8.4 * scale) + tux * 1.5 * scale;
-      const py2 = hipY + tny * (s * 8.4 * scale) + tuy * 1.5 * scale;
-      bd.moveTo(px1, py1).lineTo(px2, py2)
-        .stroke({ width: 0.95 * scale, color: 0x1e40af, alpha: 0.55 * alphaMult });
-    }
-    // Button placket & cobalt collar piping + small blue "K" chest emblem
-    bd.moveTo(joints.neck.x + facing * 1.5 * scale, joints.neck.y - 1 * scale)
-      .lineTo(hipX + facing * 1.5 * scale, hipY)
-      .stroke({ width: 2.2 * scale, color: 0x1d4ed8, alpha: 0.92 * alphaMult });
-    for (let bi = 0; bi < 3; bi++) {
-      const u = 0.28 + bi * 0.24;
-      const bx = joints.neck.x + (hipX - joints.neck.x) * u + facing * 1.5 * scale;
-      const by = joints.neck.y + (hipY - joints.neck.y) * u;
-      bd.circle(bx, by, 1.0 * scale).fill({ color: 0xf8fafc, alpha: 0.98 * alphaMult });
-    }
-    // Chest blue team crest highlight
-    gl.circle(cx + facing * 5.0 * scale, cy - 2.5 * scale, 2.5 * scale)
-      .fill({ color: 0x2563eb, alpha: 0.92 * alphaMult });
-    // Navy waist belt + silver buckle
-    bd.moveTo(botL.x - tnx * 0.8 * scale, botL.y - tny * 0.8 * scale)
-      .lineTo(botR.x + tnx * 0.8 * scale, botR.y + tny * 0.8 * scale)
-      .stroke({ width: 4.0 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
-    gl.rect(hipX + facing * 1.5 * scale - 2.6 * scale, hipY - 1.8 * scale, 5.2 * scale, 3.6 * scale)
-      .fill({ color: 0x93c5fd, alpha: 0.96 * alphaMult });
+      topL.x + (topR.x - topL.x) * 0.25, topL.y + (topR.y - topL.y) * 0.25,
+      topR.x, topR.y,
+      midR.x, midR.y,
+      cx, cy + 2.5 * scale,
+    ]).fill({ color: 0x2563eb, alpha: 0.92 * alphaMult });
+    // Crisp electric cyan outer silhouette rim + geometric chest seam piping
+    bd.poly(hoodiePts).stroke({ width: 1.6 * scale, color: 0x38bdf8, alpha: 0.92 * alphaMult, join: 'round' });
+    gl.moveTo(midL.x, midL.y).lineTo(midR.x, midR.y)
+      .stroke({ width: 1.8 * scale, color: 0x38bdf8, alpha: 0.9 * alphaMult, cap: 'round' });
+    // Kangaroo front pocket with neon violet/magenta trim
+    const pkTopY = cy + 6.5 * scale;
+    const pkBotY = hipY + 2.5 * scale;
+    const pkHalfW = 7.8 * scale;
+    const pkPts = [
+      hipX - pkHalfW * 0.78 + facing * 1.4 * scale, pkTopY,
+      hipX + pkHalfW * 0.78 + facing * 1.4 * scale, pkTopY,
+      hipX + pkHalfW + facing * 1.4 * scale, pkBotY,
+      hipX - pkHalfW + facing * 1.4 * scale, pkBotY,
+    ];
+    bd.poly(pkPts).fill({ color: 0x1e293b, alpha: 0.98 * alphaMult });
+    gl.poly(pkPts).stroke({ width: 1.4 * scale, color: 0xa855f7, alpha: 0.92 * alphaMult, join: 'round' });
+    // Neon magenta pocket slit highlight (where off-hand rests in idle!)
+    gl.moveTo(hipX - pkHalfW * 0.7 + facing * 1.2 * scale, pkTopY + 1.5 * scale)
+      .lineTo(hipX - pkHalfW * 0.92 + facing * 1.2 * scale, pkBotY - 1.5 * scale)
+      .stroke({ width: 2.0 * scale, color: 0xf43f5e, alpha: 0.95 * alphaMult, cap: 'round' });
+    // Ribbed hoodie hem trim
+    bd.moveTo(botL.x, botL.y).lineTo(botR.x, botR.y)
+      .stroke({ width: 3.4 * scale, color: 0x1e3a8a, alpha: 0.98 * alphaMult, cap: 'round' });
 
-    // Dark-navy styled hair cap inside head top (breaks pure black head interior!)
+    // 8d. Front Sleeve (R) with Rolled-Up Cuff showing clear forearm swing angle
     {
-      const a0 = Math.PI * 0.96;
-      const a1 = Math.PI * 2.04;
-      const rHair = 10.6 * scale;
-      bd.moveTo(hx + Math.cos(a0) * rHair, hy - 1.2 * scale + Math.sin(a0) * rHair)
-        .arc(hx, hy - 1.2 * scale, rHair, a0, a1)
-        .fill({ color: 0x1e3a8a, alpha: 0.98 * alphaMult });
-      const h0 = Math.PI * 1.15;
-      const h1 = Math.PI * 1.78;
-      const rHi = 8.6 * scale;
-      const hiCx = hx + facing * 1.5 * scale;
-      gl.moveTo(hiCx + Math.cos(h0) * rHi, hy - 2.0 * scale + Math.sin(h0) * rHi)
-        .arc(hiCx, hy - 2.0 * scale, rHi, h0, h1)
-        .stroke({ width: 2.0 * scale, color: 0x60a5fa, alpha: 0.72 * alphaMult, cap: 'round' });
+      const shR = joints.shoulderR;
+      const elR = joints.elbowR;
+      const haR = joints.handR;
+      const cuffRX = elR.x + (haR.x - elR.x) * 0.34;
+      const cuffRY = elR.y + (haR.y - elR.y) * 0.34;
+      bd.moveTo(shR.x, shR.y).lineTo(elR.x, elR.y)
+        .stroke({ width: 10.6 * scale, color: 0x1d4ed8, alpha: 0.99 * alphaMult, cap: 'round' });
+      gl.moveTo(shR.x, shR.y).lineTo(elR.x, elR.y)
+        .stroke({ width: 1.8 * scale, color: 0x38bdf8, alpha: 0.72 * alphaMult, cap: 'round' });
+      bd.moveTo(elR.x, elR.y).lineTo(cuffRX, cuffRY)
+        .stroke({ width: 8.8 * scale, color: 0x2563eb, alpha: 0.99 * alphaMult, cap: 'round' });
+      // Rolled-up cuff ring with cyan edge
+      bd.circle(cuffRX, cuffRY, 4.9 * scale).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
+      gl.circle(cuffRX, cuffRY, 4.9 * scale).stroke({ width: 1.6 * scale, color: 0x38bdf8, alpha: 0.92 * alphaMult });
+      // Exposed agile forearm + athletic wrist tape + fingerless assassin glove
+      bd.moveTo(cuffRX, cuffRY).lineTo(haR.x, haR.y)
+        .stroke({ width: 5.8 * scale, color: 0x334155, alpha: 0.99 * alphaMult, cap: 'round' });
+      const tapeX = cuffRX + (haR.x - cuffRX) * 0.72;
+      const tapeY = cuffRY + (haR.y - cuffRY) * 0.72;
+      gl.circle(tapeX, tapeY, 3.2 * scale).fill({ color: 0xa855f7, alpha: 0.9 * alphaMult });
+      bd.circle(haR.x, haR.y, 4.2 * scale).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
+      gl.circle(haR.x, haR.y, 4.2 * scale).stroke({ width: 1.3 * scale, color: 0x38bdf8, alpha: 0.9 * alphaMult });
     }
 
-    // White pleated cloth face mask covering lower face
-    const mx = hx - 4.5 * scale + facing * 3.8 * scale;
-    const my = hy + 0.6 * scale;
-    bd.roundRect(mx, my, 10.2 * scale, 7.6 * scale, 2.6 * scale)
-      .fill({ color: 0xf8fafc, alpha: 0.99 * alphaMult });
-    bd.roundRect(mx, my, 10.2 * scale, 7.6 * scale, 2.6 * scale)
-      .stroke({ width: 1.0 * scale, color: 0x94a3b8, alpha: 0.85 * alphaMult });
-    // Mask pleats + ear strap
-    bd.moveTo(mx + 1.2 * scale, my + 2.6 * scale).lineTo(mx + 9.0 * scale, my + 2.6 * scale)
-      .moveTo(mx + 1.2 * scale, my + 5.0 * scale).lineTo(mx + 9.0 * scale, my + 5.0 * scale)
-      .stroke({ width: 0.8 * scale, color: 0xcbd5e1, alpha: 0.9 * alphaMult });
+    // 8e. Oversized Pulled-Up Angled Hood Dome + Vibrant Neon Violet/Magenta Inner Hood Lining
+    const hoodPts = [
+      hx - facing * 13.8 * scale, hy + 10.2 * scale, // back neck drape
+      hx - facing * 15.2 * scale, hy - 3.6 * scale,  // angled back hood crown
+      hx - facing * 5.8 * scale, hy - 14.8 * scale,  // high angled hood peak
+      hx + facing * 9.8 * scale, hy - 12.2 * scale,  // forward hood brim overhang
+      hx + facing * 13.2 * scale, hy - 4.4 * scale,  // sharp brim tip
+      hx + facing * 7.8 * scale, hy + 9.2 * scale,   // front collar tuck
+      hx - facing * 2.5 * scale, hy + 11.4 * scale,  // lower hood collar
+    ];
+    // Deep midnight navy outer hood dome
+    bd.poly(hoodPts).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
+    // Cobalt top hood panel highlight
+    bd.poly([
+      hx - facing * 13.8 * scale, hy - 3.4 * scale,
+      hx - facing * 5.4 * scale, hy - 14.2 * scale,
+      hx + facing * 9.6 * scale, hy - 11.8 * scale,
+      hx + facing * 1.5 * scale, hy - 2.6 * scale,
+    ]).fill({ color: 0x1d4ed8, alpha: 0.94 * alphaMult });
+    // Vibrant neon violet-to-magenta inner-hood lining framing the face cavity!
+    const innerPts = [
+      hx + facing * 1.4 * scale, hy - 9.4 * scale,
+      hx + facing * 11.0 * scale, hy - 5.2 * scale,
+      hx + facing * 8.6 * scale, hy + 7.2 * scale,
+      hx - facing * 1.8 * scale, hy + 7.4 * scale,
+      hx - facing * 3.8 * scale, hy - 2.0 * scale,
+    ];
+    bd.poly(innerPts).fill({ color: 0x3b0764, alpha: 0.99 * alphaMult });
+    gl.poly(innerPts).stroke({ width: 1.8 * scale, color: 0xa855f7, alpha: 0.94 * alphaMult, join: 'round' });
+    // Neon magenta inner-brim rim accent
+    gl.moveTo(hx + facing * 11.2 * scale, hy - 5.0 * scale)
+      .lineTo(hx + facing * 8.4 * scale, hy + 7.0 * scale)
+      .stroke({ width: 2.0 * scale, color: 0xf43f5e, alpha: 0.92 * alphaMult, cap: 'round' });
+    // Crisp electric cyan outer hood silhouette outline
+    gl.poly(hoodPts).stroke({ width: 1.7 * scale, color: 0x38bdf8, alpha: 0.95 * alphaMult, join: 'round' });
 
-    // Round glasses with translucent sky-tinted lenses + silver frames
-    const gx = hx + facing * 4.2 * scale;
-    const gy = hy - 2.4 * scale;
-    gl.circle(gx, gy, 3.6 * scale).fill({ color: 0x38bdf8, alpha: 0.24 * alphaMult });
-    gl.circle(gx + facing * 5.2 * scale, gy, 3.1 * scale).fill({ color: 0x38bdf8, alpha: 0.22 * alphaMult });
-    gl.circle(gx, gy, 3.6 * scale).stroke({ width: 1.35 * scale, color: 0xe2e8f0, alpha: 0.96 * alphaMult });
-    gl.circle(gx + facing * 5.2 * scale, gy, 3.1 * scale).stroke({ width: 1.25 * scale, color: 0xe2e8f0, alpha: 0.9 * alphaMult });
-    gl.moveTo(gx + facing * 3.1 * scale, gy).lineTo(gx + facing * 2.2 * scale, gy)
-      .stroke({ width: 1.2 * scale, color: 0xe2e8f0, alpha: 0.9 * alphaMult });
+    // 8f. 2 Short Physics-Driven Hoodie Drawstrings (reacting to movement/flips)
+    const cordBaseX = joints.neck.x + facing * 5.2 * scale;
+    const cordBaseY = joints.neck.y + 2.2 * scale;
+    const swingFreq = isFlip ? 20 : 6.2;
+    const swingAmp = isFlip ? 8.5 : 2.8;
+    const swayA = Math.sin(clock * swingFreq) * swingAmp - facing * (isFlip ? 5 : 1.2);
+    const swayB = Math.cos(clock * swingFreq * 1.12 + 0.8) * swingAmp - facing * (isFlip ? 3.5 : 0.6);
+    const c1EndX = cordBaseX - facing * 2.2 * scale + swayA * scale;
+    const c1EndY = cordBaseY + (isFlip ? 7.5 : 13.5) * scale;
+    const c2EndX = cordBaseX + facing * 2.2 * scale + swayB * scale;
+    const c2EndY = cordBaseY + (isFlip ? 8.5 : 15.2) * scale;
+    gl.moveTo(cordBaseX - facing * 1.6 * scale, cordBaseY)
+      .quadraticCurveTo(cordBaseX + swayA * 0.4 * scale, cordBaseY + 6 * scale, c1EndX, c1EndY)
+      .stroke({ width: 1.6 * scale, color: 0x38bdf8, alpha: 0.96 * alphaMult, cap: 'round' });
+    gl.moveTo(cordBaseX + facing * 1.6 * scale, cordBaseY)
+      .quadraticCurveTo(cordBaseX + swayB * 0.4 * scale, cordBaseY + 7 * scale, c2EndX, c2EndY)
+      .stroke({ width: 1.6 * scale, color: 0x38bdf8, alpha: 0.96 * alphaMult, cap: 'round' });
+    // Bright metallic drawstring aglets
+    gl.circle(c1EndX, c1EndY, 1.5 * scale).fill({ color: 0xf0f9ff, alpha: 0.98 * alphaMult });
+    gl.circle(c2EndX, c2EndY, 1.5 * scale).fill({ color: 0xf43f5e, alpha: 0.98 * alphaMult });
 
-    // Sculpted Over-Ear Headphones with pulsing Cobalt LED Ring
-    const hpPulse = 0.78 + Math.sin(clock * 6) * 0.22;
-    {
-      const b0 = Math.PI * 1.06;
-      const b1 = Math.PI * 1.94;
-      const rBand = 12.8 * scale;
-      bd.moveTo(hx + Math.cos(b0) * rBand, hy - 1.5 * scale + Math.sin(b0) * rBand)
-        .arc(hx, hy - 1.5 * scale, rBand, b0, b1)
-        .stroke({ width: 4.0 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
-      const g0 = Math.PI * 1.16;
-      const g1 = Math.PI * 1.84;
-      gl.moveTo(hx + Math.cos(g0) * rBand, hy - 1.5 * scale + Math.sin(g0) * rBand)
-        .arc(hx, hy - 1.5 * scale, rBand, g0, g1)
-        .stroke({ width: 1.6 * scale, color: 0x60a5fa, alpha: 0.92 * hpPulse * alphaMult, cap: 'round' });
-    }
-    bd.roundRect(hx - 4.8 * scale - facing * 5.2 * scale, hy - 5.0 * scale, 8.8 * scale, 11.4 * scale, 3.2 * scale)
-      .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-    bd.roundRect(hx - 4.8 * scale - facing * 5.2 * scale, hy - 5.0 * scale, 8.8 * scale, 11.4 * scale, 3.2 * scale)
-      .stroke({ width: 1.2 * scale, color: 0x3b82f6, alpha: 0.85 * alphaMult });
-    gl.circle(hx - 0.4 * scale - facing * 5.2 * scale, hy + 0.7 * scale, 2.9 * scale)
-      .stroke({ width: 1.8 * scale, color: 0x60a5fa, alpha: 0.96 * hpPulse * alphaMult });
-    gl.circle(hx - 0.4 * scale - facing * 5.2 * scale, hy + 0.7 * scale, 1.3 * scale)
-      .fill({ color: 0xe0f2fe, alpha: 0.9 * hpPulse * alphaMult });
+    // 8g. Signature Focal Point: Sharp Glowing Chromatic Reflective Glasses beneath hood brim
+    const gx = hx + facing * 4.4 * scale;
+    const gy = hy - 1.6 * scale;
+    const glintPulse = 0.85 + Math.sin(clock * 7.5) * 0.15;
+    // Soft chromatic outer halo behind glasses
+    gl.roundRect(gx - 2.6 * scale, gy - 3.6 * scale, 11.4 * scale, 6.4 * scale, 2.0 * scale)
+      .fill({ color: 0x60a5fa, alpha: 0.28 * glintPulse * alphaMult });
+    // Left & right sharp rectangular street lenses (#60a5fa core + cyan/magenta sheen)
+    const l1x = gx - 1.2 * scale;
+    const l2x = gx + facing * 4.8 * scale - 1.2 * scale;
+    gl.roundRect(l1x, gy - 2.6 * scale, 4.8 * scale, 4.4 * scale, 1.1 * scale)
+      .fill({ color: 0x60a5fa, alpha: 0.95 * alphaMult });
+    gl.roundRect(l2x, gy - 2.4 * scale, 4.2 * scale, 4.0 * scale, 1.0 * scale)
+      .fill({ color: 0x38bdf8, alpha: 0.92 * alphaMult });
+    // Diagonal cyan-to-magenta reflective lens sheen
+    gl.moveTo(l1x + 0.8 * scale, gy + 1.0 * scale).lineTo(l1x + 3.8 * scale, gy - 1.9 * scale)
+      .stroke({ width: 1.4 * scale, color: 0xf0f9ff, alpha: 0.98 * alphaMult, cap: 'round' });
+    gl.moveTo(l2x + 0.6 * scale, gy + 0.9 * scale).lineTo(l2x + 3.4 * scale, gy - 1.7 * scale)
+      .stroke({ width: 1.3 * scale, color: 0xf43f5e, alpha: 0.94 * alphaMult, cap: 'round' });
+    // Crisp dark chrome frames + bridge
+    bd.roundRect(l1x, gy - 2.6 * scale, 4.8 * scale, 4.4 * scale, 1.1 * scale)
+      .stroke({ width: 1.1 * scale, color: 0xe2e8f0, alpha: 0.95 * alphaMult });
+    bd.roundRect(l2x, gy - 2.4 * scale, 4.2 * scale, 4.0 * scale, 1.0 * scale)
+      .stroke({ width: 1.0 * scale, color: 0xe2e8f0, alpha: 0.92 * alphaMult });
 
-    // Heavy Brushed-Iron Baseball Bat in Right Hand (knob, diamond grip tape, tapered neck, steel barrel + kinetic blue sheen!)
+    // 8h. Midnight Iron Bat (Electric Cyan Grip Wrap, Brushed-Steel Barrel & Violet-Cyan Kinetic Sheen)
+    // In idle stance, slung diagonally across back shoulder for instant silhouette contrast!
     const h = joints.handR;
     const el = joints.elbowR;
-    const ang = Math.atan2(h.y - el.y, h.x - el.x);
+    const ang = isIdle
+      ? (facing === 1 ? -2.42 : -0.72)
+      : Math.atan2(h.y - el.y, h.x - el.x);
     const dx = Math.cos(ang);
     const dy = Math.sin(ang);
     const nx = -dy;
@@ -833,41 +895,42 @@ export function renderWave2HeroVisuals(
     const knobY = h.y - dy * 9.5 * scale;
     const gripEndX = h.x + dx * 18 * scale;
     const gripEndY = h.y + dy * 18 * scale;
-    const midX = h.x + dx * 30 * scale;
-    const midY = h.y + dy * 30 * scale;
-    const tipX = h.x + dx * 60 * scale;
-    const tipY = h.y + dy * 60 * scale;
+    const midX = h.x + dx * 31 * scale;
+    const midY = h.y + dy * 31 * scale;
+    const tipX = h.x + dx * 62 * scale;
+    const tipY = h.y + dy * 62 * scale;
     // Bat knob
-    bd.circle(knobX, knobY, 3.4 * scale).fill({ color: 0x1e3a8a, alpha: 0.98 * alphaMult });
-    // Wrapped grip handle with cobalt spiral stripes
+    bd.circle(knobX, knobY, 3.5 * scale).fill({ color: 0x1d4ed8, alpha: 0.99 * alphaMult });
+    gl.circle(knobX, knobY, 3.5 * scale).stroke({ width: 1.0 * scale, color: 0x38bdf8, alpha: 0.9 * alphaMult });
+    // Electric cyan wrapped grip handle
     bd.moveTo(knobX, knobY).lineTo(gripEndX, gripEndY)
-      .stroke({ width: 4.5 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
-    gl.moveTo(knobX + dx * 3 * scale, knobY + dy * 3 * scale).lineTo(gripEndX, gripEndY)
-      .stroke({ width: 1.6 * scale, color: 0x3b82f6, alpha: 0.9 * alphaMult, cap: 'round' });
-    // Tapered brushed-steel barrel polygon
+      .stroke({ width: 4.8 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
+    gl.moveTo(knobX + dx * 2.5 * scale, knobY + dy * 2.5 * scale).lineTo(gripEndX, gripEndY)
+      .stroke({ width: 2.2 * scale, color: 0x38bdf8, alpha: 0.95 * alphaMult, cap: 'round' });
+    // Tapered Midnight Iron barrel polygon
     const batPts = [
-      gripEndX + nx * 2.4 * scale, gripEndY + ny * 2.4 * scale,
-      midX + nx * 4.5 * scale, midY + ny * 4.5 * scale,
-      tipX + nx * 5.2 * scale, tipY + ny * 5.2 * scale,
-      tipX - nx * 5.2 * scale, tipY - ny * 5.2 * scale,
-      midX - nx * 4.5 * scale, midY - ny * 4.5 * scale,
-      gripEndX - nx * 2.4 * scale, gripEndY - ny * 2.4 * scale,
+      gripEndX + nx * 2.5 * scale, gripEndY + ny * 2.5 * scale,
+      midX + nx * 4.6 * scale, midY + ny * 4.6 * scale,
+      tipX + nx * 5.4 * scale, tipY + ny * 5.4 * scale,
+      tipX - nx * 5.4 * scale, tipY - ny * 5.4 * scale,
+      midX - nx * 4.6 * scale, midY - ny * 4.6 * scale,
+      gripEndX - nx * 2.5 * scale, gripEndY - ny * 2.5 * scale,
     ];
-    bd.poly(batPts).fill({ color: 0x475569, alpha: 0.99 * alphaMult });
-    bd.poly(batPts).stroke({ width: 1.2 * scale, color: 0x0f172a, alpha: 0.92 * alphaMult, join: 'round' });
-    // Bright specular ridge + kinetic blue empowered edge
-    gl.moveTo(midX + nx * 1.6 * scale, midY + ny * 1.6 * scale)
-      .lineTo(tipX + nx * 1.6 * scale, tipY + ny * 1.6 * scale)
-      .stroke({ width: 3.0 * scale, color: 0xf8fafc, alpha: 0.88 * alphaMult, cap: 'round' });
-    gl.moveTo(gripEndX - nx * 1.8 * scale, gripEndY - ny * 1.8 * scale)
-      .lineTo(tipX - nx * 3.0 * scale, tipY - ny * 3.0 * scale)
-      .stroke({ width: 2.2 * scale, color: 0x60a5fa, alpha: 0.88 * alphaMult, cap: 'round' });
-    // End-cap disc
-    bd.circle(tipX, tipY, 4.8 * scale).fill({ color: 0x94a3b8, alpha: 0.98 * alphaMult });
-    gl.circle(tipX, tipY, 4.8 * scale).stroke({ width: 1.0 * scale, color: 0xe2e8f0, alpha: 0.85 * alphaMult });
+    bd.poly(batPts).fill({ color: 0x334155, alpha: 0.99 * alphaMult });
+    bd.poly(batPts).stroke({ width: 1.2 * scale, color: 0x0f172a, alpha: 0.95 * alphaMult, join: 'round' });
+    // Bright ice-white specular ridge + chromatic cyan/violet kinetic edge
+    gl.moveTo(midX + nx * 1.7 * scale, midY + ny * 1.7 * scale)
+      .lineTo(tipX + nx * 1.7 * scale, tipY + ny * 1.7 * scale)
+      .stroke({ width: 2.9 * scale, color: 0xf0f9ff, alpha: 0.9 * alphaMult, cap: 'round' });
+    gl.moveTo(gripEndX - nx * 1.9 * scale, gripEndY - ny * 1.9 * scale)
+      .lineTo(tipX - nx * 3.1 * scale, tipY - ny * 3.1 * scale)
+      .stroke({ width: 2.2 * scale, color: 0xa855f7, alpha: 0.88 * alphaMult, cap: 'round' });
+    // End-cap disc with cyan ring
+    bd.circle(tipX, tipY, 4.9 * scale).fill({ color: 0x94a3b8, alpha: 0.99 * alphaMult });
+    gl.circle(tipX, tipY, 4.9 * scale).stroke({ width: 1.2 * scale, color: 0x38bdf8, alpha: 0.9 * alphaMult });
   }
 
-  // 9. ENADER — Rich Layered Cyan Special-Ops Tactical Suit, Backpack + Shades + Proper Pistol  <-->  No Backpack + Scouter + Rail Sniper!
+  // 9. ENADER — Multi-Color Core Tactical Recon Marksman (Slate-Indigo Coat, Bright Cyan Tech Seams, Tactical White Harness Straps & Amber-Orange Scouter Optic)
   if (opts.hasEnaderGear) {
     const hx = joints.head.x;
     const hy = joints.head.y;
@@ -885,139 +948,155 @@ export function renderWave2HeroVisuals(
     const tnx = -tuy;
     const tny = tux;
 
-    // Combat Pants + Cyan Knee Guards + Armored Tactical Boots (breaks pure black legs!)
+    // 9a. Slate-Indigo Recon Trousers + Cyan Tech Seams + White Holster Straps + Tactical Boots
     for (const [kneeP, footP, back] of [
       [joints.kneeL, joints.footL, true],
       [joints.kneeR, joints.footR, false],
     ] as const) {
-      const pantCol = back ? 0x0f2936 : 0x164e63;
-      const strapCol = back ? 0x0891b2 : 0x22d3ee;
+      const pantCol = back ? 0x1e293b : 0x312e81;
+      const seamCol = back ? 0x0891b2 : 0x06b6d4;
       bd.moveTo(hipX, hipY).lineTo(kneeP.x, kneeP.y)
-        .stroke({ width: 9.6 * scale, color: pantCol, alpha: 0.98 * alphaMult, cap: 'round', join: 'round' });
+        .stroke({ width: 9.8 * scale, color: pantCol, alpha: 0.99 * alphaMult, cap: 'round', join: 'round' });
       bd.moveTo(kneeP.x, kneeP.y).lineTo(footP.x, footP.y - 3 * scale)
-        .stroke({ width: 8.4 * scale, color: pantCol, alpha: 0.98 * alphaMult, cap: 'round', join: 'round' });
-      // Armored cyan-trimmed knee pad
-      bd.circle(kneeP.x + facing * 1.5 * scale, kneeP.y, 4.4 * scale)
+        .stroke({ width: 8.4 * scale, color: 0x1e293b, alpha: 0.99 * alphaMult, cap: 'round', join: 'round' });
+      // Armored cyan-rimmed knee pad
+      bd.circle(kneeP.x + facing * 1.5 * scale, kneeP.y, 4.5 * scale)
         .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      gl.circle(kneeP.x + facing * 1.5 * scale, kneeP.y, 4.4 * scale)
-        .stroke({ width: 1.3 * scale, color: strapCol, alpha: 0.9 * alphaMult });
-      // Thigh holster strap
-      gl.moveTo(hipX + (kneeP.x - hipX) * 0.45 - 3.5 * scale, hipY + (kneeP.y - hipY) * 0.45)
-        .lineTo(hipX + (kneeP.x - hipX) * 0.45 + 3.5 * scale, hipY + (kneeP.y - hipY) * 0.45)
-        .stroke({ width: 1.8 * scale, color: strapCol, alpha: 0.78 * alphaMult });
-      // Combat boot
-      bd.ellipse(footP.x + facing * 3.0 * scale, footP.y + 0.5 * scale, 7.6 * scale, 3.8 * scale)
-        .fill({ color: 0x0b1520, alpha: 0.99 * alphaMult });
-      gl.moveTo(footP.x - 2 * scale, footP.y - 1 * scale).lineTo(footP.x + facing * 6 * scale, footP.y - 1 * scale)
-        .stroke({ width: 1.4 * scale, color: 0x22d3ee, alpha: 0.8 * alphaMult });
+      gl.circle(kneeP.x + facing * 1.5 * scale, kneeP.y, 4.5 * scale)
+        .stroke({ width: 1.4 * scale, color: seamCol, alpha: 0.94 * alphaMult });
+      // Crisp tactical white thigh harness strap
+      gl.moveTo(hipX + (kneeP.x - hipX) * 0.45 - 4.0 * scale, hipY + (kneeP.y - hipY) * 0.45)
+        .lineTo(hipX + (kneeP.x - hipX) * 0.45 + 4.0 * scale, hipY + (kneeP.y - hipY) * 0.45)
+        .stroke({ width: 2.0 * scale, color: 0xe2e8f0, alpha: 0.92 * alphaMult });
+      // Combat boot with cyan sole seam & amber heel node
+      bd.ellipse(footP.x + facing * 3.0 * scale, footP.y + 0.5 * scale, 7.8 * scale, 3.9 * scale)
+        .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
+      gl.moveTo(footP.x - 2 * scale, footP.y - 1 * scale).lineTo(footP.x + facing * 6.4 * scale, footP.y - 1 * scale)
+        .stroke({ width: 1.5 * scale, color: 0x06b6d4, alpha: 0.9 * alphaMult });
+      gl.circle(footP.x - facing * 2.5 * scale, footP.y, 1.4 * scale)
+        .fill({ color: 0xf59e0b, alpha: 0.92 * alphaMult });
     }
 
-    // Tactical Backpack (behind torso — shed during Q Scouter Sniper mode!)
+    // 9b. Recon Tactical Backpack (slate-indigo casing, white straps, cyan power cells, amber telemetry beacon — shed during Q Sniper!)
     if (!sniper) {
       const packX = cx - facing * 14 * scale;
       const packY = cy - 4 * scale;
       bd.roundRect(packX - 7.8 * scale, packY, 15.6 * scale, 24 * scale, 4.2 * scale)
-        .fill({ color: 0x0e2a38, alpha: 0.99 * alphaMult });
+        .fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
       bd.roundRect(packX - 7.8 * scale, packY, 15.6 * scale, 24 * scale, 4.2 * scale)
-        .stroke({ width: 1.5 * scale, color: 0x22d3ee, alpha: 0.92 * alphaMult });
-      // Twin glowing cyan power cells + comm antenna
-      gl.roundRect(packX - 4.2 * scale, packY + 4 * scale, 3.4 * scale, 12 * scale, 1.4 * scale)
-        .fill({ color: 0x22d3ee, alpha: 0.88 * alphaMult });
-      gl.roundRect(packX + 0.8 * scale, packY + 4 * scale, 3.4 * scale, 12 * scale, 1.4 * scale)
-        .fill({ color: 0x67e8f9, alpha: 0.78 * alphaMult });
-      bd.moveTo(packX - facing * 3 * scale, packY).lineTo(packX - facing * 6 * scale, packY - 12 * scale)
-        .stroke({ width: 1.8 * scale, color: 0x94a3b8, alpha: 0.95 * alphaMult, cap: 'round' });
-      gl.circle(packX - facing * 6 * scale, packY - 12.5 * scale, 1.9 * scale)
-        .fill({ color: 0x67e8f9, alpha: 0.95 * alphaMult });
+        .stroke({ width: 1.5 * scale, color: 0x06b6d4, alpha: 0.94 * alphaMult });
+      // Crisp white tactical harness buckle across pack
+      gl.moveTo(packX - 6.8 * scale, packY + 18 * scale).lineTo(packX + 6.8 * scale, packY + 18 * scale)
+        .stroke({ width: 2.2 * scale, color: 0xe2e8f0, alpha: 0.94 * alphaMult });
+      // Twin glowing cyan power cells + recon antenna with amber beacon
+      gl.roundRect(packX - 4.2 * scale, packY + 4 * scale, 3.4 * scale, 11 * scale, 1.4 * scale)
+        .fill({ color: 0x06b6d4, alpha: 0.92 * alphaMult });
+      gl.roundRect(packX + 0.8 * scale, packY + 4 * scale, 3.4 * scale, 11 * scale, 1.4 * scale)
+        .fill({ color: 0x22d3ee, alpha: 0.84 * alphaMult });
+      bd.moveTo(packX - facing * 3 * scale, packY).lineTo(packX - facing * 6 * scale, packY - 12.5 * scale)
+        .stroke({ width: 1.8 * scale, color: 0xe2e8f0, alpha: 0.96 * alphaMult, cap: 'round' });
+      gl.circle(packX - facing * 6 * scale, packY - 13 * scale, 2.1 * scale)
+        .fill({ color: 0xf59e0b, alpha: 0.98 * alphaMult });
     }
 
-    // Layered Special-Ops Tactical Shirt & Plate Carrier Vest (NO pure-black torso!)
-    const vestTopL = { x: joints.neck.x - tnx * 10.2 * scale - tux * 2 * scale, y: joints.neck.y - tny * 10.2 * scale - tuy * 2 * scale };
-    const vestTopR = { x: joints.neck.x + tnx * 10.2 * scale - tux * 2 * scale, y: joints.neck.y + tny * 10.2 * scale - tuy * 2 * scale };
-    const vestBotR = { x: hipX + tnx * 8.2 * scale + tux * 1.5 * scale, y: hipY + tny * 8.2 * scale + tuy * 1.5 * scale };
-    const vestBotL = { x: hipX - tnx * 8.2 * scale + tux * 1.5 * scale, y: hipY - tny * 8.2 * scale + tuy * 1.5 * scale };
+    // 9c. Layered Slate-Indigo Tactical Coat & White Cross-Harness Straps
+    const vestTopL = { x: joints.neck.x - tnx * 10.6 * scale - tux * 2 * scale, y: joints.neck.y - tny * 10.6 * scale - tuy * 2 * scale };
+    const vestTopR = { x: joints.neck.x + tnx * 10.6 * scale - tux * 2 * scale, y: joints.neck.y + tny * 10.6 * scale - tuy * 2 * scale };
+    const vestBotR = { x: hipX + tnx * 8.6 * scale + tux * 2.2 * scale, y: hipY + tny * 8.6 * scale + tuy * 2.2 * scale };
+    const vestBotL = { x: hipX - tnx * 8.6 * scale + tux * 2.2 * scale, y: hipY - tny * 8.6 * scale + tuy * 2.2 * scale };
     const vestPts = [vestTopL.x, vestTopL.y, vestTopR.x, vestTopR.y, vestBotR.x, vestBotR.y, vestBotL.x, vestBotL.y];
-    bd.poly(vestPts).fill({ color: 0x0e7490, alpha: 0.99 * alphaMult });
-    // Dark tactical ballistic plate overlay across chest
+    // Primary slate-indigo coat fill
+    bd.poly(vestPts).fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
+    // Layered indigo ballistic chest panel
     bd.poly([
-      vestTopL.x + tnx * 2.2 * scale - tux * 2.2 * scale, vestTopL.y + tny * 2.2 * scale - tuy * 2.2 * scale,
-      vestTopR.x - tnx * 2.2 * scale - tux * 2.2 * scale, vestTopR.y - tny * 2.2 * scale - tuy * 2.2 * scale,
-      vestBotR.x - tnx * 1.8 * scale + tux * 4.5 * scale, vestBotR.y - tny * 1.8 * scale + tuy * 4.5 * scale,
-      vestBotL.x + tnx * 1.8 * scale + tux * 4.5 * scale, vestBotL.y + tny * 1.8 * scale + tuy * 4.5 * scale,
-    ]).fill({ color: 0x164e63, alpha: 0.98 * alphaMult });
-    bd.poly(vestPts).stroke({ width: 1.5 * scale, color: 0x67e8f9, alpha: 0.88 * alphaMult, join: 'round' });
-    // Glowing chest energy strip + utility harness pouches
-    gl.moveTo(cx - tnx * 6.5 * scale, cy + 1.5 * scale).lineTo(cx + tnx * 6.5 * scale, cy + 1.5 * scale)
-      .stroke({ width: 2.3 * scale, color: sniper ? 0x67e8f9 : 0xa5f3fc, alpha: 0.95 * alphaMult, cap: 'round' });
-    gl.circle(cx + facing * 3.8 * scale, cy - 3.5 * scale, 2.2 * scale)
-      .fill({ color: sniper ? 0xef4444 : 0x22d3ee, alpha: 0.95 * alphaMult });
-    // Tactical utility belt with cyan buckles
+      vestTopL.x + tnx * 2.0 * scale - tux * 2.0 * scale, vestTopL.y + tny * 2.0 * scale - tuy * 2.0 * scale,
+      vestTopR.x - tnx * 2.0 * scale - tux * 2.0 * scale, vestTopR.y - tny * 2.0 * scale - tuy * 2.0 * scale,
+      vestBotR.x - tnx * 1.6 * scale + tux * 4.5 * scale, vestBotR.y - tny * 1.6 * scale + tuy * 4.5 * scale,
+      vestBotL.x + tnx * 1.6 * scale + tux * 4.5 * scale, vestBotL.y + tny * 1.6 * scale + tuy * 4.5 * scale,
+    ]).fill({ color: 0x312e81, alpha: 0.96 * alphaMult });
+    // Crisp cyan tech seam outline around coat
+    bd.poly(vestPts).stroke({ width: 1.6 * scale, color: 0x06b6d4, alpha: 0.94 * alphaMult, join: 'round' });
+    // Crisp tactical white harness & backpack shoulder straps (#e2e8f0)
+    gl.moveTo(vestTopL.x + tnx * 3.0 * scale, vestTopL.y + 1 * scale)
+      .lineTo(vestBotL.x + tnx * 3.2 * scale, vestBotL.y - 1 * scale)
+      .moveTo(vestTopR.x - tnx * 3.0 * scale, vestTopR.y + 1 * scale)
+      .lineTo(vestBotR.x - tnx * 3.2 * scale, vestBotR.y - 1 * scale)
+      .stroke({ width: 2.2 * scale, color: 0xe2e8f0, alpha: 0.92 * alphaMult, cap: 'round' });
+    // Glowing cyan chest tech seam + amber recon status core
+    gl.moveTo(cx - tnx * 6.8 * scale, cy + 1.6 * scale).lineTo(cx + tnx * 6.8 * scale, cy + 1.6 * scale)
+      .stroke({ width: 2.2 * scale, color: 0x06b6d4, alpha: 0.96 * alphaMult, cap: 'round' });
+    gl.circle(cx + facing * 3.8 * scale, cy - 3.6 * scale, 2.3 * scale)
+      .fill({ color: 0xf59e0b, alpha: 0.98 * alphaMult });
+    // Tactical utility belt with white/cyan buckles
     bd.moveTo(vestBotL.x - tnx * 1.0 * scale, vestBotL.y - tny * 1.0 * scale)
       .lineTo(vestBotR.x + tnx * 1.0 * scale, vestBotR.y + tny * 1.0 * scale)
       .stroke({ width: 4.2 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
-    gl.rect(hipX - 5 * scale, hipY - 2 * scale, 4 * scale, 3.8 * scale).fill({ color: 0x0891b2, alpha: 0.95 * alphaMult });
-    gl.rect(hipX + 1 * scale, hipY - 2 * scale, 4 * scale, 3.8 * scale).fill({ color: 0x22d3ee, alpha: 0.95 * alphaMult });
+    gl.rect(hipX - 5 * scale, hipY - 2 * scale, 4 * scale, 3.8 * scale).fill({ color: 0xe2e8f0, alpha: 0.95 * alphaMult });
+    gl.rect(hipX + 1 * scale, hipY - 2 * scale, 4 * scale, 3.8 * scale).fill({ color: 0x06b6d4, alpha: 0.96 * alphaMult });
 
-    // Sleeves, Shoulder Pads & Forearm Tactical Bracers
+    // 9d. Slate-Indigo Sleeves, Cyan Tech Trim & Armored Shoulder Pads
     for (const [shP, elP, haP, back] of [
       [joints.shoulderL, joints.elbowL, joints.handL, true],
       [joints.shoulderR, joints.elbowR, joints.handR, false],
     ] as const) {
       bd.moveTo(shP.x, shP.y).lineTo(elP.x, elP.y)
-        .stroke({ width: 8.4 * scale, color: back ? 0x0f3b4c : 0x0e7490, alpha: 0.99 * alphaMult, cap: 'round' });
+        .stroke({ width: 8.6 * scale, color: back ? 0x1e293b : 0x312e81, alpha: 0.99 * alphaMult, cap: 'round' });
       bd.moveTo(elP.x, elP.y).lineTo(haP.x, haP.y)
-        .stroke({ width: 6.8 * scale, color: back ? 0x164e63 : 0x155e75, alpha: 0.99 * alphaMult, cap: 'round' });
-      // Shoulder armor pad
+        .stroke({ width: 6.8 * scale, color: back ? 0x1e293b : 0x334155, alpha: 0.99 * alphaMult, cap: 'round' });
+      // Bright cyan sleeve tech seam
+      gl.moveTo(shP.x, shP.y).lineTo(elP.x, elP.y)
+        .stroke({ width: 1.5 * scale, color: 0x06b6d4, alpha: 0.78 * alphaMult, cap: 'round' });
+      // Shoulder armor pad with crisp white/cyan trim
       bd.ellipse(shP.x, shP.y - 1.5 * scale, 6.2 * scale, 4.0 * scale)
-        .fill({ color: 0x0f172a, alpha: 0.98 * alphaMult });
+        .fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
       gl.ellipse(shP.x, shP.y - 1.5 * scale, 6.2 * scale, 4.0 * scale)
-        .stroke({ width: 1.3 * scale, color: 0x22d3ee, alpha: 0.88 * alphaMult });
-      // Cyan wrist cuff + gloved hand
+        .stroke({ width: 1.4 * scale, color: back ? 0x06b6d4 : 0xe2e8f0, alpha: 0.92 * alphaMult });
+      // Gloved hand + cyan wrist cuff
       gl.circle(haP.x, haP.y, 4.0 * scale).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      gl.circle(haP.x, haP.y, 4.0 * scale).stroke({ width: 1.2 * scale, color: 0x67e8f9, alpha: 0.85 * alphaMult });
+      gl.circle(haP.x, haP.y, 4.0 * scale).stroke({ width: 1.2 * scale, color: 0x06b6d4, alpha: 0.9 * alphaMult });
     }
 
-    // Head: crisp slate-cyan tactical hair/helmet cap (no flat black sphere!)
+    // 9e. Head: Layered Slate-Indigo Tactical Recon Cap + Cyan Seam
     {
       const a0 = Math.PI * 0.98;
       const a1 = Math.PI * 2.02;
       const rCap = 10.6 * scale;
       bd.moveTo(hx + Math.cos(a0) * rCap, hy - 1.0 * scale + Math.sin(a0) * rCap)
         .arc(hx, hy - 1.0 * scale, rCap, a0, a1)
-        .fill({ color: 0x155e75, alpha: 0.99 * alphaMult });
+        .fill({ color: 0x312e81, alpha: 0.99 * alphaMult });
       const h0 = Math.PI * 1.15;
       const h1 = Math.PI * 1.85;
       const rHi = 8.6 * scale;
       const hiCx = hx + facing * 1.2 * scale;
       gl.moveTo(hiCx + Math.cos(h0) * rHi, hy - 2.0 * scale + Math.sin(h0) * rHi)
         .arc(hiCx, hy - 2.0 * scale, rHi, h0, h1)
-        .stroke({ width: 2.0 * scale, color: 0x67e8f9, alpha: 0.82 * alphaMult, cap: 'round' });
+        .stroke({ width: 2.0 * scale, color: 0x06b6d4, alpha: 0.9 * alphaMult, cap: 'round' });
     }
 
     if (!sniper) {
-      // Sleek black tactical sunglasses with specular cyan visor glint
+      // Sleek tactical recon visor with amber-orange optic glint + cyan rim
       bd.roundRect(hx - 2.2 * scale + facing * 3.0 * scale, hy - 4.6 * scale, 11.8 * scale, 5.4 * scale, 1.8 * scale)
-        .fill({ color: 0x020617, alpha: 0.99 * alphaMult });
+        .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
       bd.roundRect(hx - 2.2 * scale + facing * 3.0 * scale, hy - 4.6 * scale, 11.8 * scale, 5.4 * scale, 1.8 * scale)
-        .stroke({ width: 1.2 * scale, color: 0x22d3ee, alpha: 0.88 * alphaMult });
+        .stroke({ width: 1.3 * scale, color: 0x06b6d4, alpha: 0.94 * alphaMult });
       gl.moveTo(hx - 0.8 * scale + facing * 3.4 * scale, hy - 2.2 * scale)
         .lineTo(hx + 8.0 * scale + facing * 3.4 * scale, hy - 2.2 * scale)
-        .stroke({ width: 1.6 * scale, color: 0x67e8f9, alpha: 0.92 * alphaMult, cap: 'round' });
+        .stroke({ width: 1.8 * scale, color: 0xf59e0b, alpha: 0.96 * alphaMult, cap: 'round' });
     } else {
-      // Single-eye glowing cyan Scouter visor with red optic reticle & scanline
+      // Vivid single-eye Amber-Orange Scouter optic with cyan frame & targeting reticle
       const sx = hx + facing * 7.8 * scale;
       const sy = hy - 2.0 * scale;
       bd.moveTo(hx - facing * 8.5 * scale, sy).lineTo(sx, sy)
-        .stroke({ width: 2.8 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult });
-      gl.roundRect(sx - 5.4 * scale, sy - 4.6 * scale, 10.8 * scale, 9.2 * scale, 2.2 * scale)
-        .fill({ color: 0x06b6d4, alpha: 0.58 * alphaMult });
-      gl.roundRect(sx - 5.4 * scale, sy - 4.6 * scale, 10.8 * scale, 9.2 * scale, 2.2 * scale)
-        .stroke({ width: 1.9 * scale, color: 0xa5f3fc, alpha: 0.98 * alphaMult });
-      gl.circle(sx + facing * 0.5 * scale, sy, 2.4 * scale).fill({ color: 0xef4444, alpha: 0.98 * alphaMult });
-      gl.circle(sx + facing * 0.5 * scale, sy, 4.4 * scale).stroke({ width: 1.0 * scale, color: 0xfca5a5, alpha: 0.72 * alphaMult });
+        .stroke({ width: 2.8 * scale, color: 0xe2e8f0, alpha: 0.96 * alphaMult });
+      gl.roundRect(sx - 5.6 * scale, sy - 4.6 * scale, 11.2 * scale, 9.2 * scale, 2.2 * scale)
+        .fill({ color: 0xf59e0b, alpha: 0.52 * alphaMult });
+      gl.roundRect(sx - 5.6 * scale, sy - 4.6 * scale, 11.2 * scale, 9.2 * scale, 2.2 * scale)
+        .stroke({ width: 1.9 * scale, color: 0x06b6d4, alpha: 0.98 * alphaMult });
+      gl.circle(sx + facing * 0.5 * scale, sy, 2.5 * scale).fill({ color: 0xf59e0b, alpha: 0.99 * alphaMult });
+      gl.circle(sx + facing * 0.5 * scale, sy, 4.5 * scale).stroke({ width: 1.1 * scale, color: 0xfef3c7, alpha: 0.84 * alphaMult });
     }
 
-    // Weapon anchored tightly in Right Hand, aligned precisely to aimAngle!
+    // 9f. Weapon anchored tightly in Right Hand, aligned precisely to aimAngle!
     const hr = joints.handR;
     const er = joints.elbowR;
     const aimA =
@@ -1026,7 +1105,6 @@ export function renderWave2HeroVisuals(
         : Math.atan2(hr.y - er.y, hr.x - er.x);
     const dx = Math.cos(aimA);
     const dy = Math.sin(aimA);
-    // Perpendicular "up" relative to gun barrel direction so grip always hangs downward naturally!
     const flipY = dx >= 0 ? -1 : 1;
     const ux = -dy * flipY;
     const uy = dx * flipY;
@@ -1036,21 +1114,19 @@ export function renderWave2HeroVisuals(
     });
 
     if (!sniper) {
-      // PROPER ARTICULATED TACTICAL PISTOL (grip in handR, trigger guard, machined slide, sights, under-rail cyan strip & muzzle!)
+      // Tactical Recon Pistol (slate-indigo frame, crisp white slide highlight, cyan under-rail & amber front sight)
       const g1 = pt(-3.5, 1.5);
       const g2 = pt(4.2, 1.5);
       const g3 = pt(1.5, -10.5);
       const g4 = pt(-6.5, -10.0);
       bd.poly([g1.x, g1.y, g2.x, g2.y, g3.x, g3.y, g4.x, g4.y])
         .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      // Trigger guard loop under barrel
       const tg1 = pt(4.5, -1.8);
       const tg2 = pt(9.8, -1.8);
       const tg3 = pt(10.6, 2.2);
       const tg4 = pt(3.5, 2.2);
       bd.moveTo(tg1.x, tg1.y).lineTo(tg2.x, tg2.y).lineTo(tg3.x, tg3.y).lineTo(tg4.x, tg4.y)
         .stroke({ width: 1.5 * scale, color: 0x334155, alpha: 0.98 * alphaMult, join: 'round' });
-      // Lower frame + cyan energy under-rail
       const f1 = pt(-3.0, 2.2);
       const f2 = pt(24.0, 2.2);
       const f3 = pt(24.0, 5.2);
@@ -1060,60 +1136,52 @@ export function renderWave2HeroVisuals(
       const rl1 = pt(8.5, 1.8);
       const rl2 = pt(21.5, 1.8);
       gl.moveTo(rl1.x, rl1.y).lineTo(rl2.x, rl2.y)
-        .stroke({ width: 2.0 * scale, color: 0x22d3ee, alpha: 0.96 * alphaMult, cap: 'round' });
-      // Upper machined gunmetal slide + steel top highlight + rear sight + ejection port
+        .stroke({ width: 2.0 * scale, color: 0x06b6d4, alpha: 0.96 * alphaMult, cap: 'round' });
       const s1 = pt(-5.2, 5.2);
       const s2 = pt(26.5, 5.2);
       const s3 = pt(26.5, 10.6);
       const s4 = pt(-4.6, 10.6);
       bd.poly([s1.x, s1.y, s2.x, s2.y, s3.x, s3.y, s4.x, s4.y])
-        .fill({ color: 0x475569, alpha: 0.99 * alphaMult });
+        .fill({ color: 0x312e81, alpha: 0.99 * alphaMult });
       bd.poly([s1.x, s1.y, s2.x, s2.y, s3.x, s3.y, s4.x, s4.y])
         .stroke({ width: 1.1 * scale, color: 0x0f172a, alpha: 0.95 * alphaMult, join: 'round' });
-      // Top specular slide ridge
       const hi1 = pt(-3.5, 9.5);
       const hi2 = pt(25.0, 9.5);
       gl.moveTo(hi1.x, hi1.y).lineTo(hi2.x, hi2.y)
-        .stroke({ width: 1.6 * scale, color: 0xe0f2fe, alpha: 0.9 * alphaMult, cap: 'round' });
-      // Rear sight notch + front fiber-cyan sight dot
+        .stroke({ width: 1.7 * scale, color: 0xe2e8f0, alpha: 0.94 * alphaMult, cap: 'round' });
       const rs = pt(-3.0, 12.2);
       const fs = pt(24.5, 12.0);
       bd.circle(rs.x, rs.y, 1.8 * scale).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      gl.circle(fs.x, fs.y, 1.5 * scale).fill({ color: 0x67e8f9, alpha: 0.99 * alphaMult });
-      // Ejection port cutout
+      gl.circle(fs.x, fs.y, 1.6 * scale).fill({ color: 0xf59e0b, alpha: 0.99 * alphaMult });
       const ep1 = pt(7.0, 7.6);
       const ep2 = pt(13.5, 7.6);
       bd.moveTo(ep1.x, ep1.y).lineTo(ep2.x, ep2.y)
         .stroke({ width: 2.2 * scale, color: 0x020617, alpha: 0.92 * alphaMult });
-      // Crisp dark muzzle bore + subtle cyan ready glow
       const mz = pt(28.5, 7.5);
       bd.circle(mz.x, mz.y, 2.2 * scale).fill({ color: 0x020617, alpha: 0.95 * alphaMult });
-      gl.circle(mz.x, mz.y, 3.0 * scale).fill({ color: 0x22d3ee, alpha: 0.42 * alphaMult });
+      gl.circle(mz.x, mz.y, 3.0 * scale).fill({ color: 0x06b6d4, alpha: 0.45 * alphaMult });
     } else {
-      // PROPER SCOUTER RAIL-SNIPER RIFLE (buttstock, receiver, split magnetic accelerator rails, tactical scope, muzzle brake + red laser diode!)
+      // Scouter Rail-Sniper Rifle (slate-indigo chassis, white trim, cyan magnetic rails, amber optic & crimson-amber diode)
       const st1 = pt(-26, 2.0);
       const st2 = pt(-8, 4.0);
       const st3 = pt(-8, 9.5);
       const st4 = pt(-26, 8.8);
       bd.poly([st1.x, st1.y, st2.x, st2.y, st3.x, st3.y, st4.x, st4.y])
-        .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      // Pistol grip under receiver
+        .fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
       const rg1 = pt(-3, 2.0);
       const rg2 = pt(3.5, 2.0);
       const rg3 = pt(0.5, -10.0);
       const rg4 = pt(-5.5, -9.5);
       bd.poly([rg1.x, rg1.y, rg2.x, rg2.y, rg3.x, rg3.y, rg4.x, rg4.y])
         .fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      // Machined receiver body
       const rc1 = pt(-9, 3.0);
       const rc2 = pt(24, 3.0);
       const rc3 = pt(24, 11.2);
       const rc4 = pt(-9, 11.2);
       bd.poly([rc1.x, rc1.y, rc2.x, rc2.y, rc3.x, rc3.y, rc4.x, rc4.y])
-        .fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
+        .fill({ color: 0x312e81, alpha: 0.99 * alphaMult });
       bd.poly([rc1.x, rc1.y, rc2.x, rc2.y, rc3.x, rc3.y, rc4.x, rc4.y])
-        .stroke({ width: 1.2 * scale, color: 0x22d3ee, alpha: 0.9 * alphaMult });
-      // Split glowing magnetic accelerator rails
+        .stroke({ width: 1.3 * scale, color: 0xe2e8f0, alpha: 0.92 * alphaMult });
       const rTopA = pt(20, 9.2);
       const rTopB = pt(72, 8.6);
       const rBotA = pt(20, 4.6);
@@ -1123,28 +1191,25 @@ export function renderWave2HeroVisuals(
         .stroke({ width: 3.6 * scale, color: 0x0f172a, alpha: 0.99 * alphaMult, cap: 'round' });
       gl.moveTo(rTopA.x, rTopA.y).lineTo(rTopB.x, rTopB.y)
         .moveTo(rBotA.x, rBotA.y).lineTo(rBotB.x, rBotB.y)
-        .stroke({ width: 1.9 * scale, color: 0x22d3ee, alpha: 0.98 * alphaMult, cap: 'round' });
-      // Glowing cyan plasma channel between rails
+        .stroke({ width: 2.0 * scale, color: 0x06b6d4, alpha: 0.98 * alphaMult, cap: 'round' });
       const cA = pt(22, 6.9);
       const cB = pt(70, 6.9);
       gl.moveTo(cA.x, cA.y).lineTo(cB.x, cB.y)
-        .stroke({ width: 2.2 * scale, color: 0xe0f2fe, alpha: 0.9 * alphaMult, cap: 'round' });
-      // Mounted tactical scope with glowing red optic lens
+        .stroke({ width: 2.2 * scale, color: 0xf8fafc, alpha: 0.92 * alphaMult, cap: 'round' });
       const sc1 = pt(2, 12.2);
       const sc2 = pt(21, 12.2);
       const sc3 = pt(23, 18.2);
       const sc4 = pt(1, 18.2);
       bd.poly([sc1.x, sc1.y, sc2.x, sc2.y, sc3.x, sc3.y, sc4.x, sc4.y])
-        .fill({ color: 0x0891b2, alpha: 0.98 * alphaMult });
+        .fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
       bd.poly([sc1.x, sc1.y, sc2.x, sc2.y, sc3.x, sc3.y, sc4.x, sc4.y])
-        .stroke({ width: 1.1 * scale, color: 0xa5f3fc, alpha: 0.95 * alphaMult });
+        .stroke({ width: 1.2 * scale, color: 0x06b6d4, alpha: 0.95 * alphaMult });
       const lens = pt(22.5, 15.2);
-      gl.circle(lens.x, lens.y, 2.4 * scale).fill({ color: 0xef4444, alpha: 0.98 * alphaMult });
-      // Heavy muzzle brake & red laser diode emitter
+      gl.circle(lens.x, lens.y, 2.5 * scale).fill({ color: 0xf59e0b, alpha: 0.99 * alphaMult });
       const mz = pt(75, 6.9);
       bd.circle(mz.x, mz.y, 4.2 * scale).fill({ color: 0x0f172a, alpha: 0.99 * alphaMult });
-      gl.circle(mz.x, mz.y, 4.0 * scale).fill({ color: 0xef4444, alpha: 0.6 * alphaMult });
-      gl.circle(mz.x, mz.y, 2.1 * scale).fill({ color: 0xfecaca, alpha: 0.99 * alphaMult });
+      gl.circle(mz.x, mz.y, 4.2 * scale).fill({ color: 0xf59e0b, alpha: 0.6 * alphaMult });
+      gl.circle(mz.x, mz.y, 2.2 * scale).fill({ color: 0xfef2f2, alpha: 0.99 * alphaMult });
     }
   }
 }

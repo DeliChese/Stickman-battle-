@@ -65,7 +65,7 @@
     "id": "tfuneon",
     "name": "TFUNEON",
     "titleVi": "Đặc Nhiệm Lá Chắn SWAT",
-    "tier": "A+",
+    "tier": "S",
     "summonQuote": "Lá chắn dựng lên, đội hình giữ vững.",
     "role": "hybrid",
     "roleLabelVi": "Đa Năng",
@@ -76,7 +76,7 @@
     "difficultyStars": 5,
     "difficultyLabel": "Kỹ Năng Cao",
     "ratings": {
-      "power": 7,
+      "power": 8,
       "mobility": 5
     },
     "description": "Đặc nhiệm SWAT tự đổi Dùi Cui Khiên ↔ Súng Trường theo cự ly, thủ sâu phản sát thương.",
@@ -127,7 +127,7 @@
     "id": "achiko",
     "name": "ACHIKO",
     "titleVi": "Ưng Thủ Vân Lâm",
-    "tier": "SS",
+    "tier": "S",
     "summonQuote": "Từ trên cao, nó đã thấy dấu chân ngươi.",
     "role": "hybrid",
     "roleLabelVi": "Xạ Thủ · Triệu Hồi",
@@ -135,11 +135,11 @@
     "weaponStyle": "hawk_bow",
     "weaponName": "Cung Vân Vũ",
     "playable": true,
-    "difficultyStars": 6,
-    "difficultyLabel": "Siêu Khó",
+    "difficultyStars": 4,
+    "difficultyLabel": "Tâm Ngắm",
     "ratings": {
-      "power": 9,
-      "mobility": 7
+      "power": 8,
+      "mobility": 6
     },
     "description": "Cung thủ theo dấu con mồi cùng ưng linh và kết liễu bằng một mũi tên xuyên chiến trường.",
     "skills": {

@@ -3,7 +3,7 @@
     "id": "alkone",
     "name": "ALKONE",
     "titleVi": "Huyết Đao Hành Giả",
-    "tier": "SS",
+    "tier": "S+",
     "summonQuote": "Ba lưỡi dao, một cái chớp mắt.",
     "role": "assassin",
     "roleLabelVi": "Sát Thủ",
@@ -11,11 +11,11 @@
     "weaponStyle": "throwing_daggers",
     "weaponName": "Crimson Fang Daggers",
     "playable": true,
-    "difficultyStars": 5,
-    "difficultyLabel": "Kỹ Năng Cao",
+    "difficultyStars": 6,
+    "difficultyLabel": "Siêu Khó",
     "ratings": {
-      "power": 7,
-      "mobility": 8
+      "power": 8,
+      "mobility": 7
     },
     "description": "Sát thủ phi đao tốc biến [R] thu dao kích nổ Huyết Ấn và bùng phát Huyết Nộ 100% chí mạng.",
     "skills": {
@@ -49,7 +49,7 @@
       "baseCdQ": 9.6,
       "armor": 10,
       "magicArmor": 12,
-      "moveSpeed": 315,
+      "moveSpeed": 370,
       "damageMult": 1.18,
       "reachMult": 1,
       "attackSpeedMult": 1.04,
@@ -77,8 +77,8 @@
     "difficultyStars": 7,
     "difficultyLabel": "Cực Hạn",
     "ratings": {
-      "power": 8,
-      "mobility": 7
+      "power": 9,
+      "mobility": 8
     },
     "description": "Siêu sát thủ xích giáo và 34 cánh hoa anh đào, tốc biến thủ công tích 7 Vết Sát kích nổ.",
     "skills": {
@@ -201,8 +201,8 @@
     "difficultyStars": 7,
     "difficultyLabel": "Cực Hạn",
     "ratings": {
-      "power": 8,
-      "mobility": 8
+      "power": 9,
+      "mobility": 9
     },
     "description": "Kiếm tôn không auto-aim, dùng Mana Kiếm Khí khắc Vết Trảm Ẩn và vẽ tự do kết liễu.",
     "skills": {
@@ -307,6 +307,68 @@
       "bladeCurvature": 1.8,
       "vfxScale": 1.1,
       "dodgeSpeedMult": 1.28,
+      "energyGainMult": 1.08
+    }
+  },
+  "kohano": {
+    "id": "kohano",
+    "name": "KOHANO",
+    "titleVi": "Ẩn Ảnh Gậy Sắt",
+    "tier": "S+",
+    "summonQuote": "Đừng nhìn kính ta — coi chừng cái gậy sắt sau lưng ngươi.",
+    "role": "assassin",
+    "roleLabelVi": "Sát Thủ",
+    "archetype": "Gậy Bóng Chày Sắt · Khóa Ulti & Siết Cổ 1v1",
+    "weaponStyle": "iron_bat",
+    "weaponName": "Midnight Iron Bat",
+    "playable": true,
+    "difficultyStars": 5,
+    "difficultyLabel": "Săn Lẻ",
+    "ratings": {
+      "power": 8,
+      "mobility": 9
+    },
+    "description": "Sát thủ đường phố trùm hoodie dùng gậy bóng chày sắt, nhào lộn né chiêu khóa Tuyệt Chiêu đối thủ, tốc biến [F] và áp sát 1v1 siết cổ kết liễu.",
+    "skills": {
+      "passive": "Phím [F] tốc biến tức thì về phía con trỏ (hồi 12s). Đập cuối chuỗi 5 đòn gây ×2 sát thương.",
+      "basic": "Gậy Bóng Chày Sắt — Combo 5 nhịp đập cận chiến liên hoàn (đòn 5 ×2 ST, hồi 0.7s).",
+      "skillE": "Phản Lộn Đoạt Chiêu (10s) — Nhảy lộn về sau né mọi chiêu rồi lao tới vị trí chuột; trúng địch khóa Tuyệt Chiêu [Q] trong 2.8s, chém rỉ máu và mở [R] nhào lộn thoát thân.",
+      "skillQ": "Siết Cổ Kết Liễu (12s · 100 NL) — Tăng 25% tốc chạy, tăng né & +20% miễn khống khi lao áp sát mục tiêu gần con trỏ nhất, trực tiếp khóa siết cổ 1v1 cùng 2 dư ảnh màu dệt đòn quanh mục tiêu. Giữ LMB tăng ST (địch bấm [E] kháng cự); cạn thanh kháng bị đập gậy sắt ×1.5 CRIT & choáng 2.0s. (Boss: đột kích dư ảnh làm chậm 25% 3.0s + nổ ×1.5 CRIT)."
+    },
+    "accentHex": "#38bdf8",
+    "palette": {
+      "core": "#0f172a",
+      "outline": "#38bdf8",
+      "glow": "#a855f7",
+      "slashOuter": "#1d4ed8",
+      "slashMid": "#3b82f6",
+      "slashCore": "#f0f9ff",
+      "eye": "#60a5fa",
+      "aura": "#a855f7",
+      "bladeEdge": "#e2e8f0",
+      "bladeHilt": "#38bdf8",
+      "scarfPrimary": "#1d4ed8",
+      "scarfTrim": "#f43f5e"
+    },
+    "stats": {
+      "maxHp": 220,
+      "baseAtk": 30,
+      "damageType": "physical",
+      "critRate": 0.28,
+      "critDamage": 1.85,
+      "baseCdE": 10,
+      "baseCdQ": 12,
+      "armor": 8,
+      "magicArmor": 10,
+      "moveSpeed": 412,
+      "damageMult": 1.12,
+      "reachMult": 1.05,
+      "attackSpeedMult": 1.06,
+      "cooldownMult": 0.96,
+      "bladeLengthMult": 0.95,
+      "bladeCurvature": 0,
+      "vfxScale": 1.12,
+      "dodgeSpeedMult": 1.24,
       "energyGainMult": 1.08
     }
   }

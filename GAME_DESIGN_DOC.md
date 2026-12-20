@@ -59,16 +59,16 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 
 ## 4. Danh Sách Nhân Vật (Hero Roster — Thang Độ Khó 7 Sao ★)
 
-### 1. RONIN — *Lãng Khách Trường Kiếm* (Đấu Sĩ • Hạng S+ • Độ khó 3/7 ★ • Sức mạnh 4/5 • Cơ động 2/5)
-* **Cân bằng 2026-12:** `280 HP`, `38 ATK`, `32 Giáp / 20 Giáp Phép`, `damageMult 1.32`, `attackSpeedMult 1.04`. Dùng tăng trưởng/Chiêu Mộ/UI S+; quyền sở hữu đã lưu được giữ. [Bảng delta và luật map](docs/BALANCE_UPDATE_2026-12.md).
-* **Nhận diện:** Lõi tối viền cam-vàng, mặc **giáp nhẹ (+20 Giáp)** (giáp ngực, giáp vai, giáp cẳng tay) và cầm **1 thanh Trường Kiếm (Longsword)** dài uy lực; tốc độ chạy -20%, tầm đánh +10%, sát thương +5%.
+### 1. RONIN — *Lãng Khách Trường Kiếm* (Đấu Sĩ • Hạng S • Độ khó 3/7 ★ • Sức mạnh 8/9 • Cơ động 5/9)
+* **Cân bằng Tầng Bậc & Chỉ số:** `255 HP`, `31 ATK`, `22 Giáp / 15 Giáp Phép`, `damageMult 1.12`, `attackSpeedMult 1.04`. Mua thẳng `12,750 Souls` (Hạng S) với tăng trưởng Lv.1→Lv.5 chuẩn S (`+45% HP`, `+46% ATK`, `+18 Giáp`, `+12 GP`, lực chiến Lv.5 `~980`). Quyền sở hữu đã lưu được giữ.
+* **Nhận diện:** Lõi tối viền cam-vàng, mặc **giáp nhẹ (+22 Giáp)** (giáp ngực, giáp vai, giáp cẳng tay) và cầm **1 thanh Trường Kiếm (Longsword)** dài uy lực; tốc độ chạy 364, tầm đánh +10%.
 * **Nội tại & Buff:** **Kiếm Ý** — tích 5 đòn trúng phóng **Sóng Hỏa Kiếm tầm trung xuyên đích + hồi 8 HP**; **Perfect Dodge** tự động tung **Phản Chém Iaido chữ X**; kết thúc Hit 5 vẩy tàn lửa *Chiburi*.
 * **Đánh thường (`Click/J`):** Combo 5 đòn Trường Kiếm tầm xa (`Lùi+Click` xoay sau xuyên đỡ, `Chạy+Click` lướt đâm, Hit 3 xoay 360°, Hit 5 X-Cross, 1 Air Plunge).
 * **E (*Blazing Pierce / Meteor Dive*):** Lướt xuyên trên mặt đất hoặc lao chéo nổ cột lửa từ trên không.
 * **Q (*Vạn Kiếm Quy Tông* — CD 9.6s):** Nhảy cao hơn (+22% lực nhảy) triệu hồi **vòng tròn 15 thanh kiếm bay**, hất tay chỉ thẳng về hướng kẻ địch phóng liên hoàn gây choáng nhẹ → đáp đất tạo sóng chấn động **choáng 5m trong 2s** + **20% kháng sát thương trong 3s**.
 
-### 2. ALKONE — *Huyết Đao Hành Giả* (Sát Thủ • Hạng SS • Độ khó 5/7 ★ • Sức mạnh 4/5 • Cơ động 5/5)
-* **Nhận diện:** Lõi tối viền đỏ hồng, **khăn quàng mùa đông vật lý dây**, dáng đứng **Contrapposto** khoanh tay trái, tay phải **tung hứng 1 con dao xoay cao trên đầu**. Chỉ số: **+10 Giáp**, **-10% HP** (`135 HP`), tốc độ đánh thường chậm hơn nhẹ và có **thời gian hồi 3 giây sau mỗi 5 đòn đánh thường**.
+### 2. ALKONE — *Huyết Đao Hành Giả* (Sát Thủ • Hạng S+ • Độ khó 6/7 ★ • Sức mạnh 8/9 • Cơ động 7/9)
+* **Nhận diện:** Lõi tối viền đỏ hồng, **khăn quàng mùa đông vật lý dây**, dáng đứng **Contrapposto** khoanh tay trái, tay phải **tung hứng 1 con dao xoay cao trên đầu**. Chỉ số: `205 HP`, `31 ATK`, `10 Giáp / 12 GP`, `moveSpeed 370` (+55 tốc chạy gốc), tăng trưởng chuẩn S+ (`~1005` lực chiến Lv.5, tổng `668` Ngọc nâng cấp).
 * **Nội tại & `[R]` Tốc Biến Phi Đao:** Bấm **`R`** để tốc biến ngay đến vị trí phi đao đang lơ lửng! Hạ gục kẻ địch trong lúc bật `Q` Huyết Nộ lập tức **RESET hồi chiêu E**.
 * **E (*Tam Giác Ngược ▽*):** Vung tay ném 1 phi đao; trúng địch **choáng 1s**, tốc biến châm 1 nhát và bung **3 phi đao lơ lửng hình tam giác ngược cao (5s)** kèm tăng độ cao nhảy. Nhảy chạm dao hoặc bấm `R` tốc biến tới dao rồi `Click/J` chích cực thốn; nhặt đủ 3 dao nổ X-Cross + **giảm 15% hồi chiêu E**.
 * **Q (*Huyết Nộ — Giới Hạn 5s*):** Cú lao tầm ngắn (xịt mất chiêu!). Trúng kích **đúng 5 giây miễn ST vật lý** (đồng thời **giảm 15% tốc chạy**), **hút 5–10% máu**, chạm **10 đòn kích Chí Mạng +100%**.
@@ -87,7 +87,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **E (*Xích Giáo Lửa 10m — Radar Không Hỗ Trợ*):** Bước lùi, hơi cúi đầu mắt ngẩng lên và vòng chuỗi xích sau lưng; **làm chậm thời gian 3s** kèm **Radar hình nón quét lên xuống liên tục KHÔNG tự ngắm**. Bấm dừng (`E` / `Click`) ở góc nào, chuỗi xích mũi giáo lửa đâm xuyên **10m (`500px` trên bản đồ 100m)** theo đúng góc đó, gây **+120% sát thương bộc phát** & ép toàn bộ địch trúng vào hoạt ảnh **bị đâm xuyên (`impaled`)**!
 * **Q (*Anh Đào Thế Thân Khắp 100m + `[F]` Gọi Hoa Bay Về + Click Biến Chém*):** Khi thế thân đã bật, đòn hoặc chiêu đầu tiên chạm ChinD được né và tạo **34 cánh hoa anh đào rơi thưa khắp bản đồ 100m** (chạm đất biến mất), ChinD rút **kiếm thẳng**. Người chơi **click chuột vào vị trí bất kỳ (đất/không trong phạm vi đánh địch)** để biến đến chém rồi rút về cánh hoa an toàn gần địch (**đánh xịt -2 lá**, **đòn hoặc chiêu kế tiếp trúng vẫn gây sát thương và làm mất hết hoa**). Khi sắp hết hoa gần địch, bấm **`F`** để gọi hoa từ xa bay về vùng đánh tiếp tục combat — bấm **`F` lần nữa** để hủy gọi khi cần an toàn! Kết hợp bấm **`R`** bê kẻ địch ném ngang ngã dồn đội địch (`stunned`).
 
-### 5. AETHER — *Lôi Tinh Pháp Sư* (Pháp Sư • Độ khó 3/7 ★ *(dễ tiếp cận hơn Ronin trong PvE)* • Sức mạnh 5/5 • Cơ động 2/5)
+### 5. AETHER — *Lôi Tinh Pháp Sư* (Pháp Sư • Hạng B • Độ khó 2/7 ★ • Sức mạnh 6/9 • Cơ động 5/9)
 * **Nhận diện:** Áo choàng pháp sư lam đen, mũ trùm phép, **Túi Phép phát sáng** bên hông và **Trượng Lôi Tinh (Astral Thunder Staff)** phát quang đỉnh tinh thể. Chỉ số: **+5 Giáp / +25 Giáp Phép** (cùng hệ thống Giáp Phép mới cho cả 4 tướng cũ: Ronin +15, Alkone +12, ChinD +10, Denrai +8).
 * **Đánh thường (`Click/J`):** Ném **Túi Phép** tầm trung-xa phát nổ diện rộng gây **Sát Thương Phép** (có biến thể ném chéo trên không).
 * **E (*Lôi Quang 360°* — CD 12s, duy trì 5.8s):** Giữ chuột trái xoay trọn **vòng tròn 360°** quanh Aether: duy trì ST phép cao + bùng nổ 110%, **xuyên +15% Giáp Phép**, **Làm chậm 40% trong 2s**!
@@ -141,7 +141,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
   * **Trúng giao điểm.** Địch nhận Vết Q (`22 ST/vết`, tối đa 12 vết), nhân thêm `+25%` mỗi giao điểm (tối đa `+75%`), đồng thời kích nổ gộp Vết thường đang có. Boss áp `bossMarkScale = 0.7`.
   * **Trúng nét thường.** Mỗi địch trên đường chém lúc tra kiếm, kể cả khi đang di chuyển, nhận `22 ST` gốc một lần và bị choáng `1s`. Boss chịu làm chậm 25% trong `1s`.
 
-### 10. TAKAYO — *Chiến Giáp Titan* (Đấu Sĩ • Hạng S • Độ khó 4/7 ★ • Sức mạnh 5/5 • Cơ động 3/5 • ✅ Đã Triển Khai)
+### 10. TAKAYO — *Chiến Giáp Titan* (Đấu Sĩ • Hạng A+ • Độ khó 3/7 ★ • Sức mạnh 8/9 • Cơ động 4/9 • ✅ Đã Triển Khai)
 * **Nhận diện:** Lõi xanh đen cơ giáp, viền chàm-lam (`#6366f1`) và lò phản ứng ngực. Bật `Q` phóng to `1.48x` thành **Robot Đại Cỡ** với vai giáp khối, chân bọc thép và hai găng thủy lực có ống đẩy ở khuỷu tay.
 * **Chỉ số chuẩn:** `280 HP` • `31 ATK Vật Lý` • `26 Giáp / 16 Giáp Phép` • `moveSpeed 348` • `CD E 7.8s (4.2s trong Q) / CD Q 16.8s`.
 * **Đánh thường (`Click/J`):** Combo bốn đòn luân phiên hai tay. Đòn ba đấm móc hất tung. Đòn bốn đập bằng cả hai găng và phá giáp. Có húc vai khi chạy và bổ xuống từ trên không.
@@ -174,7 +174,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
 * **E (*Tuyệt Phản — Parry 0.24s* • CD 5.4s):** Vào thế đỡ kiếm `0.24s` (`0.40s` trong Q). Chặn **100% sát thương** đòn/đạn/skill địch, kích slow-mo nhẹ, lập tức chém phản **Sóng Chân Không** cực đau (Choáng `0.9s` / Boss chậm 25%), hồi **+22 Năng Lượng** & **RESET hồi chiêu E ngay lập tức**! (Parry hụt bị hở `0.2s`).
 * **Q (*Nhất Kiếm Đoạt Thời* • 4.5s • Không hồi chiêu/tốn NL hoặc HP):** Khi hết miền, Q mở **Kiếm Vực ánh trăng** `4.5s` qua hoạt ảnh `0.46s`. Trong miền, Click/J và Q nối đòn thường liên tục, phóng **Ảo Ảnh Phản Kiếm**. Tốc chạy tăng 25% và mỗi nhát đánh thường trúng có 10% cơ hội choáng 0,35 giây. Boss chịu làm chậm ngắn; không làm mới miền, tích lại Kiếm Khí hay cấp bất tử từ Q. Nới Parry E lên `0.40s`, hết miền **Chém Đứt Không Gian**. Q tôn trọng khóa hành động và input buffer `0.16s`.
 
-### 14. CHRONOS — *Thời Không Thuật Sư* (Pháp Sư • Độ khó 5/7 ★ • Hạng S • ✅ Đã Triển Khai)
+### 14. CHRONOS — *Thời Không Thuật Sư* (Pháp Sư • Độ khó 5/7 ★ • Hạng S+ • Gacha/Mảnh • ✅ Đã Triển Khai)
 * **Nhận diện (`chrono_clock`):** Tông Vàng Cổ Điển & Lam Thời Không (`#fbbf24` / `#38bdf8`), vòng bánh răng đồng hồ quay chậm sau lưng, trượng cát/kim đồng hồ.
 * **Chỉ số chuẩn:** `138 HP` • `28 ATK Phép` • `6 Giáp / 22 Giáp Phép` • `18% CRIT / 160% ST CRIT` • `moveSpeed 364` • `CD E 9.6s / CD Q 19.2s`.
 * **Nội tại (*Bóng Thời Gian 3.5s*):** Liên tục lưu vị trí & HP `3.5s` trước và hiển thị **Bóng Đồng Hồ mờ** tại vị trí quá khứ.
@@ -204,7 +204,7 @@ Khi dàn tướng mở rộng, **Sảnh Chờ (Lobby)** sẽ tách gọn khỏi 
   * **Pha 1 — Múa Đường Rồng (`2.0s` slow-mo nhẹ):** Kéo chuột vẽ đường rồng uốn lượn tự do. Tầm nhìn và giới hạn chiều dài tăng 40%, tối đa `2520px`. Bấm `R`/RMB hoặc chờ hết giờ để phóng. Đường uốn qua nhiều địch tăng tới `+35%` uy lực. Đối thủ PvP LAN chỉ thấy rồng khi rồng bay qua.
   * **Pha 2 — Triệu Hồi Cự Long Lửa:** Màn hình tối nhẹ & rung chấn mạnh (`shake 28`), **Cự Long Lửa khổng lồ** gầm vang lao dọc theo **đúng đường rồng vừa múa** — **đầu rồng lướt tới đâu gây sát thương nhiều lần chạm tới đó (`0.16s`/nhịp khi cuộn/vòng lại)** lên **mọi mục tiêu đi qua**, áp tối đa **6 tầng Hỏa Đạo**, gây **Choáng `1.4s`** (Boss chậm 25% + cháy nặng) và kích nổ toàn bộ Rượu Độc!
 
-### 17. TFUNEON — *Đặc Nhiệm Lá Chắn SWAT* (Đa Năng / Hybrid • Độ khó 5/7 ★ • Sức mạnh 7/9 • Cơ động 5/9 • ✅ Đã Triển Khai)
+### 17. TFUNEON — *Đặc Nhiệm Lá Chắn SWAT* (Đa Năng / Hybrid • Hạng S • Độ khó 5/7 ★ • Sức mạnh 8/9 • Cơ động 5/9 • ✅ Đã Triển Khai)
 * **Nhận diện (`swat_shield`):** Tông Xanh Lam Chiến Thuật & Bạc Thép (`#3b82f6` / `#60a5fa`), mũ bảo hộ chiến thuật có kính chắn visor, **Khiên Chống Đạn SWAT** có khe nhìn, mang 2 dùi cui (**Dùi Cui Thép** & **Dùi Cui Điện**), **Súng Trường Tác Chiến** và **Tiểu Liên (SMG)** nòng rực nhiệt. Âm thanh **100% Web Audio Synth** (không cần file ngoài).
 * **Chỉ số chuẩn:** `255 HP` • `31 baseAtk (Vật Lý)` • `27 Giáp / 18 Giáp Phép` • `20% CRIT / 172% ST CRIT` • `moveSpeed 360` • giảm 10% hồi chiêu, E còn `5,94s` và Q còn `12,96s` trước trang bị.
 * **Nội tại (*Tự Đổi Cự Ly & Thanh Ức Chế `0–100`*):**
@@ -257,10 +257,10 @@ Ba tướng có 50% cơ hội giữ thế khi trúng đòn hoặc chiêu gây kh
 
 | Tướng | Vai trò | Hạng | Độ khó | Cơ chế |
 | :--- | :--- | :---: | :---: | :--- |
-| **FUTUGO** | Pháp sư | B | 3★ | 230 HP, 27 ATK, damageMult 1.12, tốc đánh 1.06. Hạt 98% ATK; E 110 độ bền/5s (CD 5.6s). Q ba đợt ×90% ATK, bán kính 145px; nổ 48% ATK/hạt (Boss ×0.7), slow 1.1s, CD 12s. |
-| **AODAWA** | Đấu sĩ | S | 7★ | Tầm nhìn thường tăng 15%. Combo chém → quật → chọc gây 40 → 45 → 61 sát thương cơ bản. Đòn bổ trên không gây 47. Mỗi đòn thường có 25% cơ hội gây thêm sát thương chuẩn bằng 35% ATK. Đòn chọc hoặc E trúng địch tích tối đa ba tầng Thế Sơn. E Thạch Trấn nhảy đập, Q Địa Mạch Phá nâng nền và tiêu Thế Sơn để tăng sát thương. |
-| **MOUTTE** | Pháp sư | S+ | 6★ | Trang phục Lôi Vũ. Đánh thường luân phiên hai tay, tầm 7 m. E Lôi Bộ tốc biến 24 m, cấp khiên bằng 10% máu trong tối đa 5 giây. Cú lao trực tiếp phát nổ tại địch trúng, gây 290% ATK phép chí mạng ×1,5 và làm chậm 1,6 giây. Vệt điện tồn tại 2 giây, giật nhẹ mỗi 0,4 giây, từ 12% ATK phép và tăng dần khi đứng liên tục. Moutte chịu nửa sát thương giật phụ. Q mở vòng ngắm 16 m, tăng tầm nhìn 20%. Click ghim địch rồi bấm Q hoặc click trong 3 giây để tiêu 100 năng lượng và bắn Sư Điểu. Sư Điểu xuyên né của mục tiêu đã ghim. Khi chạm, cú nổ gây 460% ATK phép và làm chậm 2,2 giây. Hồi cơ bản 20 giây từ lúc bắn. Quá hạn ghim hoặc hủy ngắm hồi 10 giây. |
-| **ACHIKO** | Hybrid xạ thủ · triệu hồi | SS | 6★ | Mũi tên vật lý đặt Dấu Săn trong 5 giây. E hiện trước đường bay của ưng, tầm tối đa 13 m. Ưng gây sát thương một lần lên mỗi địch nó bay qua và rỉ máu trong 3 giây. Q mở góc nhìn thêm 40% và cho ngắm tối đa 2,4 giây. Bấm đánh hoặc Q lần nữa để thả một đại tiễn bay thẳng xuyên giáp và vật cản. Trúng địch thường gây choáng 2 giây. Boss chịu làm chậm theo luật chung. Sau khi bắn, Achiko tăng 45% tốc bắn và thêm 10% hút máu trong 5 giây. |
+| **FUTUGO** | Pháp sư | B | 2★ | 230 HP, 27 ATK, damageMult 1.12, tốc đánh 1.06. Hạt 98% ATK; E 110 độ bền/5s (CD 5.6s). Q ba đợt ×90% ATK, bán kính 145px; nổ 48% ATK/hạt (Boss ×0.7), slow 1.1s, CD 12s. Nội tại Lv.2–5 riêng (Mầm Nảy Rễ Sâu → Cổ Thụ Bừng Nở). |
+| **AODAWA** | Đấu sĩ | A+ | 3★ | Tầm nhìn thường tăng 15%. Combo chém → quật → chọc gây 40 → 45 → 61 sát thương cơ bản. Đòn bổ trên không gây 47. Mỗi đòn thường có 25% cơ hội gây thêm sát thương chuẩn bằng 35% ATK. Đòn chọc hoặc E trúng địch tích tối đa ba tầng Thế Sơn. E Thạch Trấn nhảy đập, Q Địa Mạch Phá nâng nền và tiêu Thế Sơn để tăng sát thương. Nội tại Lv.2–5 riêng (Đại Đao Trầm Trọng → Địa Mạch Sụp Đổ). |
+| **MOUTTE** | Pháp sư | S+ | 4★ | Trang phục Lôi Vũ. Đánh thường luân phiên hai tay, tầm 7 m. E Lôi Bộ tốc biến 24 m, cấp khiên bằng 10% máu trong tối đa 5 giây. Cú lao trực tiếp phát nổ tại địch trúng, gây 290% ATK phép chí mạng ×1,5 và làm chậm 1,6 giây. Vệt điện tồn tại 2 giây, giật nhẹ mỗi 0,4 giây, từ 12% ATK phép và tăng dần khi đứng liên tục. Moutte chịu nửa sát thương giật phụ. Q mở vòng ngắm 16 m, tăng tầm nhìn 20%. Click ghim địch rồi bấm Q hoặc click trong 3 giây để tiêu 100 năng lượng và bắn Sư Điểu. Sư Điểu xuyên né của mục tiêu đã ghim. Khi chạm, cú nổ gây 460% ATK phép và làm chậm 2,2 giây. Hồi cơ bản 20 giây từ lúc bắn. Quá hạn ghim hoặc hủy ngắm hồi 10 giây. Nội tại Lv.2–5 riêng (Tia Sét Liên Hoàn → Thiên Lôi Phán Quyết). |
+| **ACHIKO** | Hybrid xạ thủ · triệu hồi | S | 4★ | Mũi tên vật lý đặt Dấu Săn trong 5 giây. E hiện trước đường bay của ưng, tầm tối đa 13 m. Ưng gây sát thương một lần lên mỗi địch nó bay qua và rỉ máu trong 3 giây. Q mở góc nhìn thêm 40% và cho ngắm tối đa 2,4 giây. Bấm đánh hoặc Q lần nữa để thả một đại tiễn bay thẳng xuyên giáp và vật cản. Trúng địch thường gây choáng 2 giây. Boss chịu làm chậm theo luật chung. Sau khi bắn, Achiko tăng 45% tốc bắn và thêm 10% hút máu trong 5 giây. Nội tại Lv.2–5 riêng (Mắt Ưng Truy Dấu → Đại Tiễn Xuyên Mây). |
 
 Bộ chiêu và thông số gốc dùng chung trong PvE và PvP. Bụi gai cản cầu phép thông thường và các viên đạn như đạn lục DENRAI hoặc đạn súng trường TFUNEON. Dấu Săn đi theo nhân vật thật nếu NAGOZAE hoán đổi vị trí.
 
@@ -322,6 +322,7 @@ Nội tại ẩn của Sơn Lâm không liệt kê trên thẻ tướng. **Achik
     * Tài khoản mới nhận sẵn **400 Souls + bộ đồ Thường cơ bản** (save cũ tự động migrate an toàn & hoàn Souls).
     * **Cửa Hàng Cố Định** (Đồ Bảo Đảm Thường → Sử Thi) + **Kệ Hiếm Xoay Vòng** (4 món, làm mới tốn `90 Souls`).
     * **Đúc Cổ Vật** có giá 180 Souls ×1 hoặc 1.620 Souls ×10. Lượt thường có bảo đảm từ Sử Thi ở mốc 10 và Huyền Thoại hoặc Thần Thoại ở mốc 30. Mỗi lượt thử Cầu Vồng với tổng tỉ lệ 0,01%, chia đều giữa các thẻ còn thiếu. Trúng Cầu Vồng cộng tiến độ bảo đảm thường và để dành lượt bảo đảm đã đến hạn cho phần thưởng thường kế tiếp. Mỗi thẻ chỉ sở hữu một bản, chỉ nhận qua Đúc Cổ Vật và giữ vĩnh viễn trong kho.
+    * **Chiêu Mộ Tướng (100% — phân bổ 4 SS · 6 S+ · 6 S · 3 A+ · 2 A · 3 B):** Tướng Nguyên Con `16.0%` (`SS 0.20% · S+ 0.75% · S 1.75% · A+ 2.60% · A 2.70% · B 8.00%`), Mảnh 1–5 `64.0%` (`SS 1.60% · S+ 4.20% · S 7.20% · A+ 10.50% · A 11.00% · B 29.50%`), Ngọc Lục Bảo `20.0%`. Enader giữ trọng số `0.25×` trong bể SS. Bảo đảm ≥S ở lượt 25, ≥S+ ở lượt 70. `S+`/`SS` chỉ nhận qua Chiêu Mộ hoặc ghép 40 mảnh; `B`/`A`/`A+`/`S` mua thẳng bằng Souls (`1,800 / 3,900 / 7,200 / 12,750`).
     * **Gacha Ngọc Lục Bảo** có giá `160 Souls ×1` hoặc `1,440 Souls ×10`. Mỗi lượt cho `1, 3, 4, 9, 17` hoặc `40` ngọc. Sau 19 lượt liên tiếp dưới 9 ngọc, lượt thứ 20 bảo đảm ít nhất 9 ngọc. Hình viên ngọc xuất hiện trong Cửa Hàng và khi lật thẻ thưởng.
     * **Phân Giải (Salvage):** Hoàn `45%` Souls cho đồ/ngọc thừa (tự động bảo vệ đồ đang mặc trên tướng).
   * **UI Solo Hero Showcase 52% + Sơ Đồ Lắp Đồ Quanh Nhân Vật & Kho Đồ Grid (`src/components/ArmoryOverlay.tsx`):**

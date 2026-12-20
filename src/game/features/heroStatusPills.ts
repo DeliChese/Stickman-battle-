@@ -128,11 +128,13 @@ export interface HeroStatusPillSource {
   kohanoEscapeWindowTimer?: number;
   kohanoBlinkCooldown?: number;
   kohanoUltTimer?: number;
-  kohanoCloneCount?: number;
   kohanoChoking?: boolean;
   kohanoChokeChargePct?: number;
   kohanoChokeResistPct?: number;
   kohanoSilenceRemaining?: number;
+  kohanoShadowCritTimer?: number;
+  /** Shared debuff: local player's Ult [Q] locked out by rival Kohano [E] (2.8s) */
+  silencedByKohanoRemaining?: number;
   // Enader
   enaderAmmo?: number;
   enaderMaxAmmo?: number;
@@ -144,6 +146,7 @@ export interface HeroStatusPillSource {
   enaderStealthTimer?: number;
   enaderSniperActive?: boolean;
   enaderSniperFireCd?: number;
+  enaderNpcSpeedTimer?: number;
 }
 
 /**
@@ -1034,7 +1037,7 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           id: 'kohano.ult',
           characterId: 'kohano',
           kind: 'timer',
-          label: 'BẮT LẺ',
+          label: 'SĂN LẺ 1v1',
           value: `(${s.kohanoUltTimer}s)`,
           detail: '· +25% TỐC · +20% KHÁNG CC',
           tone: 'empowered',
@@ -1043,29 +1046,29 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           priority: 190,
         });
       }
-      if ((s.kohanoCloneCount ?? 0) > 0) {
-        pills.push({
-          id: 'kohano.clones',
-          characterId: 'kohano',
-          kind: 'stack',
-          label: 'PHÂN THÂN',
-          value: `${s.kohanoCloneCount}`,
-          tone: 'default',
-          cssClass: 'resist',
-          icon: 'users',
-          priority: 191,
-        });
-      }
       if (s.kohanoChoking) {
         pills.push({
           id: 'kohano.choke',
           characterId: 'kohano',
           kind: 'gauge',
-          label: `SIẾT CỔ · LỰC ${s.kohanoChokeChargePct ?? 0}%`,
+          label: `SIẾT CỔ 1v1 · LỰC ${s.kohanoChokeChargePct ?? 0}%`,
           detail: `· KHÁNG ${s.kohanoChokeResistPct ?? 0}%`,
           tone: 'danger',
           cssClass: 'empowered',
           icon: 'flame',
+          priority: 191,
+        });
+      }
+      if ((s.kohanoShadowCritTimer ?? 0) > 0) {
+        pills.push({
+          id: 'kohano.shadowCrit',
+          characterId: 'kohano',
+          kind: 'timer',
+          label: 'BƯỚC HẺM ĐÊM · 100% CRIT',
+          value: `(${s.kohanoShadowCritTimer}s)`,
+          tone: 'empowered',
+          cssClass: 'stab-ready',
+          icon: 'sparkle',
           priority: 192,
         });
       }
@@ -1087,10 +1090,10 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           id: 'kohano.silence',
           characterId: 'kohano',
           kind: 'timer',
-          label: 'CÂM LẶNG Q',
+          label: 'KHÓA ULTI ĐỊCH [Q]',
           value: `(${s.kohanoSilenceRemaining}s)`,
           tone: 'danger',
-          cssClass: 'resist',
+          cssClass: 'venom-danger',
           icon: 'shield',
           priority: 194,
         });
@@ -1106,11 +1109,24 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           kind: 'stack',
           label: 'ẢO ẢNH THÀNH PHỐ',
           value: `${s.enaderNpcAlive ?? 0}/${s.enaderNpcTotal ?? 10} NPC`,
-          detail: '· 90 HP',
+          detail: '· 70 HP · +40% TẦM NHÌN',
           tone: 'empowered',
           cssClass: 'aberration',
           icon: 'shield',
           priority: 200,
+        });
+      }
+      if ((s.enaderNpcSpeedTimer ?? 0) > 0) {
+        pills.push({
+          id: 'enader.npcSpeed',
+          characterId: 'enader',
+          kind: 'timer',
+          label: 'BÓNG ĐÔ THỊ · +12% TỐC',
+          value: `(${s.enaderNpcSpeedTimer}s)`,
+          tone: 'empowered',
+          cssClass: 'resist',
+          icon: 'sparkle',
+          priority: 201,
         });
       }
       if (s.enaderSniperActive) {
@@ -1139,6 +1155,21 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
       }
       break;
     }
+  }
+
+  // Visible to the silenced target in PvP / duel so BOTH players see the exact 2.8s Ult lockout countdown!
+  if ((s.silencedByKohanoRemaining ?? 0) > 0) {
+    pills.push({
+      id: 'debuff.kohanoLockout',
+      characterId: s.characterId,
+      kind: 'timer',
+      label: 'BỊ KHÓA ULTI [Q]',
+      value: `(${s.silencedByKohanoRemaining}s)`,
+      tone: 'danger',
+      cssClass: 'venom-danger',
+      icon: 'shield',
+      priority: 5,
+    });
   }
 
   return pills.sort((a, b) => a.priority - b.priority);

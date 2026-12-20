@@ -3,7 +3,7 @@
     "id": "aether",
     "name": "AETHER",
     "titleVi": "Lôi Tinh Pháp Sư",
-    "tier": "A",
+    "tier": "B",
     "summonQuote": "Bầu trời tối lại rồi. Nghe tiếng sấm chứ?",
     "role": "mage",
     "roleLabelVi": "Pháp Sư",
@@ -11,10 +11,10 @@
     "weaponStyle": "magic_staff",
     "weaponName": "Astral Thunder Staff",
     "playable": true,
-    "difficultyStars": 3,
-    "difficultyLabel": "Chiến Thuật",
+    "difficultyStars": 2,
+    "difficultyLabel": "Nhập Môn",
     "ratings": {
-      "power": 7,
+      "power": 6,
       "mobility": 5
     },
     "description": "Pháp sư lôi điện tầm xa, quét tia sét 360° và bay gọi bão sét toàn sàn trong 7 giây.",
@@ -65,7 +65,7 @@
     "id": "chronos",
     "name": "CHRONOS",
     "titleVi": "Thời Không Thuật Sư",
-    "tier": "S",
+    "tier": "S+",
     "summonQuote": "Thời gian của ngươi dừng lại ở đây.",
     "role": "mage",
     "roleLabelVi": "Pháp Sư",
@@ -76,7 +76,7 @@
     "difficultyStars": 5,
     "difficultyLabel": "Chiến Thuật",
     "ratings": {
-      "power": 7,
+      "power": 8,
       "mobility": 6
     },
     "description": "Thuật sư thời gian tua ngược hồi máu và đóng băng toàn sàn để nổ dồn sát thương.",
@@ -197,8 +197,8 @@
     "weaponStyle": "seed_staff",
     "weaponName": "Trượng Mầm Bạc",
     "playable": true,
-    "difficultyStars": 3,
-    "difficultyLabel": "Chiến Thuật",
+    "difficultyStars": 2,
+    "difficultyLabel": "Nhập Môn",
     "ratings": {
       "power": 6,
       "mobility": 4
@@ -259,11 +259,11 @@
     "weaponStyle": "lightning_wings",
     "weaponName": "Cánh Lôi Quang",
     "playable": true,
-    "difficultyStars": 6,
-    "difficultyLabel": "Siêu Khó",
+    "difficultyStars": 4,
+    "difficultyLabel": "Đột Kích",
     "ratings": {
       "power": 9,
-      "mobility": 5
+      "mobility": 8
     },
     "description": "Pháp sư lơ lửng với đôi cánh điện vàng, luân phiên hất điện từ hai tay, tốc biến qua kẻ địch và phóng sư điểu điện bám mục tiêu.",
     "skills": {

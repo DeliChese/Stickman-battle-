@@ -23,6 +23,9 @@ import {
   EMERALD_RARE_PITY_THRESHOLD,
   EmeraldGachaPullResult,
   GENERAL_GACHA_EMERALD_DROPS,
+  GENERAL_GACHA_EMERALD_TOTAL_PCT,
+  GENERAL_GACHA_FULL_HERO_TOTAL_PCT,
+  GENERAL_GACHA_SHARD_TOTAL_PCT,
   HERO_RECRUIT_SINGLE_COST,
   HERO_RECRUIT_TEN_COST,
   HERO_S_PITY_THRESHOLD,
@@ -357,11 +360,11 @@ export function ShopGachaOverlay({
 
                 {/* 3-Layer Ratio Overview */}
                 <div className="gacha-layer-summary font-display">
-                  <span style={{ color: '#fde047' }}>Tướng Nguyên Con: 16%</span>
+                  <span style={{ color: '#fde047' }}>Tướng Nguyên Con: {GENERAL_GACHA_FULL_HERO_TOTAL_PCT}%</span>
                   <span>·</span>
-                  <span style={{ color: '#38bdf8' }}>Mảnh (1–5): 64%</span>
+                  <span style={{ color: '#38bdf8' }}>Mảnh (1–5): {GENERAL_GACHA_SHARD_TOTAL_PCT}%</span>
                   <span>·</span>
-                  <span style={{ color: '#34d399' }}>Ngọc Lục Bảo: 20%</span>
+                  <span style={{ color: '#34d399' }}>Ngọc Lục Bảo: {GENERAL_GACHA_EMERALD_TOTAL_PCT}%</span>
                 </div>
 
                 {/* Formal Tier Percentage Table: Full Hero % + Shard % */}

@@ -7,23 +7,35 @@ import { computeSkeleton, evaluateTargetPose } from '../rig';
 import type { Vec2 } from '../types';
 
 export const ENADER_CONFIG = {
-  baseHp: 260,
+  baseHp: 200,
+  moveSpeed: 350,
   pistolMagSize: 8,
   pistolRangePx: 25 * PIXELS_PER_METER, // 25m = 1250px
   pistolFireInterval: 0.15,
   pistolReloadSeconds: 2.0,
   pistolBulletSpeed: 1750,
   npcCount: 10,
-  npcMaxHp: 90, // Lowered NPC HP so summons can be cleared reliably
+  npcMaxHp: 70, // 70 HP x 10 = 700 HP total meat-shield pool
   npcSpeed: 175,
   stealthDuration: 0, // No stealth (only Denrai can go invisible)
   stealthSpeedBonus: 0,
   cityCooldownAfterEnd: 10.0,
-  sniperCooldown: 17.0, // +2s cooldown (was 15.0s)
+  cityVisionZoomDivisor: 1.4, // +40% map view range strictly while [E] City Illusion is active
+  sniperCooldown: 17.0,
   sniperFireInterval: 2.0,
   sniperLaserTelegraph: 0.28,
-  sniperDamageMult: 2.655, // -10% damage per shot (was 2.95)
-  sniperVisionZoomMult: 1.0, // No extra camera zoom-out
+  sniperDamageMult: 2.655, // -10% damage per shot
+  sniperVisionZoomMult: 1.0, // Inherits [E] +40% automatically; never double-stacks
+  // Custom Lv.2–Lv.5 progression constants
+  lv2FinalRoundsBonus: 0.2, // Pistol rounds 7 and 8 deal +20% damage
+  lv2ReloadReductionSec: 0.3, // Reduce reload time by 0.3s (2.0s -> 1.7s)
+  lv3CityPostureBreakBonus: 0.15, // +15% Posture Break during City Illusion
+  lv3CityAttackSpeedBonus: 0.1, // +10% Attack Speed during City Illusion
+  lv4FirstSniperCritDmgBonus: 0.15, // First [Q] sniper shot +15% bonus Crit DMG
+  lv5SniperDmgBonus: 0.2, // [Q] gains +20% damage
+  lv5NpcDeathEnergyGain: 3, // +3 Energy per destroyed City NPC
+  lv5NpcDeathSpeedBonus: 0.12, // +12% Move Speed for 1.5s per destroyed City NPC
+  lv5NpcDeathSpeedDuration: 1.5,
 } as const;
 
 export interface EnaderCityNpc {
@@ -51,6 +63,7 @@ export interface EnaderBullet {
   originY: number;
   damage: number;
   isCrit: boolean;
+  isFinalRound?: boolean;
   life: number;
   trail: Vec2[];
 }
@@ -62,6 +75,40 @@ export interface EnaderSniperTrail {
   y2: number;
   life: number;
   maxLife: number;
+}
+
+interface EnaderScanWave {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  collapsing: boolean;
+}
+
+interface EnaderNpcShatter {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  shards: Array<{ dx: number; dy: number; vx: number; vy: number; color: number }>;
+}
+
+interface EnaderMuzzleFlash {
+  x: number;
+  y: number;
+  angle: number;
+  life: number;
+  maxLife: number;
+}
+
+interface EnaderRailEmber {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: number;
 }
 
 export interface EnaderSnapshot {
@@ -76,19 +123,59 @@ export interface EnaderSnapshot {
   sniperActive: boolean;
   sniperFireCd: number;
   sniperCharging: boolean;
+  cityVisionActive: boolean;
+  npcKillSpeedTimer: number;
 }
 
 const NPC_SHIRTS = [0x38bdf8, 0x94a3b8, 0x64748b, 0x0ea5e9, 0x475569, 0x22d3ee, 0xe2e8f0, 0x0891b2];
 const NPC_PANTS = [0x0f172a, 0x1e293b, 0x334155, 0x1e3a5f];
 
 /**
- * Modular controller for Enader (SS Marksman, extra-rare gachaWeight 0.25):
- * - 8-bullet pistol (25m, 0.15s interval, 2.0s reload)
- * - E: City Illusion backdrop takeover + 10 roaming civilian NPCs (90 HP each) that body-block
- *      projectiles & skills; ends only when all 10 NPCs are defeated. No stealth.
- * - Q: Scouter Sniper mode (100 Energy, 17s CD, requires City Illusion active):
- *      sheds backpack, switches shades -> Scouter, pistol -> global un-dodgeable rail sniper
- *      with red laser telegraph, 2.0s interval, and white vapor bullet trail.
+ * Draws subtle translucent cyan/amber scouter corner brackets at viewport edges
+ * strictly while Enader's +40% City Illusion vision is active.
+ */
+export function drawEnaderCityHudOverlay(
+  g: Graphics,
+  viewW: number,
+  viewH: number,
+  visionAlpha: number,
+  clock: number
+): void {
+  const a = Math.max(0, Math.min(1, visionAlpha));
+  if (a <= 0.01) return;
+  const pad = 18;
+  const arm = 36;
+  const pulse = 0.8 + Math.sin(clock * 5.2) * 0.2;
+  const cyanA = 0.36 * a * pulse;
+  const amberA = 0.42 * a * pulse;
+
+  const corners: Array<{ x: number; y: number; sx: number; sy: number }> = [
+    { x: pad, y: pad, sx: 1, sy: 1 },
+    { x: viewW - pad, y: pad, sx: -1, sy: 1 },
+    { x: pad, y: viewH - pad, sx: 1, sy: -1 },
+    { x: viewW - pad, y: viewH - pad, sx: -1, sy: -1 },
+  ];
+
+  for (const c of corners) {
+    // Outer cyan bracket
+    g.moveTo(c.x, c.y + c.sy * arm)
+      .lineTo(c.x, c.y)
+      .lineTo(c.x + c.sx * arm, c.y)
+      .stroke({ color: 0x06b6d4, width: 2.2, alpha: cyanA, cap: 'square' });
+    // Inner amber scouter calibration tick
+    g.moveTo(c.x + c.sx * 7, c.y + c.sy * 18)
+      .lineTo(c.x + c.sx * 7, c.y + c.sy * 7)
+      .lineTo(c.x + c.sx * 18, c.y + c.sy * 7)
+      .stroke({ color: 0xf59e0b, width: 1.5, alpha: amberA, cap: 'square' });
+  }
+}
+
+/**
+ * Modular controller for Enader (SS Tactical Recon Marksman, extra-rare gachaWeight 0.25):
+ * - 200 HP, 350 Move Speed
+ * - 8-bullet tactical pistol (25m, 0.15s interval, 2.0s reload; Lv.2 rounds 7-8 +20% DMG & -0.3s reload)
+ * - E: City Illusion with 10 roaming NPCs (70 HP each) + strictly +40% map view range while active
+ * - Q: Scouter Rail-Sniper (100 Energy, 17s CD, requires City Illusion; inherits +40% view range, never stacks)
  */
 export class EnaderController {
   public readonly container = new Container();
@@ -106,16 +193,27 @@ export class EnaderController {
   public sniperActive = false;
   public sniperFireCooldown = 0;
   public sniperTelegraphTimer = 0;
+  public sniperShotsFiredThisUlt = 0;
   public sniperAimTarget: Vec2 = { x: 2800, y: 510 };
   public sniperLockedLine: { x1: number; y1: number; x2: number; y2: number } | null = null;
+
+  // Lv.5 passive state: per-NPC-death +3 Energy & +12% Move Speed for 1.5s
+  public npcKillSpeedTimer = 0;
+  private pendingNpcDeathCount = 0;
 
   public npcs: EnaderCityNpc[] = [];
   public bullets: EnaderBullet[] = [];
   public sniperTrails: EnaderSniperTrail[] = [];
 
+  private scanWaves: EnaderScanWave[] = [];
+  private npcShatters: EnaderNpcShatter[] = [];
+  private muzzleFlashes: EnaderMuzzleFlash[] = [];
+  private railEmbers: EnaderRailEmber[] = [];
+
   private nextNpcId = 1;
   private clock = 0;
   private groundY = 560;
+  private lastOwnerPos: Vec2 = { x: 2500, y: 560 };
 
   constructor() {
     this.container.addChild(this.npcLayer);
@@ -140,10 +238,17 @@ export class EnaderController {
     this.sniperActive = false;
     this.sniperFireCooldown = 0;
     this.sniperTelegraphTimer = 0;
+    this.sniperShotsFiredThisUlt = 0;
     this.sniperLockedLine = null;
+    this.npcKillSpeedTimer = 0;
+    this.pendingNpcDeathCount = 0;
     this.npcs = [];
     this.bullets = [];
     this.sniperTrails = [];
+    this.scanWaves = [];
+    this.npcShatters = [];
+    this.muzzleFlashes = [];
+    this.railEmbers = [];
     this.clearNpcRenderers();
     this.gfx.clear();
   }
@@ -161,16 +266,76 @@ export class EnaderController {
       sniperActive: this.sniperActive,
       sniperFireCd: Math.max(0, this.sniperFireCooldown),
       sniperCharging: this.sniperTelegraphTimer > 0,
+      cityVisionActive: this.isCityVisionActive(),
+      npcKillSpeedTimer: Math.max(0, this.npcKillSpeedTimer),
     };
+  }
+
+  /** Strictly true ONLY while [E] City Illusion is active (never double-stacks with [Q]). */
+  public isCityVisionActive(): boolean {
+    return this.cityActive && this.npcs.length > 0;
+  }
+
+  /** Target camera zoom divisor: 1.4 (+40% view range) during City Illusion, 1.0 otherwise. */
+  public getCameraVisionDivisor(): number {
+    return this.isCityVisionActive() ? ENADER_CONFIG.cityVisionZoomDivisor : 1.0;
+  }
+
+  /** Lv.2: Reload duration (2.0s base, 1.7s at Lv.2+) */
+  public getReloadSeconds(heroLevel: number): number {
+    return heroLevel >= 2
+      ? Math.max(0.5, ENADER_CONFIG.pistolReloadSeconds - ENADER_CONFIG.lv2ReloadReductionSec)
+      : ENADER_CONFIG.pistolReloadSeconds;
+  }
+
+  /** Lv.3: +15% Posture Break while City Illusion is active */
+  public getCityPostureBreakMult(heroLevel: number): number {
+    return this.cityActive && heroLevel >= 3 ? 1 + ENADER_CONFIG.lv3CityPostureBreakBonus : 1.0;
+  }
+
+  /** Lv.3: +10% Attack Speed while City Illusion is active */
+  public getCityAttackSpeedMult(heroLevel: number): number {
+    return this.cityActive && heroLevel >= 3 ? 1 + ENADER_CONFIG.lv3CityAttackSpeedBonus : 1.0;
+  }
+
+  /** Lv.4: First [Q] sniper shot deals +15% bonus Crit DMG */
+  public getFirstSniperCritDmgBonus(heroLevel: number): number {
+    return heroLevel >= 4 && this.sniperShotsFiredThisUlt === 0
+      ? ENADER_CONFIG.lv4FirstSniperCritDmgBonus
+      : 0;
+  }
+
+  /** -10% DMG per shot decay (min 0.4x) + Lv.5: [Q] gains +20% damage */
+  public getSniperDamageScale(heroLevel: number): number {
+    const shotDecay = Math.max(0.4, 1 - this.sniperShotsFiredThisUlt * 0.1);
+    const lv5Mult = heroLevel >= 5 ? 1 + ENADER_CONFIG.lv5SniperDmgBonus : 1.0;
+    return shotDecay * lv5Mult;
+  }
+
+  /** Lv.5: +12% Move Speed for 1.5s after a City NPC is destroyed */
+  public getMoveSpeedMult(heroLevel: number): number {
+    return heroLevel >= 5 && this.npcKillSpeedTimer > 0 ? 1 + ENADER_CONFIG.lv5NpcDeathSpeedBonus : 1.0;
+  }
+
+  /** Consumes newly destroyed NPC count and returns Lv.5 Energy gain (and arms speed buff). */
+  public consumeNpcDeathRewards(heroLevel: number): { destroyed: number; energyGain: number } {
+    const destroyed = this.pendingNpcDeathCount;
+    this.pendingNpcDeathCount = 0;
+    if (destroyed <= 0) return { destroyed: 0, energyGain: 0 };
+    if (heroLevel >= 5) {
+      this.npcKillSpeedTimer = ENADER_CONFIG.lv5NpcDeathSpeedDuration;
+      return { destroyed, energyGain: destroyed * ENADER_CONFIG.lv5NpcDeathEnergyGain };
+    }
+    return { destroyed, energyGain: 0 };
   }
 
   public canFirePistol(): boolean {
     return !this.sniperActive && this.reloadTimer <= 0 && this.fireDelayTimer <= 0 && this.ammo > 0;
   }
 
-  public startReload(): void {
+  public startReload(heroLevel = 1): void {
     if (this.reloadTimer > 0) return;
-    this.reloadTimer = ENADER_CONFIG.pistolReloadSeconds;
+    this.reloadTimer = this.getReloadSeconds(heroLevel);
     this.ammo = 0;
   }
 
@@ -180,7 +345,8 @@ export class EnaderController {
     aimX: number,
     aimY: number,
     damage: number,
-    isCrit: boolean
+    isCrit: boolean,
+    heroLevel = 1
   ): boolean {
     if (!this.canFirePistol()) return false;
     const dx = aimX - originX;
@@ -188,6 +354,14 @@ export class EnaderController {
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len;
     const uy = dy / len;
+
+    // Rounds 7 & 8 are when ammo is 2 or 1 before decrementing
+    const isFinalRound = this.ammo <= 2;
+    const finalDamage =
+      heroLevel >= 2 && isFinalRound
+        ? Math.max(1, Math.round(damage * (1 + ENADER_CONFIG.lv2FinalRoundsBonus)))
+        : damage;
+
     this.bullets.push({
       x: originX,
       y: originY,
@@ -195,25 +369,33 @@ export class EnaderController {
       vy: uy * ENADER_CONFIG.pistolBulletSpeed,
       originX,
       originY,
-      damage,
+      damage: finalDamage,
       isCrit,
+      isFinalRound: heroLevel >= 2 && isFinalRound,
       life: 1.2,
       trail: [{ x: originX, y: originY }],
     });
+
+    const asMult = this.getCityAttackSpeedMult(heroLevel);
     this.ammo = Math.max(0, this.ammo - 1);
-    this.fireDelayTimer = ENADER_CONFIG.pistolFireInterval;
+    this.fireDelayTimer = ENADER_CONFIG.pistolFireInterval / asMult;
     if (this.ammo <= 0) {
-      this.reloadTimer = ENADER_CONFIG.pistolReloadSeconds;
+      this.reloadTimer = this.getReloadSeconds(heroLevel);
     }
     return true;
   }
 
   public activateCityIllusion(ownerX: number, groundY: number, arenaWidth: number): void {
     this.groundY = groundY;
+    this.lastOwnerPos = { x: ownerX, y: groundY };
     this.cityActive = true;
     this.cityCooldownPending = false;
     this.stealthTimer = 0;
+    this.sniperShotsFiredThisUlt = 0;
     this.npcs = [];
+    // Expanding hexagonal holographic scanwave synced to GSAP +40% zoom-out
+    this.scanWaves.push({ x: ownerX, y: groundY - 46, life: 0.65, maxLife: 0.65, collapsing: false });
+
     const span = Math.min(1800, arenaWidth - 260);
     const startX = Math.max(130, Math.min(arenaWidth - 130 - span, ownerX - span * 0.5));
     for (let i = 0; i < ENADER_CONFIG.npcCount; i++) {
@@ -245,10 +427,18 @@ export class EnaderController {
     this.sniperActive = true;
     this.sniperFireCooldown = 0;
     this.sniperTelegraphTimer = 0;
+    this.sniperShotsFiredThisUlt = 0;
     return true;
   }
 
-  public beginSniperShot(originX: number, originY: number, aimX: number, aimY: number, arenaWidth: number): boolean {
+  public beginSniperShot(
+    originX: number,
+    originY: number,
+    aimX: number,
+    aimY: number,
+    arenaWidth: number,
+    heroLevel = 1
+  ): boolean {
     if (!this.sniperActive || this.sniperFireCooldown > 0 || this.sniperTelegraphTimer > 0) return false;
     const dx = aimX - originX;
     const dy = aimY - originY;
@@ -262,14 +452,41 @@ export class EnaderController {
       x2: originX + ux * maxLen,
       y2: originY + uy * maxLen,
     };
+    const asMult = this.getCityAttackSpeedMult(heroLevel);
     this.sniperTelegraphTimer = ENADER_CONFIG.sniperLaserTelegraph;
-    this.sniperFireCooldown = ENADER_CONFIG.sniperFireInterval;
+    this.sniperFireCooldown = ENADER_CONFIG.sniperFireInterval / asMult;
     return true;
+  }
+
+  private spawnNpcShatter(x: number, y: number): void {
+    const shards: EnaderNpcShatter['shards'] = [];
+    const colors = [0x06b6d4, 0x22d3ee, 0xf59e0b, 0xe2e8f0, 0x312e81];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + 0.3;
+      const spd = 85 + (i % 3) * 45;
+      shards.push({
+        dx: Math.cos(ang) * 8,
+        dy: -42 + Math.sin(ang) * 18,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 45,
+        color: colors[i % colors.length],
+      });
+    }
+    this.npcShatters.push({ x, y, life: 0.44, maxLife: 0.44, shards });
+    if (this.npcShatters.length > 14) this.npcShatters.shift();
+  }
+
+  private onNpcDestroyed(npcX: number, npcY: number): boolean {
+    this.pendingNpcDeathCount++;
+    this.spawnNpcShatter(npcX, npcY);
+    if (this.npcs.length === 0) {
+      return this.endCityIllusion();
+    }
+    return false;
   }
 
   /**
    * Attempts to intercept damage targeting Enader via the nearest living civilian NPC in front of/near him.
-   * Returns true if an NPC absorbed the hit (and damages that NPC).
    */
   public interceptDamageNear(
     x: number,
@@ -301,9 +518,7 @@ export class EnaderController {
     if (npc.hp <= 0) {
       this.npcs.splice(bestIdx, 1);
       npcKilled = true;
-      if (this.npcs.length === 0) {
-        cityEnded = this.endCityIllusion();
-      }
+      cityEnded = this.onNpcDestroyed(npc.x, npc.y);
     }
     return { intercepted: true, npcKilled, cityEnded, npcX: npc.x, npcY: npc.y };
   }
@@ -318,6 +533,7 @@ export class EnaderController {
   ): { hit: number; killed: number; cityEnded: boolean } {
     let hit = 0;
     let killed = 0;
+    let cityEnded = false;
     for (let i = this.npcs.length - 1; i >= 0; i--) {
       const npc = this.npcs[i];
       if (Math.abs(npc.x - cx) <= halfW && Math.abs(npc.y - 44 - cy) <= halfH) {
@@ -327,14 +543,16 @@ export class EnaderController {
         if (npc.hp <= 0) {
           this.npcs.splice(i, 1);
           killed++;
+          if (this.onNpcDestroyed(npc.x, npc.y)) {
+            cityEnded = true;
+          }
         }
       }
     }
-    const cityEnded = killed > 0 && this.npcs.length === 0 ? this.endCityIllusion() : false;
     return { hit, killed, cityEnded };
   }
 
-  /** Damages a specific NPC by id (used by clones/summons in PvP). */
+  /** Damages a specific NPC by id (used in PvP). */
   public damageNpcById(
     npcId: number,
     damage: number
@@ -349,9 +567,7 @@ export class EnaderController {
     if (npc.hp <= 0) {
       this.npcs.splice(idx, 1);
       killed = true;
-      if (this.npcs.length === 0) {
-        cityEnded = this.endCityIllusion();
-      }
+      cityEnded = this.onNpcDestroyed(npc.x, npc.y);
     }
     return { hit: true, killed, cityEnded, npcX: npc.x, npcY: npc.y };
   }
@@ -363,7 +579,16 @@ export class EnaderController {
     this.sniperTelegraphTimer = 0;
     this.sniperLockedLine = null;
     this.stealthTimer = 0;
+    this.sniperShotsFiredThisUlt = 0;
     this.cityCooldownPending = true;
+    // Digital desync collapse wave synced with camera zoom-in
+    this.scanWaves.push({
+      x: this.lastOwnerPos.x,
+      y: this.lastOwnerPos.y - 46,
+      life: 0.52,
+      maxLife: 0.52,
+      collapsing: true,
+    });
     return true;
   }
 
@@ -380,6 +605,7 @@ export class EnaderController {
   ): void {
     this.clock += dt;
     this.groundY = groundY;
+    this.lastOwnerPos = { x: ownerX, y: ownerY };
     this.sniperAimTarget = aimWorld;
 
     if (this.fireDelayTimer > 0) this.fireDelayTimer = Math.max(0, this.fireDelayTimer - dt);
@@ -394,22 +620,75 @@ export class EnaderController {
     if (this.sniperFireCooldown > 0) {
       this.sniperFireCooldown = Math.max(0, this.sniperFireCooldown - dt);
     }
+    if (this.npcKillSpeedTimer > 0) {
+      this.npcKillSpeedTimer = Math.max(0, this.npcKillSpeedTimer - dt);
+    }
 
-    // Sniper red laser telegraph -> instant un-dodgeable white vapor beam
+    // Sniper crimson-amber laser telegraph -> instant un-dodgeable white-cyan rail wake + ionized muzzle flash + embers
     if (this.sniperTelegraphTimer > 0 && this.sniperLockedLine) {
       this.sniperTelegraphTimer -= dt;
       if (this.sniperTelegraphTimer <= 0) {
         const line = this.sniperLockedLine;
         this.sniperLockedLine = null;
         this.sniperTelegraphTimer = 0;
-        this.sniperTrails.push({ ...line, life: 0.9, maxLife: 0.9 });
+        this.sniperTrails.push({ ...line, life: 0.92, maxLife: 0.92 });
+        const angle = Math.atan2(line.y2 - line.y1, line.x2 - line.x1);
+        this.muzzleFlashes.push({ x: line.x1, y: line.y1, angle, life: 0.28, maxLife: 0.28 });
+        // Dissipating chromatic rail embers along the beam
+        const dx = line.x2 - line.x1;
+        const dy = line.y2 - line.y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        const emberColors = [0x06b6d4, 0xf59e0b, 0xf8fafc, 0x22d3ee];
+        for (let i = 0; i < 16; i++) {
+          const dist = 42 + i * 74;
+          const side = i % 2 === 0 ? 1 : -1;
+          this.railEmbers.push({
+            x: line.x1 + ux * dist,
+            y: line.y1 + uy * dist,
+            vx: -uy * side * (40 + (i % 4) * 18) + ux * 24,
+            vy: ux * side * (40 + (i % 4) * 18) - 22,
+            life: 0.48 + (i % 3) * 0.1,
+            maxLife: 0.58,
+            color: emberColors[i % emberColors.length],
+          });
+        }
         onSniperDischarge(line);
+        this.sniperShotsFiredThisUlt++;
       }
     }
 
     for (let i = this.sniperTrails.length - 1; i >= 0; i--) {
       this.sniperTrails[i].life -= dt;
       if (this.sniperTrails[i].life <= 0) this.sniperTrails.splice(i, 1);
+    }
+    for (let i = this.scanWaves.length - 1; i >= 0; i--) {
+      this.scanWaves[i].life -= dt;
+      if (this.scanWaves[i].life <= 0) this.scanWaves.splice(i, 1);
+    }
+    for (let i = this.npcShatters.length - 1; i >= 0; i--) {
+      const sh = this.npcShatters[i];
+      sh.life -= dt;
+      for (const p of sh.shards) {
+        p.dx += p.vx * dt;
+        p.dy += p.vy * dt;
+        p.vy += 260 * dt;
+      }
+      if (sh.life <= 0) this.npcShatters.splice(i, 1);
+    }
+    for (let i = this.muzzleFlashes.length - 1; i >= 0; i--) {
+      this.muzzleFlashes[i].life -= dt;
+      if (this.muzzleFlashes[i].life <= 0) this.muzzleFlashes.splice(i, 1);
+    }
+    for (let i = this.railEmbers.length - 1; i >= 0; i--) {
+      const e = this.railEmbers[i];
+      e.life -= dt;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.vx *= 0.94;
+      e.vy *= 0.94;
+      if (e.life <= 0) this.railEmbers.splice(i, 1);
     }
 
     // Roaming civilian NPCs (gently intercepting between Enader and nearest threat)
@@ -420,7 +699,6 @@ export class EnaderController {
       if (npc.wanderTimer <= 0) {
         npc.wanderTimer = 1.1 + ((i * 37) % 10) * 0.14;
         if (threatX !== null) {
-          // Body-block loosely along the line between Enader and the enemy
           const midX = ownerX + (threatX - ownerX) * (0.25 + (i % 5) * 0.14);
           npc.vx = Math.sign(midX - npc.x || 1) * ENADER_CONFIG.npcSpeed * (0.72 + (i % 3) * 0.12);
         } else {
@@ -442,11 +720,33 @@ export class EnaderController {
     if (draw) this.render(ownerX, ownerY);
   }
 
+  private drawHexWave(g: Graphics, cx: number, cy: number, radius: number, color: number, width: number, alpha: number): void {
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i * Math.PI) / 3;
+      const a1 = ((i + 1) * Math.PI) / 3;
+      const x0 = cx + Math.cos(a0) * radius;
+      const y0 = cy + Math.sin(a0) * radius * 0.62;
+      const x1 = cx + Math.cos(a1) * radius;
+      const y1 = cy + Math.sin(a1) * radius * 0.62;
+      g.moveTo(x0, y0).lineTo(x1, y1).stroke({ color, width, alpha, cap: 'round' });
+    }
+  }
+
   private render(ownerX: number, ownerY: number): void {
     const g = this.gfx;
     g.clear();
 
-    // 10 full-scale articulated Enader decoy NPCs (identical uniform, backpack, shades & tactical pistol!)
+    // 1. Expanding / collapsing hexagonal holographic scanwave synced to City Illusion
+    for (const w of this.scanWaves) {
+      const t = 1 - w.life / w.maxLife;
+      const a = Math.max(0, w.life / w.maxLife);
+      const r = w.collapsing ? Math.max(24, 520 * (1 - t)) : 36 + 680 * t;
+      this.drawHexWave(g, w.x, w.y, r, w.collapsing ? 0xf59e0b : 0x06b6d4, 6 * a + 1.2, a * 0.48);
+      this.drawHexWave(g, w.x, w.y, r * 0.82, 0x22d3ee, 2.6 * a + 0.8, a * 0.85);
+      this.drawHexWave(g, w.x, w.y, r * 0.64, 0xf8fafc, 1.4 * a + 0.4, a * 0.72);
+    }
+
+    // 2. 10 full-scale articulated Enader decoy NPCs (70 HP each) with holographic scanline rims
     const activeIds = new Set<number>();
     const enaderDef = CHARACTER_DEFINITIONS.enader;
     const skelOpts = buildHeroSkeletonOptions('enader');
@@ -464,7 +764,7 @@ export class EnaderController {
       const stTime = (this.clock + npc.walkPhase * 0.14) % stDur;
       const pose = evaluateTargetPose(st, stTime, stDur, this.clock + npc.walkPhase * 0.12, 0, 'enader', false, false);
       const joints = computeSkeleton(npc.x, npc.y, npc.facing, pose, 1.0, skelOpts);
-      fr.container.alpha = 0.96;
+      fr.container.alpha = 0.94;
       fr.render(
         joints,
         npc.x,
@@ -479,17 +779,25 @@ export class EnaderController {
             clock: this.clock + npc.walkPhase * 0.12,
             facing: npc.facing,
             flashWhite: npc.flashTimer > 0,
-            energyAura: npc.flashTimer > 0 ? 0.5 : 0.08,
+            energyAura: npc.flashTimer > 0 ? 0.55 : 0.14,
           }),
           enaderAimAngle: npc.facing === 1 ? 0 : Math.PI,
         }
       );
 
-      // Crisp 150 HP bar above decoy head
+      // Holographic cyan scanline rim + ground node around 70 HP NPC
+      const scanOffset = ((this.clock * 48 + npc.id * 17) % 72);
+      g.ellipse(npc.x, npc.y - 2, 20, 5.5).stroke({ color: 0x06b6d4, width: 1.5, alpha: 0.48 });
+      g.moveTo(npc.x - 16, npc.y - 12 - scanOffset)
+        .lineTo(npc.x + 16, npc.y - 12 - scanOffset)
+        .stroke({ color: 0x22d3ee, width: 1.4, alpha: 0.45 });
+
+      // Crisp 70 HP bar above decoy head
       const hpRatio = Math.max(0, npc.hp / npc.maxHp);
-      g.roundRect(npc.x - 24, npc.y - 108, 48, 5, 2).fill({ color: 0x020617, alpha: 0.84 });
+      g.roundRect(npc.x - 24, npc.y - 108, 48, 5, 2).fill({ color: 0x0f172a, alpha: 0.86 });
+      g.roundRect(npc.x - 24, npc.y - 108, 48, 5, 2).stroke({ color: 0x06b6d4, width: 0.9, alpha: 0.55 });
       g.roundRect(npc.x - 23, npc.y - 107, 46 * hpRatio, 3, 1.5).fill({
-        color: hpRatio > 0.45 ? 0x22d3ee : 0xf43f5e,
+        color: hpRatio > 0.45 ? 0x06b6d4 : 0xf59e0b,
         alpha: 0.96,
       });
     }
@@ -501,88 +809,124 @@ export class EnaderController {
       }
     }
 
-    // Layered pistol bullet cyan tracers (outer glow + bright mid + white core!)
+    // 3. Digital shatter / desync collapse shards when NPCs are destroyed
+    for (const sh of this.npcShatters) {
+      const a = Math.max(0, sh.life / sh.maxLife);
+      g.circle(sh.x, sh.y - 44, 18 + (1 - a) * 32).stroke({ color: 0x06b6d4, width: 2.2 * a, alpha: a * 0.72 });
+      for (const p of sh.shards) {
+        g.rect(sh.x + p.dx - 3, sh.y + p.dy - 2, 6, 4).fill({ color: p.color, alpha: a * 0.92 });
+      }
+    }
+
+    // 4. Layered pistol bullet cyan/amber tracers (outer glow + bright mid + white core!)
     for (const b of this.bullets) {
-      const col = b.isCrit ? 0xfacc15 : 0x22d3ee;
+      const col = b.isCrit ? 0xfacc15 : b.isFinalRound ? 0xf59e0b : 0x06b6d4;
       if (b.trail.length >= 2) {
         for (let i = 1; i < b.trail.length; i++) {
           const a = i / b.trail.length;
           g.moveTo(b.trail[i - 1].x, b.trail[i - 1].y)
             .lineTo(b.trail[i].x, b.trail[i].y)
-            .stroke({ color: col, width: 7.0 * a + 1.2, alpha: a * 0.3, cap: 'round' });
+            .stroke({ color: col, width: 7.4 * a + 1.2, alpha: a * 0.32, cap: 'round' });
           g.moveTo(b.trail[i - 1].x, b.trail[i - 1].y)
             .lineTo(b.trail[i].x, b.trail[i].y)
-            .stroke({ color: col, width: 3.0 * a + 0.8, alpha: a * 0.85, cap: 'round' });
+            .stroke({ color: col, width: 3.1 * a + 0.8, alpha: a * 0.88, cap: 'round' });
           g.moveTo(b.trail[i - 1].x, b.trail[i - 1].y)
             .lineTo(b.trail[i].x, b.trail[i].y)
-            .stroke({ color: 0xffffff, width: 1.3 * a + 0.4, alpha: a * 0.96, cap: 'round' });
+            .stroke({ color: 0xf8fafc, width: 1.3 * a + 0.4, alpha: a * 0.96, cap: 'round' });
         }
       }
-      g.circle(b.x, b.y, b.isCrit ? 8.5 : 6.2).fill({ color: col, alpha: 0.35 });
-      g.circle(b.x, b.y, b.isCrit ? 4.4 : 3.2).fill({ color: 0xecfeff, alpha: 0.99 });
+      g.circle(b.x, b.y, b.isCrit || b.isFinalRound ? 8.5 : 6.2).fill({ color: col, alpha: 0.36 });
+      g.circle(b.x, b.y, b.isCrit || b.isFinalRound ? 4.4 : 3.2).fill({ color: 0xf8fafc, alpha: 0.99 });
     }
 
-    // Live layered red laser sight while Scouter Sniper is active
+    // 5. Live crimson-amber targeting laser with micro-pulse flicker while Scouter Sniper is active
     if (this.sniperActive) {
       const originX = ownerX;
       const originY = ownerY - 50;
+      const flicker = 0.78 + Math.sin(this.clock * 62) * 0.14 + Math.cos(this.clock * 37) * 0.08;
       if (this.sniperLockedLine && this.sniperTelegraphTimer > 0) {
-        const pulse = 0.65 + Math.sin(this.clock * 48) * 0.35;
+        const pulse = 0.68 + Math.sin(this.clock * 54) * 0.32;
         g.moveTo(this.sniperLockedLine.x1, this.sniperLockedLine.y1)
           .lineTo(this.sniperLockedLine.x2, this.sniperLockedLine.y2)
-          .stroke({ color: 0xdc2626, width: 9.5, alpha: 0.3 * pulse });
+          .stroke({ color: 0xdc2626, width: 10.5, alpha: 0.32 * pulse });
         g.moveTo(this.sniperLockedLine.x1, this.sniperLockedLine.y1)
           .lineTo(this.sniperLockedLine.x2, this.sniperLockedLine.y2)
-          .stroke({ color: 0xef4444, width: 3.8, alpha: pulse });
+          .stroke({ color: 0xf59e0b, width: 4.2, alpha: 0.86 * pulse });
         g.moveTo(this.sniperLockedLine.x1, this.sniperLockedLine.y1)
           .lineTo(this.sniperLockedLine.x2, this.sniperLockedLine.y2)
-          .stroke({ color: 0xfef2f2, width: 1.5, alpha: 0.98 });
+          .stroke({ color: 0xfef2f2, width: 1.6, alpha: 0.98 });
       } else {
         const dx = this.sniperAimTarget.x - originX;
         const dy = this.sniperAimTarget.y - originY;
         const len = Math.hypot(dx, dy) || 1;
         const ex = originX + (dx / len) * 5200;
         const ey = originY + (dy / len) * 5200;
-        const baseA = this.sniperFireCooldown > 0 ? 0.25 : 0.68;
+        const baseA = (this.sniperFireCooldown > 0 ? 0.25 : 0.72) * flicker;
         g.moveTo(originX, originY).lineTo(ex, ey).stroke({
           color: 0xdc2626,
-          width: 4.5,
-          alpha: baseA * 0.3,
+          width: 4.8,
+          alpha: baseA * 0.32,
         });
         g.moveTo(originX, originY).lineTo(ex, ey).stroke({
-          color: 0xef4444,
-          width: 1.8,
-          alpha: baseA,
+          color: 0xf59e0b,
+          width: 1.9,
+          alpha: baseA * 0.88,
         });
         g.moveTo(originX, originY).lineTo(ex, ey).stroke({
-          color: 0xfecaca,
-          width: 0.8,
-          alpha: baseA * 0.9,
+          color: 0xfef2f2,
+          width: 0.85,
+          alpha: baseA * 0.92,
         });
       }
     }
 
-    // Layered white-cyan supersonic vapor trails left by fired sniper rounds
+    // 6. Multi-ring ionized muzzle flash on [Q] sniper discharge
+    for (const mf of this.muzzleFlashes) {
+      const t = 1 - mf.life / mf.maxLife;
+      const a = Math.max(0, mf.life / mf.maxLife);
+      const ux = Math.cos(mf.angle);
+      const uy = Math.sin(mf.angle);
+      for (let ring = 0; ring < 3; ring++) {
+        const dist = 12 + ring * 18 + t * 24;
+        const rx = mf.x + ux * dist;
+        const ry = mf.y + uy * dist;
+        const r = (18 - ring * 3.5) * (0.65 + t * 0.65);
+        g.circle(rx, ry, r).stroke({
+          color: ring === 1 ? 0xf59e0b : 0x06b6d4,
+          width: (3.2 - ring * 0.7) * a,
+          alpha: a * 0.85,
+        });
+      }
+      g.circle(mf.x + ux * 8, mf.y + uy * 8, 12 * a).fill({ color: 0xf8fafc, alpha: a * 0.92 });
+    }
+
+    // 7. Layered white-cyan supersonic undodgeable rail wake
     for (const tr of this.sniperTrails) {
       const a = Math.max(0, tr.life / tr.maxLife);
       g.moveTo(tr.x1, tr.y1).lineTo(tr.x2, tr.y2).stroke({
         color: 0x06b6d4,
-        width: 22 * a + 4,
-        alpha: a * 0.26,
+        width: 24 * a + 4,
+        alpha: a * 0.28,
         cap: 'round',
       });
       g.moveTo(tr.x1, tr.y1).lineTo(tr.x2, tr.y2).stroke({
-        color: 0x67e8f9,
+        color: 0x22d3ee,
         width: 12 * a + 2,
-        alpha: a * 0.55,
+        alpha: a * 0.6,
         cap: 'round',
       });
       g.moveTo(tr.x1, tr.y1).lineTo(tr.x2, tr.y2).stroke({
-        color: 0xffffff,
-        width: 5.5 * a + 1.2,
+        color: 0xf8fafc,
+        width: 5.8 * a + 1.2,
         alpha: a * 0.98,
         cap: 'round',
       });
+    }
+
+    // 8. Dissipating chromatic embers along rail wake
+    for (const e of this.railEmbers) {
+      const a = Math.max(0, e.life / e.maxLife);
+      g.circle(e.x, e.y, 2.8 * a + 0.8).fill({ color: e.color, alpha: a * 0.9 });
     }
   }
 }

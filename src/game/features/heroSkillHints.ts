@@ -58,7 +58,7 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   zhiming: { atk: 'TỬU KIẾM', e: 'PHUN LỬA', q: 'CỰ LONG' },
   tfuneon: { atk: 'TÁC CHIẾN', e: 'KHIÊN ĐIỆN', q: 'ÁP CHẾ/SMG' },
   veldris: { atk: 'NỎ ĐIỆN TỪ', e: 'NEO LỘN', q: 'VỆ TINH Q' },
-  kohano: { atk: 'GẬY SẮT', e: 'LỘN CHÉM', q: 'BẮT LẺ' },
+  kohano: { atk: 'GẬY SẮT', e: 'KHÓA Q 2.8s', q: 'SIẾT CỔ' },
   enader: { atk: 'SÚNG LỤC', e: 'THÀNH PHỐ', q: 'SNIPER Q' },
 };
 
@@ -179,7 +179,7 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
     case 'veldris':
       return 'NEO LỘN';
     case 'kohano':
-      return 'CÂM LẶNG Q';
+      return 'KHÓA Q 2.8s';
     case 'enader':
       return s.enaderCityActive ? `${s.enaderNpcAlive ?? 0}/10 NPC` : 'THÀNH PHỐ';
     case 'takayo':
@@ -247,7 +247,7 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
     case 'veldris':
       return s.veldrisSatelliteActive ? 'PHÁO TỌA ĐỘ!' : 'VỆ TINH Q';
     case 'kohano':
-      return (s.kohanoUltTimer ?? 0) > 0 ? `${s.kohanoUltTimer}s BẮT LẺ` : 'BẮT LẺ Q';
+      return (s.kohanoUltTimer ?? 0) > 0 ? `${s.kohanoUltTimer}s SĂN LẺ` : 'SIẾT CỔ 1v1';
     case 'enader':
       return s.enaderSniperActive
         ? 'SNIPER BẬT!'
@@ -526,7 +526,8 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     (s.denraiCoinActive && s.denraiCoinZone === 'perfect') ||
     s.chindAimingE ||
     s.chindSwordMode ||
-    s.veldrisEmpowered
+    s.veldrisEmpowered ||
+    (s.kohanoShadowCritTimer ?? 0) > 0
       ? 'ready-ult'
       : s.isAirborne
       ? 'air-ready'
@@ -628,7 +629,7 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
           label: s.enaderReloading
             ? `NẠP ĐẠN (${s.enaderReloadTimer ?? 0}s)`
             : `BĂNG ĐẠN ${s.enaderAmmo ?? 8}/${s.enaderMaxAmmo ?? 8}`,
-          highlightLastCrit: false,
+          highlightLastCrit: (s.enaderAmmo ?? 8) <= 2,
         }
       : null;
 

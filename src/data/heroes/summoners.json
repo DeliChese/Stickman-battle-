@@ -11,7 +11,7 @@
     "weaponStyle": "puppet_strings",
     "weaponName": "Astral Marionette Threads",
     "playable": true,
-    "difficultyStars": 4,
+    "difficultyStars": 6,
     "difficultyLabel": "Kỹ Thuật",
     "ratings": {
       "power": 7,
@@ -73,10 +73,10 @@
     "weaponStyle": "trident",
     "weaponName": "Abyssal Leviathan Trident",
     "playable": true,
-    "difficultyStars": 4,
+    "difficultyStars": 3,
     "difficultyLabel": "Kỹ Thuật",
     "ratings": {
-      "power": 8,
+      "power": 7,
       "mobility": 5
     },
     "description": "Hải vương cầm Đinh Ba phóng tia sét đẩy lùi và gọi Cá Mập Trắng kéo địch đâm xiên.",

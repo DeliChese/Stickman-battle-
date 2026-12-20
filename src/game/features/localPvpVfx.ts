@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { PvpLiveFxItem } from './localPvpTypes';
 import { drawSonLamEffect } from '../render/sonLamEffects';
+import { drawKohanoLockoutRing } from '../heroes/kohano';
 
 /**
  * 1-to-1 Real-Time World-Entity VFX Mirror for Local PvP!
@@ -322,7 +323,7 @@ export class LocalPvpVfxRenderer {
         }
 
         case 'enaderBullet': {
-          const col = item.crit ? 0xfacc15 : 0x22d3ee;
+          const col = item.crit ? 0xfacc15 : 0x06b6d4;
           const tailX = item.x - item.vx * 0.022;
           const tailY = item.y - item.vy * 0.022;
           g.moveTo(tailX, tailY).lineTo(item.x, item.y)
@@ -330,36 +331,55 @@ export class LocalPvpVfxRenderer {
           g.moveTo(tailX, tailY).lineTo(item.x, item.y)
             .stroke({ width: 3.2, color: col, alpha: 0.9, cap: 'round' });
           g.moveTo(tailX, tailY).lineTo(item.x, item.y)
-            .stroke({ width: 1.4, color: 0xffffff, alpha: 0.98, cap: 'round' });
+            .stroke({ width: 1.4, color: 0xf8fafc, alpha: 0.98, cap: 'round' });
           g.circle(item.x, item.y, item.crit ? 8 : 6).fill({ color: col, alpha: 0.35 });
-          g.circle(item.x, item.y, item.crit ? 4.2 : 3.0).fill({ color: 0xecfeff, alpha: 0.99 });
+          g.circle(item.x, item.y, item.crit ? 4.2 : 3.0).fill({ color: 0xf8fafc, alpha: 0.99 });
           break;
         }
 
         case 'enaderLaser': {
-          const pulse = item.locked ? 0.68 + Math.sin(clock * 48) * 0.32 : 0.68;
+          const flicker = 0.8 + Math.sin(clock * 60) * 0.14;
+          const pulse = (item.locked ? 0.68 + Math.sin(clock * 54) * 0.32 : 0.72) * flicker;
           g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
-            .stroke({ width: item.locked ? 9.5 : 4.5, color: 0xdc2626, alpha: 0.3 * pulse });
+            .stroke({ width: item.locked ? 10.5 : 4.8, color: 0xdc2626, alpha: 0.32 * pulse });
           g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
-            .stroke({ width: item.locked ? 3.8 : 1.8, color: 0xef4444, alpha: pulse });
+            .stroke({ width: item.locked ? 4.2 : 1.9, color: 0xf59e0b, alpha: 0.88 * pulse });
           g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
-            .stroke({ width: item.locked ? 1.5 : 0.8, color: 0xfef2f2, alpha: 0.94 });
+            .stroke({ width: item.locked ? 1.6 : 0.85, color: 0xfef2f2, alpha: 0.95 });
           break;
         }
 
         case 'enaderTrail': {
           const a = Math.max(0, Math.min(1, item.a));
           g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
-            .stroke({ width: 22 * a + 4, color: 0x06b6d4, alpha: a * 0.26, cap: 'round' });
+            .stroke({ width: 24 * a + 4, color: 0x06b6d4, alpha: a * 0.28, cap: 'round' });
           g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
-            .stroke({ width: 12 * a + 2, color: 0x67e8f9, alpha: a * 0.55, cap: 'round' });
+            .stroke({ width: 12 * a + 2, color: 0x22d3ee, alpha: a * 0.6, cap: 'round' });
           g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2)
-            .stroke({ width: 5.5 * a + 1.2, color: 0xffffff, alpha: a * 0.98, cap: 'round' });
+            .stroke({ width: 5.8 * a + 1.2, color: 0xf8fafc, alpha: a * 0.98, cap: 'round' });
+          break;
+        }
+
+        case 'kohanoLockRing': {
+          drawKohanoLockoutRing(g, item.x, item.y, clock, item.r);
+          break;
+        }
+
+        case 'kohanoAfterimage': {
+          // Pure visual holographic hoodie afterimage silhouette + cross-slash ribbon (no hitbox/HP)
+          g.circle(item.x, item.y - 62, 11).stroke({ width: 2.6, color: item.c, alpha: 0.85 });
+          g.moveTo(item.x, item.y - 50).lineTo(item.x, item.y - 18)
+            .stroke({ width: 6, color: item.c, alpha: 0.72, cap: 'round' });
+          g.moveTo(item.x - item.f * 18, item.y - 58)
+            .quadraticCurveTo(item.x + item.f * 18, item.y - 72, item.x + item.f * 42, item.y - 34)
+            .stroke({ width: 4.5, color: item.c, alpha: 0.82, cap: 'round' });
+          g.moveTo(item.x - item.f * 18, item.y - 58)
+            .quadraticCurveTo(item.x + item.f * 18, item.y - 72, item.x + item.f * 42, item.y - 34)
+            .stroke({ width: 1.6, color: 0xf0f9ff, alpha: 0.95, cap: 'round' });
           break;
         }
 
         case 'enaderNpc':
-        case 'kohanoClone':
           // Rendered as full articulated FighterRenderer rigs by engine.ts
           break;
       }

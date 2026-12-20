@@ -10,10 +10,29 @@ export class CinematicMotionController {
     focusWeight: 0,
     flashAlpha: 0,
     flashColor: 0xfef08a,
+    enaderVisionDivisor: 1,
   };
 
   private activeTimeline: gsap.core.Timeline | null = null;
   private chargeTween: gsap.core.Tween | null = null;
+  private enaderVisionTween: gsap.core.Tween | null = null;
+  private enaderVisionActive = false;
+
+  /**
+   * Smoothly eases Enader's gameplay camera view range between 1.0x and 1.4x (+40%)
+   * strictly while City Illusion [E] is active.
+   */
+  public setEnaderCityVision(active: boolean, targetDivisor = 1.4): void {
+    if (this.enaderVisionActive === active) return;
+    this.enaderVisionActive = active;
+    this.enaderVisionTween?.kill();
+    this.enaderVisionTween = gsap.to(this.cameraState, {
+      enaderVisionDivisor: active ? Math.max(1, targetDivisor) : 1,
+      duration: active ? 0.52 : 0.42,
+      ease: active ? 'power2.out' : 'power2.inOut',
+      overwrite: 'auto',
+    });
+  }
 
   /** Keeps Huyiyang in view while charging Q. */
   public setChargeFocus(power: number): void {
@@ -113,9 +132,13 @@ export class CinematicMotionController {
     this.chargeTween = null;
     this.activeTimeline?.kill();
     this.activeTimeline = null;
+    this.enaderVisionTween?.kill();
+    this.enaderVisionTween = null;
+    this.enaderVisionActive = false;
     gsap.killTweensOf(this.cameraState);
     this.cameraState.focusWeight = 0;
     this.cameraState.flashAlpha = 0;
+    this.cameraState.enaderVisionDivisor = 1;
   }
 }
 

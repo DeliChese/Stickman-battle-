@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BALANCE_RULES } from '../src/config/balanceRules';
+import { CHARACTER_LIST } from '../src/game/classes';
 import { createStarterInventory } from '../src/game/features/gearCatalog';
 import {
   applyHardcoreMilestoneRewardToState,
@@ -190,12 +191,10 @@ test('rolling a full hero when all eligible heroes are owned always converts cle
   // Always lands inside FULL_HERO bucket (0.95) for roll, then mid-range for hero/tier picks
   const state = makeFreshState();
   // Mark every playable A/S/S+ hero as owned via heroLevels
-  for (const id of [
-    'huyiyang', 'veldris', 'aether',
-    'takayo', 'aodawa', 'nagozae', 'denrai', 'chronos', 'gnyx',
-    'ronin', 'kensei', 'moutte', 'juraen',
-  ] as const) {
-    state.heroLevels[id] = 1;
+  for (const hero of CHARACTER_LIST) {
+    if (hero.playable && (hero.tier === 'A' || hero.tier === 'S' || hero.tier === 'S+')) {
+      state.heroLevels[hero.id] = 1;
+    }
   }
 
   let seq = 0;

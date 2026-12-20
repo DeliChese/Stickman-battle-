@@ -6,32 +6,32 @@
 
 ## 1. Bảng Tổng Hợp Chỉ Số Gốc (24 Tướng)
 
-| # | ID | Tên | Danh Hiệu | Role | Sao ★ | HP | Base ATK | Loại ST | Giáp / GP | Tốc Chạy | Tốc Đánh | CD E / Q (s) | Vũ Khí (`weaponStyle`) |
+| # | ID | Tên | Danh Hiệu | Role · Hạng | Sao ★ | HP | Base ATK | Loại ST | Giáp / GP | Tốc Chạy | Tốc Đánh | CD E / Q (s) | Vũ Khí (`weaponStyle`) |
 | :-: | :--- | :--- | :--- | :--- | :-: | :-: | :-: | :--- | :-: | :-: | :-: | :-: | :--- |
-| 1 | `ronin` | **RONIN** | Lãng Khách Trường Kiếm | Đấu Sĩ · S+ | 3★ | 280 | 38 | Vật lý | 32 / 20 | 364 | 1.04x | 5.4 / 9.6 | `longsword` |
-| 2 | `alkone` | **ALKONE** | Huyết Đao Hành Giả | Sát Thủ · SS | 5★ | 205 | 31 | Vật lý | 10 / 12 | 315 | 1.04x | 7.2 / 9.6 | `throwing_daggers` |
-| 3 | `denrai` | **DENRAI** | Xạ Thủ Cao Bồi | Xạ Thủ | 5★ | 210 | 25 | Vật lý | 0 / 8 | 385 | 1.05x | 6.2 / 9.6 | `revolver` |
-| 4 | `chind` | **CHIND** | Xích Ảnh Dị Sát | Sát Thủ | 7★ | 225 | 34 | Vật lý | 0 / 10 | 405 | 0.88x | 7.8 / 9.6 | `chain_spear` |
-| 5 | `aether` | **AETHER** | Lôi Tinh Pháp Sư | Pháp Sư | 3★ | 205 | 29 | Phép | 5 / 25 | 355 | 0.96x | 12.0 / 20.4 | `magic_staff` |
-| 6 | `kazetsu` | **KAZETSU** | Phong Lưu Kiếm Khách | Sát Thủ | 2★ | 218 | 26 | Vật lý | 2 / 6 | 410 | 0.935x | 6.0 / 14.4 | `wind_katana` |
-| 7 | `gnyx` | **G-NYX** | Chủ Nhân Con Rối | Triệu Hồi · S | 4★ | 218 | 29 | Phép | 6 / 16 | 356 | 0.98x | 7.2 / 16.8 | `puppet_strings` |
-| 8 | `juraen` | **JURAEN** | Hiệp Sĩ Xích Thương | Đa Năng | 6★ | 235 | 25 | Lai | 12 / 8 | 360 | 1.00x | 6.6 / 12.0 | `gun_lance` |
-| 9 | `mujinkafu` | **MUJINKAFU** | Vô Ảnh Kiếm Tôn | Sát Thủ | 7★ | 190 | 24 | Vật lý | 0 / 6 | 420 | 1.18x | 8.4 / 16.8 | `invisible_blade` |
-| 10 | `takayo` | **TAKAYO** | Chiến Giáp Titan | Đấu Sĩ · S | 4★ | 280 | 31 | Vật lý | 26 / 16 | 348 | 0.96x | 7.8 / 16.8 | `cyber_gauntlet` |
-| 11 | `oceanor` | **OCEANOR** | Hải Vương Đinh Ba | Triệu Hồi | 4★ | 238 | 30 | Lai | 10 / 18 | 374 | 1.02x | 7.2 / 14.4 | `trident` |
-| 12 | `huyiyang` | **HUYIYANG** | Bạo Pháo Hoa Đăng | Xạ Thủ | 4★ | 215 | 28 | Lai | 5 / 10 | 394 | 1.08x | 6.6 / 13.2 | `firecrackers` |
-| 13 | `kensei` | **KENSEI** | Vô Kiếm Phản Đao | Đấu Sĩ | 6★ | 240 | 29 | Vật lý | 14 / 10 | 374 | 1.00x | 5.4 / 0 | `nodachi_parry` |
-| 14 | `chronos` | **CHRONOS** | Thời Không Thuật Sư | Pháp Sư | 5★ | 205 | 28 | Phép | 6 / 22 | 364 | 1.02x | 9.6 / 19.2 | `chrono_clock` |
-| 15 | `nagozae` | **NAGOZAE** | Ảnh Độn Phân Thân | Sát Thủ | 5★ | 196 | 26 | Vật lý | 4 / 8 | 422 | 1.18x | 6.6 / 15.6 | `shadow_kunai` |
-| 16 | `zhiming` | **ZHIMING** | Thần Long Kiếm Pháp Sư | Pháp Sư | 7★ | 210 | 29 | Lai | 6 / 16 | 382 | 1.06x | 7.2 / 15.6 | `dragon_alcohol_sword` |
-| 17 | `tfuneon` | **TFUNEON** | Đặc Nhiệm Lá Chắn SWAT | Đa Năng | 5★ | 255 | 31 | Vật lý | 27 / 18 | 360 | 1.00x | 5.94 / 12.96 | `swat_shield` |
-| 18 | `veldris` | **VELDRIS** | Thợ Săn Tiễn Ray Nhật Thực | Xạ Thủ | 5★ | 198 | 27 | Vật lý | 4 / 10 | 396 | 1.08x | 6.0 / 13.8 | `railbow` |
-| 19 | `futugo` | **FUTUGO** | Pháp Sư Gieo Mầm | Pháp Sư · B | 3★ | 230 | 27 | Phép | 8 / 18 | 350 | 1.06x | 5.6 / 12 | `seed_staff` |
-| 20 | `aodawa` | **AODAWA** | Đao Thủ Thế Núi | Đấu Sĩ · S | 7★ | 266 | 34 | Vật lý | 19 / 9 | 340 | 0.95x | 12 / 15 | `stone_cleaver` |
-| 21 | `moutte` | **MOUTTE** | Pháp Sư Cánh Sét | Pháp Sư · S+ | 6★ | 215 | 35 | Phép | 7 / 16 | 362 | 1.02x | 4.5 / 20 | `lightning_wings` |
-| 22 | `achiko` | **ACHIKO** | Ưng Thủ Vân Lâm | Đa Năng · SS | 6★ | 201 | 34 | Vật lý | 6 / 10 | 392 | 1.04x | 5.6 / 16.0 | `hawk_bow` |
-| 23 | `kohano` | **KOHANO** | Sát Thủ Gậy Sắt | Sát Thủ · S+ | 6★ | 220 | 31 | Vật lý | 6 / 10 | 408 | 1.12x | 10.0 / 12.0 | `iron_bat` |
-| 24 | `enader` | **ENADER** | Đặc Nhiệm Ảo Ảnh | Xạ Thủ · SS (0.25× Gacha) | 6★ | 260 | 28 | Vật lý | 8 / 12 | 400 | 1.05x | 10.0 / 17.0 | `tactical_pistol` |
+| 1 | `ronin` | **RONIN** | Lãng Khách Trường Kiếm | Đấu Sĩ · S | 3★ | 255 | 31 | Vật lý | 22 / 15 | 364 | 1.04x | 5.4 / 9.6 | `longsword` |
+| 2 | `alkone` | **ALKONE** | Huyết Đao Hành Giả | Sát Thủ · S+ | 6★ | 205 | 31 | Vật lý | 10 / 12 | 370 | 1.04x | 7.2 / 9.6 | `throwing_daggers` |
+| 3 | `denrai` | **DENRAI** | Xạ Thủ Cao Bồi | Xạ Thủ · S | 5★ | 210 | 25 | Vật lý | 0 / 8 | 385 | 1.05x | 6.2 / 9.6 | `revolver` |
+| 4 | `chind` | **CHIND** | Xích Ảnh Dị Sát | Sát Thủ · SS | 7★ | 225 | 34 | Vật lý | 0 / 10 | 405 | 0.88x | 7.8 / 9.6 | `chain_spear` |
+| 5 | `aether` | **AETHER** | Lôi Tinh Pháp Sư | Pháp Sư · B | 2★ | 205 | 29 | Phép | 5 / 25 | 355 | 0.96x | 12.0 / 20.4 | `magic_staff` |
+| 6 | `kazetsu` | **KAZETSU** | Phong Lưu Kiếm Khách | Sát Thủ · B | 2★ | 218 | 26 | Vật lý | 2 / 6 | 410 | 0.935x | 6.0 / 14.4 | `wind_katana` |
+| 7 | `gnyx` | **G-NYX** | Chủ Nhân Con Rối | Triệu Hồi · S | 6★ | 218 | 29 | Phép | 6 / 16 | 356 | 0.98x | 7.2 / 16.8 | `puppet_strings` |
+| 8 | `juraen` | **JURAEN** | Hiệp Sĩ Xích Thương | Đa Năng · S+ | 6★ | 235 | 25 | Lai | 12 / 8 | 360 | 1.00x | 6.6 / 12.0 | `gun_lance` |
+| 9 | `mujinkafu` | **MUJINKAFU** | Vô Ảnh Kiếm Tôn | Sát Thủ · SS | 7★ | 190 | 24 | Vật lý | 0 / 6 | 420 | 1.18x | 8.4 / 16.8 | `invisible_blade` |
+| 10 | `takayo` | **TAKAYO** | Chiến Giáp Titan | Đấu Sĩ · A+ | 3★ | 280 | 31 | Vật lý | 26 / 16 | 348 | 0.96x | 7.8 / 16.8 | `cyber_gauntlet` |
+| 11 | `oceanor` | **OCEANOR** | Hải Vương Đinh Ba | Triệu Hồi · A+ | 3★ | 238 | 30 | Lai | 10 / 18 | 374 | 1.02x | 7.2 / 14.4 | `trident` |
+| 12 | `huyiyang` | **HUYIYANG** | Bạo Pháo Hoa Đăng | Xạ Thủ · A | 3★ | 215 | 28 | Lai | 5 / 10 | 394 | 1.08x | 6.6 / 13.2 | `firecrackers` |
+| 13 | `kensei` | **KENSEI** | Vô Kiếm Phản Đao | Đấu Sĩ · S+ | 6★ | 240 | 29 | Vật lý | 14 / 10 | 374 | 1.00x | 5.4 / 0 | `nodachi_parry` |
+| 14 | `chronos` | **CHRONOS** | Thời Không Thuật Sư | Pháp Sư · S+ | 5★ | 205 | 28 | Phép | 6 / 22 | 364 | 1.02x | 9.6 / 19.2 | `chrono_clock` |
+| 15 | `nagozae` | **NAGOZAE** | Ảnh Độn Phân Thân | Sát Thủ · S | 5★ | 196 | 26 | Vật lý | 4 / 8 | 422 | 1.18x | 6.6 / 15.6 | `shadow_kunai` |
+| 16 | `zhiming` | **ZHIMING** | Thần Long Kiếm Pháp Sư | Pháp Sư · SS | 7★ | 210 | 29 | Lai | 6 / 16 | 382 | 1.06x | 7.2 / 15.6 | `dragon_alcohol_sword` |
+| 17 | `tfuneon` | **TFUNEON** | Đặc Nhiệm Lá Chắn SWAT | Đa Năng · S | 5★ | 255 | 31 | Vật lý | 27 / 18 | 360 | 1.00x | 5.94 / 12.96 | `swat_shield` |
+| 18 | `veldris` | **VELDRIS** | Xạ Tiễn Bóng Nguyệt | Xạ Thủ · A | 4★ | 208 | 29 | Vật lý | 4 / 8 | 396 | 1.08x | 5.6 / 10.5 | `railbow` |
+| 19 | `futugo` | **FUTUGO** | Pháp Sư Gieo Mầm | Pháp Sư · B | 2★ | 230 | 27 | Phép | 8 / 18 | 350 | 1.06x | 5.6 / 12 | `seed_staff` |
+| 20 | `aodawa` | **AODAWA** | Đao Thủ Thế Núi | Đấu Sĩ · A+ | 3★ | 266 | 34 | Vật lý | 19 / 9 | 340 | 0.95x | 12 / 15 | `stone_cleaver` |
+| 21 | `moutte` | **MOUTTE** | Pháp Sư Cánh Sét | Pháp Sư · S+ | 4★ | 215 | 35 | Phép | 7 / 16 | 362 | 1.02x | 4.5 / 20 | `lightning_wings` |
+| 22 | `achiko` | **ACHIKO** | Ưng Thủ Vân Lâm | Đa Năng · S | 4★ | 201 | 34 | Vật lý | 6 / 10 | 392 | 1.04x | 5.6 / 16.0 | `hawk_bow` |
+| 23 | `kohano` | **KOHANO** | Ẩn Ảnh Gậy Sắt | Sát Thủ · S+ | 5★ | 220 | 30 | Vật lý | 8 / 10 | 412 | 1.06x | 10.0 / 12.0 | `iron_bat` |
+| 24 | `enader` | **ENADER** | Ảo Ảnh Xạ Thủ | Xạ Thủ · SS (0.25× Gacha) | 4★ | 200 | 28 | Vật lý | 8 / 12 | 350 | 1.05x | 10.0 / 17.0 | `tactical_pistol` |
 
 **ACHIKO:** Tên thường là đạn bay có thân, lông và đầu mũi. Ưng Truy hiện đường bay trước khi thả ưng, tầm tối đa 13 m (+25%). Ưng đánh dọc đường bay, gây rỉ máu 3 nhịp trong 3 giây. Thiên Không Liệp mở góc nhìn 40%, cho ngắm trong 2,4 giây và phóng một đại tiễn có tầm 120 m. Đại tiễn xuyên giáp, khiên và vật cản, gây choáng 2 giây lên mục tiêu thường. Sau khi bắn, Achiko nhận +45% tốc bắn và +10% hút máu trong 5 giây.
 
@@ -79,5 +79,5 @@
 16. **ZHIMING (7★):** Kiếm Cổ gắn Rượu Độc + Tiểu Long lửa. `Nhảy + E` uống rượu hóa Túy Kiếm → `E` mặt đất phun rượu vào lửa Tiểu Long thổi bùng Tửu Hỏa cực đại (hết giờ không thổi bị Ngấm Rượu chậm 30%). Q vẽ đường Cự Long Lửa trong 2 giây. Tầm nhìn và chiều dài đường vẽ tăng 40%. Đối thủ PvP LAN không thấy đường vẽ.
 17. **TFUNEON:** Tự đổi cự ly (`<=1.5m` Dùi Cui + Khiên SWAT giảm 22% ST ↔ `>1.5m` Súng Trường 6 viên). Giữ E / `[R]` Thủ Sâu phản 15% ST tích Thanh Ức Chế 100 cường hóa E/Q (không dùng tự hồi 15% HP + 25% Giáp). Air E Đập Đầu Choáng 2s. Q gần đập Khiên + Dùi Cui 190% BaseAtk / Q xa rút Tiểu Liên quá nhiệt.
 18. **VELDRIS (Hạng A · 5★ · Xạ Thủ):** Nỏ Ray Nhật Thực bắn 360° theo vị trí chuột kèm 2-Bone IK. Mỗi phát gắn **Dấu Khóa Tiễn** (tối đa 3 tầng); bắn xa `>5m` nhận bonus sát thương cự ly; phát thứ 3 phóng **Tiễn Xuyên Giáp** xuyên toàn hàng; đủ 3 tầng tự **Kích Nổ Khóa Tiễn** (phá mạnh Giáp Thế + hoàn CD chiêu E; mở khóa hiệu ứng nảy mục tiêu ở Cấp 5). E Lộn Ngược Móc Dây ghim chốt từ trường + bắn giật lùi tạo khoảng cách. Q Vệ Tinh Nhật Thực oanh kích chùm tia ray đa nhịp theo vị trí mục tiêu.
-19. **KOHANO (Hạng S+ · 6★ · Sát Thủ):** Đòn thường Gậy Bóng Chày Sắt combo 5 nhịp (nhịp cuối `×2` sát thương, hồi `0.7s`). E (`10s`) lộn sau né đòn rồi lao theo chuột gây xuất huyết + **Câm Lặng Q `5s`** và mở cửa sổ `[R]` Bật Ngược Thoát Thân; `[F]` Tốc Biến (`12s`). Q Bắt Lẻ (`100` NL, `12s`) tăng `+25%` tốc chạy, tăng né và `+20%` kháng khống chế trong `10s`, triệu hồi `5–7` phân thân yếu lao vào bắt lẻ mục tiêu và mở minigame siết cổ (giữ `LMB` tăng ST, địch nhấn `E` giữ thanh kháng cự; vỡ kháng cự gây choáng `2s` & `×1.5` chí mạng, Boss đổi thành chậm `25%` + `bossMarkScale = 0.7`).
-20. **ENADER (Hạng SS · 6★ · Xạ Thủ · Hiếm `gachaWeight: 0.25`):** HP gốc `260`. Đánh thường Súng Lục `8` viên (tầm `25m`, nhịp `0.15s`, nạp `2.0s`). E Ảo Ảnh Thành Phố ép nền bản đồ hiện tại thành đô thị đêm xanh lơ (đồng bộ cả PvP) và triệu hồi **`10` NPC thường dân (`90 HP`/NPC)** tự di chuyển chắn đạn/chiêu; không tàng hình và ẩn nhãn `P1`/`P2` khi NPC/phân thân tồn tại. Ảo ảnh chỉ tan và bắt đầu hồi E (`10s`) khi cả `10` NPC bị hạ. Q Scouter Sniper (`100` NL, `17s`, yêu cầu ảo ảnh E đang bật) bỏ balo, chuyển kính Scouter 1 mắt + súng tỉa không thể né tầm toàn bản đồ (giảm `10%` ST, không tăng tầm nhìn), khóa tia laser đỏ, bắn mỗi `2.0s` để lại vệt khói trắng.
+19. **KOHANO (Hạng S+ · 5★ · Sát Thủ thuần · Hoodie Streetwear đa sắc):** Đòn thường Gậy Bóng Chày Sắt combo 5 nhịp (nhịp cuối `×2` sát thương, hồi `0.7s`). E (`10s`) lộn sau né đòn rồi lao theo chuột gây xuất huyết + **Khóa Tuyệt Chiêu Q `2.8s`** (hiện đồng hồ đếm ngược cho cả hai người chơi) và mở cửa sổ `[R]` Bật Ngược Thoát Thân; `[F]` Tốc Biến (`12s`). Q Siết Cổ 1v1 (`100` NL, `12s`, không gọi phân thân) tăng `+25%` tốc chạy, tăng né và `+20%` kháng khống chế, lao thẳng tới địch gần con trỏ khóa siết cổ 1v1 kèm 2 dư ảnh holographic đan chéo (thuần VFX); giữ `LMB` tăng ST, địch nhấn `E` kháng cự; vỡ kháng cự giáng gậy `×1.5` chí mạng + choáng `2s` (Boss đổi thành đột kích dư ảnh làm chậm `25%` trong `3s` + nổ `×1.5` CRIT × `bossMarkScale = 0.7`). Nội tại Cấp 2–5 riêng (Cú Vung Gậy Sắt, Bước Hẻm Đêm, Đoạt Khí Săn Lẻ, Thức Tỉnh · Bóng Đêm Trùm Phố).
+20. **ENADER (Hạng SS · 4★ · Xạ Thủ · Hiếm `gachaWeight: 0.25`):** HP gốc `200`, tốc chạy `350`. Đánh thường Súng Lục `8` viên (tầm `25m`, nhịp `0.15s`, nạp `2.0s` / `1.7s` từ Cấp 2). E Ảo Ảnh Thành Phố ép nền bản đồ thành đô thị đêm (đồng bộ cả PvP), triệu hồi **`10` NPC thường dân (`70 HP`/NPC, tổng `700 HP`)** chắn đạn/chiêu và **mở rộng `+40%` tầm nhìn bản đồ** (GSAP mượt, khóa chặt trong biên `5000px`, thu về ngay khi ảo ảnh tan/hết trận). Ảo ảnh chỉ tan và bắt đầu hồi E (`10s`) khi cả `10` NPC bị hạ. Q Scouter Sniper (`100` NL, `17s`, yêu cầu E đang bật) bỏ balo, kích hoạt kính Scouter 1 mắt + súng tỉa railgun không thể né tầm toàn bản đồ (giảm `10%` ST mỗi phát, tự kế thừa tầm nhìn `+40%` của E, không cộng dồn thêm), khóa tia laser đỏ, bắn mỗi `2.0s` để lại vệt trắng-cyan. Nội tại Cấp 2–5 riêng (Băng Đạn Chiến Thuật, Mạng Lưới Ảo Ảnh, Thấu Kính Scouter, Thức Tỉnh · Sát Thủ Bóng Đô Thị).

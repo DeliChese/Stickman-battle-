@@ -40,6 +40,7 @@ interface SlashEffect {
   maxLife: number;
   outerColor: number;
   midColor: number;
+  secondaryMidColor?: number;
   coreColor: number;
   style: 'arc' | 'pierce' | 'dive' | 'ultimate';
 }
@@ -985,6 +986,7 @@ export class VfxManager {
       maxLife: isUlt ? 0.44 : style === 'pierce' || style === 'dive' ? 0.3 : 0.24,
       outerColor: palette.slashOuter,
       midColor: palette.slashMid,
+      secondaryMidColor: palette.glow !== palette.slashMid ? palette.glow : undefined,
       coreColor: palette.slashCore,
       style,
     });
@@ -1005,9 +1007,55 @@ export class VfxManager {
         size: (isUlt ? 4.5 : 2.6) + battleRandom() * 3,
         life: 0,
         maxLife: 0.24 + battleRandom() * 0.32,
-        color: battleRandom() < 0.45 ? palette.slashCore : palette.slashMid,
+        color: battleRandom() < 0.4 ? palette.slashCore : battleRandom() < 0.7 ? palette.slashMid : palette.glow,
         gravity: 340,
         drag: 0.94,
+        kind: 'spark',
+        angle: 0,
+        vAngle: 0,
+      });
+    }
+  }
+
+  /** Kohano Hit 5 directional radial shockwave + metallic spark burst */
+  public spawnKohanoHit5Shockwave(x: number, y: number, facing: 1 | -1, vfxScale = 1): void {
+    this.rings.push({
+      x: x + facing * 18,
+      y,
+      radius: 18,
+      maxRadius: 175 * vfxScale,
+      life: 0,
+      maxLife: 0.3,
+      color: 0x38bdf8,
+      width: 6.5,
+      scaleY: 0.72,
+    });
+    this.rings.push({
+      x: x + facing * 24,
+      y,
+      radius: 12,
+      maxRadius: 138 * vfxScale,
+      life: 0,
+      maxLife: 0.26,
+      color: 0xa855f7,
+      width: 4.5,
+      scaleY: 0.88,
+    });
+    const count = Math.round(24 * vfxScale);
+    for (let i = 0; i < count; i++) {
+      const ang = (battleRandom() - 0.5) * 1.35;
+      const spd = 280 + battleRandom() * 440;
+      this.particles.push({
+        x: x + facing * 12,
+        y,
+        vx: Math.cos(ang) * spd * facing,
+        vy: Math.sin(ang) * spd - 60,
+        size: 2.5 + battleRandom() * 3.0,
+        life: 0,
+        maxLife: 0.26 + battleRandom() * 0.22,
+        color: i % 3 === 0 ? 0xf0f9ff : i % 3 === 1 ? 0x38bdf8 : 0xa855f7,
+        gravity: 420,
+        drag: 0.92,
         kind: 'spark',
         angle: 0,
         vAngle: 0,
@@ -1667,6 +1715,9 @@ export class VfxManager {
       } else {
         this.drawCrescentArc(g, s, t, 1.48, s.outerColor, alpha * 0.36);
         this.drawCrescentArc(g, s, t, 1.0, s.midColor, alpha * 0.78);
+        if (s.secondaryMidColor !== undefined) {
+          this.drawCrescentArc(g, s, Math.min(1, t + 0.08), 0.74, s.secondaryMidColor, alpha * 0.52);
+        }
         this.drawCrescentArc(g, s, t, 0.44, s.coreColor, alpha * 0.96);
       }
     }
