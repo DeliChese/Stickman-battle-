@@ -23,7 +23,7 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 | **Map 4** (`obsidian_foundry`) | **Hầm Lò Huyết Thiết** | Đại lò rèn khổng lồ bằng đá hắc diện thạch — nơi rèn binh khí cho toàn bộ quân đoàn Nhật Thực. | Bệ di chuyển vượt dung nham, lò hơi nổ + Thiên tai mỗi `12s` + Vệ Binh Xỉ Lửa (`E-10`). | **IGNIS TITAN** (*Bạo Chúa Lò Rèn*) |
 | **Map 5** (`astral_void_spire`) | **Tháp Hư Không** | Đỉnh tháp ngoài rìa không-thời gian, nơi ánh nhật thực nuốt chửng bầu trời. | Đảo đá nổi nứt/vỡ che sét tím mỗi `7s` (cấm hồi sinh), thiên tai + Ảnh Tiễn (`E-11`). | **ECLIPSE SOVEREIGN** (*Hắc Đế Nhật Thực*) |
 
-### B. 3 Vùng Biên Giới Mở Rộng (Map 6–8 · 20 Ải/Map · Khung Kiến Trúc Phase 1)
+### B. 3 Vùng Biên Giới Mở Rộng (Map 6–8 · 20 Ải/Map · Đang Chơi Được · Tổng 8 Map / 135 Ải)
 - **Map 6 (`map6` — Pháo Đài Băng Giá · `110m`):** Pháo đài băng vĩnh cửu với dốc băng trơn và *Bể Độc Băng Ngầm* (gây hại cả địch lẫn người chơi).
 - **Map 7 (`map7` — Thung Lũng Hủy Diệt · `120m`):** Thung lũng tro tàn rực lửa với *Trụ Đá Hắc Diện* sập đè diện rộng.
 - **Map 8 (`map8` — Điện Thờ Hư Vô · `130m`):** Đền thờ không gian hư vô với 3 tầng phù ấn và *Cặp Cột Lôi Điện* phóng hồ quang ngang.
