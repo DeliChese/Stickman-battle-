@@ -1,6 +1,7 @@
 import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics, Text } from 'pixi.js';
 import { Vec2 } from '../types';
+import { projectileHitsFighter } from '../features/hurtboxes';
 
 export const HUYIYANG_Q_VISION = 1.45;
 
@@ -585,6 +586,7 @@ export class HuyiyangController {
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
       r.life -= dt;
+      const prev = { x: r.x, y: r.y };
       r.vy += r.gravity * dt;
       r.x += r.vx * dt;
       r.y += r.vy * dt;
@@ -600,7 +602,7 @@ export class HuyiyangController {
       } else {
         for (const e of ctx.enemies) {
           if (e.state === 'death') continue;
-          if (Math.abs(e.x - r.x) <= 54 && Math.abs(e.y - 48 - r.y) <= 68) {
+          if (projectileHitsFighter(prev, r, { x: e.x, y: e.y }, 1, 50, undefined, 12)) {
             trigger = true;
             hitEnemyObj = e;
             break;

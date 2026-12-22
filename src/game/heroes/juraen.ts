@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
+import { projectileHitsFighter } from '../features/hurtboxes';
 
 export const JURAEN_BASE_ATK = 25;
 export const JURAEN_E_SLAM_BASE_DMG = 150;
@@ -702,6 +703,7 @@ export class JuraenController {
     // 1. Update Pressure Bullets (Cannon Form)
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
+      const prev = { x: b.x, y: b.y };
       const stepX = b.vx * dt;
       const stepY = b.vy * dt;
       b.x += stepX;
@@ -714,7 +716,7 @@ export class JuraenController {
 
       for (const e of ctx.enemies) {
         if (e.state === 'death' || b.hitIds.has(e.id) || (e.invincibleTimer ?? 0) > 0) continue;
-        if (Math.abs(e.x - b.x) <= 44 && Math.abs(e.y - 48 - b.y) <= 58) {
+        if (projectileHitsFighter(prev, b, { x: e.x, y: e.y }, e.scale, 42, undefined, 10)) {
           b.hitIds.add(e.id);
           let dmg = Math.round(b.baseDmg * ctx.damageMult);
           let tag: string | undefined = b.isCrit ? 'CHÍ MẠNG +40%!' : b.isEmpowered ? 'ÁP SUẤT CAO!' : undefined;

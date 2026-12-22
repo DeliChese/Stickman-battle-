@@ -43,6 +43,7 @@ import { StickmanGameEngine } from './game/engine';
 import { RELIC_CATALOG } from './game/features/relicsAndSave';
 import { INITIAL_HUD } from './game/features/hudDefaults';
 import { GEAR_BY_ID } from './game/features/gearCatalog';
+import { PostMatchSummaryChart } from './components/PostMatchSummaryChart';
 import { computeHeroStatsWithLoadout, getInventoryForHero } from './game/features/gearEngine';
 import { RARITY_META } from './game/features/gearTypes';
 import {
@@ -132,6 +133,7 @@ export default function App({ progress, onAccountExit }: {
 
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [bannerText, setBannerText] = useState('');
+  const [initError, setInitError] = useState<string | null>(null);
 
   // Armory, Shop/Gacha, In-Match Gear Inspector, Lobby Router (Battle Hub & Map Router), Local PvP
   const [armoryOpen, setArmoryOpen] = useState(false);
@@ -369,9 +371,17 @@ export default function App({ progress, onAccountExit }: {
     if (!el) return;
     const engine = new StickmanGameEngine(el, (snap) => setHud(snap), false, progress ?? undefined);
     engineRef.current = engine;
-    void engine.init();
+    let active = true;
+    setInitError(null);
+    void engine.init().catch((err) => {
+      console.error('StickmanGameEngine init failed:', err);
+      if (active) {
+        setInitError(err instanceof Error ? err.message : 'Không thể khởi tạo đồ họa trò chơi.');
+      }
+    });
 
     return () => {
+      active = false;
       engine.destroy();
       engineRef.current = null;
     };
@@ -438,7 +448,54 @@ export default function App({ progress, onAccountExit }: {
   return (
     <div className="game-shell">
       <div ref={hostRef} className="canvas-host" />
-      {hud.phase !== 'lobby' && <Minimap map={hud.minimap} onToggle={() => engineRef.current?.toggleMinimap()} />}
+      {initError && (
+        <main
+          role="alert"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 200,
+            display: 'grid',
+            placeItems: 'center',
+            padding: 24,
+            background: '#070812',
+            color: '#f8fafc',
+          }}
+        >
+          <section
+            style={{
+              width: 'min(100%, 460px)',
+              padding: 24,
+              borderRadius: 16,
+              border: '1px solid #41516c',
+              background: '#0f172a',
+            }}
+          >
+            <h1 style={{ fontSize: 20, marginBottom: 8, color: '#fde68a' }}>Không thể khởi tạo đồ họa</h1>
+            <p style={{ fontSize: 13, lineHeight: 1.5, color: '#cbd5e1', marginBottom: 14 }}>
+              {initError}
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{
+                padding: '9px 16px',
+                borderRadius: 8,
+                border: 'none',
+                background: 'linear-gradient(110deg, #ffdf94, #ffb54a 65%, #ff8336)',
+                color: '#090c15',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Tải lại trang
+            </button>
+          </section>
+        </main>
+      )}
+      {hud.phase === 'playing' && !hud.campaignVictory && !hud.expansionVictory && (
+        <Minimap map={hud.minimap} onToggle={() => engineRef.current?.toggleMinimap()} />
+      )}
       {progress && <AccountSaveNotice progress={progress} />}
 
       {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && (
@@ -1683,8 +1740,8 @@ export default function App({ progress, onAccountExit }: {
           ? ARENA_THEMES.find((t) => t.id === cv.unlockedNextMapId) ?? null
           : null;
         return (
-          <div className="center-overlay">
-            <div className="cmp-victory-card" style={{ borderColor: `${clearedArena.accentHex}88` }}>
+          <div className="center-overlay post-match-overlay">
+            <div className="cmp-victory-card cmp-victory-card--summary" style={{ borderColor: `${clearedArena.accentHex}88` }}>
               <div className="cmp-victory-kicker font-display" style={{ color: clearedArena.accentHex }}>
                 {clearedArena.name} · {cv.difficulty === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'} · STAGE {cv.stage}/{STAGES_PER_MAP} HOÀN THÀNH
                 {hud.terrainSeed > 0 ? ` · SEED #${hud.terrainSeed}` : ''}
@@ -1712,6 +1769,11 @@ export default function App({ progress, onAccountExit }: {
                   <strong>{cv.isFirstClear ? 'LẦN ĐẦU' : 'VƯỢT LẠI'}</strong>
                 </div>
               </div>
+
+              <PostMatchSummaryChart
+                summary={hud.matchSummary}
+                heroName={CHARACTER_DEFINITIONS[hud.characterId].name}
+              />
 
               <div className="cmp-victory-actions">
                 {cv.difficulty === 'HARDCORE' && cv.unlockedNextStage === null && !unlockedArena &&
@@ -1773,9 +1835,9 @@ export default function App({ progress, onAccountExit }: {
           ? RARITY_META[ev.gearDrop.rarity as keyof typeof RARITY_META]
           : null;
         return (
-          <div className="center-overlay">
+          <div className="center-overlay post-match-overlay">
             <div
-              className="cmp-victory-card"
+              className="cmp-victory-card cmp-victory-card--summary"
               style={{ borderColor: ev.mode === 'HARDCORE' ? 'rgba(244, 63, 94, 0.72)' : `${mapCfg.accentHex}88` }}
             >
               <div className="cmp-victory-kicker font-display" style={{ color: ev.mode === 'HARDCORE' ? '#fb7185' : mapCfg.accentHex }}>
@@ -1861,6 +1923,11 @@ export default function App({ progress, onAccountExit }: {
                   </>
                 )}
               </div>
+
+              <PostMatchSummaryChart
+                summary={hud.matchSummary}
+                heroName={CHARACTER_DEFINITIONS[hud.characterId].name}
+              />
 
               <div className="cmp-victory-actions">
                 {ev.mode === 'HARDCORE' && ev.unlockedNextStage === null && ev.stage < 20 && (
@@ -1976,7 +2043,7 @@ export default function App({ progress, onAccountExit }: {
 
       {/* ==================== GAME OVER / DUEL / PVP LOCAL RESULT ==================== */}
       {hud.phase === 'gameover' && (
-        <div className="center-overlay">
+        <div className="center-overlay post-match-overlay">
           <div className="title-badge font-display">
             {hud.mode === 'pvp_local'
               ? `PVP LOCAL REALTIME • PHÒNG #${hud.pvpLocalRoomId ?? '---'}`
@@ -2080,6 +2147,10 @@ export default function App({ progress, onAccountExit }: {
               </div>
             </div>
           )}
+          <PostMatchSummaryChart
+            summary={hud.matchSummary}
+            heroName={CHARACTER_DEFINITIONS[hud.characterId].name}
+          />
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
             {hud.mode === 'pvp_local' ? (
               <>

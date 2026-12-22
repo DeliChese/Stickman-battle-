@@ -1,6 +1,7 @@
 import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
+import { projectileHitsFighter } from '../features/hurtboxes';
 
 const MAX_CLONES = 3;
 const CLONE_LIFETIME = 6.0;
@@ -481,6 +482,7 @@ export class NagozaeController {
     // 4. Update Shadow Kunai projectiles
     for (let i = this.kunais.length - 1; i >= 0; i--) {
       const k = this.kunais[i];
+      const prev = { x: k.x, y: k.y };
       k.life -= dt;
       k.x += k.vx * dt;
       k.y += k.vy * dt;
@@ -489,7 +491,7 @@ export class NagozaeController {
       if (!hit) {
         for (const e of ctx.enemies) {
           if (e.state === 'death') continue;
-          if (Math.abs(e.x - k.x) <= 34 && Math.abs(e.y - 46 - k.y) <= 54) {
+          if (projectileHitsFighter(prev, k, { x: e.x, y: e.y }, 1, 34, undefined, 10)) {
             hit = true;
             const dir = k.vx >= 0 ? 1 : -1;
             ctx.dealShadowDamage(e.id, k.damage, dir * 85, -25, 0, false, k.fromClone ? 'BÓNG KUNAI' : 'KUNAI');

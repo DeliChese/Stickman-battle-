@@ -167,8 +167,8 @@ export function CircuitGridPanel({
     </header>
     <main>
       <nav>
-        <button aria-pressed={!tactical} onClick={() => focus('v_1')}>NỀN TẢNG　{budget.core}/10</button>
-        <button aria-pressed={tactical} onClick={() => focus('c_1')}>CHIẾN THUẬT PvE　{budget.tactical}/5</button>
+        <button aria-pressed={!tactical} onClick={() => focus('v_1')}>NỀN TẢNG {budget.core}/10</button>
+        <button aria-pressed={tactical} onClick={() => focus('c_1')}>CHIẾN THUẬT PvE {budget.tactical}/5</button>
         <small>{library.length}/{CIRCUIT_NODES.length} nút dùng chung</small>
       </nav>
       {CIRCUIT_AXIS_ORDER.slice(tactical ? 3 : 0, tactical ? 6 : 3).map((key, i) => {
@@ -208,16 +208,16 @@ export function CircuitGridPanel({
         {summary ? <>
           <h3>Hiệu ứng đang dùng</h3>
           {!active.length && <p>Bộ này chưa gắn nút nào.</p>}
-          {summarizeCircuitMods(state).map(r => <p key={r.label} className={r.negative ? 'negative' : ''}>{r.label}　{r.value}</p>)}
+          {summarizeCircuitMods(state).map(r => <p key={r.label} className={r.negative ? 'negative' : ''}>{r.label} {r.value}</p>)}
           {active.filter(id => CIRCUIT_NODE_BY_ID[id].tactical).map(id => <p key={id}>PvE · {CIRCUIT_NODE_BY_ID[id].effectLines}</p>)}
         </> : <>
-          <small>{detail.shortLabel}　/　{node.pointCost} điểm　/　{equipped ? 'Đang gắn' : paid ? 'Đã mở' : 'Chưa mở'}</small>
+          <small>{detail.shortLabel} / {node.pointCost} điểm / {equipped ? 'Đang gắn' : paid ? 'Đã mở' : 'Chưa mở'}</small>
           <h3>{getShortNodeLabel(node)}</h3>
           {node.effectLines.map(line => <p key={line}>{line}</p>)}
           {node.tradeoffLine && <p className="negative">{node.tradeoffLine}</p>}
           {parents(node).length > 0 && <p className="hint">Cần {parents(node).map(id => getShortNodeLabel(CIRCUIT_NODE_BY_ID[id])).join(node.requiresAny ? ' hoặc ' : ' + ')}</p>}
           {removed > 1 && <p className="negative">Gỡ kèm {removed - 1} nút phụ thuộc.</p>}
-          {!paid && <><p className="price"><span title="Thạch Anh Hư Không">◆ {node.cost.cores}</span>　<span title="Hồng Ngọc Chiến Trận">♦ {node.cost.rubies}</span>　{node.cost.souls} Souls</p>
+          {!paid && <><p className="price"><span title="Thạch Anh Hư Không">◆ {node.cost.cores}</span> <span title="Hồng Ngọc Chiến Trận">♦ {node.cost.rubies}</span> {node.cost.souls} Souls</p>
             <small>Mở một lần cho mọi tướng. Kiếm nguyên liệu từ bản đồ 5 trở đi hoặc Hardcore.</small></>}
           {!equipped && !allowed.allowed && <p className="hint">{allowed.reason}</p>}
         </>}

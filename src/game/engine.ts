@@ -6,6 +6,23 @@ import { defaultGameplayZoom, minimapEnemies, type MinimapSnapshot } from './fea
 import { DENRAI_E, DENRAI_Q, DENRAI_REVOLVER, denraiHighNoonPath } from './heroes/denrai';
 import { PVE_BALANCE, DUEL_BOT_BALANCE, isPveEnemy, resistSlow, safeEvadeDirection } from './features/pveBalance';
 import { blockRevival, canRevive, reviveFighter, healLivingFighter } from './features/revivalRules';
+import {
+  MatchSummaryTracker,
+  classifySkillBucket,
+  type SkillDamageBucket,
+} from './features/matchSummary';
+import {
+  buildMatchSummaryLabels,
+  computeEffectiveArmorValue,
+  computeEffectiveMagicArmorValue,
+  computeLedgeKnockbackScale,
+  evaluateDenraiCoinZone,
+  mitigateArmorDamageBonus,
+} from './features/engineCombatMath';
+import {
+  buildPvpVisualMeta,
+  collectPvpLiveFxSnapshot,
+} from './features/pvpFxSnapshot';
 import { NATURAL_HAZARDS, NATURAL_LABELS } from './features/naturalHazards';
 import {
   MAP_PHYSICS_CONFIG,
@@ -592,6 +609,8 @@ export class StickmanGameEngine {
   private runDifficulty: DifficultyMode = 'NORMAL';
   private bestiaryProgress: BestiaryProgressData = {};
   private showcaseMode = false;
+  private readonly matchSummary = new MatchSummaryTracker();
+  private activeDamageBucket: SkillDamageBucket | null = null;
 
   // Character-specific active buff states
   private roninConnected = false;
@@ -1454,7 +1473,7 @@ export class StickmanGameEngine {
       this.relicMods = computeRelicModifiers(this.activeRelics);
       if (relicId === 'aegis_relic' && this.player) {
         this.player.maxHp += 35;
-        healLivingFighter(this.player, 35);
+        this.healFighter(this.player, 35);
       }
       this.vfx.spawnAuraRing(this.player.x, this.player.y - 48, 0xfacc15, 140);
       this.vfx.spawnFloatingText(this.player.x, this.player.y - 120, 'NHẬN CỔ VẬT!', 0xfef08a, 22);
@@ -1627,7 +1646,7 @@ export class StickmanGameEngine {
     sound.playUiClick();
     if (outcome.healPct && this.player) {
       const heal = Math.round(this.player.maxHp * outcome.healPct * this.cursedMods.healMult);
-      healLivingFighter(this.player, heal);
+      this.healFighter(this.player, heal);
     }
     if (outcome.damagePct && this.player) {
       const lost = Math.round(this.player.hp * outcome.damagePct);
@@ -2048,6 +2067,7 @@ export class StickmanGameEngine {
         if (!target || !this.player) return;
         const scaledDmg = Math.round(bonusDamage * this.getEffectiveDamageMult());
         target.hp = Math.max(target.isDummy ? 1 : 0, target.hp - scaledDmg);
+        this.recordPlayerDamageOut(target, scaledDmg, 'wallcrash');
         target.flashTimer = 0.16;
         target.guardHp = Math.max(0, target.guardHp - 75);
         target.vx = bounceVx;
@@ -2492,7 +2512,7 @@ export class StickmanGameEngine {
 
       // Finisher Hardcore Rewards: Heal 30% HP, +35 Energy, +40 Souls, +120 Style
       const healAmt = Math.round(this.player.maxHp * 0.3 * this.cursedMods.healMult);
-      healLivingFighter(this.player, healAmt);
+      this.healFighter(this.player, healAmt);
       this.energy = Math.min(this.maxEnergy, this.energy + 35);
       const bonusSouls = Math.round(18 * this.styleFinisher.getSoulsBonusMult() * this.cursedMods.soulsMult);
       this.souls += bonusSouls;
@@ -4370,7 +4390,7 @@ export class StickmanGameEngine {
       this.player.armor = this.stats.armor;
       this.player.magicArmor = this.stats.magicArmor;
       if (healBonus) {
-        healLivingFighter(this.player, Math.max(25, diff));
+        this.healFighter(this.player, Math.max(25, diff));
       } else {
         this.player.hp = Math.min(this.player.maxHp, this.player.hp);
       }
@@ -4609,24 +4629,31 @@ export class StickmanGameEngine {
   }
 
   private getEffectivePlayerArmor(): number {
-    const base =
-      this.stats.armor +
-      this.relicMods.bonusArmor +
-      (this.characterId === 'takayo' ? this.takayo.getBonusArmor() : 0);
-    const tfBonus = this.characterId === 'tfuneon' ? Math.round(base * this.tfuneon.getBonusArmorPct()) : 0;
-    const toxicDefMult =
-      this.player && this.hazardManager.isActive() && this.hazardManager.isEntityInsideToxicCloud(this.player.x, this.player.y)
-        ? 1 - BALANCE_RULES.toxicTankDefPenalty
-        : 1;
-    return (base + tfBonus) * (this.terrain.natural.active('corrosion') ? NATURAL_HAZARDS.armorMultiplier : 1) * toxicDefMult;
+    const inToxicCloud = Boolean(
+      this.player &&
+        this.hazardManager.isActive() &&
+        this.hazardManager.isEntityInsideToxicCloud(this.player.x, this.player.y)
+    );
+    return computeEffectiveArmorValue({
+      baseArmor: this.stats.armor,
+      relicBonusArmor: this.relicMods.bonusArmor,
+      heroBonusArmor: this.characterId === 'takayo' ? this.takayo.getBonusArmor() : 0,
+      tfBonusPct: this.characterId === 'tfuneon' ? this.tfuneon.getBonusArmorPct() : 0,
+      corrosionActive: this.terrain.natural.active('corrosion'),
+      corrosionMult: NATURAL_HAZARDS.armorMultiplier,
+      inToxicCloud,
+      toxicDefPenalty: BALANCE_RULES.toxicTankDefPenalty,
+    });
   }
 
   private getEffectivePlayerMagicArmor(): number {
-    return (
-      this.stats.magicArmor +
-      this.relicMods.bonusMagicArmor +
-      (this.characterId === 'takayo' ? this.takayo.getBonusMagicArmor() : 0)
-    ) * (this.terrain.natural.active('corrosion') ? NATURAL_HAZARDS.armorMultiplier : 1);
+    return computeEffectiveMagicArmorValue({
+      baseMagicArmor: this.stats.magicArmor,
+      relicBonusMagicArmor: this.relicMods.bonusMagicArmor,
+      heroBonusMagicArmor: this.characterId === 'takayo' ? this.takayo.getBonusMagicArmor() : 0,
+      corrosionActive: this.terrain.natural.active('corrosion'),
+      corrosionMult: NATURAL_HAZARDS.armorMultiplier,
+    });
   }
 
   private isTakayoRobot(f: Fighter): boolean {
@@ -4636,9 +4663,56 @@ export class StickmanGameEngine {
     return f.archetype === 'duelist' && this.duelAi.newHeroes.isTakayoRobot();
   }
 
+  private withDamageBucket<T>(bucket: SkillDamageBucket, fn: () => T): T {
+    const prev = this.activeDamageBucket;
+    this.activeDamageBucket = bucket;
+    try {
+      return fn();
+    } finally {
+      this.activeDamageBucket = prev;
+    }
+  }
+
+  private inferPlayerDamageBucket(sourceHint?: string | null): SkillDamageBucket {
+    if (this.activeDamageBucket) return this.activeDamageBucket;
+    if (sourceHint) return classifySkillBucket(sourceHint);
+    const attackState = this.player?.currentAttack?.state;
+    if (attackState) return classifySkillBucket(attackState);
+    const pState = this.player?.state;
+    if (pState && pState !== 'idle' && pState !== 'run' && pState !== 'jump' && pState !== 'fall') {
+      return classifySkillBucket(pState);
+    }
+    return 'basic';
+  }
+
+  private recordPlayerDamageOut(target: Fighter, damage: number, sourceHint?: string | null): void {
+    if (this.phase !== 'playing' || damage <= 0) return;
+    if (target.isPlayer || target === this.coopAlly) return;
+    this.matchSummary?.recordDamage(damage, this.inferPlayerDamageBucket(sourceHint));
+  }
+
+  private healFighter(target: Fighter, amount: number): number {
+    const gained = healLivingFighter(target, amount);
+    if (gained > 0 && target === this.player && this.phase === 'playing') {
+      this.matchSummary?.recordHeal(gained);
+    }
+    return gained;
+  }
+
+  private getMatchSummaryLabels(): Partial<Record<SkillDamageBucket, string>> {
+    return buildMatchSummaryLabels(CHARACTER_DEFINITIONS[this.characterId].skills);
+  }
+
   private subtractFighterHp(target: Fighter, damage: number): void {
     if (this.isDenraiStealthed(target)) return;
     if (this.mode === 'duel' && !target.isPlayer && target.stance === 'moutte') damage = this.duelMoutte.absorb(damage);
+    if (this.phase === 'playing' && damage > 0) {
+      if (target === this.player) {
+        this.matchSummary?.recordDamageTaken(damage);
+      } else if (this.activeDamageBucket !== null && !target.isPlayer && target !== this.coopAlly) {
+        this.matchSummary?.recordDamage(damage, this.activeDamageBucket);
+      }
+    }
     const remaining = target.hp - damage;
     // The local PvP defender applies armor and shield before confirming a K.O.
     target.hp = this.mode === 'pvp_local' && !target.isPlayer ? remaining : Math.max(target.isDummy ? 1 : 0, remaining);
@@ -4648,7 +4722,7 @@ export class StickmanGameEngine {
     if (damage <= 0 || !this.isTakayoRobot(target)) return damage;
     const armor = isPhysical ? target.armor : target.magicArmor;
     const bonus = isPhysical ? TAKAYO_ROBOT_BONUS_ARMOR : TAKAYO_ROBOT_BONUS_MAGIC_ARMOR;
-    return Math.max(1, Math.round(damage * (100 + armor) / (100 + armor + bonus)));
+    return mitigateArmorDamageBonus(damage, armor, bonus);
   }
 
   private activateCombatResolve(): void {
@@ -4895,6 +4969,8 @@ export class StickmanGameEngine {
   }
 
   private resetRun(): void {
+    this.matchSummary.reset();
+    this.activeDamageBucket = null;
     this.clearFighters();
     this.clearProjectiles();
     this.vfx.clear();
@@ -5609,53 +5685,37 @@ export class StickmanGameEngine {
   }
 
   private buildLocalPvpVisualMeta(): PvpHeroVisualMeta {
-    let statusTag: string | null = null;
-    if (this.alkoneBloodRageTimer > 0) statusTag = 'HUYẾT NỘ';
-    else if (this.aetherStormTimer > 0) statusTag = 'BÃO SÉT';
-    else if (this.takayo.isRobotActive()) statusTag = 'ROBOT TITAN';
-    else if (this.kensei.isDomainActive()) statusTag = 'KIẾM VỰC';
-    else if (this.chronos.isTimeStopped()) statusTag = 'THỜI KHÔNG';
-    else if (this.denraiStealthTimer > 0) statusTag = 'TÀNG HÌNH';
-    else if (this.enader.sniperActive) statusTag = 'SNIPER';
-    else if (this.enader.cityActive) statusTag = 'ẢO ẢNH THÀNH PHỐ';
-    else if (this.kohano.lastSilencedTimer > 0) statusTag = 'CÂM LẶNG Q';
-    else if (this.kohano.ultTimer > 0) statusTag = 'BẮT LẺ';
-    else if (this.takiiro.meteorQ) statusTag = 'THIÊN THẠCH VÔ TRỌNG';
-    else if (this.takiiro.rBuffTimer > 0) statusTag = 'LỰC TRƯỜNG [R]';
-    else if (this.tfuneon.isFortifying()) statusTag = 'THỦ KHIÊN';
-    else if (this.zhiming.isDrunk()) statusTag = 'TÚY KIẾM';
-
-    return {
+    return buildPvpVisualMeta({
+      characterId: this.characterId,
+      playerState: this.player.state,
+      playerTakayoRocketAngle: this.player.takayoRocketAngle,
+      playerBoeshokoCharge: this.player.boeshokoCharge,
       chindAberration: this.isChindAberration(),
-      chindSwordMode: this.characterId === 'chind' && this.sakuraPetals.length > 0,
-      takayoRobot: this.characterId === 'takayo' && this.takayo.isRobotActive(),
-      takayoRocketAngle: this.player.state === 'takayoRocketPunchE' ? this.player.takayoRocketAngle : undefined,
-      aetherStorm: this.characterId === 'aether' && this.aetherStormTimer > 0,
-      alkoneBloodRage: this.characterId === 'alkone' && this.alkoneBloodRageTimer > 0,
-      denraiStealth: this.characterId === 'denrai' && this.denraiStealthTimer > 0,
-      juraenForm: this.characterId === 'juraen' ? this.juraen.form : undefined,
-      juraenHasLance: this.characterId === 'juraen' ? this.juraen.hasLance : undefined,
-      tfuneonStance: this.characterId === 'tfuneon' ? this.tfuneon.stance : undefined,
-      tfuneonFortifying: this.characterId === 'tfuneon' && this.tfuneon.isFortifying(),
-      kenseiParry: this.characterId === 'kensei' && this.kensei.isParryActive(),
-      kenseiDomain: this.characterId === 'kensei' && this.kensei.isDomainActive(),
-      zhimingDrunk: this.characterId === 'zhiming' && this.zhiming.isDrunk(),
-      enaderCityActive: this.characterId === 'enader' && this.enader.cityActive,
-      enaderStealth: false,
-      enaderSniper: this.characterId === 'enader' && this.enader.sniperActive,
-      enaderAimAngle: this.characterId === 'enader' ? Number(this.enaderAimAngle.toFixed(3)) : undefined,
-      kohanoUlt: this.characterId === 'kohano' && this.kohano.ultTimer > 0,
-      boeshokoCharged: Boolean(this.player.boeshokoCharge),
-      centonePylon: this.characterId === 'centone' && this.centone.pylon
-        ? { x: Math.round(this.centone.pylon.x), y: Math.round(this.centone.pylon.y), r: this.centone.pylon.radius }
-        : undefined,
-      kohanoSilence: this.characterId === 'kohano' && this.kohano.lastSilencedTimer > 0,
-      kohanoSilenceRemaining: this.characterId === 'kohano' ? Number(this.kohano.lastSilencedTimer.toFixed(1)) : 0,
-      takiiroSpatial: this.characterId === 'takiiro' && this.takiiro.rBuffTimer > 0,
-      takiiroPulling: this.characterId === 'takiiro' && this.takiiro.pullE !== null,
-      takiiroUlt: this.characterId === 'takiiro' && this.takiiro.meteorQ !== null,
-      statusTag,
-    };
+      sakuraPetalCount: this.sakuraPetals.length,
+      alkoneBloodRageTimer: this.alkoneBloodRageTimer,
+      aetherStormTimer: this.aetherStormTimer,
+      denraiStealthTimer: this.denraiStealthTimer,
+      juraenForm: this.juraen.form,
+      juraenHasLance: this.juraen.hasLance,
+      tfuneonStance: this.tfuneon.stance,
+      tfuneonFortifying: this.tfuneon.isFortifying(),
+      kenseiParryActive: this.kensei.isParryActive(),
+      kenseiDomainActive: this.kensei.isDomainActive(),
+      chronosTimeStopped: this.chronos.isTimeStopped(),
+      takayoRobotActive: this.takayo.isRobotActive(),
+      zhimingDrunk: this.zhiming.isDrunk(),
+      enaderCityActive: this.enader.cityActive,
+      enaderSniperActive: this.enader.sniperActive,
+      enaderAimAngle: this.enaderAimAngle,
+      kohanoUltTimer: this.kohano.ultTimer,
+      kohanoLastSilencedTimer: this.kohano.lastSilencedTimer,
+      centonePylon: this.centone.pylon
+        ? { x: this.centone.pylon.x, y: this.centone.pylon.y, radius: this.centone.pylon.radius }
+        : null,
+      takiiroRBuffTimer: this.takiiro.rBuffTimer,
+      takiiroPulling: this.takiiro.pullE !== null,
+      takiiroMeteorActive: this.takiiro.meteorQ !== null,
+    });
   }
 
   private hasAnyEnaderCityActive(): boolean {
@@ -6177,348 +6237,107 @@ export class StickmanGameEngine {
   }
 
   private collectLocalPvpLiveFx(): { fx: PvpLiveFxItem[]; domainSlow: number; domainColor: number } {
-    const fx: PvpLiveFxItem[] = [];
-    let domainSlow = 1;
-    let domainColor = 0xf97316;
     const p = this.player;
-    if (!p) return { fx, domainSlow, domainColor };
-
-    const r = (n: number) => Math.round(n);
-    if (this.characterId === 'moutte') {
-      for (const effect of this.moutte.visuals(this.moutteCenter(p))) fx.push({ k: 'sonLam', effect });
-    } else if (isSonLam(this.characterId)) {
-      for (const effect of this.sonLam.visuals(this.characterId, this.sonLamTargets())) fx.push({ k: 'sonLam', effect });
-      if (p.state === 'achikoAimQ') fx.push({ k: 'sonLam', effect: this.achikoAimEffect(p) });
-    }
-
-    // 1. Ronin: 15 Flying Swords & Twin Fire Waves
-    for (const sw of this.flyingSwords) {
-      fx.push({ k: 'sword', x: r(sw.x), y: r(sw.y), a: Number(sw.angle.toFixed(2)) });
-    }
-    for (const fw of this.fireWaves) {
-      fx.push({ k: 'fwave', x: r(fw.x), y: r(fw.y), f: fw.facing, r: r(fw.radius), c: 0xf97316 });
-    }
-
-    // 2. Alkone: Thrown & 3 Triangle Daggers
-    for (const td of this.thrownDaggers) {
-      fx.push({ k: 'dagger', x: r(td.x), y: r(td.y) });
-    }
-    for (const tr of this.triangleDaggers) {
-      fx.push({ k: 'dagger', x: r(tr.x), y: r(tr.y) });
-    }
-
-    // 3. Denrai: Revolver Bullets & Tossed Coin
-    for (const b of this.bullets) {
-      fx.push({ k: 'bullet', x: r(b.x), y: r(b.y), c: b.isVenom ? 0x4ade80 : 0xfacc15, r: b.isCrit ? 7 : 5 });
-    }
-    for (const c of this.tossedCoins) {
-      fx.push({ k: 'coin', x: r(c.x), y: r(c.y) });
-    }
-
-    // 4. ChinD: 10m Fire Chain-Spear & Sakura Petals
-    if (this.chindFireChainTimer > 0) {
-      fx.push({
-        k: 'chain',
-        x1: r(p.x + p.facing * 20),
-        y1: r(p.y - 52),
-        x2: r(this.chindFireEndX),
-        y2: r(this.chindFireEndY),
-        c: 0xf43f5e,
-        w: 14,
-        jag: true,
-      });
-    }
-    if (this.sakuraPetals.length > 0) {
-      const step = Math.max(1, Math.floor(this.sakuraPetals.length / 18));
-      for (let i = 0; i < this.sakuraPetals.length; i += step) {
-        const pt = this.sakuraPetals[i];
-        fx.push({ k: 'petal', x: r(pt.x), y: r(pt.y) });
-      }
-    }
-
-    // 5. Aether: Magic Pouches, 360° Lightning Beam & 7s Storm Bolts
-    for (const mp of this.magicPouches) {
-      fx.push({ k: 'bullet', x: r(mp.x), y: r(mp.y), c: 0x38bdf8, r: 9 });
-    }
-    if (this.aetherBeamTimer > 0) {
-      const ox = p.x + p.facing * 20;
-      const oy = p.y - 54;
-      fx.push({
-        k: 'chain',
-        x1: r(ox),
-        y1: r(oy),
-        x2: r(ox + Math.cos(this.aetherBeamAngle) * 520),
-        y2: r(oy + Math.sin(this.aetherBeamAngle) * 520),
-        c: 0x38bdf8,
-        w: 18,
-        jag: true,
-      });
-    }
-    for (const st of this.stormStrikes) {
-      fx.push({ k: 'bolt', x: r(st.x), strike: st.phase === 'strike' });
-    }
-
-    // 6. Kazetsu: REAL Live Hurricane Tornado & Traveling Wind Cyclones!
-    if (this.characterId === 'kazetsu') {
-      const kz = this.kazetsu.getPvpFxState();
-      if (kz.storm.active) {
-        fx.push({ k: 'tornado', x: r(kz.storm.x), y: r(kz.storm.y), r: r(kz.storm.radius) });
-      }
-      for (const cyc of kz.cyclones) {
-        fx.push({ k: 'cyclone', x: r(cyc.x), y: r(cyc.y), f: cyc.facing, r: r(cyc.radius) });
-      }
-    }
-
-    // 7. G-Nyx: Live Puppet & Connecting Strings
-    if (this.characterId === 'gnyx' && this.gnyx.puppetRespawnTimer <= 0) {
-      fx.push({
-        k: 'puppet',
-        x: r(this.gnyx.puppetX),
-        y: r(this.gnyx.puppetY),
-        ox: r(p.x),
-        oy: r(p.y),
-        stg: this.gnyx.stageTimer > 0,
-      });
-    }
-
-    // 8. Juraen: Pressure Cannon Bullets & Thrown/Stuck Spear
-    if (this.characterId === 'juraen') {
-      const jr = this.juraen.getPvpFxState();
-      for (const b of jr.bullets) {
-        fx.push({ k: 'bullet', x: r(b.x), y: r(b.y), c: 0x14b8a6, r: 7 });
-      }
-      if (jr.spear) {
-        fx.push({ k: 'spear', x: r(jr.spear.x), y: r(jr.spear.y), a: Number(jr.spear.angle.toFixed(2)) });
-      }
-    }
-
-    // 9. Mujinkafu: Q domain slow and E afterimage
-    if (this.characterId === 'mujinkafu') {
-      if (this.mujinkafu.drawingQ) {
-        domainSlow = 0.42;
-        domainColor = 0xf8fafc;
-      }
-      if (this.mujinkafu.afterimage.active) {
-        fx.push({ k: 'clone', x: r(this.mujinkafu.afterimage.x), y: r(this.mujinkafu.afterimage.y), f: p.facing });
-      }
-    }
-
-    // 11. Oceanor: Great White Shark & Trident Lightning Beam
-    if (this.characterId === 'centone' && this.centone.pylon) {
-      const cp = this.centone.pylon;
-      fx.push({ k: 'centonePylon', x: r(cp.x), y: r(cp.y), r: cp.radius, t: Number((cp.timer / cp.maxDuration).toFixed(2)) });
-    }
-    if (this.characterId === 'oceanor') {
-      const oc = this.oceanor.getPvpFxState();
-      if (oc.shark.active) {
-        fx.push({ k: 'shark', x: r(oc.shark.x), y: r(oc.shark.y), f: oc.shark.facing });
-      }
-      if (oc.beam.active) {
-        fx.push({
-          k: 'chain',
-          x1: r(oc.beam.ox),
-          y1: r(oc.beam.oy),
-          x2: r(oc.beam.ex),
-          y2: r(oc.beam.ey),
-          c: 0x06b6d4,
-          w: 18,
-          jag: true,
-        });
-      }
-    }
-
-    // 12. Huyiyang: Firecrackers & Fireworks
-    if (this.characterId === 'huyiyang') {
-      const hy = this.huyiyang.getPvpFxState();
-      for (const c of hy.crackers) {
-        fx.push({ k: 'bullet', x: r(c.x), y: r(c.y), c: 0xef4444, r: 7 });
-      }
-      for (const b of hy.bursts) {
-        fx.push({ k: 'domain', x: r(b.x), y: r(b.y), r: r(b.radius), c: 0xfacc15 });
-      }
-    }
-
-    // 13. Kensei: Moonlight Sword Domain & Vacuum Counter Waves
-    if (this.characterId === 'kensei') {
-      if (this.kensei.domainTimer > 0) {
-        fx.push({ k: 'domain', x: r(p.x), y: r(p.y - 40), r: 220, c: 0xdc2626 });
-      }
-      for (const w of this.kensei.getPvpWaves()) {
-        fx.push({ k: 'fwave', x: r(w.x), y: r(w.y), f: w.facing, r: 44, c: 0xdc2626 });
-      }
-    }
-
-    // 14. Chronos: Time-Stop Domain Slow, Giant Clock & Time Sand Bolts
-    if (this.characterId === 'chronos') {
-      if (this.chronos.isTimeStopped()) {
-        domainSlow = 0.28;
-        domainColor = 0xfbbf24;
-        fx.push({ k: 'domain', x: r(p.x), y: r(p.y - 54), r: 230, c: 0xfbbf24, clock: true });
-      }
-      for (const b of this.chronos.getPvpBolts()) {
-        fx.push({ k: 'bullet', x: r(b.x), y: r(b.y), c: 0xfbbf24, r: 7 });
-      }
-    }
-
-    // 15. Nagozae: 3 Live Shadow Clones, Shadow Kunais & Q X-Slashes
-    if (this.characterId === 'nagozae') {
-      for (const cl of this.nagozae.clones) {
-        fx.push({ k: 'clone', x: r(cl.x), y: r(cl.y), f: cl.facing });
-      }
-      const ng = this.nagozae.getPvpFxState();
-      for (const k of ng.kunais) {
-        fx.push({ k: 'bullet', x: r(k.x), y: r(k.y), c: 0x7c3aed, r: 6 });
-      }
-      for (const s of ng.slashes) {
-        fx.push({ k: 'chain', x1: r(s.x1), y1: r(s.y1), x2: r(s.x2), y2: r(s.y2), c: 0x7c3aed, w: 7 });
-      }
-    }
-
-    // 16. ZhiMing: little dragon, domain slow and flame breath
-    if (this.characterId === 'zhiming') {
-      const littlePts = this.zhiming.getPvpLittleDragonPts();
-      if (littlePts.length >= 4) {
-        fx.push({ k: 'drawPath', pts: littlePts, c: 0xf97316 });
-      }
-      if (this.zhiming.drawingQ) {
-        domainSlow = 0.45;
-        domainColor = 0xf97316;
-      }
-      if (this.zhiming.breathTimer > 0) {
-        fx.push({
-          k: 'flame',
-          x: r(p.x + p.facing * 20),
-          y: r(p.y - 68),
-          a: Number(this.zhiming.getPvpBreathAngle().toFixed(2)),
-          len: this.zhiming.breathEmpowered ? 390 : 270,
-          emp: this.zhiming.breathEmpowered,
-        });
-      }
-    }
-
-    // 17. TFuneon: SWAT Rifle / SMG Bullets
-    if (this.characterId === 'tfuneon') {
-      for (const b of this.tfuneon.getPvpBullets()) {
-        fx.push({ k: 'bullet', x: r(b.x), y: r(b.y), c: 0x3b82f6, r: 6 });
-      }
-    }
-
-    // 18. Kohano: Purely visual lockout ring & 2 holographic Q choke afterimages (zero clones!)
-    if (this.characterId === 'kohano') {
-      if (this.kohano.lastSilencedTimer > 0 && this.kohano.silencedTargetPos) {
-        fx.push({
-          k: 'kohanoLockRing',
-          x: r(this.kohano.silencedTargetPos.x),
-          y: r(this.kohano.silencedTargetPos.y),
-          r: 48,
-        });
-      }
-      if (this.kohano.choke && !this.kohano.choke.resolved) {
-        const ch = this.kohano.choke;
-        const colors = [0x38bdf8, 0xa855f7];
-        for (let i = 0; i < 2; i++) {
-          const phase = this.clock * 11 + i * Math.PI;
-          const ox = ch.targetX + Math.cos(phase) * 76;
-          fx.push({
-            k: 'kohanoAfterimage',
-            x: r(ox),
-            y: r(ch.targetY),
-            f: ox < ch.targetX ? 1 : -1,
-            c: colors[i],
-          });
-        }
-      }
-    }
-
-    // 19. Enader: 10 full-scale City NPCs, pistol tracers, sniper red laser & white vapor trails
-    if (this.characterId === 'enader') {
-      for (const npc of this.enader.npcs) {
-        fx.push({
-          k: 'enaderNpc',
-          id: npc.id,
-          x: r(npc.x),
-          y: r(npc.y),
-          f: npc.facing,
-          hp: r(npc.hp),
-          maxHp: r(npc.maxHp),
-          mv: Math.abs(npc.vx) > 15,
-          fl: npc.flashTimer > 0,
-        });
-      }
-      for (const b of this.enader.bullets) {
-        fx.push({ k: 'enaderBullet', x: r(b.x), y: r(b.y), vx: r(b.vx), vy: r(b.vy), crit: b.isCrit });
-      }
-      if (this.enader.sniperActive) {
-        const ox = p.x;
-        const oy = p.y - 50;
-        if (this.enader.sniperLockedLine && this.enader.sniperTelegraphTimer > 0) {
-          const ln = this.enader.sniperLockedLine;
-          fx.push({ k: 'enaderLaser', x1: r(ln.x1), y1: r(ln.y1), x2: r(ln.x2), y2: r(ln.y2), locked: true });
-        } else {
-          const dx = this.enader.sniperAimTarget.x - ox;
-          const dy = this.enader.sniperAimTarget.y - oy;
-          const len = Math.hypot(dx, dy) || 1;
-          fx.push({
-            k: 'enaderLaser',
-            x1: r(ox),
-            y1: r(oy),
-            x2: r(ox + (dx / len) * 5200),
-            y2: r(oy + (dy / len) * 5200),
-            locked: false,
-          });
-        }
-      }
-      for (const tr of this.enader.sniperTrails) {
-        fx.push({
-          k: 'enaderTrail',
-          x1: r(tr.x1),
-          y1: r(tr.y1),
-          x2: r(tr.x2),
-          y2: r(tr.y2),
-          a: Number(Math.max(0, tr.life / tr.maxLife).toFixed(2)),
-        });
-      }
-    }
-    if (this.characterId === 'takiiro' && p) {
-      for (const b of this.takiiro.beams) {
-        fx.push({ k: 'takiiroBeam', x: r(b.x), y: r(b.y), vx: r(b.vx), vy: r(b.vy) });
-      }
-      if (this.takiiro.pullE) {
-        const pe = this.takiiro.pullE;
-        fx.push({
-          k: 'takiiroPull',
-          x1: r(pe.casterX + pe.facing * 24),
-          y1: r(pe.casterY - 56),
-          x2: r(pe.targetX),
-          y2: r(pe.targetY - 46),
-          warn: pe.phase === 'warning',
-        });
-      }
-      if (this.takiiro.sphereSeq) {
-        const sq = this.takiiro.sphereSeq;
-        fx.push({
-          k: 'takiiroSphere',
-          x: r(sq.targetX),
-          y: r(sq.targetY - 46),
-          r: sq.phase === 'slam' || sq.phase === 'boss_crush' ? 52 : 38,
-          parry: sq.phase === 'starter',
-        });
-      }
-      if (this.takiiro.meteorQ) {
-        const mq = this.takiiro.meteorQ;
-        fx.push({
-          k: 'takiiroMeteor',
-          zx: r(mq.zoneX),
-          zy: r(mq.zoneY),
-          zr: r(mq.zoneRadius),
-          mx: r(mq.meteorX),
-          my: r(mq.meteorY),
-          imp: mq.impacted,
-        });
-      }
-    }
-
-    return { fx, domainSlow, domainColor };
+    if (!p) return { fx: [], domainSlow: 1, domainColor: 0xf97316 };
+    const sonLamEffects =
+      this.characterId === 'moutte'
+        ? this.moutte.visuals(this.moutteCenter(p))
+        : isSonLam(this.characterId)
+        ? [
+            ...this.sonLam.visuals(this.characterId, this.sonLamTargets()),
+            ...(p.state === 'achikoAimQ' ? [this.achikoAimEffect(p)] : []),
+          ]
+        : undefined;
+    return collectPvpLiveFxSnapshot({
+      characterId: this.characterId,
+      clock: this.clock,
+      player: p,
+      sonLamEffects,
+      flyingSwords: this.flyingSwords,
+      fireWaves: this.fireWaves,
+      thrownDaggers: this.thrownDaggers,
+      triangleDaggers: this.triangleDaggers,
+      bullets: this.bullets,
+      tossedCoins: this.tossedCoins,
+      chindFireChainTimer: this.chindFireChainTimer,
+      chindFireEndX: this.chindFireEndX,
+      chindFireEndY: this.chindFireEndY,
+      sakuraPetals: this.sakuraPetals,
+      magicPouches: this.magicPouches,
+      aetherBeamTimer: this.aetherBeamTimer,
+      aetherBeamAngle: this.aetherBeamAngle,
+      stormStrikes: this.stormStrikes,
+      kazetsuFx: this.characterId === 'kazetsu' ? this.kazetsu.getPvpFxState() : undefined,
+      gnyxFx:
+        this.characterId === 'gnyx'
+          ? {
+              puppetRespawnTimer: this.gnyx.puppetRespawnTimer,
+              puppetX: this.gnyx.puppetX,
+              puppetY: this.gnyx.puppetY,
+              stageTimer: this.gnyx.stageTimer,
+            }
+          : undefined,
+      juraenFx: this.characterId === 'juraen' ? this.juraen.getPvpFxState() : undefined,
+      mujinkafuFx:
+        this.characterId === 'mujinkafu'
+          ? { drawingQ: this.mujinkafu.drawingQ, afterimage: this.mujinkafu.afterimage }
+          : undefined,
+      centonePylon: this.characterId === 'centone' ? this.centone.pylon : null,
+      oceanorFx: this.characterId === 'oceanor' ? this.oceanor.getPvpFxState() : undefined,
+      huyiyangFx: this.characterId === 'huyiyang' ? this.huyiyang.getPvpFxState() : undefined,
+      kenseiFx:
+        this.characterId === 'kensei'
+          ? { domainTimer: this.kensei.domainTimer, waves: this.kensei.getPvpWaves() }
+          : undefined,
+      chronosFx:
+        this.characterId === 'chronos'
+          ? { timeStopped: this.chronos.isTimeStopped(), bolts: this.chronos.getPvpBolts() }
+          : undefined,
+      nagozaeFx:
+        this.characterId === 'nagozae'
+          ? { clones: this.nagozae.clones, ...this.nagozae.getPvpFxState() }
+          : undefined,
+      zhimingFx:
+        this.characterId === 'zhiming'
+          ? {
+              littleDragonPts: this.zhiming.getPvpLittleDragonPts(),
+              drawingQ: this.zhiming.drawingQ,
+              breathTimer: this.zhiming.breathTimer,
+              breathAngle: this.zhiming.getPvpBreathAngle(),
+              breathEmpowered: this.zhiming.breathEmpowered,
+            }
+          : undefined,
+      tfuneonBullets: this.characterId === 'tfuneon' ? this.tfuneon.getPvpBullets() : undefined,
+      kohanoFx:
+        this.characterId === 'kohano'
+          ? {
+              lastSilencedTimer: this.kohano.lastSilencedTimer,
+              silencedTargetPos: this.kohano.silencedTargetPos,
+              choke: this.kohano.choke,
+            }
+          : undefined,
+      enaderFx:
+        this.characterId === 'enader'
+          ? {
+              npcs: this.enader.npcs,
+              bullets: this.enader.bullets,
+              sniperActive: this.enader.sniperActive,
+              sniperLockedLine: this.enader.sniperLockedLine,
+              sniperTelegraphTimer: this.enader.sniperTelegraphTimer,
+              sniperAimTarget: this.enader.sniperAimTarget,
+              sniperTrails: this.enader.sniperTrails,
+            }
+          : undefined,
+      takiiroFx:
+        this.characterId === 'takiiro'
+          ? {
+              beams: this.takiiro.beams,
+              pullE: this.takiiro.pullE,
+              sphereSeq: this.takiiro.sphereSeq,
+              meteorQ: this.takiiro.meteorQ,
+            }
+          : undefined,
+    });
   }
 
   /** Spawns crisp melee slashes, dodge arcs & hero SFX (while projectiles/dragons/tornadoes are mirrored 1-to-1 by liveFx!) */
@@ -7498,17 +7317,7 @@ export class StickmanGameEngine {
     }
     const kbDir: 1 | -1 = (Math.sign(rawVx) || target.facing) as 1 | -1;
     const ledge = this.terrain.getLedgeProximity(String(target.id), target.x, target.y, kbDir);
-    if (ledge.onElevatedSurface && ledge.distToEdge <= 76) {
-      // Smoothly reduce knockback near the rim (0.36x right at the edge -> 0.58x at 76px)
-      const edgeFactor = Math.max(0, Math.min(1, ledge.distToEdge / 76));
-      const horizScale = 0.36 + edgeFactor * 0.22;
-      const vertScale = ledge.isVoidMode ? 0.52 : 0.72;
-      return {
-        vx: rawVx * horizScale,
-        vy: rawVy < 0 ? rawVy * vertScale : rawVy,
-      };
-    }
-    return { vx: rawVx, vy: rawVy };
+    return computeLedgeKnockbackScale(rawVx, rawVy, ledge.onElevatedSurface, ledge.distToEdge, ledge.isVoidMode);
   }
 
   private isFighterGrounded(f: Fighter): boolean {
@@ -8151,7 +7960,7 @@ export class StickmanGameEngine {
         if (hit.piercing && this.mode === 'pvp_local') {
           this.sendSonLamHit(Math.round(damage), dir, ACHIKO_Q.stun, true);
           this.vfx.spawnImpact(target.x, target.y - 52, dir, p.palette, true, this.stats.vfxScale);
-          healLivingFighter(p, Math.min(before, Math.floor(damage)) * extraLifesteal);
+          this.healFighter(p, Math.min(before, Math.floor(damage)) * extraLifesteal);
           return true;
         }
         this.applyNewHeroDirectDamage(target.id, damage, dir * 70, 0, hit.stun ?? 0, Boolean(hit.piercing || hit.aodawa || hit.heavy), {
@@ -10912,6 +10721,14 @@ export class StickmanGameEngine {
 
     const dt = rawDt * timeScale;
     this.clock += dt;
+    if (
+      this.phase === 'playing' &&
+      !this.campaignVictory &&
+      !this.expansionVictory &&
+      !(this.mode === 'pvp_local' && this.duelSession?.paused)
+    ) {
+      this.matchSummary.tick(rawDt);
+    }
     this.lastFeelOffsets = this.combatFeel.update(rawDt, dt, this.holdingRoninFollowup());
     const queued = this.combatFeel.peekBuffered();
     const current = this.player?.currentAttack;
@@ -11320,7 +11137,7 @@ export class StickmanGameEngine {
             if (ally.hp <= 0 || ally.state === 'death' || ally.killed || ally.isDummy) continue;
             if (Math.abs(ally.x - hx) <= radius) {
               const healAmt = Math.max(12, Math.round(ally.maxHp * healPct));
-              healLivingFighter(ally, healAmt);
+              this.healFighter(ally, healAmt);
               this.vfx.spawnFloatingText(ally.x, ally.y - 104, `+${healAmt} HP`, 0x4ade80, 16);
             }
           }
@@ -11703,7 +11520,7 @@ export class StickmanGameEngine {
             this.circuitCores += raidDrop.cores + bonusCores;
             this.crimsonRubies += raidDrop.rubies + bonusRubies;
             const healAmt = Math.round((isBossNode ? 65 : 28) * this.cursedMods.healMult);
-            healLivingFighter(this.player, healAmt);
+            this.healFighter(this.player, healAmt);
             this.updateExpeditionRecord();
             if (compareStyleGrades(this.styleFinisher.peakGrade, this.highestStyleRank) > 0) {
               this.highestStyleRank = this.styleFinisher.peakGrade;
@@ -11778,7 +11595,7 @@ export class StickmanGameEngine {
             this.circuitCores += svDrop.cores;
             this.crimsonRubies += svDrop.rubies;
           }
-          healLivingFighter(this.player, 35);
+          this.healFighter(this.player, 35);
           this.vfx.spawnFloatingText(
             this.player.x,
             this.player.y - 120,
@@ -12331,6 +12148,7 @@ export class StickmanGameEngine {
             return;
           }
           target.hp = Math.max(target.isDummy ? 1 : 0, target.hp - dmg);
+          this.recordPlayerDamageOut(target, dmg, source === 'storm' ? 'skillQ' : 'passiveProc');
           target.flashTimer = 0.1;
           const hardControlImmune = this.isEnemyHardControlImmune(target);
           if (!target.isDummy && !hardControlImmune) {
@@ -12547,7 +12365,7 @@ export class StickmanGameEngine {
                 (other) => other.id !== en.id && other.state !== 'death' && other.hp > 0 && Math.abs(other.x - en.x) <= 240
               );
               const isoLs = this.kohano.getIsolatedLifesteal(kohanoLv, isIso);
-              if (isoLs > 0) healLivingFighter(this.player, Math.max(1, Math.round(slashDmg * isoLs)));
+              if (isoLs > 0) this.healFighter(this.player, Math.max(1, Math.round(slashDmg * isoLs)));
               if (!en.isDummy) {
                 this.kohanoBleedTargets.set(en.id, {
                   timer: KOHANO_CONFIG.eBleedDuration,
@@ -12616,7 +12434,7 @@ export class StickmanGameEngine {
               (other) => other.id !== en.id && other.state !== 'death' && other.hp > 0 && Math.abs(other.x - en.x) <= 240
             );
             const isoLs = this.kohano.getIsolatedLifesteal(kohanoLv, isIso);
-            if (isoLs > 0) healLivingFighter(this.player, Math.max(1, Math.round(dmg * isoLs)));
+            if (isoLs > 0) this.healFighter(this.player, Math.max(1, Math.round(dmg * isoLs)));
           },
           onChokeResolve: (targetId, dmg, stunSeconds, brokeResist, isBoss) => {
             const en = this.enemies.find((e) => e.id === targetId && e.state !== 'death');
@@ -12626,7 +12444,7 @@ export class StickmanGameEngine {
               (other) => other.id !== en.id && other.state !== 'death' && other.hp > 0 && Math.abs(other.x - en.x) <= 240
             );
             const isoLs = this.kohano.getIsolatedLifesteal(kohanoLv, isIso);
-            if (isoLs > 0) healLivingFighter(this.player, Math.max(1, Math.round(dmg * isoLs)));
+            if (isoLs > 0) this.healFighter(this.player, Math.max(1, Math.round(dmg * isoLs)));
             if (stunSeconds > 0 && !isBoss && !this.isFighterControlImmune(en) && !this.isEnemyHardControlImmune(en)) {
               en.currentAttack = null;
               en.pendingEnemyAttack = null;
@@ -13686,39 +13504,17 @@ export class StickmanGameEngine {
     reflectDirX: number;
     reflectDirY: number;
   } {
-    const deg = (((c.spinAngle * 180) / Math.PI) % 180 + 180) % 180;
     const p = this.player;
-
-    // 72°..108° = GREEN PERFECT ZONE (aims cleanly at enemy!)
-    if (deg >= 72 && deg <= 108) {
-      const target = this.findNearestEnemy(c.x);
-      if (target) {
-        const dx = target.x - c.x;
-        const dy = target.y - 48 - c.y;
-        const len = Math.hypot(dx, dy) || 1;
-        return { deg, zone: 'perfect', reflectDirX: dx / len, reflectDirY: dy / len };
-      }
-      return { deg, zone: 'perfect', reflectDirX: p.facing, reflectDirY: 0.15 };
-    }
-
-    // 0°..28° or 152°..180° = RED SELF-RICOCHET DANGER ZONE (reflects straight back at Denrai!)
-    if (deg < 28 || deg > 152) {
-      const dx = p.x - c.x;
-      const dy = p.y - 50 - c.y;
-      const len = Math.hypot(dx, dy) || 1;
-      return { deg, zone: 'danger', reflectDirX: dx / len, reflectDirY: dy / len };
-    }
-
-    // 28°..72° or 108°..152° = AMBER DEFLECT ZONE (real angled bounce — may hit another enemy or miss!)
-    const offset = deg < 72 ? (deg - 72) / 44 : (deg - 108) / 44; // -1..+1
-    const baseAngle = p.facing === 1 ? 0 : Math.PI;
-    const bounceAngle = baseAngle + offset * 1.15 * p.facing;
-    return {
-      deg,
-      zone: 'deflect',
-      reflectDirX: Math.cos(bounceAngle),
-      reflectDirY: Math.sin(bounceAngle),
-    };
+    const nearest = this.findNearestEnemy(c.x);
+    return evaluateDenraiCoinZone({
+      spinAngle: c.spinAngle,
+      coinX: c.x,
+      coinY: c.y,
+      playerX: p.x,
+      playerY: p.y,
+      playerFacing: p.facing,
+      nearestEnemyPos: nearest ? { x: nearest.x, y: nearest.y } : null,
+    });
   }
 
   private fireDenraiShot(f: Fighter, isAerial: boolean): void {
@@ -14515,7 +14311,7 @@ export class StickmanGameEngine {
       });
     }
     sound.playSkillE();
-    healLivingFighter(f, 12);
+    this.healFighter(f, 12);
     this.roninSpeedBoostTimer = 3.0;
     this.vfx.spawnFloatingText(f.x, f.y - 118, 'SONG KIẾM Ý +12 HP & +15% TỐC CHẠY!', 0xfbbf24, 19);
   }
@@ -14670,13 +14466,16 @@ export class StickmanGameEngine {
     const effMagicArmor = Math.max(0, (target.magicArmor + robotArmor) * (1 - totalMagicPen));
     const dmg = Math.max(1, Math.round(rawDmg * (100 / (100 + effMagicArmor))));
     target.hp = Math.max(target.isDummy ? 1 : 0, target.hp - dmg);
+    if (attacker.isPlayer) {
+      this.recordPlayerDamageOut(target, dmg, extraTag ?? this.player?.currentAttack?.state ?? this.player?.state);
+    }
     target.flashTimer = 0.1;
     if (attacker.isPlayer && !target.isPlayer) {
       const takiiroLs =
         this.characterId === 'takiiro' ? this.takiiro.getSpatialLifestealBonus(this.stats.heroLevel) : 0;
       const totalLifesteal = this.stats.lifestealPct + this.relicMods.lifestealPct + takiiroLs;
       if (totalLifesteal > 0) {
-        healLivingFighter(attacker, Math.max(1, Math.round(dmg * totalLifesteal * (this.mapPhysics?.getPlayerHealMult() ?? 1))));
+        this.healFighter(attacker, Math.max(1, Math.round(dmg * totalLifesteal * (this.mapPhysics?.getPlayerHealMult() ?? 1))));
       }
       if (this.stats.onHitSlowSec > 0) {
         target.slowTimer = Math.max(target.slowTimer, this.stats.onHitSlowSec);
@@ -16997,7 +16796,7 @@ export class StickmanGameEngine {
         );
         if (bloodMoonBonus) {
           const healAmt = Math.max(4, Math.round(target.maxHp * MAP_PHYSICS_CONFIG.bloodMoonDeflectHealPct * this.mapPhysics.getPlayerHealMult()));
-          healLivingFighter(target, healAmt);
+          this.healFighter(target, healAmt);
         }
         sound.playPerfectDeflect(this.combatFeel.deflectStreak);
         this.vfx.spawnBlockClash(clashX, clashY, clashDir);
@@ -17353,7 +17152,14 @@ export class StickmanGameEngine {
     const traitAdjusted = !target.isPlayer
       ? this.enemyTraits.modifyIncomingEnemyDamage(target.id, finalDmg.dmg)
       : finalDmg.dmg;
-    this.subtractFighterHp(target, traitAdjusted);
+    if (attacker.isPlayer) {
+      const bucket = this.inferPlayerDamageBucket(
+        attacker.currentAttack?.state ?? (attacker.state !== 'idle' && attacker.state !== 'run' ? attacker.state : 'passiveProc')
+      );
+      this.withDamageBucket(bucket, () => this.subtractFighterHp(target, traitAdjusted));
+    } else {
+      this.subtractFighterHp(target, traitAdjusted);
+    }
     if (!target.isPlayer && traitAdjusted > 0) {
       this.enemyTraits.onEnemyHit(
         target as unknown as EnemyTraitEntity,
@@ -17404,7 +17210,7 @@ export class StickmanGameEngine {
     // Lifesteal 5% -> 9% scaling smoothly with Rage stacks
     const lifestealRate = 0.05 + Math.min(1, this.alkoneRageStacks / 6) * 0.04;
     const heal = Math.max(1, Math.round(dmg * lifestealRate));
-    healLivingFighter(attacker, heal);
+    this.healFighter(attacker, heal);
     this.vfx.spawnFloatingText(attacker.x, attacker.y - 102, `+${heal}`, 0x4ade80, 16);
 
     if (this.alkoneRageStacks === 6) {
@@ -17695,7 +17501,7 @@ export class StickmanGameEngine {
       const totalLifesteal = this.stats.lifestealPct + this.relicMods.lifestealPct + kohanoIsoLs + takiiroLs;
       if (totalLifesteal > 0) {
         const heal = Math.max(1, Math.round(dmg * totalLifesteal * (this.mapPhysics?.getPlayerHealMult() ?? 1)));
-        healLivingFighter(attacker, heal);
+        this.healFighter(attacker, heal);
       }
       if (this.relicMods.hasFrostCore || this.stats.onHitSlowSec > 0) {
         target.slowTimer = Math.max(target.slowTimer, Math.max(this.relicMods.hasFrostCore ? 1.6 : 0, this.stats.onHitSlowSec));
@@ -17948,7 +17754,11 @@ export class StickmanGameEngine {
         this.vfx.spawnAuraRing(tip.x, tip.y, 0xffcf72, spec.state === 'attack5' ? 48 : 32);
       }
     }
-    this.subtractFighterHp(target, coopScaledDmg);
+    if (attacker.isPlayer) {
+      this.withDamageBucket(classifySkillBucket(spec.state), () => this.subtractFighterHp(target, coopScaledDmg));
+    } else {
+      this.subtractFighterHp(target, coopScaledDmg);
+    }
     if (this.coopCombat?.isHostActive() && attacker.isPlayer && !target.isPlayer && !target.isDummy) {
       this.coopCombat.markEnemyHitBySlot(target.id, 'host', spec.heavy);
     }
@@ -18115,7 +17925,7 @@ export class StickmanGameEngine {
         // Blood Moon modifier: lifesteal +8% at Style >= S
         if (this.activeModifier === 'blood_moon' && this.styleFinisher.getGradeIndex() >= 4) {
           const bmHeal = Math.max(2, Math.round(dmg * 0.08 * this.cursedMods.healMult));
-          healLivingFighter(attacker, bmHeal);
+          this.healFighter(attacker, bmHeal);
         }
         // Heavy strikes / skills can directly shatter nearby arena pillars!
         if (this.terrain.enabled && (spec.heavy || fromGuardBreak)) {
@@ -18237,7 +18047,7 @@ export class StickmanGameEngine {
     }
     if (this.stats.killHealPct > 0 && this.player && this.player.hp > 0) {
       const kHeal = Math.max(1, Math.round(this.player.maxHp * this.stats.killHealPct * (this.mapPhysics?.getPlayerHealMult() ?? 1)));
-      healLivingFighter(this.player, kHeal);
+      this.healFighter(this.player, kHeal);
       this.vfx.spawnFloatingText(this.player.x, this.player.y - 108, `+${kHeal} HP`, 0x4ade80, 17);
     }
     // ALKONE BUFF: Killing an enemy during Q Blood Rage instantly RESETS Skill E (Triangle Daggers)!
@@ -18776,8 +18586,8 @@ export class StickmanGameEngine {
       ? desiredRange
       : desiredRange + 95;
 
-    let desiredVx = 0;
-    let desiredMoveState: 'run' | 'walk' | 'idle' = 'idle';
+    let desiredVx: number;
+    let desiredMoveState: 'run' | 'walk' | 'idle';
     let wantCrossGapToPlayer = false;
 
     if (tacticalDecision && tacticalDecision.mode === 'STALK') {
@@ -18943,7 +18753,7 @@ export class StickmanGameEngine {
     if (lobby && this.enemies[0]) this.enemies[0].renderer.container.visible = !solo;
 
     let focusX = this.player.x + this.player.facing * 50;
-    let focusY = this.arena.groundY - 125;
+    let focusY: number;
 
     if (this.phase === 'lobby') {
       if (solo) {
@@ -19413,6 +19223,7 @@ export class StickmanGameEngine {
     const effArmor = Math.max(0, target.armor * (1 - armorPenPct));
     const dmg = Math.max(1, Math.round(rawDmg * (100 / (100 + effArmor))));
     target.hp = Math.max(target.isDummy ? 1 : 0, target.hp - dmg);
+    this.recordPlayerDamageOut(target, dmg, tag ?? this.player?.currentAttack?.state ?? this.player?.state);
     target.flashTimer = 0.1;
     if (!target.isBoss && !target.isDummy) {
       if (kbX !== 0) target.vx = kbX;
@@ -19601,12 +19412,12 @@ export class StickmanGameEngine {
       dmg = Math.round(dmg * (1 + penRate * 0.35));
     }
     const hpBefore = target.hp;
-    this.subtractFighterHp(target, dmg);
+    this.withDamageBucket(this.inferPlayerDamageBucket(opts?.tag), () => this.subtractFighterHp(target, dmg));
     const totalLifesteal = this.stats.lifestealPct + this.relicMods.lifestealPct;
     const normalLeech = totalLifesteal > 0 ? Math.max(1, Math.round(dmg * totalLifesteal)) : 0;
     const extraLeech = (hpBefore - Math.max(0, target.hp)) * (opts?.extraLifesteal ?? 0);
     const totalHeal = Math.round((normalLeech + extraLeech) * (this.mapPhysics?.getPlayerHealMult() ?? 1));
-    if (totalHeal > 0) healLivingFighter(this.player, totalHeal);
+    if (totalHeal > 0) this.healFighter(this.player, totalHeal);
     if (this.stats.onHitSlowSec > 0) {
       target.slowTimer = Math.max(target.slowTimer, this.stats.onHitSlowSec);
     }
@@ -20074,7 +19885,7 @@ export class StickmanGameEngine {
       },
       healPlayer: (amount: number) => {
         if (amount <= 0) return;
-        healLivingFighter(p, amount);
+        this.healFighter(p, amount);
       },
       dealChronoDamage: (
         enemyId: number,
@@ -20284,7 +20095,7 @@ export class StickmanGameEngine {
       },
       healPlayerPct: (pct: number) => {
         const heal = Math.max(10, Math.round(p.maxHp * pct));
-        healLivingFighter(p, heal);
+        this.healFighter(p, heal);
       },
       dealSwatDamage: (
         enemyId: number,
@@ -20785,6 +20596,10 @@ export class StickmanGameEngine {
       skillLockRemaining: this.enemyTraits.getSkillLockHudState().remainingSec,
       lockedSkills: this.enemyTraits.getSkillLockHudState().lockedSkills,
       bestiaryProgress: this.bestiaryProgress,
+      matchSummary:
+        this.phase === 'gameover' || this.campaignVictory || this.expansionVictory
+          ? this.matchSummary.buildSnapshot(this.getMatchSummaryLabels())
+          : null,
       fps: this.frameMonitor.stats.fps,
       frameStats: this.frameMonitor.stats,
       showRig: this.showRig,

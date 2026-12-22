@@ -809,7 +809,7 @@ export class EnemyHazardsManager {
         h.timer <= h.warnDuration + h.activeDuration &&
         !h.hitPlayer && !ctx.playerIntangible
       ) {
-        let hit = false;
+        let hit: boolean;
         if (h.kind === 'laser') {
           const dx = (ctx.playerX - h.x) * h.dir;
           hit = dx >= 0 && dx <= h.width && Math.abs(ctx.playerY - 44 - h.y) <= 44;

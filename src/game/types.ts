@@ -790,6 +790,11 @@ export interface HudSnapshot {
   deflectCooldown: number;
   deflectActive: boolean;
   counterCritTimer: number;
+  resolveActiveTimer?: number;
+  resolveCooldown?: number;
+  mouttePinned?: boolean;
+  mouttePinTimeLeft?: number;
+  moutteSkin?: 'default' | 'storm_sovereign';
   statusPills: HeroStatusPill[];
   skillHint: SkillHintSnapshot;
   // 1v1 Hero Duel (VS AI Duelist)
@@ -864,6 +869,7 @@ export interface HudSnapshot {
   skillLockRemaining: number;
   lockedSkills: ('E' | 'Q')[];
   bestiaryProgress: BestiaryProgressData;
+  matchSummary?: import('./features/matchSummary').MatchSummarySnapshot | null;
   fps: number;
   frameStats: FrameStats;
   showRig: boolean;

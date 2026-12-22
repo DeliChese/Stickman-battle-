@@ -59,6 +59,33 @@ export function drawTakayoRobot(
     .lineTo(hx(9), hy(5)).lineTo(hx(-5), hy(4)).closePath().fill({ color: 0x121c32, alpha });
   glow.moveTo(hx(0), hy(-1)).lineTo(hx(13), hy(0)).stroke({ width: 2.4 * s, color: 0xffa065, alpha });
 
+  // Unstoppable Golden Aura (ánh vàng) indicating full stun/CC & hitstun immunity in Robot Form!
+  const auraCx = j.chest.x;
+  const auraCy = (j.chest.y + j.hip.y) * 0.5 - 6 * s;
+  const auraPulse = 0.88 + Math.sin(clock * 8.5) * 0.12;
+  glow.ellipse(auraCx, auraCy, 54 * s * auraPulse, 66 * s * auraPulse)
+    .fill({ color: 0xfacc15, alpha: alpha * 0.085 })
+    .stroke({ color: 0xf59e0b, width: 6 * s, alpha: alpha * 0.22 });
+  glow.ellipse(auraCx, auraCy, 48 * s, 60 * s)
+    .stroke({ color: 0xfef08a, width: 1.8 * s, alpha: alpha * 0.65 });
+  for (let i = 0; i < 4; i++) {
+    const startA = clock * 2.1 + (i * Math.PI) / 2;
+    const rx = 56 * s;
+    const ry = 67 * s;
+    glow.moveTo(auraCx + Math.cos(startA) * rx, auraCy + Math.sin(startA) * ry);
+    for (let k = 1; k <= 6; k++) {
+      const a = startA + k * 0.14;
+      glow.lineTo(auraCx + Math.cos(a) * rx, auraCy + Math.sin(a) * ry);
+    }
+    glow.stroke({ color: i % 2 === 0 ? 0xfef08a : 0xfbbf24, width: 2.4 * s, alpha: alpha * 0.78, cap: 'round' });
+  }
+  // Golden edge rims on shoulders and head crest
+  for (const sh of [j.shoulderL, j.shoulderR]) {
+    glow.roundRect(sh.x - 15 * s, sh.y - 12 * s, 30 * s, 16 * s, 4 * s)
+      .stroke({ width: 1.9 * s, color: 0xfde047, alpha: alpha * 0.6 });
+  }
+  glow.circle(j.head.x, j.head.y, 17 * s).stroke({ width: 1.6 * s, color: 0xfef08a, alpha: alpha * 0.42 });
+
   if (progress === undefined || progress < 0.13 || progress >= 0.86) return;
   const elbow = j.elbowR;
   const hand = j.handR;

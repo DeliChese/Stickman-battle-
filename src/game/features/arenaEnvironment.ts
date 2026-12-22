@@ -86,7 +86,7 @@ export function sampleMapTerrainElevation(
   const smoothFade = edgeFade * edgeFade * (3 - 2 * edgeFade);
   const t = local / span;
 
-  let raw = 0;
+  let raw: number;
   switch (mapKey) {
     case 'crimson_moon':
       // Temple mounds (-18px) alternating with sunken mud basins (+14..+18px)

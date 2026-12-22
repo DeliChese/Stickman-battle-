@@ -793,9 +793,9 @@ export function ChindRevealCinematic2D({
         );
 
         // ==================== CINEMATIC 2D CAMERA ====================
-        let targetCamX = 560;
-        let targetCamY = 425;
-        let targetZoom = 1.08;
+        let targetCamX: number;
+        let targetCamY: number;
+        let targetZoom: number;
         if (t < 1.0) {
           // Framing ChinD peacefully under the sakura tree
           targetCamX = 485;

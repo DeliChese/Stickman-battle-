@@ -39,6 +39,7 @@ StickmanGameEngine (src/game/engine.ts)
 ### Quy Ước Bắt Buộc Để Tránh Phình `engine.ts`
 - `src/game/engine.ts` chỉ đóng vai trò **nhạc trưởng (orchestrator)** điều phối vòng lặp `update(dt)` và gọi sang các module con.
 - Mọi tính năng mới PHẢI đặt tại `src/game/features/<name>.ts`, mọi tướng mới tại `src/game/heroes/<id>.ts`, mọi UI mới tại `src/components/<Name>.tsx`.
+- Các helper thuần đã tách khỏi `engine.ts` gồm: `engineCombatMath.ts` (giáp, giáp phép, đẩy lùi mép bệ, góc đồng xu Denrai, nhãn kỹ năng), `pvpFxSnapshot.ts` (đóng gói `PvpHeroVisualMeta` và `PvpLiveFxItem`), và `matchSummary.ts` (thống kê sát thương/DPS/hồi phục sau trận); kiểm tra tĩnh toàn bộ `src/` qua `npm run lint` (`eslint.config.js`).
 
 ---
 

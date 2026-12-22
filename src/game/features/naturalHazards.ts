@@ -71,7 +71,8 @@ export class NaturalHazardController {
     const result = { hpRatio: 0, energy: 0 };
     if (!this.enabled) return result;
     let remaining = Math.max(0, dt);
-    do {
+    let keepStepping = true;
+    while (keepStepping) {
       if (!this.zone && this.timer <= 1e-9) {
         this.timer = NATURAL_HAZARDS.interval;
         this.enemyAppliedIds.clear();
@@ -85,7 +86,10 @@ export class NaturalHazardController {
         zone.applied = true;
         this.debuffs.set(zone.kind, NATURAL_HAZARDS.debuffDuration);
       }
-      if (remaining <= 1e-9) break;
+      if (remaining <= 1e-9) {
+        keepStepping = false;
+        continue;
+      }
       const boundary = zone ? (zone.age < NATURAL_HAZARDS.telegraph - 1e-9 ? NATURAL_HAZARDS.telegraph : end) - zone.age : Infinity;
       const step = Math.min(remaining, this.timer, boundary);
       for (const [kind, duration] of this.debuffs) {
@@ -104,7 +108,7 @@ export class NaturalHazardController {
           this.enemyAppliedIds.clear();
         }
       }
-    } while (true);
+    }
     return result;
   }
 }

@@ -1,6 +1,6 @@
 import { Application, ApplicationOptions } from 'pixi.js';
 
-export type PixiRendererBackend = 'webgpu' | 'webgl';
+export type PixiRendererBackend = 'webgpu' | 'webgl' | 'canvas';
 
 export interface PixiBootstrapResult {
   app: Application;
@@ -22,8 +22,8 @@ export function destroyPixiAppSafely(app: Application): void {
 }
 
 /**
- * Initializes PixiJS v8 with WebGPU preferred and automatic safe fallback to WebGL.
- * Ensures zero black-screen failures in browsers/iframes without WebGPU support.
+ * Initializes PixiJS v8 with WebGPU preferred and automatic safe fallback to WebGL,
+ * then Canvas2D if hardware/context creation is unavailable in the browser or iframe.
  */
 export async function initPixiAppWithFallback(options: Partial<ApplicationOptions>): Promise<PixiBootstrapResult> {
   const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator;
@@ -48,13 +48,27 @@ export async function initPixiAppWithFallback(options: Partial<ApplicationOption
   }
 
   const glApp = new Application();
-  await glApp.init({
+  try {
+    await glApp.init({
+      ...options,
+      preference: 'webgl',
+      powerPreference: 'high-performance',
+    });
+    return {
+      app: glApp,
+      backend: 'webgl',
+    };
+  } catch {
+    destroyPixiAppSafely(glApp);
+  }
+
+  const canvasApp = new Application();
+  await canvasApp.init({
     ...options,
-    preference: 'webgl',
-    powerPreference: 'high-performance',
+    preference: 'canvas',
   });
   return {
-    app: glApp,
-    backend: 'webgl',
+    app: canvasApp,
+    backend: 'canvas',
   };
 }

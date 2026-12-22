@@ -379,7 +379,7 @@ export class KenseiController {
       w.x += w.vx * dt;
       for (const e of ctx.enemies) {
         if (e.state === 'death' || w.hitIds.has(e.id)) continue;
-        if (Math.abs(e.x - w.x) <= w.radius && Math.abs(e.y - 48 - w.y) <= 105) {
+        if (Math.abs(e.x - w.x) <= w.radius && w.y >= e.y - 130 && w.y <= e.y + 18) {
           w.hitIds.add(e.id);
           ctx.dealKenseiDamage(
             e.id,

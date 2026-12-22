@@ -1,5 +1,5 @@
 import { drawMoutteEffect } from './moutteVisuals';
-﻿import type { Graphics } from 'pixi.js';
+import type { Graphics } from 'pixi.js';
 import type { SonLamFx } from '../heroes/sonLam';
 
 const GOLD = 0xf7c468;

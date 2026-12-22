@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { Vec2 } from '../types';
+import { projectileHitsFighter } from '../features/hurtboxes';
 
 const HISTORY_SECONDS = 3.5;
 export const CHRONOS_TIME_STOP_SECONDS = 1.5;
@@ -323,6 +324,7 @@ export class ChronosController {
     // Update Time Sand Bolts
     for (let i = this.bolts.length - 1; i >= 0; i--) {
       const b = this.bolts[i];
+      const prev = { x: b.x, y: b.y };
       b.life -= dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
@@ -333,7 +335,7 @@ export class ChronosController {
       if (!hit) {
         for (const e of ctx.enemies) {
           if (e.state === 'death') continue;
-          if (Math.abs(e.x - b.x) <= 38 && Math.abs(e.y - 48 - b.y) <= 58) {
+          if (projectileHitsFighter(prev, b, { x: e.x, y: e.y }, 1, 38, undefined, 10)) {
             hit = true;
             const dir = b.vx >= 0 ? 1 : -1;
             ctx.dealChronoDamage(e.id, b.damage, dir * 110, -30, 0, false, 1.5, 0.85, 'CÁT THỜI GIAN');

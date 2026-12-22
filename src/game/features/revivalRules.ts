@@ -21,8 +21,10 @@ export function reviveFighter(target: RevivalTarget, hpRatio: number): boolean {
   return true;
 }
 
-/** Healing is never a resurrection, even when delayed callbacks run after a lethal hit. */
-export function healLivingFighter(target: RevivalTarget, amount: number): void {
-  if (target.hp <= 0 || target.state === 'death') return;
+/** Healing is never a resurrection, even when delayed callbacks run after a lethal hit. Returns actual HP gained (excluding overheal). */
+export function healLivingFighter(target: RevivalTarget, amount: number): number {
+  if (target.hp <= 0 || target.state === 'death') return 0;
+  const before = target.hp;
   target.hp = Math.min(target.maxHp, target.hp + Math.max(0, amount));
+  return Math.max(0, target.hp - before);
 }

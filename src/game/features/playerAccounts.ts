@@ -20,20 +20,26 @@ export class AccountRequestError extends Error {
 }
 
 export async function accountRequest<T>(endpoint: string, data?: object, keepalive = false): Promise<T> {
-  const response = await fetch(`/api/player-account/${endpoint}`, {
-    method: data ? 'POST' : 'GET',
-    headers: { Accept: 'application/json', ...(data ? { 'Content-Type': 'application/json' } : {}) },
-    body: data ? JSON.stringify(data) : undefined,
-    cache: 'no-store',
-    signal: AbortSignal.timeout(12_000),
-    keepalive,
-  });
-  if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new AccountRequestError(response.status, 'Máy chủ này chưa có dịch vụ tài khoản.');
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), 12_000);
+  try {
+    const response = await fetch(`/api/player-account/${endpoint}`, {
+      method: data ? 'POST' : 'GET',
+      headers: { Accept: 'application/json', ...(data ? { 'Content-Type': 'application/json' } : {}) },
+      body: data ? JSON.stringify(data) : undefined,
+      cache: 'no-store',
+      signal: controller.signal,
+      keepalive,
+    });
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new AccountRequestError(response.status, 'Máy chủ này chưa có dịch vụ tài khoản.');
+    }
+    const result = await response.json();
+    if (!response.ok) throw new AccountRequestError(response.status, result.error ?? 'Yêu cầu tài khoản thất bại.');
+    return result as T;
+  } finally {
+    globalThis.clearTimeout(timer);
   }
-  const result = await response.json();
-  if (!response.ok) throw new AccountRequestError(response.status, result.error ?? 'Yêu cầu tài khoản thất bại.');
-  return result as T;
 }
 
 export function accountErrorMessage(error: unknown): string {
