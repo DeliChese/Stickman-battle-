@@ -185,6 +185,36 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
       },
     ],
   },
+  centone: {
+    powerCapOffset: 0,
+    powerBaseOffset: 0,
+    growth: {
+      hpPctAtMax: 0.32, atkPctAtMax: 0.4, armorAtMax: 9, magicArmorAtMax: 13,
+      critRateAtMax: 0.08, critDamageAtMax: 0.2, attackSpeedPctAtMax: 0.08,
+      cdrPctAtMax: 0.06, energyGainPctAtMax: 0.09, moveSpeedFlatAtMax: 12,
+    },
+    passiveMilestones: [
+      { level: 2, title: 'Dây Ngân Dài', effectText: '+8% sát thương CRIT.', combatMods: { critDmgBonus: 0.08 } },
+      { level: 3, title: 'Nhịp Vang Xa', effectText: '+1 năng lượng mỗi lần đánh trúng.', combatMods: { energyOnHit: 1 } },
+      { level: 4, title: 'Hồi Âm Nhanh', effectText: 'Giảm 5% hồi chiêu.', combatMods: { cdrBonusPct: 0.05 } },
+      { level: 5, title: 'Thức Tỉnh · Vạn Âm', effectText: '+18% sát thương E và Q.', combatMods: { skillDmgPct: 0.18 } },
+    ],
+  },
+  boeshoko: {
+    powerCapOffset: 1,
+    powerBaseOffset: 1,
+    growth: {
+      hpPctAtMax: 0.4, atkPctAtMax: 0.36, armorAtMax: 15, magicArmorAtMax: 12,
+      critRateAtMax: 0.06, critDamageAtMax: 0.16, attackSpeedPctAtMax: 0.06,
+      cdrPctAtMax: 0.06, energyGainPctAtMax: 0.08, moveSpeedFlatAtMax: 10,
+    },
+    passiveMilestones: [
+      { level: 2, title: 'Trúc Phá Thế', effectText: '+15% sát thương Giáp Thế.', combatMods: { guardBreakPct: 0.15 } },
+      { level: 3, title: 'Nội Kình Hồi Chuyển', effectText: '+3% Hút Máu.', combatMods: { lifestealPct: 0.03 } },
+      { level: 4, title: 'Song Côn Liên Hoàn', effectText: 'Giảm 5% hồi chiêu.', combatMods: { cdrBonusPct: 0.05 } },
+      { level: 5, title: 'Thức Tỉnh · Trúc Hỏa', effectText: '+16% sát thương E và Q.', combatMods: { skillDmgPct: 0.16 } },
+    ],
+  },
   aodawa: {
     powerCapOffset: 2,
     powerBaseOffset: 1,

@@ -183,6 +183,10 @@ export interface StormStrike {
 }
 
 export interface Fighter {
+  boeshokoCharge?: number;
+  shockTimer?: number;
+  shockTickAcc?: number;
+  shockDps?: number;
   id: number;
   isPlayer: boolean;
   isBoss: boolean;

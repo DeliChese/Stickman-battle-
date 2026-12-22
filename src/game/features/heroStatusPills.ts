@@ -2,6 +2,8 @@ import { CharacterId, HeroStatusPill } from '../types';
 
 export interface HeroStatusPillSource {
   characterId: CharacterId;
+  boeshokoCharge?: number;
+  centoneResonance?: boolean;
   // Ronin
   roninSwordIntent: number;
   roninDmgResistTimer: number;
@@ -170,6 +172,21 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
   const pills: HeroStatusPill[] = [];
 
   switch (s.characterId) {
+    case 'centone':
+      pills.push({
+        id: 'centone.resonance', characterId: 'centone', kind: 'stack',
+        label: 'CỘNG HƯỞNG', value: s.centoneResonance ? '+24%' : '4–8 m',
+        tone: s.centoneResonance ? 'empowered' : 'default',
+        cssClass: s.centoneResonance ? 'empowered' : 'resist', icon: 'sparkle', priority: 10,
+      });
+      break;
+    case 'boeshoko':
+      if (s.boeshokoCharge) pills.push({
+        id: 'boeshoko.charge', characterId: 'boeshoko', kind: 'timer',
+        label: 'TÁ LỰC', value: s.boeshokoCharge.toFixed(1) + 's', detail: 'E/Q +30%',
+        tone: 'empowered', cssClass: 'empowered', icon: 'flame', priority: 10,
+      });
+      break;
     case 'ronin': {
       if (s.roninSwordIntent > 0) {
         pills.push({

@@ -33,7 +33,7 @@ export interface HeroTierMeta {
 export const HERO_TIER_ORDER: HeroTier[] = ['SS', 'S+', 'S', 'A+', 'A', 'B'];
 
 /**
- * General Hero Gacha total = 100.0% (calibrated for 3 SS · 4 S+ · 6 S · 5 A+ · 4 A · 3 B):
+ * General Hero Gacha total = 100.0% (calibrated for 3 SS · 4 S+ · 6 S · 7 A+ · 4 A · 3 B):
  * - Full Heroes: 16.0% (0.30 + 0.80 + 2.10 + 2.75 + 3.45 + 6.60)
  * - Hero Shards (1-5): 64.0% (1.80 + 4.00 + 9.00 + 11.50 + 14.20 + 23.50)
  * - Emeralds: 20.0% (11.0 + 5.5 + 2.5 + 0.8 + 0.2)

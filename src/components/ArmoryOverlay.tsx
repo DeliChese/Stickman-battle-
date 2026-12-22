@@ -578,7 +578,7 @@ export function ArmoryOverlay({
                   cursor: 'pointer',
                   letterSpacing: '0.04em',
                 }}
-                title="Mở Sơ Đồ Chuyên Môn Hóa (Mở chung cho 25 tướng · 3 bộ mỗi tướng · 10 điểm nền tảng + 5 điểm PvE)"
+                title="Mở Sơ Đồ Chuyên Môn Hóa (Mở chung cho mọi tướng · 3 bộ mỗi tướng · 10 điểm nền tảng + 5 điểm PvE)"
               >
                 <Cpu size={13} color={activeChar.accentHex} />
                 CHUYÊN MÔN {activeCircuitPoints}/{CIRCUIT_MAX_POINTS} · {circuitCores}◆ {crimsonRubies}●

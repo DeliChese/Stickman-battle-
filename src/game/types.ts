@@ -46,6 +46,8 @@ export type CharacterId =
   | 'achiko'
   | 'kohano'
   | 'enader'
+  | 'centone'
+  | 'boeshoko'
   | 'takiiro';
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
@@ -252,6 +254,8 @@ export type WeaponStyle =
   | 'hawk_bow'
   | 'iron_bat'
   | 'tactical_pistol'
+  | 'resonance_fork'
+  | 'twin_tonfa'
   | 'gravity_sigil'
   | 'tbd';
 
@@ -482,6 +486,18 @@ export type FighterState =
   | 'enaderSniperQ'
   | 'enaderSniperFire'
   // Takii-ro (Gravity Lord Hybrid SS)
+  | 'centoneAttack1'
+  | 'centoneAttack2'
+  | 'centoneAttack3'
+  | 'centoneAir'
+  | 'centoneSkillE'
+  | 'centoneSkillQ'
+  | 'boeshokoAttack1'
+  | 'boeshokoAttack2'
+  | 'boeshokoAttack3'
+  | 'boeshokoAir'
+  | 'boeshokoSkillE'
+  | 'boeshokoSkillQ'
   | 'takiiroBeam'
   | 'takiiroAirBeam'
   | 'takiiroFist1'

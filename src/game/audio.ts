@@ -3,6 +3,7 @@ import { CharacterId } from './types';
 import type { SonLamId } from './heroes/sonLamAttacks';
 
 export type SoundKey =
+  | `${'centone' | 'boeshoko'}/${'basic' | 'skill_e' | 'skill_q' | 'passive'}`
   | `${SonLamId}/${'basic' | 'skill_e' | 'skill_q'}`
   | 'common/hit_light'
   | 'common/hit_heavy'
@@ -776,6 +777,34 @@ export class SoundEngine {
     this.registerHandle(ctx, 'ui', gain, [osc], undefined, false);
     osc.start(now);
     osc.stop(now + 0.075);
+  }
+
+  public playSignature(hero: 'centone' | 'boeshoko', action: 'basic' | 'skill_e' | 'skill_q' | 'passive'): void {
+    const channel = action === 'basic' || action === 'passive' ? 'action' : action;
+    if (this.tryPlayCustom(`${hero}/${action}`, 0.61, 0.035, { channel, maxDurationSec: 0.9 })) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const fork = hero === 'centone';
+    const ultimate = action === 'skill_q';
+    const duration = ultimate ? 0.68 : action === 'skill_e' ? 0.32 : 0.16;
+    const pitch = (fork ? 620 : 188) * (ultimate ? 0.65 : action === 'passive' ? 1.5 : 1);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(ultimate ? 0.11 : 0.068, t + 0.009);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    gain.connect(this.getSfxDest(ctx));
+    const notes = [1, fork ? 1.5 : 2.7].map(ratio => {
+      const note = ctx.createOscillator();
+      note.type = fork ? 'sine' : 'triangle';
+      note.frequency.setValueAtTime(pitch * ratio, t);
+      note.frequency.exponentialRampToValueAtTime(pitch * ratio * (fork ? 1.12 : 0.27), t + duration);
+      note.connect(gain);
+      note.start(t);
+      note.stop(t + duration);
+      return note;
+    });
+    this.registerHandle(ctx, channel, gain, notes, duration, true);
   }
 
   public playSonLam(hero: SonLamId, action: 'basic' | 'skill_e' | 'skill_q'): void {

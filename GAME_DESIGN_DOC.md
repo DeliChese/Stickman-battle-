@@ -1,10 +1,10 @@
 # STICKMAN BATTLE — Master Game Design Document (GDD)
 
-> Tài liệu thống nhất tầm nhìn, bản sắc gameplay, dàn 25 nhân vật, 16 thực thể Bestiary, chế độ chơi, hệ thống trang bị/ngọc/kinh tế, ngôn ngữ hình ảnh (VFX) và âm thanh (SFX) cho dự án **Stickman Battle (PixiJS v8 WebGPU/WebGL + React · Desktop Web)**.
+> Tài liệu thống nhất tầm nhìn, bản sắc gameplay, dàn 27 nhân vật, 16 thực thể Bestiary, chế độ chơi, hệ thống trang bị/ngọc/kinh tế, ngôn ngữ hình ảnh (VFX) và âm thanh (SFX) cho dự án **Stickman Battle (PixiJS v8 WebGPU/WebGL + React · Desktop Web)**.
 >
 > **Các tài liệu chi tiết đồng bộ cùng GDD:**
 > - Bảng chỉ số, tiến cấp Lv.1→Lv.5, Gacha & 52 Trang Bị / 15 Ngọc / 2 Thẻ Cầu Vồng: [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md)
-> - Bảng tra cứu 25 tướng & phân bổ module: [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
+> - Bảng tra cứu 27 tướng & phân bổ module: [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
 > - Bách khoa 11 quái & 5 Boss + 12 Traits: [`docs/ENEMY_AND_BOSS_CODEX.md`](docs/ENEMY_AND_BOSS_CODEX.md)
 > - Đặc tả kiến trúc, vòng lặp engine, LAN & lưu trữ: [`docs/GAME_ARCHITECTURE_SPEC.md`](docs/GAME_ARCHITECTURE_SPEC.md)
 > - Thế giới quan & tiểu sử: [`docs/LORE_AND_WORLD.md`](docs/LORE_AND_WORLD.md)
@@ -15,7 +15,7 @@
 ## 1. Bản Sắc Cốt Lõi (Core Pillars)
 1. **Stylish Skill-Based 2D Action:** Không phải game spam chuột vô não — mỗi tướng có nhịp đánh, khoảng cách, cơ chế căn thời điểm (timing), Phản Đòn Chủ Động (`Deflect`) và cách phá giải đối thủ riêng.
 2. **High-Contrast Neon Silhouette Aesthetic:** Nhân vật stickman lõi tối viền phát sáng rực (có phụ kiện đặc trưng nhận diện ngay từ bóng dáng) trên nền đấu trường đêm có chiều sâu parallax.
-3. **Zero-Reskin Roster:** Toàn bộ **25 tướng** đều là **Kit độc lập** về vũ khí, dáng đứng Idle, nội tại, chiêu `E`, chiêu `Q` và nội tại thức tỉnh Lv.2–Lv.5 riêng.
+3. **Zero-Reskin Roster:** Toàn bộ **27 tướng** đều là **Kit độc lập** về vũ khí, dáng đứng Idle, nội tại, chiêu `E`, chiêu `Q` và nội tại thức tỉnh Lv.2–Lv.5 riêng.
 4. **Responsive Desktop-Only Controls (Chuột + WASD · Viewport `≥ 1100px`):**
    - Di chuyển: `A / D` • Nhảy: `W / Space`
    - Đánh thường: **Click Trái (`LMB`)** hoặc `J`
@@ -43,11 +43,11 @@
 
 ## 3. Phân Loại Chất Tướng (6 Roles) & Quy Ước Chung
 
-| Chất Tướng (Role) | Số Lượng | Vai Trò & Phong Cách | Toàn Bộ 25 Tướng |
+| Chất Tướng (Role) | Số Lượng | Vai Trò & Phong Cách | Toàn Bộ 27 Tướng |
 | :--- | :-: | :--- | :--- |
-| **Đấu Sĩ (`fighter`)** | 4 | Công thủ cân bằng, combo đầm tay, mở `[X]` Kết Liễu | `RONIN`, `TAKAYO`, `KENSEI`, `AODAWA` |
+| **Đấu Sĩ (`fighter`)** | 5 | Công thủ cân bằng, combo đầm tay, mở `[X]` Kết Liễu | `RONIN`, `TAKAYO`, `KENSEI`, `AODAWA`, `BOESHOKO` |
 | **Sát Thủ (`assassin`)** | 6 | Cơ động/tốc biến cao, giáp mỏng, trần kỹ năng & sốc ST lớn | `KAZETSU`, `ALKONE`, `NAGOZAE`, `CHIND`, `MUJINKAFU`, `KOHANO` |
-| **Xạ Thủ (`marksman`)** | 4 | Tầm xa, quản lý đạn/pháo/vị trí, căn góc & giữ cự ly | `DENRAI`, `HUYIYANG`, `VELDRIS`, `ENADER` |
+| **Xạ Thủ (`marksman`)** | 5 | Tầm xa, quản lý đạn/pháo/vị trí, căn góc & giữ cự ly | `DENRAI`, `HUYIYANG`, `VELDRIS`, `ENADER`, `CENTONE` |
 | **Pháp Sư (`mage`)** | 5 | Kiểm soát nguyên tố/thời không diện rộng, combo phép tầm trung-xa | `AETHER`, `CHRONOS`, `ZHIMING`, `FUTUGO`, `MOUTTE` |
 | **Triệu Hồi (`summoner`)** | 2 | Điều phối thực thể phụ (rối, cá mập) phối hợp khống chế & dồn ST | `G-NYX`, `OCEANOR` |
 | **Đa Năng (`hybrid`)** | 4 | Chuyển dạng cận chiến ↔ tầm xa, đa tài nguyên hoặc kiểm soát không gian | `JURAEN`, `TFUNEON`, `ACHIKO`, `TAKII-RO` |
@@ -61,7 +61,7 @@
 
 ---
 
-## 4. Danh Sách Toàn Bộ 25 Nhân Vật Chơi Được (Live Runtime Sync)
+## 4. Danh Sách Toàn Bộ 27 Nhân Vật Chơi Được (Live Runtime Sync)
 
 > Chỉ số gốc dưới đây là giá trị **Lv.1** thực tế từ `src/data/heroes/*.json`. Bảng đầy đủ nội tại thức tỉnh Lv.2–Lv.5, lực chiến `Lv.1 → Lv.5` và tỷ lệ Gacha từng tướng xem tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md).
 
@@ -166,6 +166,14 @@
 - **Chỉ số Lv.1:** `225 HP` · `30 ATK` (Lai) · `11 Giáp / 17 GP` · `376 SPD` · `damageMult 1.08` · `AS 1.04x` · `CD E 11.0s / R 18.0s / Q 22.0s` · `gravity_sigil`.
 - **Bộ chiêu:** Nội tại **Xiềng Trọng Lực**: đánh thường bắn tia xanh xa `15m` (`750px`) theo chuột; đủ `6` đòn trói `1.5s` (Boss: chậm `25%`) và giảm `12%` Giáp/GP `4s` (`-18%` & `+1.5` NL/tia từ Cấp 2). **E (*Ấn Kéo Vô Hình*)** ghim địch gần chuột trong `14m`, cảnh báo `0.28s` rồi kéo về trước nện `100%` CRIT + `+25%` ST CRIT (Boss ép tại chỗ + chậm `25%`). **`[R]` (*Không Gian Lực Trường* — Buff `12s`, CD `18s` sau buff)** chuyển `LMB` sang cận chiến 3 nhịp Quyền Đá (`+12%` tốc đánh) + mở **Nghiền Cầu Đá** (ICD `6s`, tối đa `2` lần/buff, đòn mở đầu Vàng `✦` Parryable `0.24s`; Boss bỏ qua nhấc/xoay). **Q (*Thiên Thạch Vô Trọng*)** đặt Vùng Vô Trọng `10m`/`4m` (`2.2s`), bay lên mở `+40%` tầm nhìn, nhận khiên tạm `15%` HP hiện tại (`22%` ở Cấp 5, mất ngay khi đáp đất, **không bất tử**), rồi thả thiên thạch Đỏ `⚠` Không Thể Chặn.
 
+### 26. CENTONE — *Xạ Thủ Âm Thoa* (Xạ Thủ · Hạng `A+` · `4★` · Mua thẳng `7,200` Souls)
+- **Chỉ số Lv.1:** `212 HP` · `29 ATK` (Vật lý) · `7 Giáp / 12 GP` · `368 SPD` · `damageMult 1.04` · `AS 1.00x` · `CD E 6.0s / Q 11.0s` · `resonance_fork`.
+- **Bộ chiêu:** Nội tại **Cộng Hưởng**: đòn đánh và kỹ năng gây thêm **`+24%` ST** lên mục tiêu cách `4–8m` (`200–400px`) theo chiều ngang. **Tam Âm** bắn ngang `3` nhịp xuyên địch tầm `11m` (`550px`, có thể bắn `1` nhịp trên không, hiện tia sóng âm xuyên tầm bắn). **E (*Nghịch Âm*)** lùi nhanh rồi phóng sóng đẩy địch tầm `10m` (`500px`). **Q (*Tuyệt Âm Tuyến*)** tụ lực `0.48s` rồi bắn xuyên hàng địch tầm `17m` (`850px`).
+
+### 27. BOESHOKO — *Hộ Vệ Song Côn* (Đấu Sĩ · Hạng `A+` · `4★` · Mua thẳng `7,200` Souls)
+- **Chỉ số Lv.1:** `252 HP` · `31 ATK` (Vật lý) · `17 Giáp / 11 GP` · `356 SPD` · `damageMult 1.08` · `AS 1.04x` · `CD E 5.0s / Q 10.0s` · `twin_tonfa`.
+- **Bộ chiêu:** Nội tại **Tá Lực**: Phản Đòn hoặc đánh trúng nhịp `3` nhận **Tá Lực** trong `5s`; chiêu **E** hoặc **Q** kế tiếp tiêu lực khi xuất chiêu, tăng **`+30%` ST**. Mọi đòn trúng gây **Tích Điện** rút **`10 HP/s`** trong `3s` (**`16 HP/s`** với nhịp `3` / `E` / `Q`, kèm chậm đánh Tê `1.5s`; Boss `×0.7`). **Liên Côn** `3` nhịp cận chiến (`22/25/34`, Air `28`). **E (*Xung Trúc*)** lao tới thúc song côn `3m` trước mặt (`46`). **Q (*Hỏa Luân Phá*)** xoay song côn quét cả hai phía trong `4m` (`200px`, `86`).
+
 ### Backlog Thiết Kế Tướng Tương Lai (Chưa Triển Khai)
 - **IGNIS** (*Hỏa Ngục Pháo Thủ* · Pháp Sư · `4★`): Cầu lửa parabol + Rocket Jump phản lực + kích nổ lõi dung nham.
 - **ORION** (*Tinh Tú Thuật Sư* · Pháp Sư · `5★`): Cắm Điểm Sao, đạn khúc xạ, E nối lưới laser chòm sao.
@@ -185,7 +193,7 @@
    - **Survival:** Quái leo thang qua `9` chủng; cứ mỗi `3` Wave gặp 1 Boss trong vòng xoay `5` Boss; chọn 1 trong 3 Cổ Vật (10 Relics) sau các mốc Wave.
    - **Boss Rush:** Solo chuỗi `5` Boss xoay vòng (từ Wave 6 trở đi là `MK.6+`), chọn Cổ Vật sau mỗi Boss hạ gục.
 4. **1v1 Hero Duel (VS AI Duelist — BO3) & Phòng Tập (`Training`):**
-   - AI Duelist hỗ trợ toàn bộ 25 tướng (`duelAi.ts`, `duelAiNewHeroes.ts`, `duelAiWave2Heroes.ts`), hệ số bot `×1.12` ST, `×1.10` tốc chạy, `×1.15` nhịp chiêu; Training Dummy có 3 chế độ (Đứng yên / Đỡ / Đánh thật) và **không mở khóa Bestiary**.
+   - AI Duelist hỗ trợ toàn bộ 27 tướng (`duelAi.ts`, `duelAiNewHeroes.ts`, `duelAiWave2Heroes.ts`), hệ số bot `×1.12` ST, `×1.10` tốc chạy, `×1.15` nhịp chiêu; Training Dummy có 3 chế độ (Đứng yên / Đỡ / Đánh thật) và **không mở khóa Bestiary**.
 5. **1v1 LAN / Local Realtime PvP (`localPvpClient.ts`, `PvpLocalModal.tsx`, `server/pvpRelayPlugin.mjs`):**
    - WebSocket LAN relay (`/ws/pvp`) + `BroadcastChannel` dự phòng 2 tab. Tạo phòng 4 ký tự, chọn tướng ẩn 25s kiểu LOL Mini, thể thức `BO1 / BO3 / BO5`.
    - Tướng sở hữu dùng cấp + đồ/ngọc đang lắp; tướng dùng thử dùng Cấp 1 đồ trống. Thưởng thắng trận (`localPvpRewards.ts`): **BO1 `300` / BO3 `1,000` / BO5 `1,500` Souls** + `3–10` Ngọc + `1` trang bị (`65%` Thường / `25%` Hiếm / `10%` Sử Thi).
@@ -210,13 +218,13 @@
 
 - **Build Đồ (`4` Slot Trang Bị + `3` Ô Vòng Ngọc):** `weapon`, `armor`, `mobility`, `core` + `crimson`, `azure`, `amber`. Tổng cộng **`52` trang bị**, **`15` vòng ngọc** và **`2` thẻ Cầu Vồng** (*Lăng Kính Hồi Sinh* & *Ấn Phổ Quang*). Giới hạn tối đa **`1` món Thần Thoại hoặc Cầu Vồng** mỗi bộ đồ; mỗi bản sao trong kho chỉ lắp cho một tướng tại một thời điểm.
 - **Khởi Đầu Tài Khoản Mới:** Mở khóa miễn phí **Kazetsu (Hạng `B`, Lv.1/5)**, **`180 Souls`** (`STARTER_SOULS`), `0 Ngọc Lục Bảo` và bộ đồ Thường khởi đầu.
-- **Chiêu Mộ Tướng (`220` ×1 / `1,980` ×10 · `3 SS · 4 S+ · 6 S · 5 A+ · 4 A · 3 B` — Phương án A giảm lạm phát):**
+- **Chiêu Mộ Tướng (`220` ×1 / `1,980` ×10 · `3 SS · 4 S+ · 6 S · 7 A+ · 4 A · 3 B` — Phương án A giảm lạm phát):**
   - **16.0% Tướng Nguyên Con:** `SS 0.30% · S+ 0.80% · S 2.10% · A+ 2.75% · A 3.45% · B 6.60%` (`enader` trọng số `0.25×` trong bể S+).
   - **64.0% Mảnh Tướng (`1–5` mảnh):** `SS 1.80% · S+ 4.00% · S 9.00% · A+ 11.50% · A 14.20% · B 23.50%` (`40` mảnh ghép 1 tướng).
   - **20.0% Ngọc Lục Bảo:** `3 / 6 / 12 / 25 / 50 ◆`.
   - **Pity:** `≥ S` ở lượt `25`, `≥ S+` ở lượt `70`.
   - **Mua thẳng bằng Souls:** `B 1,800` · `A 3,900` · `A+ 7,200` · `S 12,750` (`S+` & `SS` chỉ qua Gacha / 40 Mảnh).
-- **Sơ Đồ Chuyên Môn Hóa (`heroCircuitGrid.ts`, `CircuitGridPanel.tsx`):** Cả 25 tướng dùng chung **30 nút**. Mỗi tướng tự lưu 3 bộ, trần **15 điểm** mỗi bộ. Tối đa 10 điểm nền tảng cho Chiến Ý, Bất Khuất, Huyền Thuật và 3 cầu liên nhánh. Tối đa 5 điểm chiến thuật cho 9 nút PvE. Yêu cầu **kết hợp 2 nguyên liệu cuối game**: **Thạch Anh Hư Không (`circuitCores`, khởi đầu `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, khởi đầu `0`)** + **Souls** — **chỉ rơi từ Map 5+, Map Mở Rộng 6–8, hoặc bất kỳ Map nào ở chế độ Hardcore** (cùng Đột Kích Hồi 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Thường tuyệt đối không rơi). Tinh luyện bằng Souls `×1.2` (`720 + 180×n`, trần `3,600`) chỉ tạo Thạch Anh. Mở một lần trên tài khoản. Gắn, gỡ và đổi bộ miễn phí trước trận. Gỡ nút gốc tự tháo những nút mất điều kiện. Bản lưu v2 gộp các nút đã mở, giữ lựa chọn cũ của từng tướng và không hoàn tiền cho nút trùng.
+- **Sơ Đồ Chuyên Môn Hóa (`heroCircuitGrid.ts`, `CircuitGridPanel.tsx`):** Cả 27 tướng dùng chung **30 nút**. Mỗi tướng tự lưu 3 bộ, trần **15 điểm** mỗi bộ. Tối đa 10 điểm nền tảng cho Chiến Ý, Bất Khuất, Huyền Thuật và 3 cầu liên nhánh. Tối đa 5 điểm chiến thuật cho 9 nút PvE. Yêu cầu **kết hợp 2 nguyên liệu cuối game**: **Thạch Anh Hư Không (`circuitCores`, khởi đầu `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, khởi đầu `0`)** + **Souls** — **chỉ rơi từ Map 5+, Map Mở Rộng 6–8, hoặc bất kỳ Map nào ở chế độ Hardcore** (cùng Đột Kích Hồi 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Thường tuyệt đối không rơi). Tinh luyện bằng Souls `×1.2` (`720 + 180×n`, trần `3,600`) chỉ tạo Thạch Anh. Mở một lần trên tài khoản. Gắn, gỡ và đổi bộ miễn phí trước trận. Gỡ nút gốc tự tháo những nút mất điều kiện. Bản lưu v2 gộp các nút đã mở, giữ lựa chọn cũ của từng tướng và không hoàn tiền cho nút trùng.
   - **Thích Ứng** giảm 10% sát thương thiên tai tự nhiên và hiểm họa bản đồ 6–8, giảm thêm 15% dưới 40% HP và giảm 30% hao năng lượng hoặc mana nếu gắn đủ nút. Sét Tháp Hư Không vẫn giữ nguyên.
   - **Phản Kích** thưởng 3 năng lượng và giảm 0,3 giây hồi E khi né chuẩn, mỗi lượt né tối đa một lần. Đỡ chuẩn được cộng 12% sát thương thế.
   - **Chinh Phạt** nhận 2 năng lượng khi hạ quái, tăng sát thương thế 12% lên tinh anh hoặc 8% lên Boss. Không thay đổi luật khống chế Boss. PvP và đấu tay đôi chỉ dùng nền tảng.
@@ -249,6 +257,6 @@
   - **6 Tổ Hợp Đa Hiệu Ứng Map** (*Huyết Nguyệt Băng Hà, Bão Tố Lôi Vũ, Lò Trọng Lực Nặng, Tro Tàn Huyết Nguyệt, Băng Lôi Quá Tải, Phong Hỏa Hủy Diệt*) chạy song song 2 cơ chế bản đồ cùng lúc, gắn nhãn rõ trên từng cửa phòng và thưởng thêm **Thạch Anh, Hồng Ngọc & `+35%..45%` Souls**.
 - **Sảnh và chọn chế độ.** Trên nền Đêm Trăng Đỏ, tướng đứng giữa khi nghỉ. Khi thử đòn thường, E hoặc Q, camera mở rộng để thấy Hình Nhân. Chọn **Chiến Đấu** để vào Chiến Dịch, Đột Kích, Đối Kháng hoặc Phòng Tập. Chiến Dịch nối 15 ải của mỗi bản đồ chính thành ba hàng liên tiếp. Mở mục địa hình để đọc cơ chế riêng. Trong trận, cảnh báo nằm bên trái thanh kỹ năng và bản đồ nhỏ ở bên phải. Màn chọn bản đồ đơn cho phép xem trước Map 6–8, nút vào các map này vẫn bị khóa tại đây.
 - **Cửa Hàng và Chiêu Mộ.** Danh mục bên trái chuyển giữa bảy mục. Kệ mua trực tiếp tách Tướng, Trang Bị và Ngọc. Chiêu Mộ Tướng cho phép duyệt chân dung và xem tỉ lệ cơ bản của từng tướng. Duyệt chân dung không thay đổi kết quả quay hoặc mốc bảo đảm.
-- **Armory (`ArmoryOverlay.tsx`) & Soi Đồ (`MatchGearInspector.tsx`):** Sân khấu solo 52% bên trái, thẻ Chọn Tướng hiển thị **25 tướng** với tướng đã sở hữu xếp trước và biểu tượng khóa cho tướng chưa có. Thẻ Nâng Cấp & Chỉ Số cho xem trước chỉ số `trước → sau (+/-)` bên phải 48% và nâng cấp Lv.1→Lv.5 trực tiếp. **Hiển thị đủ toàn bộ đồ/ngọc đang sở hữu**; món đã lắp hết ở tướng khác hiện khóa (`Đã lắp: <Tên Tướng>`) kèm nút **Đi tới `<Tên Tướng> →`** (`getEquippedHoldersForItem`) thay vì ẩn khỏi kho.
+- **Armory (`ArmoryOverlay.tsx`) & Soi Đồ (`MatchGearInspector.tsx`):** Sân khấu solo 52% bên trái, thẻ Chọn Tướng hiển thị **27 tướng** với tướng đã sở hữu xếp trước và biểu tượng khóa cho tướng chưa có. Thẻ Nâng Cấp & Chỉ Số cho xem trước chỉ số `trước → sau (+/-)` bên phải 48% và nâng cấp Lv.1→Lv.5 trực tiếp. **Hiển thị đủ toàn bộ đồ/ngọc đang sở hữu**; món đã lắp hết ở tướng khác hiện khóa (`Đã lắp: <Tên Tướng>`) kèm nút **Đi tới `<Tên Tướng> →`** (`getEquippedHoldersForItem`) thay vì ẩn khỏi kho.
 - **Lưu Trữ & Tài Khoản LAN (`relicsAndSave.ts`, `server/playerAccountsPlugin.mjs`):** Khách lưu tại `localStorage` khóa **`stickman_battle_save_v1`** (`version: 2`); tài khoản LAN lưu trong SQLite trên máy chủ (`scrypt` + mã khôi phục 1 lần + phiên 30 ngày).
 - **Âm Thanh Hybrid (`src/game/audio.ts`, `public/audio/README.md`):** Ưu tiên file `.mp3`/`.wav`/`.ogg` trong `public/audio/` (có `pitchJitter`) và tự dự phòng sang Web Audio API synth.

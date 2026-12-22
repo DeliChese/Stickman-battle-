@@ -56,18 +56,19 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 
 ---
 
-## 4. Các Phe Phái Anh Hùng (25 Nhân Vật Chơi Được)
+## 4. Các Phe Phái Anh Hùng (27 Nhân Vật Chơi Được)
 
 | Nhóm / Nguồn Gốc | Các Tướng Thuộc Nhóm | Đặc Trưng Chiến Đấu |
 | :--- | :--- | :--- |
-| **Kiếm Đạo & Lãng Khách Cổ Đại** | `RONIN`, `KENSEI`, `KAZETSU`, `MUJINKAFU`, `ZHIMING` | Kiếm ý, phản đòn Iaido, ngự phong, vết trảm vô hình, thần long tửu hỏa. |
+| **Kiếm Đạo & Lãng Khách Cổ Đại** | `RONIN`, `KENSEI`, `KAZETSU`, `MUJINKAFU`, `ZHIMING`, `BOESHOKO` | Kiếm ý, phản đòn Iaido, ngự phong, vết trảm vô hình, thần long tửu hỏa, song côn tá lực. |
 | **Hội Bóng Đêm & Đô Thị Ngầm** | `ALKONE`, `CHIND`, `NAGOZAE`, `KOHANO`, `ENADER` | Phi đao tốc biến, xích giáo & hoa anh đào, ảnh độn phân thân, săn lẻ hẻm đêm, ảo ảnh đô thị & súng tỉa Scouter. |
 | **Tháp Pháp Thuật, Thời Không & Trọng Lực** | `AETHER`, `CHRONOS`, `G-NYX`, `OCEANOR`, `TAKII-RO` | Lôi pháp 360°, đóng băng & tua thời gian, sân khấu dây rối, hải vương cá mập, xiềng trọng lực & thiên thạch hắc diện thạch. |
-| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HUYIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray nhật thực. |
+| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HUYIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS`, `CENTONE` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray nhật thực, sóng âm cộng hưởng. |
 | **Sơn Lâm** | `FUTUGO`, `AODAWA`, `MOUTTE`, `ACHIKO` | Trượng mầm, đại đao đá, cánh điện vàng, cung với ưng linh. |
 
 - **Sơn Lâm:** Bảo vệ dải rừng nằm giữa Rừng Anh Đào Đêm và Đỉnh Lôi Đài Cổ. Khi Nhật Thực tràn qua, Futugo giữ giống cây bản địa, Aodawa khoác giáp đá và dùng Đại Đao Vân Thạch dựng vách chắn lối lên núi, Moutte bay dọc sườn núi dùng tia điện vàng dẫn dân qua lối mòn, còn Achiko tuần tra tán rừng cùng ưng linh.
 - **Bóng Đêm Đô Thị & Thực Thể Trọng Lực:** Từ những khu phố ngầm sót lại bên rìa kinh thành đổ nát, **Kohano** (ẩn ảnh gậy sắt chuyên bắt lẻ) và **Enader** (xạ thủ ảo ảnh dựng màn sương đô thị đánh lạc hướng) hoạt động độc lập ngoài luật tông phái. Trong khi đó, **Takii-ro** là kẻ bước ra từ rạn nứt không-thời gian cạnh Tháp Hư Không, mang theo bốn mảnh Hắc Diện Thạch bẻ cong trọng lực để săn ngược lại chính Quân Đoàn Nhật Thực.
+- **Khúc Hưởng & Hộ Côn:** Từ các tiền đồn canh giữ đường đèo bị Nhật Thực cắt đứt, **Centone** mang *Âm Thoa Tử Tinh* dò tần số và phóng sóng cộng hưởng xuyên qua hàng địch ở cự ly trung bình; còn **Boeshoko** là hộ vệ võ đài rèn *Song Côn Trúc Hỏa*, mượn chính lực đánh của đối thủ qua thế *Tá Lực* để phản kích phá vây.
 
 ---
 

@@ -60,6 +60,8 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   veldris: { atk: 'NỎ ĐIỆN TỪ', e: 'NEO LỘN', q: 'VỆ TINH Q' },
   kohano: { atk: 'GẬY SẮT', e: 'KHÓA Q 2.8s', q: 'SIẾT CỔ' },
   enader: { atk: 'SÚNG LỤC', e: 'THÀNH PHỐ', q: 'SNIPER Q' },
+  centone: { atk: 'TAM ÂM', e: 'NGHỊCH ÂM', q: 'TUYỆT ÂM' },
+  boeshoko: { atk: 'LIÊN CÔN', e: 'XUNG TRÚC', q: 'HỎA LUÂN' },
   takiiro: { atk: 'TIA LỤC', e: 'ẤN KÉO', q: 'THIÊN THẠCH' },
 };
 
@@ -72,6 +74,8 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
 
   switch (s.characterId) {
     case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'BẮN CUNG';
+    case 'centone':
+    case 'boeshoko': return HERO_AOV_LABELS[s.characterId].atk;
     case 'aodawa': return s.aodawaAimingQ ? 'ĐẶT CỘT ĐÁ' : 'ĐẠI ĐAO';
     case 'futugo': return 'GIEO HẠT';
     case 'moutte': return 'TIA ĐIỆN';
@@ -180,6 +184,8 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
 function buildSkillELabel(s: HeroSkillHintSource): string {
   switch (s.characterId) {
     case 'achiko': return 'ƯNG TRUY';
+    case 'centone':
+    case 'boeshoko': return HERO_AOV_LABELS[s.characterId].e;
     case 'aodawa': return 'THẠCH TRẤN';
     case 'futugo': return 'DÂY LEO';
     case 'moutte': return 'LÔI BỘ';
@@ -246,6 +252,8 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
 function buildSkillQLabel(s: HeroSkillHintSource): string {
   switch (s.characterId) {
     case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'THIÊN KHÔNG LIỆP';
+    case 'centone':
+    case 'boeshoko': return HERO_AOV_LABELS[s.characterId].q;
     case 'aodawa': return s.aodawaAimingQ ? 'HỦY NGẮM' : 'ĐỊA MẠCH PHÁ';
     case 'futugo': return 'CỔ MỘC';
     case 'moutte': return (s.moutteLockRemaining ?? 0) > 0 ? 'BẮN SƯ ĐIỂU' : 'SƯ ĐIỂU LÔI QUANG';

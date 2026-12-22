@@ -662,14 +662,15 @@ export class DuelAiController {
     const kenseiFreeQ = this.opponentId === 'kensei';
     if ((kenseiFreeQ || this.energy >= this.maxEnergy) && this.skillQCd <= 0 &&
       (!kenseiFreeQ || (this.wave2Heroes.kenseiDomainTimer <= 0 && this.attackCd <= 0)) &&
-      dist < 780 && (ctx.canCastQ?.() ?? true)) {
+      dist < (this.opponentId === 'boeshoko' ? 190 : this.opponentId === 'centone' ? 830 : 780) && (ctx.canCastQ?.() ?? true)) {
       this.castSignatureQ(ctx, dirToPlayer, dist);
       this.render(ctx);
       return;
     }
 
     // 3. SIGNATURE SKILL [E]
-    if (this.skillECd <= 0 && dist < 660 && Math.random() < dt * 2.5) {
+    const eRange = this.opponentId === 'boeshoko' ? 230 : this.opponentId === 'centone' ? 300 : 660;
+    if (this.skillECd <= 0 && dist < eRange && Math.random() < dt * 2.5) {
       this.castSignatureE(ctx, dirToPlayer, dist);
       this.render(ctx);
       return;
@@ -677,6 +678,7 @@ export class DuelAiController {
 
     // 4. SPACING, RANGED HARASS & MELEE COMBOS
     const isRangedHero =
+      this.opponentId === 'centone' ||
       this.opponentId === 'denrai' ||
       this.opponentId === 'aether' ||
       this.opponentId === 'huyiyang' ||
@@ -696,13 +698,19 @@ export class DuelAiController {
           this.jumpCd = 2.0;
           ctx.setAiPosition(ai.x, ai.y, -dirToPlayer * moveSpd, -520, dirToPlayer);
         }
-      } else if (dist > 480) {
+      } else if (dist > (this.opponentId === 'centone' ? 385 : 480)) {
         ctx.setAiPosition(ai.x, ai.y, dirToPlayer * moveSpd * 0.9, ai.vy, dirToPlayer);
       } else {
         ctx.setAiPosition(ai.x, ai.y, ai.vx * 0.82, ai.vy, dirToPlayer);
       }
 
-      if (this.attackCd <= 0 && dist < 680) {
+      if (this.opponentId === 'centone') {
+        if (this.attackCd <= 0 && dist < 540 && Math.abs(ai.y - player.y) < 48) {
+          ctx.triggerAiMelee(Math.random() < 0.33);
+          this.attackCd = 0.72;
+          this.energy = Math.min(this.maxEnergy, this.energy + 7);
+        }
+      } else if (this.attackCd <= 0 && dist < 680) {
         this.attackCd = this.opponentId === 'denrai' ? 0.62 : 0.78;
         const speed = this.opponentId === 'denrai' ? 1080 : this.opponentId === 'juraen' ? 1200 : 720;
         const dy = player.y - 48 - (ai.y - 50);

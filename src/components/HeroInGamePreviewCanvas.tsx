@@ -89,6 +89,8 @@ function getPreviewFlourishState(heroId: CharacterId): FighterState {
       return 'kohanoAttack1';
     case 'enader':
       return 'enaderPistol';
+    case 'centone': return 'centoneAttack3';
+    case 'boeshoko': return 'boeshokoAttack3';
     case 'takiiro':
       return 'takiiroBeam';
     default:
@@ -300,6 +302,8 @@ export function HeroInGamePreviewCanvas({
             bladeTrailR,
             bladeTrailL,
             chindSwordDrawn: false,
+            attackProgress: activeState === 'idle' ? 0 : Math.min(1, stateTime / stateDur),
+            boeshokoCharged: heroId === 'boeshoko' && activeState !== 'idle',
           })
         );
 

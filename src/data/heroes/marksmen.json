@@ -1,4 +1,66 @@
 {
+  "centone": {
+    "id": "centone",
+    "name": "CENTONE",
+    "titleVi": "Xạ Thủ Âm Thoa",
+    "tier": "A+",
+    "summonQuote": "Đứng yên. Ta vừa tìm thấy tần số của ngươi.",
+    "role": "marksman",
+    "roleLabelVi": "Xạ Thủ",
+    "archetype": "Sóng âm · Giữ cự ly",
+    "weaponStyle": "resonance_fork",
+    "weaponName": "Âm Thoa Tử Tinh",
+    "playable": true,
+    "difficultyStars": 4,
+    "difficultyLabel": "Cự Ly",
+    "ratings": {
+      "power": 7,
+      "mobility": 6
+    },
+    "description": "Bắn sóng âm xuyên hàng địch, giật lùi để đưa mục tiêu vào dải cộng hưởng.",
+    "skills": {
+      "passive": "Cộng Hưởng — Đòn đánh và kỹ năng gây thêm 24% sát thương lên từng mục tiêu cách 4–8 m theo chiều ngang.",
+      "basic": "Tam Âm — Bắn ngang 3 nhịp xuyên địch trong 11 m. Có thể bắn một nhịp trên không.",
+      "skillE": "Nghịch Âm — Lùi nhanh rồi phóng sóng đẩy địch trong 10 m. Hồi 6 giây.",
+      "skillQ": "Tuyệt Âm Tuyến — Tụ lực 0,48 giây rồi bắn xuyên hàng địch trong 17 m. Hồi 11 giây."
+    },
+    "accentHex": "#e2baff",
+    "palette": {
+      "core": "#140e26",
+      "outline": "#e2baff",
+      "glow": "#c084fc",
+      "slashOuter": "#7c3aed",
+      "slashMid": "#c084fc",
+      "slashCore": "#fdf4ff",
+      "eye": "#78fff4",
+      "aura": "#c084fc",
+      "bladeEdge": "#78fff4",
+      "bladeHilt": "#342249",
+      "scarfPrimary": "#c084fc",
+      "scarfTrim": "#78fff4"
+    },
+    "stats": {
+      "maxHp": 212,
+      "baseAtk": 29,
+      "damageType": "physical",
+      "critRate": 0.19,
+      "critDamage": 1.6,
+      "armor": 7,
+      "magicArmor": 12,
+      "moveSpeed": 368,
+      "baseCdE": 6,
+      "baseCdQ": 11,
+      "damageMult": 1.04,
+      "attackSpeedMult": 1,
+      "reachMult": 1,
+      "cooldownMult": 1,
+      "bladeLengthMult": 1,
+      "bladeCurvature": 0,
+      "vfxScale": 1,
+      "dodgeSpeedMult": 1,
+      "energyGainMult": 1
+    }
+  },
   "denrai": {
     "id": "denrai",
     "name": "DENRAI",

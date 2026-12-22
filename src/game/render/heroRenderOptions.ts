@@ -68,6 +68,8 @@ export interface BuildHeroRenderParams {
   invincible?: boolean;
   energyAura?: number;
   vfxIntensity?: number;
+  attackProgress?: number;
+  boeshokoCharged?: boolean;
 }
 
 /**
@@ -103,6 +105,9 @@ export function buildHeroRenderOptions(heroId: CharacterId, params: BuildHeroRen
     gunSpinning: heroId === 'denrai' && (st === 'idle' || st === 'denraiReload'),
     spineEntityId: heroId,
     sonLamHero: isSonLam(heroId) ? heroId : undefined,
+    weaponHero: heroId,
+    attackProgress: params.attackProgress ?? 0,
+    boeshokoCharged: Boolean(params.boeshokoCharged),
     fighterState: st,
     isStealthed: false,
     isPoisoned: false,

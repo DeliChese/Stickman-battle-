@@ -112,6 +112,22 @@ interface BlinkBeam {
   maxLife: number;
 }
 
+interface SonicShotEffect {
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  reach: number;
+  life: number;
+  maxLife: number;
+  vfxScale: number;
+  heavy: boolean;
+  ultimate: boolean;
+  outerColor: number;
+  midColor: number;
+  coreColor: number;
+  waveColor: number;
+}
+
 export interface RenderableSword {
   x: number;
   y: number;
@@ -278,6 +294,7 @@ export class VfxManager {
   private afterimages: AfterimageEffect[] = [];
   private groundShards: GroundShard[] = [];
   private blinkBeams: BlinkBeam[] = [];
+  private sonicShots: SonicShotEffect[] = [];
   private labels: FloatingLabel[] = [];
   private dynamicGfx = new Graphics();
 
@@ -339,6 +356,7 @@ export class VfxManager {
     this.afterimages = [];
     this.groundShards = [];
     this.blinkBeams = [];
+    this.sonicShots = [];
     for (const l of this.labels) {
       this.textLayer.removeChild(l.text);
       l.text.destroy();
@@ -365,6 +383,66 @@ export class VfxManager {
         y2: Math.round(y2),
         color,
         coreColor,
+      });
+    }
+  }
+
+  public spawnSonicShot(
+    x: number,
+    y: number,
+    facing: 1 | -1,
+    reach: number,
+    palette: FighterPalette,
+    vfxScale = 1,
+    heavy = false,
+    ultimate = false
+  ): void {
+    const maxLife = ultimate ? 0.42 : heavy ? 0.3 : 0.24;
+    this.sonicShots.push({
+      x,
+      y,
+      facing,
+      reach,
+      life: 0,
+      maxLife,
+      vfxScale,
+      heavy,
+      ultimate,
+      outerColor: palette.slashOuter,
+      midColor: palette.slashMid,
+      coreColor: palette.slashCore,
+      waveColor: palette.bladeEdge,
+    });
+    this.spawnAuraRing(x, y, palette.bladeEdge, (ultimate ? 58 : heavy ? 42 : 26) * vfxScale);
+    const sparkCount = Math.round((ultimate ? 14 : heavy ? 10 : 6) * vfxScale);
+    for (let i = 0; i < sparkCount; i++) {
+      const spd = (320 + Math.random() * (ultimate ? 560 : 380)) * vfxScale;
+      const spread = (Math.random() - 0.5) * (ultimate ? 180 : 110);
+      this.particles.push({
+        x,
+        y: y + (Math.random() - 0.5) * (ultimate ? 26 : 12),
+        vx: facing * spd,
+        vy: spread,
+        size: (ultimate ? 3.8 : 2.8) * vfxScale,
+        color: i % 2 === 0 ? palette.bladeEdge : palette.slashCore,
+        life: 0,
+        maxLife: 0.16 + Math.random() * 0.14,
+        gravity: 0,
+        drag: 0.9,
+        angle: 0,
+        vAngle: 0,
+        kind: 'streak',
+      });
+    }
+    if (this.mirrorEnabled && this.onMirrorVfx) {
+      this.onMirrorVfx({
+        kind: 'beam',
+        x: Math.round(x),
+        y: Math.round(y),
+        x2: Math.round(x + facing * reach),
+        y2: Math.round(y),
+        color: palette.bladeEdge,
+        coreColor: palette.slashCore,
       });
     }
   }
@@ -1566,6 +1644,11 @@ export class VfxManager {
       if (this.blinkBeams[i].life >= this.blinkBeams[i].maxLife) this.blinkBeams.splice(i, 1);
     }
 
+    for (let i = this.sonicShots.length - 1; i >= 0; i--) {
+      this.sonicShots[i].life += dt;
+      if (this.sonicShots[i].life >= this.sonicShots[i].maxLife) this.sonicShots.splice(i, 1);
+    }
+
     // Update additive sprite impact flares
     for (let i = this.flareEffects.length - 1; i >= 0; i--) {
       const fl = this.flareEffects[i];
@@ -1769,6 +1852,67 @@ export class VfxManager {
         alpha: alpha * 0.96,
         cap: 'round',
       });
+    }
+
+    // 8b. Centone Full-Range Sonic Pulse Shots
+    for (const sh of this.sonicShots) {
+      const t = Math.min(1, sh.life / sh.maxLife);
+      const alpha = Math.pow(1 - t, 1.25);
+      const headFrac = Math.min(1, t * 4.5 + 0.35);
+      const endX = sh.x + sh.facing * sh.reach * headFrac;
+      const wScale = (sh.ultimate ? 1.9 : sh.heavy ? 1.35 : 0.92) * sh.vfxScale;
+
+      // Soft outer amethyst beam + orchid mid + crisp white core
+      g.moveTo(sh.x, sh.y).lineTo(endX, sh.y).stroke({
+        width: 24 * wScale * (1 - t * 0.42),
+        color: sh.outerColor,
+        alpha: alpha * 0.28,
+        cap: 'round',
+      });
+      g.moveTo(sh.x, sh.y).lineTo(endX, sh.y).stroke({
+        width: 10.5 * wScale * (1 - t * 0.48),
+        color: sh.midColor,
+        alpha: alpha * 0.62,
+        cap: 'round',
+      });
+      g.moveTo(sh.x, sh.y).lineTo(endX, sh.y).stroke({
+        width: 3.4 * wScale * (1 - t * 0.35),
+        color: sh.coreColor,
+        alpha: alpha * 0.95,
+        cap: 'round',
+      });
+
+      // Harmonic oscillating cyan-mint sine wave along the shot path
+      const segs = sh.ultimate ? 28 : 20;
+      const waveAmp = (sh.ultimate ? 20 : sh.heavy ? 14 : 9.5) * sh.vfxScale * (1 - t * 0.25);
+      g.moveTo(sh.x, sh.y);
+      for (let i = 1; i <= segs; i++) {
+        const u = i / segs;
+        const px = sh.x + (endX - sh.x) * u;
+        const taper = Math.sin(u * Math.PI);
+        const py = sh.y + Math.sin(u * Math.PI * (sh.ultimate ? 6 : 4) - t * 14) * waveAmp * taper;
+        g.lineTo(px, py);
+      }
+      g.stroke({
+        width: (sh.ultimate ? 3.2 : 2.2) * sh.vfxScale,
+        color: sh.waveColor,
+        alpha: alpha * 0.9,
+        cap: 'round',
+      });
+
+      // Gliding vertical elliptical sonic ripple rings along the beam
+      const ringCount = sh.ultimate ? 6 : sh.heavy ? 4 : 3;
+      for (let i = 0; i < ringCount; i++) {
+        const frac = Math.min(0.98, i / ringCount + t * 0.48);
+        const rx = sh.x + sh.facing * sh.reach * frac;
+        const rY = (14 + (i % 2 === 0 ? 7 : 3) + frac * (sh.ultimate ? 24 : 12)) * sh.vfxScale;
+        const rX = rY * 0.32;
+        g.ellipse(rx, sh.y, rX, rY).stroke({
+          width: Math.max(1.2, (i === 0 ? 2.8 : 1.9) * sh.vfxScale * (1 - t * 0.45)),
+          color: i % 2 === 0 ? sh.waveColor : sh.midColor,
+          alpha: alpha * (0.78 - frac * 0.25),
+        });
+      }
     }
 
     // 9. Additive Sparks, Embers & Streaks

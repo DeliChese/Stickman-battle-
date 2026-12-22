@@ -1,10 +1,10 @@
-# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 25 Nhân Vật (Hero Roster Reference)
+# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 27 Nhân Vật (Hero Roster Reference)
 
-> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (26+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 52 Trang Bị / 15 Ngọc / 2 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
+> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (28+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 52 Trang Bị / 15 Ngọc / 2 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
 
 ---
 
-## 1. Bảng Tổng Hợp Chỉ Số Gốc (25 Tướng)
+## 1. Bảng Tổng Hợp Chỉ Số Gốc (27 Tướng)
 
 > **Lưu ý hồi chiêu:** Cột `CD E / Q (s)` ghi giá trị gốc (`baseCdE / baseCdQ`) trong JSON. Một số tướng có `cooldownMult < 1` (ví dụ `tfuneon` `cooldownMult = 0.90` → thực tế trước đồ là `5.94 / 12.96s`; `gnyx`/`mujinkafu` `0.95`; `alkone`/`denrai`/`chind`/`veldris` `0.96`; `huyiyang` `0.98`).
 
@@ -35,23 +35,25 @@
 | 23 | `kohano` | **KOHANO** | Ẩn Ảnh Gậy Sắt | Sát Thủ · S | 5★ | 220 | 30 | Vật lý | 8 / 10 | 412 | 1.06x | 10.0 / 12.0 | `iron_bat` |
 | 24 | `enader` | **ENADER** | Ảo Ảnh Xạ Thủ | Xạ Thủ · S+ (`0.25×` Gacha) | 4★ | 200 | 28 | Vật lý | 8 / 12 | 350 | 1.05x | 10.0 / 17.0 | `tactical_pistol` |
 | 25 | `takiiro` | **TAKII-RO** | Chúa Tể Trọng Lực | Đa Năng · S+ | 6★ | 225 | 30 | Lai | 11 / 17 | 376 | 1.04x | 11.0 / 22.0 (`R: 18.0`) | `gravity_sigil` |
+| 26 | `centone` | **CENTONE** | Xạ Thủ Âm Thoa | Xạ Thủ · A+ | 4★ | 212 | 29 | Vật lý | 7 / 12 | 368 | 1.00x | 6.0 / 11.0 | `resonance_fork` |
+| 27 | `boeshoko` | **BOESHOKO** | Hộ Vệ Song Côn | Đấu Sĩ · A+ | 4★ | 252 | 31 | Vật lý | 17 / 11 | 356 | 1.04x | 5.0 / 10.0 | `twin_tonfa` |
 
 ---
 
 ## 2. Phân Bổ Chất Tướng (Role Balance) & Hạng (Tier Split)
 
-- **Theo Role (25 tướng):**
-  - **Đấu Sĩ (`fighter` — 4 tướng):** `ronin`, `takayo`, `kensei`, `aodawa`
+- **Theo Role (27 tướng):**
+  - **Đấu Sĩ (`fighter` — 5 tướng):** `ronin`, `takayo`, `kensei`, `aodawa`, `boeshoko`
   - **Sát Thủ (`assassin` — 6 tướng):** `kazetsu`, `alkone`, `nagozae`, `chind`, `mujinkafu`, `kohano`
-  - **Xạ Thủ (`marksman` — 4 tướng):** `denrai`, `huyiyang`, `veldris`, `enader`
+  - **Xạ Thủ (`marksman` — 5 tướng):** `denrai`, `huyiyang`, `veldris`, `enader`, `centone`
   - **Pháp Sư (`mage` — 5 tướng):** `aether`, `chronos`, `zhiming`, `futugo`, `moutte`
   - **Triệu Hồi (`summoner` — 2 tướng):** `gnyx`, `oceanor`
   - **Đa Năng (`hybrid` — 4 tướng):** `juraen`, `tfuneon`, `achiko`, `takiiro`
-- **Theo Hạng (25 tướng — Phương án A giảm lạm phát):**
+- **Theo Hạng (27 tướng — Phương án A giảm lạm phát):**
   - **SS (3 tướng — Gacha/40 Mảnh):** `chind`, `mujinkafu`, `zhiming`
   - **S+ (4 tướng — Gacha/40 Mảnh):** `chronos`, `enader` (`gachaWeight: 0.25`), `kensei`, `takiiro`
   - **S (6 tướng — `12,750` Souls):** `alkone`, `denrai`, `kohano`, `moutte`, `ronin`, `tfuneon`
-  - **A+ (5 tướng — `7,200` Souls):** `achiko`, `aodawa`, `gnyx`, `juraen`, `takayo`
+  - **A+ (7 tướng — `7,200` Souls):** `achiko`, `aodawa`, `boeshoko`, `centone`, `gnyx`, `juraen`, `takayo`
   - **A (4 tướng — `3,900` Souls):** `huyiyang`, `nagozae`, `oceanor`, `veldris`
   - **B (3 tướng — `1,800` Souls; `kazetsu` miễn phí khởi đầu):** `aether`, `futugo`, `kazetsu`
 
@@ -66,10 +68,11 @@
 - **Đợt 2 (`takayo`, `oceanor`, `huyiyang`, `kensei`, `chronos`, `nagozae`, `zhiming`, `tfuneon`, `veldris`):** Tách riêng tại `src/game/heroes/<id>.ts` (kèm `kenseiQ.ts`, `sharedSkills.ts`), HUD pill đa hình qua `src/game/features/heroStatusPills.ts` + `src/components/NewHeroStatusPills.tsx`, AI Duelist tại `src/game/features/duelAiNewHeroes.ts` & `duelAiWave2Heroes.ts`.
 - **Phe Sơn Lâm (`futugo`, `aodawa`, `moutte`, `achiko`):** Dữ liệu theo vai trò trong `src/data/heroes/`. Logic kỹ năng nằm tại `src/game/heroes/sonLam.ts`, `sonLamAttacks.ts`, `futugoBalance.ts`, `aodawa.ts`, `moutte.ts`, `achiko.ts`; đồ họa riêng tại `src/game/render/sonLamVisuals.ts`, `sonLamEffects.ts`, `aodawaVisuals.ts`, `moutteVisuals.ts`.
 - **Đợt 3 (`kohano`, `enader`, `takiiro`):** Module độc lập tại `src/game/heroes/kohano.ts`, `enader.ts`, `takiiro.ts` cùng test tự động `tests/kohanoEnader.test.mjs`, `tests/takiiro.test.mjs`.
+- **Đợt 4 (`centone`, `boeshoko`):** Logic & attack spec tại `src/game/heroes/centone.ts`, `src/game/heroes/boeshoko.ts`; hoạt ảnh & đồ họa riêng tại `src/game/rig/signaturePose.ts`, `src/game/render/signatureHeroVisuals.ts`; test tự động `tests/centoneBoeshoko.test.mjs`.
 
 ---
 
-## 4. Tóm Tắt Cơ Chế Độc Quyền Của Toàn Bộ 25 Tướng
+## 4. Tóm Tắt Cơ Chế Độc Quyền Của Toàn Bộ 27 Tướng
 
 1. **RONIN (`S · 3★`):** Kiếm Ý 5 đòn phóng Song Sóng Hỏa Kiếm (+12 HP, +15% tốc chạy). Q mở rộng tầm nhìn +40%, treo giữa trời tối đa 7s để người chơi tự chỉ chuột bắn 15 kiếm; nếu hết 7s không bắn thì đáp đất choáng 5m & hoàn 90% CD. Sau khi đòn thường mặt đất gây sát thương, Ronin có thể nối E hoặc né ngay khi hết khung đánh. Đòn hụt hoặc bị chặn phải thu kiếm hết nhịp trước khi dùng E hoặc né. Hồi đánh thường vẫn được tính.
 2. **ALKONE (`S · 6★`):** Phi đao Tam Giác Ngược (▽) choáng `0.65s` (Boss chậm `25%` `1.5s`) + `[R]` tốc biến tới dao; nhặt đủ 3 dao nổ X-Cross, gắn Huyết Ấn & Huyết Nhãn (`+12%` ST, đốt `12/s`). Q Huyết Nộ 5s giảm `30%` ST vật lý nhận vào, hút máu `5–9%`, chạm 6 tầng tăng `+38%` ST Huyết Nộ.
@@ -96,3 +99,5 @@
 23. **KOHANO (`S · 5★`):** Sát Thủ thuần streetwear. Gậy Bóng Chày Sắt combo 5 nhịp (nhịp cuối `×2` ST, hồi `0.7s`). E (`10s`) lộn sau né đòn rồi lao theo chuột gây xuất huyết + **Khóa Tuyệt Chiêu Q `2.8s`** và mở cửa sổ `[R]` Bật Ngược Thoát Thân; `[F]` Tốc Biến (`12s`). Q Siết Cổ 1v1 (`100` NL, `12s`, không gọi phân thân) tăng `+25%` tốc chạy, tăng né và `+20%` kháng CC, lao tới địch gần chuột khóa siết cổ 1v1 kèm 2 dư ảnh holographic (thuần VFX); giữ `LMB` tăng ST, địch nhấn `E` kháng cự; vỡ kháng cự giáng gậy `×1.5` chí mạng + choáng `2s` (Boss đổi thành đột kích dư ảnh làm chậm `25%` 3s + nổ `×1.5` CRIT × `0.7`).
 24. **ENADER (`S+ · 4★ · Hiếm 0.25×`):** HP gốc `200`, tốc chạy `350`. Súng Lục `8` viên (tầm `25m`, nhịp `0.15s`, nạp `2.0s` / `1.7s` ở Cấp 2). E Ảo Ảnh Thành Phố ép nền đô thị đêm (đồng bộ cả PvP), triệu hồi **`10` NPC thường dân (`70 HP`/NPC, tổng `700 HP`)** chắn đạn/chiêu và mở rộng `+40%` tầm nhìn (GSAP, khóa biên `5000px`). Ảo ảnh chỉ tan và bắt đầu hồi E (`10s`) khi cả `10` NPC bị hạ. Q Scouter Sniper (`100` NL, `17s`, yêu cầu E đang bật) bỏ balo, đeo Scouter bắn tỉa railgun không thể né toàn bản đồ mỗi `2.0s` (kế thừa `+40%` tầm nhìn của E, không cộng dồn).
 25. **TAKII-RO (`S+ · 6★`):** HP gốc `225`, ATK `30`, Giáp/GP `11/17`, tốc chạy `376`. Nội tại **Xiềng Trọng Lực**: đòn thường dạng gốc bắn tia xanh xa `15m` theo chuột; đủ `6` đòn trói `1.5s` (Boss: Làm Chậm `25%`) và giảm `12%` Giáp/GP `4s` (`-18%` & `+1.5` NL/tia ở Cấp 2). **E Ấn Kéo Vô Hình (`11s`)**: ghim địch gần chuột trong `14m`, cảnh báo `0.28s` rồi kéo về trước nện **100% Crit + `+25%` Crit DMG** (Boss ép tại chỗ + Làm Chậm `25%`). **R Không Gian Lực Trường (`12s` buff · `18s` CD sau buff)**: chuyển LMB sang Quyền Đá 3 nhịp (`+12%` tốc đánh) + mở **Nghiền Cầu Đá** (ICD `6s`, tối đa `2` lần/buff, đòn mở đầu Vàng ✦ Parryable `0.24s`). **Q Thiên Thạch Vô Trọng (`100` NL, `22s`)**: đặt Vùng Vô Trọng `10m`/`4m` (`2.2s`), bay lên mở `+40%` tầm nhìn, nhận khiên tạm `15%` HP hiện tại (`22%` ở Cấp 5, mất khi đáp đất, không bất tử) rồi thả thiên thạch Đỏ ⚠ Không Thể Chặn.
+26. **CENTONE (`A+ · 4★`):** HP gốc `212`, ATK `29`, Giáp/GP `7/12`, tốc chạy `368`. Nội tại **Cộng Hưởng**: đòn đánh và kỹ năng gây thêm **`+24%` ST** lên mục tiêu cách `4–8m` (`200–400px`) theo chiều ngang. **Tam Âm** bắn ngang `3` nhịp xuyên địch tầm `11m` (`550px`, `1` nhịp trên không, hiện tia sóng âm xuyên tầm bắn). **E Nghịch Âm (`6s`)**: lùi nhanh (`lungeSpeed -840`) phóng sóng đẩy địch tầm `10m` (`500px`). **Q Tuyệt Âm Tuyến (`100` NL, `11s`)**: tụ lực `0.48s` bắn xuyên hàng địch tầm `17m` (`850px`).
+27. **BOESHOKO (`A+ · 4★`):** HP gốc `252`, ATK `31`, Giáp/GP `17/11`, tốc chạy `356`. Nội tại **Tá Lực**: Phản Đòn (`perfect_deflect`) hoặc đánh trúng nhịp `3` (*Liên Côn*) nhận **Tá Lực** trong `5s`; chiêu **E** hoặc **Q** kế tiếp tiêu lực khi xuất chiêu để tăng **`+30%` ST**. Mọi đòn trúng gây **Tích Điện** rút **`10 HP/s`** trong `3s` (**`16 HP/s`** với nhịp `3` / `E` / `Q`, kèm Tê `1.5s`; Boss `×0.7`). **Liên Côn** `3` nhịp (`22/25/34`, Air `28`). **E Xung Trúc (`5s`)**: lao tới thúc song côn `3m` (`125` rangeX, `46`). **Q Hỏa Luân Phá (`100` NL, `10s`)**: xoay song côn quét cả hai phía trong `4m` (`200px`, `86`).

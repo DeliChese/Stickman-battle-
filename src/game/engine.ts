@@ -330,6 +330,15 @@ import {
   AODAWA_BASIC, AODAWA_E, AODAWA_Q, aodawaBlocksBlink, aodawaLeapPoint, aodawaRidgeSteps, aodawaStoneHeight, aodawaWallLimit,
   type AodawaRidge, type AodawaStoneStep,
 } from './heroes/aodawa';
+import { inResonance } from './heroes/centone';
+import {
+  BOESHOKO_CHARGE_SECONDS,
+  BOESHOKO_SHOCK_BASIC_DPS,
+  BOESHOKO_SHOCK_HEAVY_DPS,
+  BOESHOKO_SHOCK_SECONDS,
+  BOESHOKO_SHOCK_TICK,
+  spendBoeshokoCharge,
+} from './heroes/boeshoko';
 import { isSonLam, isSonLamAction, sonLamAttack, type SonLamAction, type SonLamId } from './heroes/sonLamAttacks';
 import { drawSonLamEffect } from './render/sonLamEffects';
 import { ACHIKO_E, ACHIKO_Q } from './heroes/achiko';
@@ -4445,6 +4454,7 @@ export class StickmanGameEngine {
     this.kohanoBleedTargets.clear();
     this.enader.reset();
     this.takiiro.reset();
+    if (this.player) this.player.boeshokoCharge = 0;
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -4624,6 +4634,7 @@ export class StickmanGameEngine {
   private clearRobotDebuffs(f: Fighter): void {
     f.slowTimer = f.electrifiedTimer = f.atkDebuffTimer = f.physVulnTimer = f.combatWeakenTimer = 0;
     f.burnTimer = f.burnTickAcc = f.burnDps = f.poisonTimer = f.poisonTickAcc = f.poisonTickCount = 0;
+    f.shockTimer = f.shockTickAcc = f.shockDps = 0;
     this.clearFighterControl(f);
     f.aodawaWeaken = 0;
     f.achikoBleed = undefined;
@@ -4741,6 +4752,7 @@ export class StickmanGameEngine {
     this.kohanoBleedTargets.clear();
     this.enader.reset();
     this.takiiro.reset();
+    if (this.player) this.player.boeshokoCharge = 0;
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -4830,6 +4842,7 @@ export class StickmanGameEngine {
     this.kohanoBleedTargets.clear();
     this.enader.reset();
     this.takiiro.reset();
+    if (this.player) this.player.boeshokoCharge = 0;
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -5368,6 +5381,7 @@ export class StickmanGameEngine {
     this.kohanoBleedTargets.clear();
     this.enader.reset();
     this.takiiro.reset();
+    if (this.player) this.player.boeshokoCharge = 0;
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
     this.chindMarks.reset();
@@ -5416,6 +5430,7 @@ export class StickmanGameEngine {
     this.kohano.reset();
     this.enader.reset();
     this.takiiro.reset();
+    if (this.player) this.player.boeshokoCharge = 0;
     this.clearPvpDecoys();
     this.arena.setOverrideScene(null);
 
@@ -5544,6 +5559,7 @@ export class StickmanGameEngine {
       enaderSniper: this.characterId === 'enader' && this.enader.sniperActive,
       enaderAimAngle: this.characterId === 'enader' ? Number(this.enaderAimAngle.toFixed(3)) : undefined,
       kohanoUlt: this.characterId === 'kohano' && this.kohano.ultTimer > 0,
+      boeshokoCharged: Boolean(this.player.boeshokoCharge),
       kohanoSilence: this.characterId === 'kohano' && this.kohano.lastSilencedTimer > 0,
       kohanoSilenceRemaining: this.characterId === 'kohano' ? Number(this.kohano.lastSilencedTimer.toFixed(1)) : 0,
       takiiroSpatial: this.characterId === 'takiiro' && this.takiiro.rBuffTimer > 0,
@@ -5774,6 +5790,10 @@ export class StickmanGameEngine {
       p.burnTimer = Math.max(p.burnTimer, hit.burnSec);
       p.burnDps = Math.max(p.burnDps, hit.burnDps);
     }
+    if ((hit.shockSec ?? 0) > 0) {
+      p.shockTimer = Math.max(p.shockTimer ?? 0, hit.shockSec!);
+      p.shockDps = Math.max(p.shockDps ?? 0, hit.shockDps ?? BOESHOKO_SHOCK_BASIC_DPS);
+    }
     if (hit.poisonSec > 0) p.poisonTimer = Math.max(p.poisonTimer, hit.poisonSec);
     if (hit.atkDebuffSec > 0) p.atkDebuffTimer = Math.max(p.atkDebuffTimer, hit.atkDebuffSec);
     if (hit.physVulnSec > 0) p.physVulnTimer = Math.max(p.physVulnTimer, hit.physVulnSec);
@@ -5923,6 +5943,9 @@ export class StickmanGameEngine {
         guardRatio: 1,
         sonLamHero: isSonLam(f.stance) ? f.stance : undefined,
         sonLamAimAngle: remoteAimEffect ? Math.atan2(remoteAimEffect.end.y - remoteAimEffect.y, remoteAimEffect.end.x - remoteAimEffect.x) : undefined,
+        weaponHero: f.stance,
+        attackProgress: f.stateTime / Math.max(0.01, f.stateDuration),
+        boeshokoCharged: meta.boeshokoCharged,
         fighterState: mouttePose?.state ?? f.state,
         telegraph: 0,
         bladeTrailR: f.bladeTrailR,
@@ -5952,6 +5975,7 @@ export class StickmanGameEngine {
         aetherShieldActive: Boolean(meta.aetherStorm),
         isSlowed: Boolean(f.slowTimer || f.aodawaSlamSlow || f.bossControlSlowTimer || f.aodawaWeaken),
         isBurning: f.burnTimer > 0,
+        isElectrified: f.electrifiedTimer > 0 || (f.shockTimer ?? 0) > 0,
         hasMechaGauntlets: f.stance === 'takayo',
         takayoRobotActive: Boolean(meta.takayoRobot),
         hasTrident: f.stance === 'oceanor',
@@ -6430,6 +6454,10 @@ export class StickmanGameEngine {
 
     const isE = st.includes('E') || st === 'alkoneBlinkStrike' || st === 'kenseiCounterSlash';
     const isQ = st.includes('Q') || st.includes('Ult') || st === 'denraiHighNoon';
+    if (f.stance === 'centone' || f.stance === 'boeshoko') {
+      sound.playSignature(f.stance, st.endsWith('Q') ? 'skill_q' : st.endsWith('E') ? 'skill_e' : 'basic');
+      return;
+    }
     if (isSonLam(f.stance) && isSonLamAction(st)) {
       if (st === 'achikoAimQ') sound.playUltimateCharge();
       else sound.playSonLam(f.stance, isQ ? 'skill_q' : isE ? 'skill_e' : 'basic');
@@ -6561,6 +6589,9 @@ export class StickmanGameEngine {
       burnTimer: 0,
       burnTickAcc: 0,
       burnDps: 0,
+      shockTimer: 0,
+      shockTickAcc: 0,
+      shockDps: 0,
       poisonTimer: 0,
       poisonTickAcc: 0,
       poisonTickCount: 0,
@@ -8286,6 +8317,25 @@ export class StickmanGameEngine {
     }
 
     if (this.isPlayerActionLocked(p)) return;
+    if (this.characterId === 'centone' || this.characterId === 'boeshoko') {
+      const facing = this.getPointFacing(p, clickWorld) ?? this.getRadarAimFacing(p);
+      if (p.currentAttack) {
+        if (!p.currentAttack.nextCombo) return;
+        if (p.stateTime >= p.currentAttack.cancelAfter / p.attackSpeedScale) {
+          this.beginAttack(p, PLAYER_ATTACKS[p.currentAttack.nextCombo], facing);
+        } else {
+          p.bufferedAttack = true;
+          p.bufferedAttackFacing = facing;
+        }
+        return;
+      }
+      if (this.attackCooldown > 0 || p.state === 'dodge') return;
+      const air = this.isAirborne(p);
+      if (air && p.airComboUsed) return;
+      if (air) p.airComboUsed = true;
+      this.beginAttack(p, PLAYER_ATTACKS[this.characterId + (air ? 'Air' : 'Attack1')], facing);
+      return;
+    }
     if (this.characterId === 'ronin' && p.currentAttack?.nextCombo) this.combatFeel.clearBuffer();
 
     // --- MUJINKAFU INVISIBLE BLADE ASSASSIN (7★) KIT ---
@@ -9042,6 +9092,8 @@ export class StickmanGameEngine {
   }
 
   private trySkillE(): void {
+    if ((this.characterId === 'centone' || this.characterId === 'boeshoko') &&
+        (this.player.currentAttack || this.player.state === 'dodge' || this.isPlayerActionLocked(this.player))) return;
     if (this.isPlayerTimeFrozen()) return;
     if (this.duelPartner?.kohano.choke && !this.duelPartner.kohano.choke.resolved) {
       this.duelPartner.kohano.mashResist();
@@ -9186,6 +9238,10 @@ export class StickmanGameEngine {
     const cd = baseE * this.getEffectiveCooldownMult();
     this.skillECooldown = cd;
     this.applySkillHpCost();
+    if (this.characterId === 'centone' || this.characterId === 'boeshoko') {
+      this.beginAttack(p, PLAYER_ATTACKS[this.characterId + 'SkillE'], this.getRadarAimFacing(p));
+      return;
+    }
 
     if (this.characterId === 'kohano') {
       const mw =
@@ -9452,6 +9508,8 @@ export class StickmanGameEngine {
   }
 
   private trySkillQ(): void {
+    if ((this.characterId === 'centone' || this.characterId === 'boeshoko') &&
+        (this.player.currentAttack || this.player.state === 'dodge' || this.isPlayerActionLocked(this.player))) return;
     if (this.isPlayerTimeFrozen()) return;
     if (this.enemyTraits.isSkillLocked('Q')) return;
     if (this.mode === 'pvp_local' && this.player.state === 'impaled') return;
@@ -9588,6 +9646,10 @@ export class StickmanGameEngine {
       const baseQ = CHARACTER_DEFINITIONS[this.characterId].stats.baseCdQ;
       this.skillQCooldown = baseQ * this.getEffectiveCooldownMult();
       this.applySkillHpCost();
+    }
+    if (this.characterId === 'centone' || this.characterId === 'boeshoko') {
+      this.beginAttack(p, PLAYER_ATTACKS[this.characterId + 'SkillQ'], this.getRadarAimFacing(p));
+      return;
     }
 
     if (this.characterId === 'kohano') {
@@ -9978,7 +10040,8 @@ export class StickmanGameEngine {
     const takiiroSpatialAtk = f.isPlayer && this.characterId === 'takiiro' ? this.takiiro.getSpatialAttackSpeedMult() : 1.0;
     const archerySpeed = spec.state === 'achikoShot'
       ? (f.isPlayer ? this.sonLam : this.duelSonLam).shootingSpeed : 1;
-    const fixedTiming = spec.state === 'aodawaAimQ' || spec.state === 'achikoAimQ' || spec.state === 'juraenLeapDive' ||
+    if (f.stance === 'boeshoko') spec = spendBoeshokoCharge(f, spec);
+    const fixedTiming = spec.state === 'centoneSkillQ' || spec.state === 'aodawaAimQ' || spec.state === 'achikoAimQ' || spec.state === 'juraenLeapDive' ||
       spec.state === 'juraenLeapLand' || spec.state === 'takayoRocketPunchE';
     const tacticalAtkAnimMult =
       !f.isPlayer && this.activeExpansionMap?.aiPacing === 'TACTICAL_SLOW'
@@ -10084,6 +10147,10 @@ export class StickmanGameEngine {
   private playAttackStartAudio(f: Fighter, spec: AttackSpec): void {
     const st = spec.state;
     const cap = Math.max(0.28, f.stateDuration + 0.14);
+    if (f.stance === 'centone' || f.stance === 'boeshoko') {
+      sound.playSignature(f.stance, st.endsWith('Q') ? 'skill_q' : st.endsWith('E') ? 'skill_e' : 'basic');
+      return;
+    }
     if (isSonLam(f.stance) && isSonLamAction(st)) {
       if (st === 'achikoAimQ') sound.playUltimateCharge();
       else sound.playSonLam(f.stance, st.endsWith('Q') ? 'skill_q' : st.endsWith('E') ? 'skill_e' : 'basic');
@@ -10437,6 +10504,8 @@ export class StickmanGameEngine {
             veldris: { light: PLAYER_ATTACKS.veldrisShoot, heavy: PLAYER_ATTACKS.veldrisPierceShot },
             kohano: { light: PLAYER_ATTACKS.kohanoAttack1, heavy: PLAYER_ATTACKS.kohanoAttack5 },
             enader: { light: PLAYER_ATTACKS.enaderPistol, heavy: PLAYER_ATTACKS.enaderSniperFire },
+            centone: { light: PLAYER_ATTACKS.centoneAttack1, heavy: PLAYER_ATTACKS.centoneAttack3 },
+            boeshoko: { light: PLAYER_ATTACKS.boeshokoAttack1, heavy: PLAYER_ATTACKS.boeshokoAttack3 },
             takiiro: { light: PLAYER_ATTACKS.takiiroFist1, heavy: PLAYER_ATTACKS.takiiroFist3 },
           };
           const picked = heroSpecMap[rival.stance];
@@ -10454,6 +10523,11 @@ export class StickmanGameEngine {
         },
         canCastQ: () => true,
         castSharedSkill: (slot, dir) => {
+          if (rival.stance === 'centone' || rival.stance === 'boeshoko') {
+            rival.aiAnimTimer = 0;
+            this.beginAttack(rival, PLAYER_ATTACKS[rival.stance + 'Skill' + slot], dir);
+            return { label: slot, duration: rival.stateDuration };
+          }
           if (slot === 'Q' && rival.stance === 'denrai') {
             rival.aiAnimTimer = 0;
             this.startDenraiHighNoon(rival, { x: this.player.x, y: this.player.y - 48 * this.player.scale });
@@ -10915,6 +10989,8 @@ export class StickmanGameEngine {
           slowTimer: pvpRemote.slowTimer,
           burnTimer: pvpRemote.burnTimer,
           burnDps: pvpRemote.burnDps,
+          shockTimer: pvpRemote.shockTimer ?? 0,
+          shockDps: pvpRemote.shockDps ?? 0,
           poisonTimer: pvpRemote.poisonTimer,
           atkDebuffTimer: pvpRemote.atkDebuffTimer,
           physVulnTimer: pvpRemote.physVulnTimer,
@@ -12983,6 +13059,7 @@ export class StickmanGameEngine {
         const newStun = pvpRemote.stunTimer > pvpRemoteBefore.stunTimer + 0.05 ? pvpRemote.stunTimer : 0;
         const newSlow = pvpRemote.slowTimer > pvpRemoteBefore.slowTimer + 0.05 ? pvpRemote.slowTimer : 0;
         const newBurn = pvpRemote.burnTimer > pvpRemoteBefore.burnTimer + 0.05 ? pvpRemote.burnTimer : 0;
+        const newShock = (pvpRemote.shockTimer ?? 0) > pvpRemoteBefore.shockTimer + 0.05 ? (pvpRemote.shockTimer ?? 0) : 0;
         const newPoison = pvpRemote.poisonTimer > pvpRemoteBefore.poisonTimer + 0.05 ? pvpRemote.poisonTimer : 0;
         const newAtkDebuff = pvpRemote.atkDebuffTimer > pvpRemoteBefore.atkDebuffTimer + 0.05 ? pvpRemote.atkDebuffTimer : 0;
         const newPhysVuln = pvpRemote.physVulnTimer > pvpRemoteBefore.physVulnTimer + 0.05 ? pvpRemote.physVulnTimer : 0;
@@ -13008,6 +13085,8 @@ export class StickmanGameEngine {
             slowSec: newSlow,
             burnDps: newBurn > 0 ? pvpRemote.burnDps : 0,
             burnSec: newBurn,
+            shockSec: newShock,
+            shockDps: newShock > 0 ? (pvpRemote.shockDps ?? BOESHOKO_SHOCK_BASIC_DPS) : 0,
             poisonSec: newPoison,
             atkDebuffSec: newAtkDebuff,
             physVulnSec: newPhysVuln,
@@ -14489,6 +14568,7 @@ export class StickmanGameEngine {
   }
 
   private updateFighter(f: Fighter, dt: number, draw: boolean): void {
+    if (f.boeshokoCharge) f.boeshokoCharge = f.hp <= 0 ? 0 : Math.max(0, f.boeshokoCharge - dt);
     if (f.isPlayer && this.mode === 'pvp_local' && f.hp <= 0) this.startLocalPvpKnockout(f);
     const controlDt = isPveEnemy(f) ? dt / (1 - PVE_BALANCE.ccResistance) : dt;
     const showMovementVfx = this.showFighterMovementVfx(f);
@@ -14545,6 +14625,36 @@ export class StickmanGameEngine {
             this.handleEnemyKilled(this.player, f, f.facing);
           }
         }
+      }
+    }
+
+    // Boeshoko Electric Shock HP Drain DoT (cracks HP every 0.5s; Boss x0.7)
+    if ((f.shockTimer ?? 0) > 0 && f.hp > 0 && f.state !== 'death') {
+      f.shockTimer = Math.max(0, (f.shockTimer ?? 0) - dt);
+      f.shockTickAcc = (f.shockTickAcc ?? 0) + dt;
+      while (f.shockTickAcc >= BOESHOKO_SHOCK_TICK - 1e-8) {
+        f.shockTickAcc -= BOESHOKO_SHOCK_TICK;
+        if (!this.isDenraiStealthed(f)) {
+          if (f.isPlayer) this.clearChindPetalsOnHit();
+          const bossScale = f.isBoss ? 0.7 : 1;
+          const rawShock = Math.max(
+            2,
+            Math.round((f.shockDps ?? BOESHOKO_SHOCK_BASIC_DPS) * BOESHOKO_SHOCK_TICK * bossScale)
+          );
+          const shockHit = this.mitigateCombatResolveDamage(f, rawShock);
+          f.hp = Math.max(f.isDummy ? 1 : 0, f.hp - shockHit);
+          f.flashTimer = Math.max(f.flashTimer, 0.05);
+          this.spawnDamageNumber(f.x, f.y - 86 * f.scale, shockHit, { kind: 'shock' });
+          if (f.hp <= 0) {
+            if (f.isPlayer && this.mode === 'pvp_local') this.pvpSync.notifyLocalPlayerKo();
+            else if (!f.isDummy && !f.isPlayer) this.handleEnemyKilled(this.player, f, f.facing);
+            break;
+          }
+        }
+      }
+      if ((f.shockTimer ?? 0) <= 0) {
+        f.shockDps = 0;
+        f.shockTickAcc = 0;
       }
     }
 
@@ -15291,6 +15401,7 @@ export class StickmanGameEngine {
     denraiUsingIkAim = false,
     veldrisUsingIkAim = false,
   ): void {
+    const progress = f.stateDuration > 0 ? Math.min(1, f.stateTime / f.stateDuration) : 0;
     const energyAura =
       f.state === 'skillQ' || f.state === 'airSkillQ'
         ? 1
@@ -15334,6 +15445,9 @@ export class StickmanGameEngine {
         sonLamHero: isSonLam(f.stance) ? f.stance : undefined,
         sonLamAimAngle: f.stance === 'achiko' && isSonLamAction(f.state)
           ? (f.isPlayer ? this.sonLam : this.duelSonLam).getAimAngle(f) : undefined,
+        weaponHero: f.stance,
+        attackProgress: progress,
+        boeshokoCharged: Boolean(f.boeshokoCharge),
         fighterState: renderState,
         isStealthed: this.isDenraiStealthed(f),
         isPoisoned: f.poisonTimer > 0,
@@ -15404,7 +15518,7 @@ export class StickmanGameEngine {
           f.stance === 'aether' &&
           (f.isPlayer ? this.aetherStormTimer > 0 : this.duelAi.isBuffActive('aether')),
         isSlowed: Boolean(f.slowTimer || f.aodawaSlamSlow || f.bossControlSlowTimer || f.aodawaWeaken),
-        isElectrified: f.electrifiedTimer > 0,
+        isElectrified: f.electrifiedTimer > 0 || (f.shockTimer ?? 0) > 0,
         isAtkDebuffed: Boolean(f.atkDebuffTimer || f.aodawaWeaken),
         isBurning: f.burnTimer > 0,
         enemyArchetype: !f.isPlayer && !f.isDummy ? f.archetype : undefined,
@@ -16278,9 +16392,24 @@ export class StickmanGameEngine {
       }
     }
 
+    const reachMult = f.isPlayer ? (0.88 + this.stats.vfxScale * 0.12) * this.stats.reachMult : 1;
     const robotPunch = spec.state.startsWith('takayoAttack') &&
       (f.isPlayer ? this.takayo.isRobotActive() : this.duelAi.newHeroes.isTakayoRobot());
-    if (spawnAttackFx && robotPunch) {
+    if (spawnAttackFx && f.stance === 'centone') {
+      const muzzleX = f.x + f.facing * 52 * f.scale;
+      const muzzleY = f.y - 48 * f.scale;
+      const shotReach = Math.max(80, spec.slashRadius * reachMult - 36 * f.scale);
+      this.vfx.spawnSonicShot(
+        muzzleX,
+        muzzleY,
+        f.facing,
+        shotReach,
+        f.palette,
+        vfxScale,
+        spec.heavy,
+        spec.state === 'centoneSkillQ'
+      );
+    } else if (spawnAttackFx && robotPunch) {
       const fists = spec.state === 'takayoAttack4' ? [f.joints.handL, f.joints.handR]
         : [spec.state === 'takayoAttack2' ? f.joints.handL : f.joints.handR];
       for (const fist of fists) {
@@ -16340,7 +16469,6 @@ export class StickmanGameEngine {
       const targets = f.isPlayer ? this.targetableEnemies() : this.getEnemyAttackTargets();
       const hitCenterX = f.x + f.facing * spec.offsetX;
       const hitCenterY = f.y - 48 * f.scale;
-      const reachMult = f.isPlayer ? (0.88 + this.stats.vfxScale * 0.12) * this.stats.reachMult : 1;
 
       if (!f.isPlayer) {
         const hitPoint = { x: hitCenterX, y: hitCenterY };
@@ -16613,6 +16741,7 @@ export class StickmanGameEngine {
       const clashX = (attacker.x + target.x) * 0.5;
       const clashY = target.y - 54;
       if (defRes.outcome === 'perfect_deflect') {
+        if (target.stance === 'boeshoko') this.grantBoeshokoCharge(target);
         attacker.hitTargets.add(target.id);
         attacker.currentAttack = null;
         attacker.pendingEnemyAttack = null;
@@ -16920,7 +17049,7 @@ export class StickmanGameEngine {
     y: number,
     amount: number,
     opts: {
-      kind: 'physical' | 'magic' | 'pierce' | 'burn' | 'poison' | 'playerHit';
+      kind: 'physical' | 'magic' | 'pierce' | 'burn' | 'poison' | 'shock' | 'playerHit';
       isCrit?: boolean;
       heavy?: boolean;
     }
@@ -16937,6 +17066,10 @@ export class StickmanGameEngine {
     }
     if (opts.kind === 'poison') {
       this.vfx.spawnFloatingText(jx, jy, `-${amount}`, 0x4ade80, 16);
+      return;
+    }
+    if (opts.kind === 'shock') {
+      this.vfx.spawnFloatingText(jx, jy, `⚡-${amount}`, 0xfef08a, 15);
       return;
     }
     if (opts.isCrit) {
@@ -17039,6 +17172,14 @@ export class StickmanGameEngine {
     return { dmg, isRageCrit };
   }
 
+  private grantBoeshokoCharge(f: Fighter): void {
+    if (f.boeshokoCharge !== BOESHOKO_CHARGE_SECONDS) {
+      this.vfx.spawnAuraRing(f.x, f.y - 48, f.palette.bladeEdge, 53 * f.scale);
+      sound.playSignature('boeshoko', 'passive');
+    }
+    f.boeshokoCharge = BOESHOKO_CHARGE_SECONDS;
+  }
+
   private applyHit(
     attacker: Fighter,
     target: Fighter,
@@ -17098,7 +17239,26 @@ export class StickmanGameEngine {
         spec.state.endsWith('E') ||
         spec.state.endsWith('Q'));
     const levelSkillScale = isSkillHit ? this.stats.skillDmgMult : 1;
-    let dmg = Math.round(spec.damage * dmgMult * levelSkillScale * critScale * (fromGuardBreak ? 0.85 : 1));
+    const resonance = attacker.stance === 'centone' && spec.state.startsWith('centone') && inResonance(target.x - attacker.x);
+    if (resonance) {
+      this.vfx.spawnAuraRing(target.x, target.y - 48, attacker.palette.bladeEdge, 39 * target.scale);
+      if (attacker.hitTargets.size === 1) sound.playSignature('centone', 'passive');
+    }
+    if (spec.state === 'boeshokoAttack3') this.grantBoeshokoCharge(attacker);
+    if (attacker.stance === 'boeshoko' && spec.state.startsWith('boeshoko') && !this.isTakayoRobot(target)) {
+      const isHeavyShock =
+        spec.state === 'boeshokoAttack3' ||
+        spec.state === 'boeshokoSkillE' ||
+        spec.state === 'boeshokoSkillQ';
+      const shockDps = isHeavyShock ? BOESHOKO_SHOCK_HEAVY_DPS : BOESHOKO_SHOCK_BASIC_DPS;
+      target.shockTimer = Math.max(target.shockTimer ?? 0, BOESHOKO_SHOCK_SECONDS);
+      target.shockDps = Math.max(target.shockDps ?? 0, shockDps);
+      if (isHeavyShock) target.electrifiedTimer = Math.max(target.electrifiedTimer, 1.5);
+      this.vfx.spawnEmber(target.x, target.y - 48 * target.scale, 0xfef08a);
+      this.vfx.spawnEmber(target.x, target.y - 54 * target.scale, 0x38bdf8);
+    }
+    let dmg = Math.round(spec.damage * dmgMult * levelSkillScale * critScale *
+      (resonance ? 1.24 : 1) * (fromGuardBreak ? 0.85 : 1));
     if (attacker.isPlayer && this.characterId === 'kohano' && spec.state === 'kohanoAttack5') {
       const hitDir: 1 | -1 = target.x >= attacker.x ? 1 : -1;
       dmg = Math.round(dmg * this.kohano.getHit5OrEDamageMult(this.stats.heroLevel));
@@ -19915,6 +20075,10 @@ export class StickmanGameEngine {
     const coinInfo = this.tossedCoins.length > 0 ? this.getCoinAngleInfo(this.tossedCoins[0]) : null;
 
     const heroHudState: HeroSkillHintSource = {
+      boeshokoCharge: this.player?.boeshokoCharge ?? 0,
+      centoneResonance: this.characterId === 'centone' && !!this.player && this.targetableEnemies().some(t =>
+        (t.x - this.player.x) * this.player.facing > 0 && inResonance(t.x - this.player.x) &&
+        Math.abs(t.y - this.player.y) < 50),
       moutteLockRemaining: this.moutte.lockRemaining,
       combatResolveTimer: this.player?.combatResolveTimer ?? 0,
       combatResolveCooldown: this.player?.combatResolveCooldown ?? 0,

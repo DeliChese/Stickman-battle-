@@ -36,6 +36,8 @@ const EXPECTED_ROSTER = {
   ronin: { role: 'fighter', tier: 'S', diff: 3, label: 'Cân Bằng', power: 8, mobility: 5 },
   tfuneon: { role: 'hybrid', tier: 'S', diff: 5, label: 'Kỹ Năng Cao', power: 8, mobility: 5 },
   denrai: { role: 'marksman', tier: 'S', diff: 5, label: 'Căn Nhịp', power: 8, mobility: 7 },
+  centone: { role: 'marksman', tier: 'A+', diff: 4, label: 'Cự Ly', power: 7, mobility: 6 },
+  boeshoko: { role: 'fighter', tier: 'A+', diff: 4, label: 'Phản Kích', power: 8, mobility: 5 },
   juraen: { role: 'hybrid', tier: 'A+', diff: 6, label: 'Siêu Khó', power: 7, mobility: 6 },
   achiko: { role: 'hybrid', tier: 'A+', diff: 4, label: 'Tâm Ngắm', power: 7, mobility: 6 },
   gnyx: { role: 'summoner', tier: 'A+', diff: 6, label: 'Kỹ Thuật', power: 7, mobility: 5 },
@@ -50,9 +52,9 @@ const EXPECTED_ROSTER = {
   kazetsu: { role: 'assassin', tier: 'B', diff: 2, label: 'Nhập Môn', power: 6, mobility: 8 },
 };
 
-test('all 25 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
+test('all 27 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
   const playable = CHARACTER_LIST.filter((h) => h.playable);
-  assert.equal(playable.length, 25);
+  assert.equal(playable.length, 27);
 
   const counts = { SS: 0, 'S+': 0, S: 0, 'A+': 0, A: 0, B: 0 };
   for (const [id, spec] of Object.entries(EXPECTED_ROSTER)) {
@@ -67,12 +69,12 @@ test('all 25 heroes match the standardized tier, difficulty, label, and power/mo
     counts[hero.tier] += 1;
   }
 
-  assert.deepEqual(counts, { SS: 3, 'S+': 4, S: 6, 'A+': 5, A: 4, B: 3 });
+  assert.deepEqual(counts, { SS: 3, 'S+': 4, S: 6, 'A+': 7, A: 4, B: 3 });
 
   const gachaOnlyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) === null).length;
   const directBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) !== null).length;
   assert.equal(gachaOnlyCount, 7);
-  assert.equal(directBuyCount, 18);
+  assert.equal(directBuyCount, 20);
 });
 
 test('Ronin and Alkone outlier base stats and growth curves match rebalance spec', () => {
@@ -111,7 +113,7 @@ test('Ronin and Alkone outlier base stats and growth curves match rebalance spec
   );
 });
 
-test('all 25 heroes have bespoke Lv.2-Lv.5 passives and Lv.5 power within +-15 of tier target', () => {
+test('all 27 heroes have bespoke Lv.2-Lv.5 passives and Lv.5 power within +-15 of tier target', () => {
   const genericTitles = new Set([
     'Cường Hóa Kỹ Năng I',
     'Phá Giáp Thế',

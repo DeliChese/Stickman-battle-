@@ -6,6 +6,7 @@ import { EnemyVisualOptions, renderEnemyVisuals } from './render/enemyVisuals';
 import { SpineCharacterView, spineRegistry } from './render/spineAdapter';
 import { drawSonLamWeapon } from './render/sonLamVisuals';
 import { drawMoutteRegalia, drawMoutteWings } from './render/moutteVisuals';
+import { renderSignatureHeroVisuals, SignatureHeroVisualOptions } from './render/signatureHeroVisuals';
 import type { SonLamId } from './heroes/sonLamAttacks';
 
 export class FighterRenderer {
@@ -237,7 +238,7 @@ export class FighterRenderer {
     facing: 1 | -1,
     palette: FighterPalette,
     scale: number,
-    options: NewHeroVisualOptions & EnemyVisualOptions & {
+    options: NewHeroVisualOptions & EnemyVisualOptions & SignatureHeroVisualOptions & {
       flashWhite: boolean;
       invincible: boolean;
       isBlocking: boolean;
@@ -1507,6 +1508,7 @@ export class FighterRenderer {
         options.sonLamAimAngle, options.fighterState
       );
     }
+    renderSignatureHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, options.clock, options);
     // 4d4. Dedicated Enemy & Boss Silhouettes, Weapons, Shields, Halberds, Lanterns & Crowns!
     renderEnemyVisuals(gl, bd, joints, facing, palette, scale, alphaMult, options.clock, options);
 

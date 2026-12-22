@@ -1,6 +1,7 @@
 import { BonePose, CharacterId, DodgeStyle, EnemyArchetype, FighterState, SkeletonJoints } from './types';
 import { evaluateNewHeroActionPose, evaluateNewHeroIdlePose } from './rig/newHeroPoses';
 import { evaluateEnemyActionPose, evaluateEnemyIdleOrMovePose } from './rig/enemyPoses';
+import { signaturePose } from './rig/signaturePose';
 import { isSonLam } from './heroes/sonLamAttacks';
 import { sonLamPose } from './render/sonLamVisuals';
 
@@ -1187,6 +1188,10 @@ export function evaluateTargetPose(
   if (enemyArchetype && enemyArchetype !== 'duelist') {
     const enemyIdleOrMove = evaluateEnemyIdleOrMovePose(enemyArchetype, state, animClock);
     if (enemyIdleOrMove) return enemyIdleOrMove;
+  }
+  if (stance === 'centone' || stance === 'boeshoko') {
+    const pose = signaturePose(stance, state, norm, animClock, createNeutralPose());
+    if (pose) return pose;
   }
   if (isSonLam(stance)) {
     const forestPose = sonLamPose(stance, state, norm, animClock, createNeutralPose(), RIG_DIMS.upperArmLen);

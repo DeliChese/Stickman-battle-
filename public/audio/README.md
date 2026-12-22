@@ -141,3 +141,7 @@ public/audio/
 ```
 
 Futugo, Aodawa, Moutte và Achiko nhận các tệp tùy chọn `basic.mp3`, `skill_e.mp3` và `skill_q.mp3` trong `public/audio/<id>/`. Game dùng âm thanh Web Audio có sẵn nếu không có tệp.
+
+## Centone và Boeshoko
+
+Hai thư mục `centone/` và `boeshoko/` dùng các cue `basic`, `skill_e`, `skill_q`, `passive`. Khi thiếu mẫu âm thanh, Web Audio tạo tiếng âm thoa hoặc song côn.

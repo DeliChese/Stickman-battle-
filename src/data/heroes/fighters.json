@@ -1,4 +1,66 @@
 {
+  "boeshoko": {
+    "id": "boeshoko",
+    "name": "BOESHOKO",
+    "titleVi": "Hộ Vệ Song Côn",
+    "tier": "A+",
+    "summonQuote": "Cứ đánh trước. Ta mượn chút lực.",
+    "role": "fighter",
+    "roleLabelVi": "Đấu Sĩ",
+    "archetype": "Song côn · Phản kích",
+    "weaponStyle": "twin_tonfa",
+    "weaponName": "Song Côn Trúc Hỏa",
+    "playable": true,
+    "difficultyStars": 4,
+    "difficultyLabel": "Phản Kích",
+    "ratings": {
+      "power": 8,
+      "mobility": 5
+    },
+    "description": "Đấu sĩ cận chiến xoay song côn, mượn lực đối thủ để tung đòn phá vây.",
+    "skills": {
+      "passive": "Tá Lực — Phản Đòn hoặc đánh trúng nhịp 3 nhận Tá Lực trong 5 giây (E/Q kế tiếp +30% sát thương). Đòn trúng gây Tích Điện rút 10 HP/s trong 3 giây (16 HP/s với nhịp 3/E/Q, Boss ×0,7).",
+      "basic": "Liên Côn — Đánh trái, thúc phải rồi quật song côn gây Tích Điện. Trên không đánh chéo xuống.",
+      "skillE": "Xung Trúc — Lao tới rồi thúc côn trong 3 m trước mặt, gây Tích Điện mạnh. Hồi 5 giây.",
+      "skillQ": "Hỏa Luân Phá — Xoay song côn quét cả hai phía trong 4 m, gây Tích Điện mạnh. Hồi 10 giây."
+    },
+    "accentHex": "#cdff74",
+    "palette": {
+      "core": "#111b17",
+      "outline": "#cdff74",
+      "glow": "#a3e635",
+      "slashOuter": "#3f852d",
+      "slashMid": "#a3e635",
+      "slashCore": "#ffffdd",
+      "eye": "#ff7952",
+      "aura": "#a3e635",
+      "bladeEdge": "#ff7952",
+      "bladeHilt": "#333923",
+      "scarfPrimary": "#a3e635",
+      "scarfTrim": "#ff7952"
+    },
+    "stats": {
+      "maxHp": 252,
+      "baseAtk": 31,
+      "damageType": "physical",
+      "critRate": 0.15,
+      "critDamage": 1.6,
+      "armor": 17,
+      "magicArmor": 11,
+      "moveSpeed": 356,
+      "baseCdE": 5,
+      "baseCdQ": 10,
+      "damageMult": 1.08,
+      "attackSpeedMult": 1.04,
+      "reachMult": 1,
+      "cooldownMult": 1,
+      "bladeLengthMult": 1,
+      "bladeCurvature": 0,
+      "vfxScale": 1,
+      "dodgeSpeedMult": 1,
+      "energyGainMult": 1
+    }
+  },
   "ronin": {
     "id": "ronin",
     "name": "RONIN",

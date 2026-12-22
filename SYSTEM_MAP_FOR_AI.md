@@ -6,7 +6,7 @@ Tra dòng liên quan khi chưa biết điểm bắt đầu. [`AGENTS.md`](AGENTS
 
 | Công việc | Tìm trước | Lần tiếp khi cần |
 |---|---|---|
-| Chỉ số, màu, mô tả, thứ tự **25 tướng** | `src/data/heroes/` theo ID, `src/data/heroes/meta.json` | `src/data/dataRegistry.ts` → `src/game/classes.ts` |
+| Chỉ số, màu, mô tả, thứ tự **27 tướng** | `src/data/heroes/` theo ID, `src/data/heroes/meta.json` | `src/data/dataRegistry.ts` → `src/game/classes.ts` |
 | Sát thương, tầm, timing của đòn | Tìm ID/state trong `src/data/attacks/` và `src/game/heroes/` | `src/game/attacks.ts` để kiểm tra phần ghép bảng và ghi đè |
 | Hành vi kỹ năng riêng | `src/game/heroes/<id>.ts` (`sonLam.ts`, `kenseiQ.ts`, `futugoBalance.ts`, `sharedSkills.ts`) | Nơi gọi controller trong `src/game/engine.ts` |
 | HUD, Minimap và nút kỹ năng | `heroStatusPills.ts`, `heroSkillHints.ts`, `minimap.ts` trong `src/game/features/` | `HudSnapshot` trong `src/game/types.ts`, `hudDefaults.ts`, `src/components/Minimap.tsx`, `NewHeroStatusPills.tsx` |
@@ -17,7 +17,7 @@ Tra dòng liên quan khi chưa biết điểm bắt đầu. [`AGENTS.md`](AGENTS
 | Trang bị (52), Ngọc (15), Cầu Vồng (2), Chuyên môn chung 30 nút (10 + 5 điểm, 3 bộ), Gacha, Save | `gearCatalog.ts`, `gearExpansion.ts`, `gearEngine.ts`, `heroCircuitGrid.ts`, `heroTierSystem.ts`, `heroProgression.ts`, `relicsAndSave.ts` | `rewardSystem.ts`, `ShopGachaOverlay.tsx`, `ArmoryOverlay.tsx`, `CircuitGridPanel.tsx`, `circuitGrid.css`, `RainbowGearCollection.tsx` |
 | Sảnh, chọn tướng, chọn chế độ và bản đồ, cửa hàng | `src/App.tsx`, `src/components/frontEnd.css`, `BattleMark.tsx`, `BattleHubOverlay.tsx`, `CampaignMapPage.tsx` | `ArmoryOverlay.tsx`, `ShopGachaOverlay.tsx`, `useHeroPortraits.ts`, `engine.ts` (updateCamera), `tests/lobbyPresentation.test.mjs` |
 | Giao diện Desktop Web & Điều khiển | `src/components/` theo tên, nhãn hoặc CSS selector | `src/App.tsx`, `src/index.css`, `src/hooks/useGsapOverlayEntrance.ts` |
-| Rig, VFX, audio, Spine | `src/game/rig/`, `src/game/render/`, `src/game/vfx.ts`, `src/game/audio.ts` | `rig.ts`, `fighterRenderer.ts`, `heroRenderOptions.ts`, `src/data/spineManifest.json`, `public/audio/README.md` |
+| Rig, VFX, audio, Spine | `src/game/rig/` (`signaturePose.ts`), `src/game/render/` (`signatureHeroVisuals.ts`), `src/game/vfx.ts`, `src/game/audio.ts` | `rig.ts`, `fighterRenderer.ts`, `heroRenderOptions.ts`, `src/data/spineManifest.json`, `public/audio/README.md` |
 | Hiệu năng, Tài khoản LAN, Co-op LAN Combat & Router và PvP LAN | `frameTiming.ts`, `playerAccounts.ts`, `coopLanTypes.ts`, `coopLanClient.ts`, `coopCombatSync.ts`, `localPvpClient.ts`, `localPvpSync.ts`, `localPvpRewards.ts` | `CoopLanLobbyModal.tsx`, `pvpHeroBridge.ts`, `localPvpVfx.ts`, `server/pvpRelayPlugin.mjs`, `server/playerAccountsPlugin.mjs` |
 | Kiểm thử tự động & Đồng bộ tài liệu | `tests/*.test.mjs`, `tests/docsSync.test.mjs`, `scripts/checkDocsSync.mjs` | Chạy `npm run check:docs`, `npm test`, `npm run build` |
 
@@ -25,8 +25,8 @@ Tra dòng liên quan khi chưa biết điểm bắt đầu. [`AGENTS.md`](AGENTS
 
 - Quy ước Studio, phản biện & Definition of Done → [`AGENTS.md`](AGENTS.md) · [`SKILL.md`](SKILL.md)
 - Thiết kế tổng thể, bộ kỹ năng, luật chơi → [`GAME_DESIGN_DOC.md`](GAME_DESIGN_DOC.md)
-- Bảng đầy đủ 25 tướng, Lv.1→Lv.5, Gacha & 52 Đồ / 15 Ngọc / 2 Cầu Vồng → [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md)
-- Chỉ số 25 tướng & cơ chế riêng → [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
+- Bảng đầy đủ 27 tướng, Lv.1→Lv.5, Gacha & 52 Đồ / 15 Ngọc / 2 Cầu Vồng → [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md)
+- Chỉ số 27 tướng & cơ chế riêng → [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
 - 16 Quái/Boss, Bestiary & 12 Traits → [`docs/ENEMY_AND_BOSS_CODEX.md`](docs/ENEMY_AND_BOSS_CODEX.md)
 - Kiến trúc, combat, địa hình, tiến trình, LAN & save → [`docs/GAME_ARCHITECTURE_SPEC.md`](docs/GAME_ARCHITECTURE_SPEC.md)
 - Thế giới quan, phe phái, tiểu sử → [`docs/LORE_AND_WORLD.md`](docs/LORE_AND_WORLD.md)

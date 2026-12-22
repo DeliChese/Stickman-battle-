@@ -85,6 +85,7 @@ export interface PvpHeroVisualMeta {
   enaderSniper?: boolean;
   enaderAimAngle?: number;
   kohanoUlt?: boolean;
+  boeshokoCharged?: boolean;
   kohanoSilence?: boolean;
   kohanoSilenceRemaining?: number;
   takiiroSpatial?: boolean;
@@ -186,6 +187,8 @@ export interface PvpHitPacket {
   slowSec: number;
   burnDps: number;
   burnSec: number;
+  shockSec?: number;
+  shockDps?: number;
   poisonSec: number;
   atkDebuffSec: number;
   physVulnSec: number;
