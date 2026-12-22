@@ -154,7 +154,11 @@ Bản lưu Khách dùng khóa **`stickman_battle_save_v1`** (`version: 2`) trong
 
 ## 5. Điều Hướng Lobby, HUD Gọn & Phím Tắt
 
-- Góc trên phải của lobby có Hồ sơ, Cài đặt và ví Souls/Ngọc. Góc dưới trái có thẻ Tướng và `Đổi Tướng & Đồ [U]`. Góc dưới phải có `Sổ Tay Địch [B]`, `Chiêu Mộ` và `Cửa Hàng` cạnh **`BATTLE!`**.
+- `App.tsx` đặt chỉ số, trang bị và lối vào Kho Tướng (U) bên trái. Bên phải có Chiêu Mộ, Cửa Hàng, Sổ Tay Địch (B) và Tổ Đội LAN. Thanh trên giữ ví, hồ sơ và cài đặt. Hàng dưới có thử chiêu và Chiến Đấu.
+- `BattleMark.tsx` dùng chung cho đăng nhập và sảnh. `frontEnd.css` nạp sau `index.css` trong `main.tsx`. Engine đặt ảnh Đêm Trăng Đỏ dưới lớp nhân vật khi ở sảnh, giữ nền đấu trường nếu tải ảnh thất bại. Camera chuyển giữa tướng ở giữa, khung thử chiêu có Hình Nhân và sân khấu Kho Tướng bên trái. Khi vào trận, engine khôi phục nền đấu trường và góc nhìn chiến đấu.
+- `ArmoryOverlay` và `ShopGachaOverlay` dùng bộ nhớ đệm `useHeroPortraits`. Danh sách phân biệt tướng sở hữu bằng `isHeroOwned`. Vòng xem trước trong Chiêu Mộ dùng `getHeroEffectivePullRatePct` và chỉ thay đổi chỉ mục cục bộ. Các kệ mua trực tiếp dùng chung ví và hàm giao dịch của engine.
+- `CampaignMapPage` mở chi tiết địa hình theo yêu cầu, giữ quy tắc mở khóa và chọn độ khó. Map 6–8 hiển thị bảng xem trước, không gọi `activateExpansionStage` từ nút chơi đơn.
+- Thanh kỹ năng cố định ở cột giữa của `.hud-bottom`. Cảnh báo nằm ở cột trái và Minimap được giới hạn chiều rộng ở góc phải để giữ nút Q cùng phím phụ luôn thao tác được.
 - **HUD Trong Trận Sạch Rối:** Không có thanh chú thích phím dưới đáy, không có nút `Rig [T]` hay nút `Lobby` ở thanh trên khi đang chiến đấu (dùng `Tạm Dừng [Esc]` để thoát về sảnh).
 - **Hash Routes:** `#/lobby` → `#/battle` (`BattleHubOverlay`) → `#/battle/maps` (`CampaignMapPage`).
 - **Phím tắt toàn cục:** `U` (Armory ở Lobby / Soi đồ trong trận), `B` (Sổ Tay Kẻ Địch ở Lobby), `Tab` (Soi đồ 2 bên), `M` (bản đồ nhỏ), `N` (tắt/bật âm thanh), `Esc` (đóng cửa sổ / tạm dừng).

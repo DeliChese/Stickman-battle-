@@ -63,10 +63,10 @@ import {
   sanitizeHeroCircuitState,
   sanitizeHeroCircuitsMap,
 } from './features/heroCircuitGrid';
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Assets, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { FrameClock, FrameMonitor, STEP_SECONDS } from './features/frameTiming';
 import 'pixi.js/prepare';
-import { ArenaScene, PIXELS_PER_METER } from './arena';
+import { ARENA_THEMES, ArenaScene, PIXELS_PER_METER } from './arena';
 import { buildHeroRenderOptions, buildHeroSkeletonOptions } from './render/heroRenderOptions';
 import {
   BALANCE_RULES,
@@ -387,6 +387,7 @@ export class StickmanGameEngine {
   private onHudUpdate: (snapshot: HudSnapshot) => void;
 
   private world = new Container();
+  private lobbyArt?: Sprite;
   private arena = new ArenaScene();
   private fighterLayer = new Container();
   private vfx = new VfxManager();
@@ -826,6 +827,14 @@ export class StickmanGameEngine {
     this.world.addChild(this.flyingTelegraphGfx);
     this.world.addChild(this.finisherSigilGfx);
     app.stage.addChild(this.world);
+    // Keep the procedural arena as a fallback while the lobby illustration loads.
+    void Assets.load(ARENA_THEMES[0].imageUrl).then((texture) => {
+      if (this.destroyed) return;
+      const art = new Sprite(texture);
+      art.anchor.set(0.5);
+      art.visible = false;
+      this.lobbyArt = app.stage.addChildAt(art, 0);
+    }).catch(() => {});
     app.stage.addChild(this.arenaEnv.screenOverlay);
     app.stage.addChild(this.screenFlash);
 
@@ -2807,6 +2816,7 @@ export class StickmanGameEngine {
     this.characterId = me.heroId;
     this.duelOpponentId = opp.heroId;
     this.pvpSync.startMatch(payload);
+    this.camZoom = 1;
     this.phase = 'playing';
     this.paused = false;
     this.pendingRelicChoices = null;
@@ -3290,6 +3300,7 @@ export class StickmanGameEngine {
   public startGame(): void {
     if (this.mode === 'campaign' && !isCampaignStageUnlocked(this.campaignProgress, this.campaignMapId, this.campaignStage)) return;
     this.runDifficulty = this.expansionProgress.selectedDifficultyMode;
+    this.camZoom = 1;
     sound.stopAllSkillAudio(0.06);
     this.phase = 'playing';
     this.paused = false;
@@ -4753,7 +4764,6 @@ export class StickmanGameEngine {
     this.aetherBeamTimer = 0;
     this.alkoneBloodRageTimer = 0;
     this.denraiStealthTimer = 0;
-    this.lobbyIdleTimer = 0;
     this.opponentGear = null;
     this.opponentGearDamageScale = 1.0;
     this.stats = computeHeroStatsWithLoadout(
@@ -4786,11 +4796,12 @@ export class StickmanGameEngine {
       blockChance: 0,
     });
     this.spawnEnemy('PREVIEW DUMMY', LOBBY_DUMMY_X, DUMMY_PALETTE, 9999, 1.06, false, 0, 0, 120, true);
-    if (this.showcaseMode && this.enemies[0]) {
+    this.lobbyIdleTimer = 2;
+    if (this.enemies[0]) {
       this.enemies[0].renderer.container.visible = false;
     }
-    this.camX = LOBBY_CAM_X;
-    this.camY = 435;
+    this.camX = LOBBY_PLAYER_X;
+    this.camY = this.arena.groundY - 94;
     this.targetZoom = 1.04;
   }
 
@@ -6849,7 +6860,9 @@ export class StickmanGameEngine {
     const target = e.target;
     if (typeof HTMLElement !== 'undefined' && target instanceof HTMLElement &&
       (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-        target.closest('dialog[open]'))) return;
+        target.closest('dialog[open]') ||
+        (this.phase === 'lobby' && (code === 'Enter' || code === 'Space') &&
+          target.closest('button, summary')))) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
       e.preventDefault();
     }
@@ -18349,11 +18362,24 @@ export class StickmanGameEngine {
     const w = this.app.screen.width;
     const h = this.app.screen.height;
 
+    const lobby = this.phase === 'lobby';
+    const solo = lobby && (this.showcaseMode || this.lobbyIdleTimer > 1.35);
+    if (this.lobbyArt) {
+      const art = this.lobbyArt;
+      art.visible = lobby;
+      this.arena.root.renderable = !lobby;
+      if (lobby) {
+        art.scale.set(Math.max(w / art.texture.width, h / art.texture.height));
+        art.position.set(w / 2, h / 2);
+      }
+    }
+    if (lobby && this.enemies[0]) this.enemies[0].renderer.container.visible = !solo;
+
     let focusX = this.player.x + this.player.facing * 50;
     let focusY = this.arena.groundY - 125;
 
     if (this.phase === 'lobby') {
-      if (this.showcaseMode && this.player) {
+      if (solo) {
         focusX = this.player.x;
         focusY = this.arena.groundY - 94;
       } else {
@@ -18383,9 +18409,10 @@ export class StickmanGameEngine {
       (this.huyiyang.chargeStanceActive || this.huyiyang.isUltActive());
     this.camX += (focusX - this.camX) * (1 - Math.exp(-7 * rawDt));
     this.camY += (focusY - this.camY) * (1 - Math.exp(-6.5 * rawDt));
+    const baseScale = Math.max(0.66, Math.min(1.02, w / 1420));
     let effectiveTargetZoom = this.targetZoom;
-    if (this.phase === 'lobby' && this.showcaseMode) {
-      effectiveTargetZoom = w >= 960 ? 1.32 : 1.06;
+    if (solo) {
+      effectiveTargetZoom = Math.min(h / (this.showcaseMode ? 540 : 345), w / 500) / baseScale;
     } else if (this.phase === 'playing') {
       if (this.styleFinisher.finisher.active) {
         effectiveTargetZoom = 1.32;
@@ -18431,7 +18458,7 @@ export class StickmanGameEngine {
         ? Math.max(1, this.cinematicMotion.cameraState.takiiroVisionDivisor)
         : 1;
     const expandedVisionDivisor = Math.max(enaderVisionDivisor, takiiroVisionDivisor);
-    const baseScale = Math.max(0.66, Math.min(1.02, w / 1420));
+
     const drawnUltimateActive = this.mujinkafu.drawingQ || this.player.state === 'mujinkafuUltSheathe' ||
       this.zhiming.drawingQ || this.zhiming.greatDragon.active;
     const zoom = baseScale * this.camZoom /
@@ -18452,10 +18479,9 @@ export class StickmanGameEngine {
     // Pivot at camera focus; in Solo Hero Showcase center hero inside the expanded Left 52% Radial Stage!
     const anchorX =
       this.phase === 'lobby' && this.showcaseMode ? (w >= 960 ? w * 0.26 : w * 0.5) : w * 0.5;
-    const anchorY =
-      this.phase === 'lobby' && this.showcaseMode
-        ? h * (w >= 960 ? 0.55 : 0.31)
-        : h * (this.phase === 'lobby' ? 0.56 : 0.58);
+    const anchorY = lobby
+      ? h * (this.showcaseMode ? 0.615 : 0.734) - (this.arena.groundY - this.camY) * zoom
+      : h * 0.58;
 
     if (
       this.phase === 'playing' &&

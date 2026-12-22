@@ -529,10 +529,10 @@ export function PvpLocalModal({
             <Swords size={22} color="#38bdf8" />
             <div>
               <div className="font-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '0.06em' }}>
-                PVP LOCAL 1v1
+                ĐỐI KHÁNG 1V1
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                Ghép bằng Mã Phòng ID · Chọn ẩn 2 người chơi
+                Tạo hoặc nhập mã phòng để chọn tướng bí mật.
               </div>
             </div>
           </div>

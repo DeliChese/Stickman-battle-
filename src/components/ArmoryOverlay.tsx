@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
   AlertTriangle,
@@ -14,6 +15,7 @@ import {
   Info,
   Layers,
   LayoutGrid,
+  Lock,
   Package,
   Plus,
   RotateCcw,
@@ -167,7 +169,7 @@ export function ArmoryOverlay({
   onClose,
 }: ArmoryOverlayProps) {
   // Top-left square [⊞] Hero Filter & Direct Picker popover
-  const [heroPickerOpen, setHeroPickerOpen] = useState(false);
+  const [heroPickerOpen, setHeroPickerOpen] = useState(true);
   const [circuitOpen, setCircuitOpen] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
   const [tierFilter, setTierFilter] = useState<'all' | HeroTier>('all');
@@ -340,7 +342,7 @@ export function ArmoryOverlay({
 
   const filteredHeroes = useMemo(() => {
     const q = heroSearch.trim().toLowerCase();
-    return playableHeroes
+    return CHARACTER_LIST.filter(c => c.playable)
       .filter((c) => {
         if (roleFilter !== 'all' && c.role !== roleFilter && !c.secondaryRoles?.includes(roleFilter)) return false;
         if (tierFilter !== 'all' && c.tier !== tierFilter) return false;
@@ -353,8 +355,12 @@ export function ArmoryOverlay({
           c.tier.toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder);
+      .sort((a, b) => Number(playableHeroes.includes(b)) - Number(playableHeroes.includes(a))
+        || HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder);
   }, [playableHeroes, roleFilter, tierFilter, heroSearch]);
+
+  const portraitIds = useMemo(() => filteredHeroes.map(hero => hero.id), [filteredHeroes]);
+  const portraits = useHeroPortraits(portraitIds);
 
   const effectiveFullInv = fullInventory ?? inventory;
   const effectiveLoadouts = heroLoadouts ?? {};
@@ -560,26 +566,9 @@ export function ArmoryOverlay({
             }}
           />
 
-          {/* Top Bar of Left Stage: Square [⊞] Filter Trigger + Hero Index + Mythic Counter */}
           <div className="arm-stage-top">
             <div className="arm-stage-top-left">
-              <button
-                type="button"
-                className={`arm-grid-trigger ${heroPickerOpen ? 'active' : ''}`}
-                style={{
-                  borderColor: heroPickerOpen ? activeChar.accentHex : undefined,
-                  color: heroPickerOpen ? activeChar.accentHex : undefined,
-                }}
-                title="Bộ lọc & chọn tướng đang sở hữu"
-                aria-label="Mở bộ lọc và chọn nhân vật đang sở hữu"
-                onClick={() => setHeroPickerOpen((prev) => !prev)}
-              >
-                <LayoutGrid size={20} />
-              </button>
-              <span className="arm-stage-index font-display">
-                {String(currentHeroIdx + 1).padStart(2, '0')}
-                <span className="arm-dim">/{playableHeroes.length}</span>
-              </span>
+              <span className="stage-label">KHO TƯỚNG</span>
             </div>
 
             <div className="arm-stage-top-right font-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -928,124 +917,6 @@ export function ArmoryOverlay({
             </div>
           </div>
 
-          {/* Floating Top-Left Hero Filter & Direct Picker Popover */}
-          {heroPickerOpen && (
-            <div className="arm-hero-popover" role="dialog" aria-label="Bộ lọc và chọn nhân vật">
-              <div className="arm-popover-head">
-                <span className="font-display">
-                  CHỌN NHÂN VẬT ({filteredHeroes.length}/{playableHeroes.length})
-                </span>
-                <button
-                  type="button"
-                  className="arm-icon-close"
-                  aria-label="Đóng danh sách nhân vật"
-                  onClick={() => setHeroPickerOpen(false)}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              <div className="arm-popover-search">
-                <Search size={14} color="#94a3b8" />
-                <input
-                  type="text"
-                  value={heroSearch}
-                  onChange={(e) => setHeroSearch(e.target.value)}
-                  placeholder="Tìm tên tướng, vũ khí, vai trò..."
-                />
-              </div>
-
-              <div className="arm-role-tabs font-display">
-                {HERO_ROLE_FILTERS.map((rf) => (
-                  <button
-                    key={rf.id}
-                    type="button"
-                    className={`arm-role-btn ${roleFilter === rf.id ? 'active' : ''}`}
-                    onClick={() => setRoleFilter(rf.id)}
-                  >
-                    {rf.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="arm-role-tabs font-display" style={{ marginTop: 6 }}>
-                <button
-                  type="button"
-                  className={`arm-role-btn ${tierFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setTierFilter('all')}
-                >
-                  Mọi Hạng
-                </button>
-                {HERO_TIER_ORDER.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`arm-role-btn ${tierFilter === t ? 'active' : ''}`}
-                    style={{ color: tierFilter === t ? '#fff' : HERO_TIER_META[t].color }}
-                    onClick={() => setTierFilter(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-
-              <div className="arm-hero-picker-grid">
-                {filteredHeroes.map((hero) => {
-                  const selected = hero.id === characterId;
-                  return (
-                    <button
-                      key={hero.id}
-                      type="button"
-                      className={`arm-hero-tile ${selected ? 'selected' : ''}`}
-                      style={{
-                        borderColor: selected ? hero.accentHex : undefined,
-                        boxShadow: selected ? `0 0 18px ${hero.accentHex}38` : undefined,
-                      }}
-                      onClick={() => {
-                        onSelectHero(hero.id);
-                        setHeroPickerOpen(false);
-                      }}
-                    >
-                      <div className="arm-hero-tile-top">
-                        <TierBadge tier={hero.tier} size="xs" />
-                        <span
-                          className="arm-hero-tile-name font-display"
-                          style={{ color: selected ? hero.accentHex : '#f8fafc' }}
-                        >
-                          {hero.name}
-                        </span>
-                      </div>
-                      <div className="arm-hero-tile-meta">
-                        <span>{hero.roleLabelVi}</span>
-                        <span>·</span>
-                        <span style={{ color: hero.difficultyStars >= 6 ? '#f43f5e' : '#facc15' }}>
-                          {hero.difficultyStars}★
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {playableHeroes.length < totalPlayableCount && (
-                <div className="arm-unlock-more-bar">
-                  <span>
-                    Đã mở <strong>{playableHeroes.length}/{totalPlayableCount}</strong> tướng
-                  </span>
-                  <button
-                    type="button"
-                    className="arm-action-btn shop font-display"
-                    onClick={() => {
-                      setHeroPickerOpen(false);
-                      onOpenShop();
-                    }}
-                  >
-                    <ShoppingBag size={13} /> Mở Khóa Ở Gacha &amp; Cửa Hàng
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
         </section>
       ) : (
         /* ==================== LEFT 52% SWAPPED: COMPACT GRID INVENTORY (RIGHT STATS STAY LIVE!) ==================== */
@@ -1689,6 +1560,102 @@ export function ArmoryOverlay({
           </div>
         </header>
 
+        <div className="arm-pages">
+          <button aria-pressed={heroPickerOpen} onClick={() => { setInventoryOpen(false); setHeroPickerOpen(true); }}>
+            <LayoutGrid size={16} /> Chọn Tướng · {playableHeroes.length}/{totalPlayableCount}
+          </button>
+          <button aria-pressed={!heroPickerOpen} onClick={() => setHeroPickerOpen(false)}>
+            <ArrowUpCircle size={16} /> Nâng Cấp &amp; Chỉ Số
+          </button>
+        </div>
+        {heroPickerOpen ? (
+          <section className="arm-roster" aria-label="Danh sách tướng">
+              <div className="arm-popover-search">
+                <Search size={14} color="#94a3b8" />
+                <input
+                  type="text"
+                  value={heroSearch}
+                  onChange={(e) => setHeroSearch(e.target.value)}
+                  aria-label="Tìm tướng"
+                  placeholder="Tìm tên tướng, vũ khí, vai trò..."
+                />
+              </div>
+
+              <div className="arm-role-tabs font-display">
+                {HERO_ROLE_FILTERS.map((rf) => (
+                  <button
+                    key={rf.id}
+                    type="button"
+                    className={`arm-role-btn ${roleFilter === rf.id ? 'active' : ''}`}
+                    onClick={() => setRoleFilter(rf.id)}
+                  >
+                    {rf.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="arm-role-tabs font-display" style={{ marginTop: 6 }}>
+                <button
+                  type="button"
+                  className={`arm-role-btn ${tierFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setTierFilter('all')}
+                >
+                  Mọi Hạng
+                </button>
+                {HERO_TIER_ORDER.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`arm-role-btn ${tierFilter === t ? 'active' : ''}`}
+                    style={{ color: tierFilter === t ? '#fff' : HERO_TIER_META[t].color }}
+                    onClick={() => setTierFilter(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              <div className="arm-hero-picker-grid">
+                {!filteredHeroes.length && <p>Không tìm thấy tướng phù hợp.</p>}
+                {filteredHeroes.map((hero) => {
+                  const selected = hero.id === characterId;
+                  const owned = playableHeroes.includes(hero);
+                  return (
+                    <button
+                      key={hero.id}
+                      type="button"
+                      className={`arm-hero-tile ${selected ? 'selected' : ''}`}
+                      aria-pressed={selected}
+                      disabled={!owned}
+                      title={owned ? hero.titleVi : hero.titleVi + ' · Chưa sở hữu'}
+                      style={{ ['--tint' as string]: hero.accentHex }}
+                      onClick={() => onSelectHero(hero.id)}
+                    >
+                      {portraits.has(hero.id) ? <img src={portraits.get(hero.id)} alt="" /> : <Swords className="portrait-pending" aria-hidden="true" />}
+                      {!owned && <Lock className="roster-lock" size={14} />}
+                      <div className="arm-hero-tile-top">
+                        <TierBadge tier={hero.tier} size="xs" />
+                        <span
+                          className="arm-hero-tile-name font-display"
+                          style={{ color: selected ? hero.accentHex : '#f8fafc' }}
+                        >
+                          {hero.name}
+                        </span>
+                      </div>
+                      <div className="arm-hero-tile-meta">
+                        <span>{hero.roleLabelVi}</span>
+                        <span>·</span>
+                        <span style={{ color: hero.difficultyStars >= 6 ? '#f43f5e' : '#facc15' }}>
+                          {hero.difficultyStars}★
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+          </section>
+        ) : (
         <div className="arm-info-scroll">
           {/* Overall Hero Power Rating (Hero + Lv.1-5 ONLY) & 5-Level Progression Preview */}
           <section className="arm-info-section arm-level-panel">
@@ -2025,6 +1992,7 @@ export function ArmoryOverlay({
             </div>
           </section>
         </div>
+        )}
       </aside>
       </>
       )}

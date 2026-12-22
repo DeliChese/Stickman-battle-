@@ -6,6 +6,12 @@
 - **Màu.** Lấy palette và mô-típ của tướng/quái từ dữ liệu hiện hành. Giữ lõi chiêu sáng (`slashCore`), lớp giữa (`slashMid`) và viền ngoài dịu hơn (`slashOuter`). Với nội dung mới, đối chiếu một vài thực thể gần nhất để tránh trùng nhận diện.
 - **Đấu trường.** Giữ chất đêm và chiều sâu parallax. Đặt chi tiết nổi bật xa làn giao chiến. Mặt sàn, bệ có thể đứng và vùng nguy hiểm cần dễ phân biệt khi đang di chuyển.
 
+## Giao diện ngoài trận
+
+- Logo kiếm và vành nhật thực nối màn đăng nhập với sảnh. Tựa nghiêng màu ngà, vạch vàng hổ phách và góc vát đánh dấu thao tác chính. Giữ màu riêng của tướng ở danh hiệu và chân dung.
+- Sảnh dùng tranh Đêm Trăng Đỏ. Các dải tranh nghiêng phân biệt bốn chế độ. Trên bản đồ, đường nối chỉ thứ tự ải và bảng chi tiết địa hình có thể thu gọn để thấy cảnh nền.
+- Kho Tướng và Cửa Hàng dùng chân dung dựng từ rig. Vòng sáng xem trước ở Chiêu Mộ dừng xoay khi hệ điều hành yêu cầu giảm chuyển động.
+
 ## Ưu tiên thị giác trong trận
 
 1. Đọc được vị trí nhân vật, vũ khí, đường đạn và tín hiệu nguy hiểm. Dùng hình dạng, viền hoặc nhịp chuyển động để phân biệt các tín hiệu ngay cả khi mất thông tin màu.

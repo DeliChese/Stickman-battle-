@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react';
-import { UserRound } from 'lucide-react';
+import { BattleMark } from './BattleMark';
 import App from '../App';
 import { hasLocalSave, loadSaveData } from '../game/features/relicsAndSave';
 import { accountErrorMessage, accountRequest, AccountProgress, type AccountReply, type PlayerProfile } from '../game/features/playerAccounts';
@@ -60,8 +60,11 @@ function AccountForm({ onReady, onGuest, serverError, onRetry }: {
 
   return (
     <main className="account-entry">
+      <div className="entry-title">
+        <BattleMark />
+        <p>KỶ NGUYÊN NHẬT THỰC</p>
+      </div>
       <section className="account-panel" aria-labelledby="account-title">
-        <div className="account-brand"><UserRound size={20} /><span className="font-display">STICKMAN BATTLE</span></div>
         <h1 id="account-title">{reply ? reply.profile.username : AUTH_TITLES[mode]}</h1>
         {reply?.recoveryCode ? (
           <RecoverySlip code={reply.recoveryCode} onDone={() => onReady(reply.profile)} />

@@ -103,6 +103,7 @@ export function CoopLanLobbyModal({
 
   return (
     <div
+      className="coop-screen"
       style={{
         position: 'fixed',
         inset: 0,
@@ -148,7 +149,7 @@ export function CoopLanLobbyModal({
                 TỔ ĐỘI CO-OP LAN (2 NGƯỜI)
               </div>
               <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                Router mời đội &amp; khóa Sẵn sàng ngoài Lobby · Đồng bộ seed chung trước khi xuất trận
+                Mời một đồng đội, chọn bản đồ và cùng xác nhận Sẵn sàng.
               </div>
             </div>
           </div>

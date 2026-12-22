@@ -197,7 +197,7 @@ export function CampaignMapPage({
     <div className="cmp-fullscreen" role="main" aria-label="Bản Đồ Chiến Dịch Toàn Màn Hình">
       {/* Full-bleed Map Backdrop Artwork + High-Contrast Scrim */}
       <div
-        className="cmp-backdrop"
+        className={selectedMapId === 'sakura_ruins' && !activeExpansion ? 'cmp-backdrop sakura' : 'cmp-backdrop'}
         style={{
           backgroundImage: activeExpansion
             ? `url(${EXPANSION_MAP_IMAGES[activeExpansion.id]})`
@@ -209,9 +209,7 @@ export function CampaignMapPage({
       />
       <div
         className="cmp-backdrop-scrim"
-        style={{
-          background: `radial-gradient(ellipse at 65% 22%, ${(activeExpansion?.accentHex ?? selectedArena.accentHex)}2a 0%, rgba(7, 9, 20, 0.84) 55%, rgba(6, 8, 18, 0.98) 100%)`,
-        }}
+
       />
 
       {/* Fullscreen Page Content Grid */}
@@ -223,18 +221,18 @@ export function CampaignMapPage({
               <ArrowLeft size={16} /> Chế Độ Đấu
             </button>
             <div className="cmp-title-group">
-              <h1 className="cmp-page-title font-display">BẢN ĐỒ CHIẾN DỊCH</h1>
+              <h1 className="cmp-page-title font-display">CHIẾN DỊCH</h1>
               <div className="cmp-page-meta font-display">
                 <span>
                   <strong style={{ color: activeChar.accentHex }}>{activeChar.name}</strong>
                 </span>
                 <span>·</span>
                 <span>
-                  <strong>{maps.unlocked}/{maps.total} Map</strong>
+                  <strong>{maps.unlocked}/{maps.total} bản đồ</strong>
                 </span>
                 <span>·</span>
                 <span>
-                  <strong>{totalClearedStages}/{CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP} Stage</strong>
+                  <strong>{totalClearedStages}/{CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP} ải</strong>
                 </span>
                 <span>·</span>
                 <span style={{ color: '#fde047' }}>✦ {hud.souls}</span>
@@ -256,10 +254,11 @@ export function CampaignMapPage({
               <button
                 type="button"
                 className={`cmp-diff-btn hardcore ${difficultyMode === 'HARDCORE' ? 'active' : ''}`}
+                title={HARDCORE_RULES.labelHardcoreVi}
                 aria-pressed={difficultyMode === 'HARDCORE'}
                 onClick={() => onSetDifficultyMode('HARDCORE')}
               >
-                <ShieldAlert size={14} /> {HARDCORE_RULES.labelHardcoreVi}
+                <ShieldAlert size={14} /> Hardcore
               </button>
             </div>
 
@@ -272,7 +271,7 @@ export function CampaignMapPage({
                   className={`cmp-tab-btn ${playTab === 'campaign' ? 'active' : ''}`}
                   onClick={() => setPlayTab('campaign')}
                 >
-                  <Trophy size={14} /> {STAGES_PER_MAP} Stage
+                  <Trophy size={14} /> {STAGES_PER_MAP} Ải
                 </button>
                 <button
                   type="button"
@@ -281,7 +280,7 @@ export function CampaignMapPage({
                   className={`cmp-tab-btn ${playTab === 'survival' ? 'active' : ''}`}
                   onClick={() => setPlayTab('survival')}
                 >
-                  <Flame size={14} /> Survival Waves
+                  <Flame size={14} /> Sinh Tồn
                 </button>
                 <button
                   type="button"
@@ -314,6 +313,7 @@ export function CampaignMapPage({
                 <button
                   key={mapId}
                   type="button"
+                  aria-pressed={selected}
                   className={`cmp-map-item ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`}
                   style={{
                     borderColor: selected ? arena.accentHex : undefined,
@@ -358,7 +358,7 @@ export function CampaignMapPage({
                     <div className="cmp-map-sub">
                       {unlocked
                         ? arena.subtitle
-                        : `Khóa · Vượt Stage ${STAGES_PER_MAP} ${reqPrevArena?.name ?? 'Map trước'}`}
+                        : `Khóa · Vượt ải ${STAGES_PER_MAP} ${reqPrevArena?.name ?? 'Map trước'}`}
                     </div>
                     {unlocked && (
                       <div className="cmp-map-bar">
@@ -381,12 +381,13 @@ export function CampaignMapPage({
               const unlocked = isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, exp.id);
               const expCleared = getExpansionClearedStage(hud.expansionProgress, exp.id, difficultyMode);
               const completed = expCleared >= exp.stageCount;
-              const reqLabel = getExpansionUnlockRequirementLabel(exp.id);
+              const reqLabel = getExpansionUnlockRequirementLabel(exp.id).replace('Stage', 'ải');
               const thumbImage = EXPANSION_MAP_IMAGES[exp.id];
 
               return (
                 <button
                   key={exp.id}
+                  aria-pressed={selected}
                   type="button"
                   className={`cmp-map-item ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`}
                   style={{
@@ -452,7 +453,7 @@ export function CampaignMapPage({
           </aside>
 
           {/* Right Main Canvas: Either untouched Maps 1–5 OR Expansion Maps 6–8 Config Preview */}
-          <section className="cmp-detail-panel">
+          <section className="cmp-detail-panel" key={activeExpansion?.id ?? selectedMapId}>
             {activeExpansion && activeExpansionDebuffs && activeExpansionScaling ? (
               <div className="cmp-exp-view">
                 <div className="cmp-map-hero">
@@ -466,7 +467,7 @@ export function CampaignMapPage({
                   {!activeExpansionUnlocked ? (
                     <div className="cmp-lock-banner font-display">
                       <Lock size={16} />
-                      <span>{getExpansionUnlockRequirementLabel(activeExpansion.id).toUpperCase()} ĐỂ MỞ</span>
+                      <span>{getExpansionUnlockRequirementLabel(activeExpansion.id).replace('Stage', 'ải').toUpperCase()} ĐỂ MỞ</span>
                     </div>
                   ) : (
                     <div className={`cmp-mode-indicator font-display ${difficultyMode === 'HARDCORE' ? 'hc' : ''}`}>
@@ -481,7 +482,8 @@ export function CampaignMapPage({
                   )}
                 </div>
 
-                {/* 3 Signature Interactive Terrain Cards (Synced with Maps 1–5) */}
+                <details className="cmp-intel">
+                  <summary>Địa hình, hiệu ứng &amp; chỉ số quái</summary>
                 <div className="cmp-terrain-grid">
                   <div className="cmp-terrain-card">
                     <div className="cmp-terrain-head font-display">
@@ -557,16 +559,13 @@ export function CampaignMapPage({
                 </div>
 
                 {/* 20-Stage Separate Mode Progress Board */}
+                </details>
                 <div className="cmp-stage-section">
                   <div className="cmp-stage-section-head font-display">
                     <span>
-                      STAGE 1 → {activeExpansion.stageCount} ({difficultyMode === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'})
+                      ẢI 1 → {activeExpansion.stageCount} ({difficultyMode === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'})
                     </span>
                     <span className="cmp-stage-legend">
-                      <span>
-                        Khóa lưu: <code>{getExpansionStageKey(activeExpansion.id, difficultyMode)}</code>
-                      </span>
-                      <span>·</span>
                       <span>
                         Thường: {hud.expansionProgress[getExpansionStageKey(activeExpansion.id, 'NORMAL')]}/20
                       </span>
@@ -626,9 +625,9 @@ export function CampaignMapPage({
                     <div className="cmp-stage-brief">
                       <div className="cmp-stage-brief-top font-display">
                         <span style={{ color: activeExpansion.accentHex }}>
-                          {activeExpansion.name} · STAGE {selectedExpansionStage}/20
+                          {activeExpansion.name} · ẢI {selectedExpansionStage}/20
                         </span>
-                        <span className="cmp-boss-tag">GIAI ĐOẠN 1 · CẤU HÌNH</span>
+                        <span className="cmp-boss-tag">XEM TRƯỚC</span>
                       </div>
                       <p className="cmp-stage-brief-sub">
                         {activeExpansion.hazardSummary} · Tiến độ Thường quyết định các ải được mở.
@@ -640,9 +639,9 @@ export function CampaignMapPage({
                         type="button"
                         className="cmp-launch-btn font-display"
                         disabled
-                        title="Chiến đấu Map 6–8 sẽ mở ở các giai đoạn tiếp theo"
+                        title="Chưa thể vào trận từ màn hình này"
                       >
-                        <Lock size={16} /> MỞ Ở PHASE SAU
+                        <Lock size={16} /> CHƯA MỞ
                       </button>
                     </div>
                   </div>
@@ -663,7 +662,7 @@ export function CampaignMapPage({
                 <div className="cmp-lock-banner font-display">
                   <Lock size={16} />
                   <span>
-                    VƯỢT S{STAGES_PER_MAP} {prevArena ? prevArena.name.toUpperCase() : 'MAP TRƯỚC'} ĐỂ MỞ
+                    VƯỢT ẢI {STAGES_PER_MAP} {prevArena ? prevArena.name.toUpperCase() : 'MAP TRƯỚC'} ĐỂ MỞ
                   </span>
                 </div>
               ) : (
@@ -679,7 +678,8 @@ export function CampaignMapPage({
               )}
             </div>
 
-            {/* 3 Signature Interactive Terrain Cards */}
+            <details className="cmp-intel">
+              <summary>Địa hình &amp; hiệu ứng chiến trường</summary>
             <div className="cmp-terrain-grid">
               <div className="cmp-terrain-card">
                 <div className="cmp-terrain-head font-display">
@@ -705,10 +705,10 @@ export function CampaignMapPage({
             <div className="cmp-terrain-grid">
               <div className="cmp-terrain-card">
                 <div className="cmp-terrain-head font-display">
-                  <Layers size={15} color={selectedArena.accentHex} /> QUY MÔ &amp; NHỊP AI
+                  <Layers size={15} color={selectedArena.accentHex} /> QUY MÔ
                 </div>
                 <p>
-                  5000px (100m) · {selectedArena.tierSummary}. Nhịp giao tranh gốc Map 1–5.
+                  {selectedArena.tierSummary}
                 </p>
               </div>
               <div className="cmp-terrain-card">
@@ -725,11 +725,11 @@ export function CampaignMapPage({
               </div>
             </div>
 
-            {/* Mode Content: 10-Stage Campaign Board OR Survival/Boss Rush Quick Info */}
+            </details>
             {playTab === 'campaign' ? (
               <div className="cmp-stage-section">
                 <div className="cmp-stage-section-head font-display">
-                  <span>STAGE 1 → {STAGES_PER_MAP}</span>
+                  <span>ẢI 1 → {STAGES_PER_MAP}</span>
                   <span className="cmp-stage-legend">
                     <span className="cmp-leg-item">
                       <Check size={12} color="#4ade80" /> {clearedCount}/{STAGES_PER_MAP}
@@ -757,7 +757,7 @@ export function CampaignMapPage({
                           getCampaignStageStyle(hud.campaignProgress, selectedMapId, st.stage, difficultyMode);
 
                         return (
-                          <div key={st.stage} className="cmp-node-wrap">
+                          <div key={st.stage} className="cmp-node-wrap" title={st.title}>
                             {idxInRow > 0 && (
                               <div
                                 className={`cmp-connector ${unlocked ? 'lit' : ''}`}
@@ -781,6 +781,7 @@ export function CampaignMapPage({
                                   : undefined,
                                 boxShadow: active ? `0 0 22px ${selectedArena.accentHex}40` : undefined,
                               }}
+                              aria-pressed={active}
                               onClick={() => setSelectedStage(st.stage)}
                             >
                               <div className="cmp-node-top">
@@ -822,7 +823,7 @@ export function CampaignMapPage({
                   <div className="cmp-stage-brief">
                     <div className="cmp-stage-brief-top font-display">
                       <span style={{ color: selectedArena.accentHex }}>
-                        STAGE {activeStageDef.stage}/{STAGES_PER_MAP} · {activeStageDef.title}
+                        ẢI {activeStageDef.stage}/{STAGES_PER_MAP} · {activeStageDef.title}
                       </span>
                       {activeStageDef.kind === 'boss' && (
                         <span className="cmp-boss-tag">BOSS MỞ MAP</span>
@@ -885,7 +886,7 @@ export function CampaignMapPage({
                     >
                       {selectedStageUnlocked ? (
                         <>
-                          <Play size={18} fill="currentColor" /> VÀO STAGE {activeStageDef.stage}
+                          <Play size={18} fill="currentColor" /> VÀO ẢI {activeStageDef.stage}
                         </>
                       ) : (
                         <>

@@ -52,10 +52,10 @@ export function BattleHubOverlay({
               <ArrowLeft size={16} /> Về Sảnh
             </button>
             <div>
-              <h2 className="bh-title font-display">CHẾ ĐỘ CHIẾN ĐẤU</h2>
+              <h2 className="bh-title font-display">CHỌN CHẾ ĐỘ</h2>
               <p className="bh-subtitle">
                 <strong style={{ color: activeChar.accentHex }}>{activeChar.name}</strong> · {activeChar.roleLabelVi}{' '}
-                · Wave {hud.bestWave} · Chương {hud.bestExpeditionAct} · Hạng {hud.highestStyleRank}
+                · Đợt {hud.bestWave} · Chương {hud.bestExpeditionAct} · Hạng {hud.highestStyleRank}
               </p>
             </div>
           </div>
@@ -75,9 +75,9 @@ export function BattleHubOverlay({
                 {maps.total} BẢN ĐỒ · ĐÃ MỞ {maps.unlocked}/{maps.total}
               </div>
             </div>
-            <h3 className="bh-mode-title font-display">CHIẾN DỊCH &amp; BẢN ĐỒ</h3>
+            <h3 className="bh-mode-title font-display">Chiến Dịch</h3>
             <p className="bh-mode-desc">
-              Hạ Boss để mở bản đồ mới · Kèm Survival &amp; Boss Rush.
+              Hạ Boss để mở vùng đất mới. Có cả Sinh Tồn và Boss Rush.
             </p>
             <div className="bh-mode-meta font-display">
               <span>
@@ -97,14 +97,14 @@ export function BattleHubOverlay({
               <div className="bh-mode-icon crimson">
                 <Compass size={22} />
               </div>
-              <div className="bh-mode-kicker font-display">ROGUELIKE 3 CHƯƠNG × 10 TẦNG</div>
+              <div className="bh-mode-kicker font-display">3 CHƯƠNG × 10 TẦNG</div>
             </div>
-            <h3 className="bh-mode-title font-display">HÀNH TRÌNH ĐỘT KÍCH</h3>
+            <h3 className="bh-mode-title font-display">Đột Kích</h3>
             <p className="bh-mode-desc">
-              Chọn nhánh 3 Chương × 10 Tầng (30 tầng), Biến Cố &amp; Ấn Nguyền · Chinh phục Boss Tầng 10.
+              Chọn lối đi, vượt Biến Cố và Ấn Nguyền để gặp Boss mỗi Chương.
             </p>
             <div className="bh-mode-meta font-display">
-              <span>Style SSS &amp; Kết Liễu [X] cho Đấu Sĩ</span>
+              <span>Kết Liễu [X]</span>
               <span className="bh-mode-go">BẮT ĐẦU →</span>
             </div>
           </button>
@@ -122,14 +122,14 @@ export function BattleHubOverlay({
               <div className="bh-mode-icon cyan">
                 <Wifi size={20} />
               </div>
-              <div className="bh-mode-kicker font-display">PHÒNG ID · LAN / 2 TAB</div>
+              <div className="bh-mode-kicker font-display">PVP 1V1 · LAN</div>
             </div>
-            <h3 className="bh-mode-title font-display">PVP LOCAL REALTIME</h3>
+            <h3 className="bh-mode-title font-display">Đối Kháng</h3>
             <p className="bh-mode-desc">
               Tạo phòng mã ID, chọn ẩn 1v1 thời gian thực qua LAN hoặc 2 tab.
             </p>
             <div className="bh-mode-meta font-display">
-              <span>Realtime 60Hz</span>
+              <span>LAN · 60 Hz</span>
               <span className="bh-mode-go">MỞ PHÒNG →</span>
             </div>
           </button>
@@ -143,9 +143,9 @@ export function BattleHubOverlay({
               <div className="bh-mode-icon emerald">
                 <Dumbbell size={20} />
               </div>
-              <div className="bh-mode-kicker font-display">FREE COMBO LAB</div>
+              <div className="bh-mode-kicker font-display">LUYỆN COMBO</div>
             </div>
-            <h3 className="bh-mode-title font-display">PHÒNG TẬP LUYỆN</h3>
+            <h3 className="bh-mode-title font-display">Phòng Tập</h3>
             <p className="bh-mode-desc">
               Tập phản đòn, lộn né và bệ bật với Hình Nhân bất tử.
             </p>

@@ -1,7 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
+import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Swords,
   Flame,
   Gem,
   Layers,
@@ -119,6 +123,52 @@ const SHOP_HEROES = CHARACTER_LIST
     b.difficultyStars - a.difficultyStars
   );
 
+const SHOP_IDS = SHOP_HEROES.map(hero => hero.id);
+const DIRECT_BUY_IDS = SHOP_HEROES.filter(hero => getHeroDirectBuyPrice(hero.tier) !== null).map(hero => hero.id);
+const NO_PORTRAITS: CharacterId[] = [];
+
+function SummonPortal({ kind, portraits }: {
+  kind: 'heroes' | 'emerald' | 'gacha';
+  portraits: ReturnType<typeof useHeroPortraits>;
+}) {
+  const [index, setIndex] = useState(0);
+  const hero = SHOP_HEROES[index];
+  const browse = (step: number) => setIndex(i => (i + step + SHOP_HEROES.length) % SHOP_HEROES.length);
+  const tint = kind === 'heroes' ? hero.accentHex : kind === 'emerald' ? '#48ffbd' : '#ffaf57';
+  return (
+    <section className="summon-portal" style={{ ['--tint' as string]: tint }}>
+      <div className="summon-orbit">
+        <svg viewBox="-160 -160 320 320" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle r="139" strokeWidth="0.7" />
+          <circle r="131" strokeDasharray="2 6" strokeWidth="3" />
+          <circle r="123" strokeWidth="0.6" />
+          <path d="M0-146 146 0 0 146 -146 0Z M0-123 123 0 0 123 -123 0Z" strokeOpacity=".65"/>
+          {Array.from({ length: 8 }, (_, i) => (
+            <g key={i} transform={`rotate(${45*i})`}>
+              <path d="M0-156 6-139 0-122 -6-139Z" fill="currentColor" />
+              <path d="M-35-116 -12-120 0-104 12-120 35-116" />
+            </g>
+          ))}
+        </svg>
+        {kind === 'heroes' ? (
+          <>
+            <button aria-label="Xem tướng trước" onClick={() => browse(-1)}><ChevronLeft /></button>
+            {portraits.has(hero.id) && <img className="summon-fighter" src={portraits.get(hero.id)} alt="" />}
+            <button aria-label="Xem tướng tiếp theo" onClick={() => browse(1)}><ChevronRight /></button>
+          </>
+        ) : kind === 'emerald' ? <img src={emeraldIcon} alt="" /> : <Swords strokeWidth={1.25} />}
+      </div>
+      {kind === 'heroes' && (
+        <div aria-live="polite">
+          <strong><TierBadge tier={hero.tier} size="sm" /> {hero.name}</strong>
+          <p>{hero.titleVi} · {hero.roleLabelVi}</p>
+          <small>Xem trước · Tỉ lệ cơ bản {getHeroEffectivePullRatePct(CHARACTER_LIST, hero.id, 'hero').toFixed(4)}%</small>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function isFullHeroPull(r: HeroRecruitPullResult): r is HeroRevealPull {
   return r.kind === 'hero' && Boolean(r.heroId) && Boolean(r.tier);
 }
@@ -152,6 +202,8 @@ export function ShopGachaOverlay({
   onClose,
 }: ShopGachaOverlayProps) {
   const [tab, setTab] = useState<ShopTab>(initialTab);
+  const portraits = useHeroPortraits(tab === 'heroes' ? SHOP_IDS : tab === 'fixed' ? DIRECT_BUY_IDS : NO_PORTRAITS);
+  const [shelf, setShelf] = useState<'hero' | 'gear' | 'rune'>('hero');
   const [pullResults, setPullResults] = useState<GachaPullResult[] | null>(null);
   const [heroPullBatch, setHeroPullBatch] = useState<HeroRecruitPullResult[] | null>(null);
   const [emeraldPullBatch, setEmeraldPullBatch] = useState<EmeraldGachaPullResult[] | null>(null);
@@ -272,16 +324,13 @@ export function ShopGachaOverlay({
   useGsapOverlayEntrance(modalRef, true);
 
   return (
-    <div className="center-overlay" style={{ zIndex: 45, opacity: revealBatch ? 0 : undefined }}>
-      <div className="shop-modal" ref={modalRef}>
+    <div className="center-overlay market" style={{ zIndex: 45 }}>
+      <div className="shop-modal" data-tab={tab} ref={modalRef} style={{ visibility: revealBatch ? 'hidden' : undefined }}>
         {/* Header */}
         <div className="armory-header">
           <div>
             <div className="armory-title font-display" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ShoppingBag size={20} color="#facc15" /> CHIÊU MỘ &amp; CỬA HÀNG
-            </div>
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
-              Chiêu mộ tướng, đổi mảnh và tìm trang bị
+              <ShoppingBag size={25} /> {['heroes', 'emerald', 'gacha', 'shards'].includes(tab) ? 'CHIÊU MỘ' : 'CỬA HÀNG'}
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -299,46 +348,46 @@ export function ShopGachaOverlay({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="shop-tabs font-display">
+        <div className="shop-tabs font-display" role="group" aria-label="Danh mục">
           <button
             className={`shop-tab-btn ${tab === 'heroes' ? 'active' : ''}`}
-            onClick={() => setTab('heroes')}
+            aria-pressed={tab === 'heroes'} onClick={() => setTab('heroes')}
           >
             <Users size={14} /> Chiêu Mộ Tướng
           </button>
           <button
             className={`shop-tab-btn ${tab === 'shards' ? 'active' : ''}`}
-            onClick={() => setTab('shards')}
+            aria-pressed={tab === 'shards'} onClick={() => setTab('shards')}
           >
             <Layers size={14} /> Đổi mảnh
           </button>
           <button
             className={`shop-tab-btn emerald-tab ${tab === 'emerald' ? 'active' : ''}`}
-            onClick={() => setTab('emerald')}
+            aria-pressed={tab === 'emerald'} onClick={() => setTab('emerald')}
           >
-            <img src={emeraldIcon} alt="" width={16} height={16} /> Gacha Ngọc Lục Bảo
+            <img src={emeraldIcon} alt="" width={16} height={16} /> Ngọc Lục Bảo
           </button>
           <button
             className={`shop-tab-btn ${tab === 'gacha' ? 'active' : ''}`}
-            onClick={() => setTab('gacha')}
+            aria-pressed={tab === 'gacha'} onClick={() => setTab('gacha')}
           >
             <Sparkles size={14} /> Đúc Cổ Vật
           </button>
           <button
             className={`shop-tab-btn ${tab === 'fixed' ? 'active' : ''}`}
-            onClick={() => setTab('fixed')}
+            aria-pressed={tab === 'fixed'} onClick={() => setTab('fixed')}
           >
             <Store size={14} /> Cửa Hàng
           </button>
           <button
             className={`shop-tab-btn ${tab === 'rotation' ? 'active' : ''}`}
-            onClick={() => setTab('rotation')}
+            aria-pressed={tab === 'rotation'} onClick={() => setTab('rotation')}
           >
             <Flame size={14} /> Kệ Hiếm (4)
           </button>
           <button
             className={`shop-tab-btn ${tab === 'salvage' ? 'active' : ''}`}
-            onClick={() => setTab('salvage')}
+            aria-pressed={tab === 'salvage'} onClick={() => setTab('salvage')}
           >
             <Trash2 size={14} /> Phân Giải
           </button>
@@ -350,17 +399,18 @@ export function ShopGachaOverlay({
         {tab === 'heroes' && (
           <div className="shop-body-scroll">
             <div className="gacha-hero-banner">
+              <SummonPortal kind={tab} portraits={portraits} />
               <div className="gacha-pity-box">
                 <div
                   className="font-display"
                   style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', marginBottom: 6 }}
                 >
-                  CHIÊU MỘ CHUNG (100%) · ĐÃ QUAY {heroGachaPity.totalPulls}
+                  ĐÃ CHIÊU MỘ {heroGachaPity.totalPulls} LẦN
                 </div>
 
-                {/* 3-Layer Ratio Overview */}
+                <h2>Chiêu Mộ Tướng</h2>
                 <div className="gacha-layer-summary font-display">
-                  <span style={{ color: '#fde047' }}>Tướng Nguyên Con: {GENERAL_GACHA_FULL_HERO_TOTAL_PCT}%</span>
+                  <span style={{ color: '#fde047' }}>Tướng: {GENERAL_GACHA_FULL_HERO_TOTAL_PCT}%</span>
                   <span>·</span>
                   <span style={{ color: '#38bdf8' }}>Mảnh (1–5): {GENERAL_GACHA_SHARD_TOTAL_PCT}%</span>
                   <span>·</span>
@@ -548,14 +598,16 @@ export function ShopGachaOverlay({
         {/* ==================== TAB: DEDICATED EMERALD GACHA ==================== */}
         {tab === 'emerald' && (
           <div className="shop-body-scroll">
-            <div className="gacha-hero-banner emerald-banner">
+            <div className="gacha-hero-banner">
+              <SummonPortal kind={tab} portraits={portraits} />
               <div className="gacha-pity-box">
                 <div
                   className="font-display"
                   style={{ fontSize: 13.5, fontWeight: 700, color: '#6ee7b7', marginBottom: 6 }}
                 >
-                  GACHA NGỌC LỤC BẢO · ĐÃ QUAY {emeraldGachaPity.totalPulls}
+                  ĐÃ QUAY {emeraldGachaPity.totalPulls} LẦN
                 </div>
+                <h2>Ngọc Lục Bảo</h2>
                 <div style={{ fontSize: 12, color: '#cbd5e1', marginBottom: 10 }}>
                   Dùng Ngọc Lục Bảo cùng 1 bản sao trùng để nâng cấp tướng từ Cấp 1 lên Cấp 5 trong Kho Tướng.
                 </div>
@@ -663,10 +715,12 @@ export function ShopGachaOverlay({
         {tab === 'gacha' && (
           <div className="shop-body-scroll">
             <div className="gacha-hero-banner">
+              <SummonPortal kind={tab} portraits={portraits} />
               <div className="gacha-pity-box">
                 <div className="font-display" style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', marginBottom: 8 }}>
-                  BẢO ĐẢM PITY · ĐÃ RÚT {gachaPity.totalPulls}
+                  ĐÃ ĐÚC {gachaPity.totalPulls} LẦN
                 </div>
+                <h2>Đúc Cổ Vật</h2>
 
                 <div className="pity-row">
                   <div className="pity-row-top font-display">
@@ -807,7 +861,12 @@ export function ShopGachaOverlay({
         {/* ==================== TAB: FIXED SHOP ==================== */}
         {tab === 'fixed' && (
           <div className="shop-body-scroll">
-            <h2 className="shop-hero-purchase-heading font-display">Mua tướng bằng Souls</h2>
+            <div className="market-shelves" role="group" aria-label="Loại hàng">
+              <button aria-pressed={shelf === 'hero'} onClick={() => setShelf('hero')}>Tướng</button>
+              <button aria-pressed={shelf === 'gear'} onClick={() => setShelf('gear')}>Trang Bị</button>
+              <button aria-pressed={shelf === 'rune'} onClick={() => setShelf('rune')}>Ngọc</button>
+            </div>
+            {shelf === 'hero' && (
             <div className="shop-cards-grid shop-hero-purchase-grid">
               {SHOP_HEROES.map((hero) => {
                 const price = getHeroDirectBuyPrice(hero.tier);
@@ -816,7 +875,10 @@ export function ShopGachaOverlay({
                 const isMaxed = owned && getHeroLevel(hero.id, heroLevels) + (heroCopies[hero.id] ?? 0) >= MAX_HERO_LEVEL;
 
                 return (
-                  <div key={hero.id} className="shop-item-card shop-hero-purchase-card">
+                  <div key={hero.id} className="shop-item-card shop-hero-purchase-card"
+                    style={{ ['--tint' as string]: hero.accentHex }}>
+                    {portraits.has(hero.id) ? <img src={portraits.get(hero.id)} alt="" /> : <Swords className="portrait-pending" aria-hidden="true" />}
+                    <p>{hero.roleLabelVi}</p>
                     <div className="shop-hero-purchase-name font-display">
                       <TierBadge tier={hero.tier} size="xs" /> {hero.name}
                       {owned && <span className="shard-owned-tag">Đã có</span>}
@@ -833,6 +895,8 @@ export function ShopGachaOverlay({
                 );
               })}
             </div>
+            )}
+            {shelf === 'gear' && <>
             <div className="font-display" style={{ fontSize: 11.5, color: '#94a3b8', marginBottom: 8 }}>
               TRANG BỊ CỐ ĐỊNH (THƯỜNG → SỬ THI)
             </div>
@@ -892,6 +956,8 @@ export function ShopGachaOverlay({
               })}
             </div>
 
+            </>}
+            {shelf === 'rune' && <>
             <div className="font-display" style={{ fontSize: 11.5, color: '#94a3b8', margin: '14px 0 8px' }}>
               VÒNG NGỌC CƠ BẢN (THƯỜNG &amp; HIẾM)
             </div>
@@ -946,6 +1012,7 @@ export function ShopGachaOverlay({
                 );
               })}
             </div>
+            </>}
           </div>
         )}
 

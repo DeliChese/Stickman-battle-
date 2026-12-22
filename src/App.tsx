@@ -50,6 +50,7 @@ import {
   computeHeroPowerRating,
   getHeroLevel,
 } from './game/features/heroProgression';
+import { BattleMark } from './components/BattleMark';
 import { ArmoryOverlay } from './components/ArmoryOverlay';
 import { ShopGachaOverlay } from './components/ShopGachaOverlay';
 import { HudGearStrip, MatchGearCompareModal } from './components/MatchGearInspector';
@@ -325,7 +326,7 @@ export default function App({ progress, onAccountExit }: {
     }
   }, [hud.phase]);
 
-  // Toggle Solo Hero Showcase mode (hides Lobby Dummy, frames Hero on Left 1/5 with Hero-Colored Spotlight)
+  // Toggle Solo Hero Showcase mode (hides Lobby Dummy, frames Hero on Left 52% with Hero-Colored Spotlight)
   useEffect(() => {
     engineRef.current?.setShowcaseMode(hud.phase === 'lobby' && armoryOpen);
   }, [hud.phase, armoryOpen]);
@@ -441,79 +442,37 @@ export default function App({ progress, onAccountExit }: {
       {progress && <AccountSaveNotice progress={progress} />}
 
       {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && (
-        <div className="clean-lobby-shell">
-          <div className="clean-lobby-top">
-            <div className="clean-lobby-brand">
-              <span className="lobby-logo font-display">STICKMAN BATTLE</span>
-              <span className="clean-lobby-meta font-display">
-                <Trophy size={12} color="#facc15" /> W{hud.bestWave} · Chương {hud.bestExpeditionAct} · Hạng{' '}
-                {hud.highestStyleRank}
-              </span>
+        <main className="home-stage" style={{ '--hero': activeChar.accentHex } as React.CSSProperties}>
+          <header className="home-bar">
+            <BattleMark />
+            <div className="home-record">
+              <Trophy size={16} /> Đợt {hud.bestWave} <i /> Chương {hud.bestExpeditionAct} <i /> Hạng {hud.highestStyleRank}
             </div>
-            <div className="clean-lobby-account">
-              <button type="button" className="lobby-profile-button" title="Hồ sơ" onClick={() => setLobbyDialog('profile')}>
-                <UserRound size={18} /><span>{progress?.profile.username ?? 'Khách'}</span>
-              </button>
-              <button type="button" className="lobby-profile-button" title="Cài đặt" aria-label="Cài đặt"
-                onClick={() => setLobbyDialog('settings')}>
-                <Settings size={19} />
-              </button>
-              <div className="lobby-wallet font-display">
-                <span className="souls-pill">✦ {hud.souls} SOULS</span>
-                <span className="emerald-pill"><img src={emeraldIcon} alt="" /> {hud.emeralds} NGỌC</span>
-              </div>
+            <div className="home-money" title="Souls">✦ {hud.souls.toLocaleString('vi-VN')}</div>
+            <div className="home-money" title="Ngọc Lục Bảo"><img src={emeraldIcon} alt="Ngọc" />{hud.emeralds.toLocaleString('vi-VN')}</div>
+            <button type="button" title="Hồ sơ" onClick={() => setLobbyDialog('profile')}>
+              <UserRound size={18} /><span>{progress?.profile.username ?? 'Khách'}</span>
+            </button>
+            <button type="button" aria-label="Cài đặt" onClick={() => setLobbyDialog('settings')}><Settings size={21} /></button>
+          </header>
+
+          <section className="home-hero">
+            <div className="hero-class">
+              <TierBadge tier={activeChar.tier} size="sm" /> {activeChar.roleLabelVi}
+              <DifficultyStars stars={activeChar.difficultyStars} size={12} showScore={false} />
             </div>
-          </div>
-
-          {/* Open Live PixiJS Center Stage — Completely Unobstructed */}
-          <div className="clean-lobby-bottom">
-
-            <div className="clean-hero-dock" style={{ borderColor: `${activeChar.accentHex}66` }}>
-              <div className="clean-hero-head">
-                <div>
-                  <div
-                    className="clean-hero-name font-display"
-                    style={{ color: activeChar.accentHex, display: 'flex', alignItems: 'center', gap: 8 }}
-                  >
-                    <span>{activeChar.name}</span>
-                    <TierBadge tier={activeChar.tier} size="xs" />
-                  </div>
-                  <div className="clean-hero-sub font-display">
-                    Cấp {activeHeroLevel}/{MAX_HERO_LEVEL} · SM {activeHeroPower.current}/{activeHeroPower.maxCap} ·{' '}
-                    {activeChar.roleLabelVi} ·{' '}
-                    <DifficultyStars stars={activeChar.difficultyStars} size={10} showScore={false} />
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="clean-armory-btn font-display"
-                  onClick={() => {
-                    setShopTab(null);
-                    setArmoryOpen(true);
-                  }}
-                >
-                  <Users size={14} /> Đổi Tướng &amp; Đồ [U]
-                </button>
-              </div>
-
-              <div className="clean-hero-quickstats font-display">
-                <span>
-                  HP <strong style={{ color: '#4ade80' }}>{computedLobbyStats.maxHp}</strong>
-                </span>
-                <span>·</span>
-                <span>
-                  ATK <strong style={{ color: '#fb923c' }}>{computedLobbyStats.effectiveAtk}</strong>
-                </span>
-                <span>·</span>
-                <span>
-                  CRIT <strong style={{ color: '#fde047' }}>{Math.round(computedLobbyStats.critRate * 100)}%</strong>
-                </span>
-                <span>·</span>
-                <span>
-                  SPD <strong style={{ color: '#cbd5e1' }}>{computedLobbyStats.attackSpeedMult.toFixed(2)}x</strong>
-                </span>
-              </div>
-
+            <h1 className={activeChar.name.length > 8 ? 'long-name' : undefined}>{activeChar.name}</h1>
+            <p>{activeChar.titleVi}</p>
+            <div className="hero-power">
+              <b>Cấp {activeHeroLevel}/{MAX_HERO_LEVEL}</b>
+              <span>Lực Chiến <strong>{activeHeroPower.current}</strong> / {activeHeroPower.maxCap}</span>
+            </div>
+            <div className="hero-stats">
+              <span>HP <b>{computedLobbyStats.maxHp}</b></span>
+              <span>ATK <b>{computedLobbyStats.effectiveAtk}</b></span>
+              <span>CRIT <b>{Math.round(computedLobbyStats.critRate * 100)}%</b></span>
+              <span>SPD <b>{computedLobbyStats.attackSpeedMult.toFixed(2)}×</b></span>
+            </div>
               <HudGearStrip
                 ownerLabel={activeChar.name}
                 gearIds={[
@@ -529,78 +488,36 @@ export default function App({ progress, onAccountExit }: {
                 ]}
               />
 
-              <div className="clean-preview-row">
-                <button
-                  type="button"
-                  className="preview-btn"
-                  onClick={() => engineRef.current?.previewSkill('basic')}
-                >
-                  {isDenrai ? (
-                    <Crosshair size={13} color={activeChar.accentHex} />
-                  ) : isAether ? (
-                    <Sparkles size={13} color={activeChar.accentHex} />
-                  ) : (
-                    <Swords size={13} color={activeChar.accentHex} />
-                  )}{' '}
-                  Đánh
-                </button>
-                <button
-                  type="button"
-                  className="preview-btn"
-                  onClick={() => engineRef.current?.previewSkill('skillE')}
-                >
-                  <Zap size={13} color={activeChar.accentHex} /> Chiêu E
-                </button>
-                <button
-                  type="button"
-                  className="preview-btn"
-                  onClick={() => engineRef.current?.previewSkill('skillQ')}
-                >
-                  <Flame size={13} color="#fde047" /> Chiêu Q
-                </button>
-              </div>
-            </div>
 
-            <div className="clean-battle-dock">
-              <div className="lobby-shortcuts">
-                <button type="button" className="lobby-shortcut bestiary" aria-label="Sổ tay địch"
-                  title={`Sổ tay địch [B] · ${Object.keys(hud.bestiaryProgress).length}/${BESTIARY_LIST.length}`}
-                  onClick={() => setBestiaryOpen(true)}>
-                  <BookOpen size={24} /><span>Sổ tay địch</span>
-                </button>
-                <button type="button" className="lobby-shortcut recruit" aria-label="Chiêu mộ" onClick={() => setShopTab('heroes')}>
-                  <UserRoundPlus size={24} /><span>Chiêu mộ</span>
-                </button>
-                <button type="button" className="lobby-shortcut shop" aria-label="Cửa hàng" onClick={() => setShopTab('fixed')}>
-                  <ShoppingBag size={24} /><span>Cửa hàng</span>
-                </button>
-                <button
-                  type="button"
-                  className="lobby-shortcut"
-                  aria-label="Tổ Đội LAN"
-                  title="Lập tổ đội Co-op LAN 2 người"
-                  onClick={() => setCoopModalOpen(true)}
-                  style={{ borderColor: coopParty ? 'rgba(16,185,129,0.6)' : 'rgba(56,189,248,0.45)' }}
-                >
-                  <Users size={24} color={coopParty ? '#4ade80' : '#38bdf8'} />
-                  <span>{coopParty ? 'Đội 2/2' : `Tổ Đội (${Math.max(0, coopOnlinePlayers.length - 1)})`}</span>
-                </button>
-              </div>
-              <button
-                type="button"
-                className="battle-entry-cta font-display"
-                style={{
-                  background: `linear-gradient(135deg, ${activeChar.accentHex}, #ea580c)`,
-                  boxShadow: `0 10px 32px ${activeChar.accentHex}55`,
-                }}
-                onClick={() => navigateLobby('battle_modes')}
-              >
-                <Play size={24} fill="currentColor" />
-                <span>BATTLE!</span>
+            <button className="home-armory" onClick={() => setArmoryOpen(true)}>
+              <Users size={20} /> Tướng &amp; Trang Bị <kbd>U</kbd>
+            </button>
+          </section>
+
+          <nav className="home-links" aria-label="Tiện ích">
+            <button onClick={() => setShopTab('heroes')}><UserRoundPlus /> Chiêu Mộ</button>
+            <button onClick={() => setShopTab('fixed')}><ShoppingBag /> Cửa Hàng</button>
+            <button title={`Sổ Tay Kẻ Địch · ${Object.keys(hud.bestiaryProgress).length}/${BESTIARY_LIST.length}`}
+              onClick={() => setBestiaryOpen(true)}><BookOpen /> Sổ Tay Địch <kbd>B</kbd></button>
+            <button onClick={() => setCoopModalOpen(true)} title="Lập tổ đội Co-op LAN 2 người">
+              <Users /> Tổ Đội LAN <small>{coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}</small>
+            </button>
+          </nav>
+
+          <footer className="home-floor">
+            <div className="home-preview">
+              <span>Thử chiêu</span>
+              <button title={activeChar.skills.basic} onClick={() => engineRef.current?.previewSkill('basic')}>
+                <Swords /> Đánh
               </button>
+              <button title={activeChar.skills.skillE} onClick={() => engineRef.current?.previewSkill('skillE')}><Zap /> Chiêu E</button>
+              <button title={activeChar.skills.skillQ} onClick={() => engineRef.current?.previewSkill('skillQ')}><Flame /> Chiêu Q</button>
             </div>
-          </div>
-        </div>
+            <button className="battle-entry-cta" onClick={() => navigateLobby('battle_modes')}>
+              Chiến Đấu <Play size={24} fill="currentColor" />
+            </button>
+          </footer>
+        </main>
       )}
 
       {lobbyDialog === 'profile' && <ProfileDialog progress={progress} onExit={onAccountExit} onClose={() => setLobbyDialog(null)} />}
@@ -750,7 +667,7 @@ export default function App({ progress, onAccountExit }: {
           onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
           onOpenShop={() => {
             setArmoryOpen(false);
-            setShopTab('heroes');
+            setShopTab('fixed');
           }}
           onClose={() => setArmoryOpen(false)}
         />
@@ -1367,55 +1284,57 @@ export default function App({ progress, onAccountExit }: {
                 )}
               </div>
             )}
-            {hud.mapPhysicsAlert && (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  background: 'rgba(15, 23, 42, 0.86)',
-                  border: `1px solid ${hud.mapPhysicsAlert.color}`,
-                  color: hud.mapPhysicsAlert.color,
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  letterSpacing: '0.03em',
-                  marginBottom: '4px',
-                  boxShadow: `0 0 12px ${hud.mapPhysicsAlert.color}33`,
-                }}
-              >
-                <span>{hud.mapPhysicsAlert.label}</span>
-                {typeof hud.mapPhysicsAlert.countdownSec === 'number' && (
-                  <span style={{ color: '#f8fafc' }}>{hud.mapPhysicsAlert.countdownSec.toFixed(1)}s</span>
-                )}
-              </div>
-            )}
-            {hud.hazardAlert.active && (
-              <div className="hazard-alert-banner font-display" role="alert" aria-live="assertive">
-                <span>⚠ {hud.hazardAlert.label ?? 'Cảnh báo công trình sắp sập!'}</span>
-                <span className="hazard-alert-timer">{hud.hazardAlert.countdownSec.toFixed(1)}s</span>
-              </div>
-            )}
-            {hud.activeMapDebuffs.length > 0 && (
-              <div className="map-debuff-hud-strip font-display" aria-label="Hiệu ứng sân đang kích hoạt">
-                {hud.activeMapDebuffs.map((d) => (
-                  <span
-                    key={d.id}
-                    className={`map-debuff-chip ${d.source === 'HARDCORE' ? 'hc' : d.source === 'HAZARD' ? 'hazard' : ''}`}
-                    title={`${d.labelVi}: ${d.valueText}`}
-                  >
-                    {d.labelVi} <strong>{d.valueText}</strong>
-                  </span>
-                ))}
-              </div>
-            )}
-            {hud.skillLockActive && (
-              <div className="skill-lock-banner font-display" role="status" aria-live="polite">
-                <span>{hud.skillLockLabel ?? 'Bị khóa chiêu'}</span>
-                <span className="skill-lock-timer">{hud.skillLockRemaining.toFixed(1)}s</span>
-              </div>
-            )}
+            <div className="hud-alerts">
+              {hud.mapPhysicsAlert && (
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    background: 'rgba(15, 23, 42, 0.86)',
+                    border: `1px solid ${hud.mapPhysicsAlert.color}`,
+                    color: hud.mapPhysicsAlert.color,
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    letterSpacing: '0.03em',
+                    marginBottom: '4px',
+                    boxShadow: `0 0 12px ${hud.mapPhysicsAlert.color}33`,
+                  }}
+                >
+                  <span>{hud.mapPhysicsAlert.label}</span>
+                  {typeof hud.mapPhysicsAlert.countdownSec === 'number' && (
+                    <span style={{ color: '#f8fafc' }}>{hud.mapPhysicsAlert.countdownSec.toFixed(1)}s</span>
+                  )}
+                </div>
+              )}
+              {hud.hazardAlert.active && (
+                <div className="hazard-alert-banner font-display" role="alert" aria-live="assertive">
+                  <span>⚠ {hud.hazardAlert.label ?? 'Cảnh báo công trình sắp sập!'}</span>
+                  <span className="hazard-alert-timer">{hud.hazardAlert.countdownSec.toFixed(1)}s</span>
+                </div>
+              )}
+              {hud.activeMapDebuffs.length > 0 && (
+                <div className="map-debuff-hud-strip font-display" aria-label="Hiệu ứng sân đang kích hoạt">
+                  {hud.activeMapDebuffs.map((d) => (
+                    <span
+                      key={d.id}
+                      className={`map-debuff-chip ${d.source === 'HARDCORE' ? 'hc' : d.source === 'HAZARD' ? 'hazard' : ''}`}
+                      title={`${d.labelVi}: ${d.valueText}`}
+                    >
+                      {d.labelVi} <strong>{d.valueText}</strong>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {hud.skillLockActive && (
+                <div className="skill-lock-banner font-display" role="status" aria-live="polite">
+                  <span>{hud.skillLockLabel ?? 'Bị khóa chiêu'}</span>
+                  <span className="skill-lock-timer">{hud.skillLockRemaining.toFixed(1)}s</span>
+                </div>
+              )}
+            </div>
             <div className="skill-dock">
               <button
                 className={`skill-card ${skillHint.basicHighlight}`}
