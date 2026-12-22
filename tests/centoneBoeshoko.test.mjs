@@ -3,6 +3,7 @@ import test from 'node:test';
 import { sound } from '../src/game/audio.ts';
 import { CHARACTER_DEFINITIONS, CHARACTER_LIST } from '../src/game/classes.ts';
 import { StickmanGameEngine } from '../src/game/engine.ts';
+import { localPvpClient } from '../src/game/features/localPvpClient.ts';
 import {
   HERO_PROGRESSION_REGISTRY,
   computeHeroPowerRating,
@@ -22,7 +23,7 @@ import {
   BOESHOKO_SHOCK_SECONDS,
   spendBoeshokoCharge,
 } from '../src/game/heroes/boeshoko.ts';
-import { CENTONE_ATTACKS, inResonance } from '../src/game/heroes/centone.ts';
+import { CENTONE_ATTACKS, CENTONE_CONFIG, CentoneController, inResonance } from '../src/game/heroes/centone.ts';
 import { buildHeroRenderOptions } from '../src/game/render/heroRenderOptions.ts';
 import { createNeutralPose } from '../src/game/rig.ts';
 import { signaturePose, signatureTiming } from '../src/game/rig/signaturePose.ts';
@@ -39,24 +40,34 @@ function training(t, hero) {
   return game;
 }
 
-test('CENTONE and BOESHOKO roster definitions, Tier A+ economy, and Lv.5 progression match spec', () => {
+test('CENTONE (S+) and BOESHOKO (A+) roster definitions, economy, and Lv.5 progression match spec', () => {
   assert.equal(CHARACTER_LIST.filter((h) => h.playable).length, 27);
 
   const centone = CHARACTER_DEFINITIONS.centone;
   assert.ok(centone);
   assert.equal(centone.name, 'CENTONE');
-  assert.equal(centone.titleVi, 'Xạ Thủ Âm Thoa');
-  assert.equal(centone.tier, 'A+');
+  assert.equal(centone.titleVi, 'Đại Tông Sư Âm Thoa');
+  assert.equal(centone.tier, 'S+');
   assert.equal(centone.role, 'marksman');
   assert.equal(centone.weaponStyle, 'resonance_fork');
-  assert.equal(centone.difficultyStars, 4);
-  assert.equal(centone.stats.maxHp, 212);
-  assert.equal(centone.stats.baseAtk, 29);
-  assert.equal(centone.stats.armor, 7);
-  assert.equal(centone.stats.magicArmor, 12);
-  assert.equal(centone.stats.moveSpeed, 368);
-  assert.equal(centone.stats.baseCdE, 6);
+  assert.equal(centone.difficultyStars, 5);
+  assert.equal(centone.difficultyLabel, 'Cộng Hưởng');
+  assert.equal(centone.stats.maxHp, 218);
+  assert.equal(centone.stats.baseAtk, 31);
+  assert.equal(centone.stats.armor, 8);
+  assert.equal(centone.stats.magicArmor, 14);
+  assert.equal(centone.stats.moveSpeed, 382);
+  assert.equal(centone.stats.baseCdE, 5.8);
   assert.equal(centone.stats.baseCdQ, 11);
+
+  assert.equal(getHeroDirectBuyPrice(centone.tier), null);
+  const centoneEmeralds = [1, 2, 3, 4].reduce(
+    (sum, lv) => sum + (getHeroUpgradeCost('centone', lv)?.emeraldsRequired ?? 0),
+    0
+  );
+  assert.equal(centoneEmeralds, 1336);
+  const centoneLv5 = computeHeroPowerRating('centone', 5).current;
+  assert.ok(centoneLv5 >= 965 && centoneLv5 <= 995, `Expected centone Lv.5 power ~980, got ${centoneLv5}`);
 
   const boeshoko = CHARACTER_DEFINITIONS.boeshoko;
   assert.ok(boeshoko);
@@ -74,22 +85,21 @@ test('CENTONE and BOESHOKO roster definitions, Tier A+ economy, and Lv.5 progres
   assert.equal(boeshoko.stats.baseCdE, 5);
   assert.equal(boeshoko.stats.baseCdQ, 10);
 
-  for (const id of ['centone', 'boeshoko']) {
-    assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS[id].tier), 7200);
-    const totalEmeralds = [1, 2, 3, 4].reduce(
-      (sum, lv) => sum + (getHeroUpgradeCost(id, lv)?.emeraldsRequired ?? 0),
-      0
-    );
-    assert.equal(totalEmeralds, 680);
-    const lv5 = computeHeroPowerRating(id, 5).current;
-    assert.ok(lv5 >= 915 && lv5 <= 945, `Expected ${id} Lv.5 power ~930, got ${lv5}`);
-    assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, id, 'hero').toFixed(4), '0.3929');
-    assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, id, 'shards').toFixed(4), '1.6429');
-  }
+  assert.equal(getHeroDirectBuyPrice(boeshoko.tier), 7200);
+  const boeshokoEmeralds = [1, 2, 3, 4].reduce(
+    (sum, lv) => sum + (getHeroUpgradeCost('boeshoko', lv)?.emeraldsRequired ?? 0),
+    0
+  );
+  assert.equal(boeshokoEmeralds, 680);
+  const boeshokoLv5 = computeHeroPowerRating('boeshoko', 5).current;
+  assert.ok(boeshokoLv5 >= 915 && boeshokoLv5 <= 945, `Expected boeshoko Lv.5 power ~930, got ${boeshokoLv5}`);
+  // A+ bucket now has 6 heroes (Centone promoted to S+)
+  assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, 'boeshoko', 'hero').toFixed(4), '0.4583');
+  assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, 'boeshoko', 'shards').toFixed(4), '1.9167');
 
   assert.deepEqual(
     HERO_PROGRESSION_REGISTRY.centone.passiveMilestones.map((m) => m.title),
-    ['Dây Ngân Dài', 'Nhịp Vang Xa', 'Hồi Âm Nhanh', 'Thức Tỉnh · Vạn Âm']
+    ['Tần Số Sắc Bén', 'Dội Âm Trùng Điệp', 'Trường Âm Bền Vững', 'Thức Tỉnh · Giao Hưởng Tuyệt Âm']
   );
   assert.deepEqual(
     HERO_PROGRESSION_REGISTRY.boeshoko.passiveMilestones.map((m) => m.title),
@@ -97,19 +107,46 @@ test('CENTONE and BOESHOKO roster definitions, Tier A+ economy, and Lv.5 progres
   );
 });
 
-test('CENTONE passive resonance, attack specs, and engine damage bonus', (t) => {
+test('CENTONE S+ passive resonance, Harmonic shatter, [R] Pylon echo/detonate, and attack specs', (t) => {
   assert.equal(inResonance(199), false);
   assert.equal(inResonance(200), true);
   assert.equal(inResonance(400), true);
   assert.equal(inResonance(401), false);
   assert.equal(inResonance(-250), true);
 
-  assert.equal(CENTONE_ATTACKS.centoneAttack1.slashRadius, 550);
-  assert.equal(CENTONE_ATTACKS.centoneAir.slashRadius, 550);
-  assert.equal(CENTONE_ATTACKS.centoneSkillE.slashRadius, 500);
+  assert.equal(CENTONE_ATTACKS.centoneAttack1.slashRadius, 580);
+  assert.equal(CENTONE_ATTACKS.centoneAir.slashRadius, 580);
+  assert.equal(CENTONE_ATTACKS.centoneSkillE.slashRadius, 540);
   assert.ok(CENTONE_ATTACKS.centoneSkillE.lungeSpeed < 0);
-  assert.equal(CENTONE_ATTACKS.centoneSkillQ.slashRadius, 850);
-  assert.equal(CENTONE_ATTACKS.centoneSkillQ.activeStart, 0.48);
+  assert.equal(CENTONE_ATTACKS.centoneSkillQ.slashRadius, 950);
+  assert.equal(CENTONE_ATTACKS.centoneSkillQ.activeStart, 0.45);
+  assert.ok(CENTONE_ATTACKS.centoneSkillR);
+
+  // CentoneController: Harmonic 3-stack shatter + E CD refund + Pylon plant/aura/echo/detonate
+  const ctrl = new CentoneController();
+  assert.equal(ctrl.getResonanceBonusPct(1), 0.28);
+  assert.equal(ctrl.getResonanceBonusPct(2), 0.34);
+  assert.equal(ctrl.addHarmonicStack(1).shattered, false);
+  assert.equal(ctrl.addHarmonicStack(1).shattered, false);
+  const sh = ctrl.addHarmonicStack(1, 500, 520);
+  assert.equal(sh.shattered, true);
+  assert.equal(sh.cdRefund, CENTONE_CONFIG.harmonicShatterECdRefund);
+
+  const planted = ctrl.plantOrDetonatePylon(1000, 560, 1, { x: 1300, y: 560 }, 80, 4920, 1, 4);
+  assert.equal(planted.action, 'planted');
+  assert.equal(ctrl.pylon?.maxDuration, 8.5);
+  assert.equal(ctrl.isInResonance(1000, 1280), true);
+  assert.equal(ctrl.isInResonance(1000, 1020), false);
+
+  const echo = ctrl.triggerBeamEchoIfCrossed(1050, 1600, true, 5);
+  assert.equal(echo.echoed, true);
+  assert.equal(echo.superOverdrive, true);
+  assert.ok(ctrl.pylon !== null, 'Lv.5 Q super overdrive must not consume the Pylon');
+
+  const detonated = ctrl.plantOrDetonatePylon(1000, 560, 1, null, 80, 4920, 1, 4);
+  assert.equal(detonated.action, 'detonated');
+  assert.equal(ctrl.pylon, null);
+  assert.equal(ctrl.pylonCooldown, CENTONE_CONFIG.pylonCooldown);
 
   const game = training(t, 'centone');
   game.stats.critRate = 0;
@@ -135,8 +172,8 @@ test('CENTONE passive resonance, attack specs, and engine damage bonus', (t) => 
   const resDmg = dummy.maxHp - dummy.hp;
 
   assert.ok(closeDmg > 0);
-  assert.ok(resDmg > closeDmg * 1.18 && resDmg < closeDmg * 1.32,
-    `Expected ~+24% resonance damage (close=${closeDmg}, res=${resDmg})`);
+  assert.ok(resDmg > closeDmg * 1.22 && resDmg < closeDmg * 1.36,
+    `Expected ~+28% resonance damage (close=${closeDmg}, res=${resDmg})`);
 
   // Verify Centone attack spawns visible full-range sonic shot VFX
   let shotArgs = null;
@@ -229,7 +266,8 @@ test('BOESHOKO electric shock DoT drains HP, scales Boss x0.7, clamps dummy, and
   dummy.invincibleTimer = 0;
   dummy.isBoss = false;
 
-  // Basic hit applies 3s shock at 10 HP/s (5 dmg per 0.5s tick)
+  // Basic hit applies 5s shock at 10 HP/s (5 dmg per 0.5s tick)
+  assert.equal(BOESHOKO_SHOCK_SECONDS, 5);
   dummy.hp = dummy.maxHp;
   p.hitTargets.clear();
   game.applyHit(p, dummy, BOESHOKO_ATTACKS.boeshokoAttack1, false);
@@ -264,12 +302,216 @@ test('BOESHOKO electric shock DoT drains HP, scales Boss x0.7, clamps dummy, and
   game.updateFighter(dummy, 0.5, false);
   assert.equal(dummy.hp, 1);
 
-  // Shock expires and clears cleanly after 3s
+  // Shock expires and clears cleanly after 5s
   dummy.shockTimer = 0.6;
   dummy.shockTickAcc = 0;
   game.updateFighter(dummy, 0.7, false);
   assert.equal(dummy.shockTimer, 0);
   assert.equal(dummy.shockDps, 0);
+});
+
+function pairedPvp(t, p1Hero, p2Hero, matchId) {
+  const previousMute = sound.muted;
+  sound.muted = true;
+  t.after(() => { sound.muted = previousMute; });
+  t.mock.method(sound, 'setBgmScene', () => {});
+  const match = {
+    matchId,
+    roomId: 'TEST',
+    arenaTheme: 'sakura_ruins',
+    bestOf: 3,
+    p1: { name: 'P1', heroId: p1Hero, loadout: null },
+    p2: { name: 'P2', heroId: p2Hero, loadout: null },
+  };
+  const createSide = (mySlot) => {
+    const game = new StickmanGameEngine({}, () => {});
+    game.attachFighterLayers();
+    game.startLocalPvpMatch({ ...match, mySlot });
+    game.pvpSync.roundCountdownTimer = game.otherSide.pvpSync.roundCountdownTimer = 0;
+    return game;
+  };
+  const host = createSide('p1');
+  const guest = createSide('p2');
+  host.stats.critRate = guest.stats.critRate = 0;
+  host.otherSide.stats.critRate = guest.otherSide.stats.critRate = 0;
+  host.player.hp = host.player.maxHp = guest.otherSide.player.hp = guest.otherSide.player.maxHp = 5000;
+  guest.player.hp = guest.player.maxHp = host.otherSide.player.hp = host.otherSide.player.maxHp = 5000;
+  host.playerShield = guest.otherSide.playerShield = 0;
+  guest.playerShield = host.otherSide.playerShield = 0;
+  t.mock.method(localPvpClient, 'sendCombatPacket', (packet) => {
+    const recipient = packet.type === 'pvp_input' ? host : guest;
+    recipient.handleLocalPvpPacket(JSON.parse(JSON.stringify(packet)));
+  });
+  const advance = () => {
+    host.duelSession.advance(1);
+    guest.duelSession.advance(1);
+  };
+  return { host, guest, advance };
+}
+
+test('CENTONE PvP: KeyR plants Pylon, beam echo hits & slows, second KeyR detonates with damage & stun', (t) => {
+  const { host, guest, advance } = pairedPvp(t, 'centone', 'boeshoko', 'pvp-centone-test');
+  host.player.x = guest.otherSide.player.x = 2200;
+  guest.player.x = host.otherSide.player.x = 2500;
+  host.player.facing = guest.otherSide.player.facing = 1;
+  guest.player.facing = host.otherSide.player.facing = -1;
+
+  // Aim cursor at opponent and plant Pylon via KeyR through captureDuel
+  host.duelSession.capture({ kind: 'pointer', op: 'move', button: 0, x: 2500, y: host.arena.groundY - 40 });
+  host.duelSession.capture({ kind: 'key', code: 'KeyR', down: true });
+  host.duelSession.capture({ kind: 'key', code: 'KeyR', down: false });
+  advance();
+  assert.ok(host.centone.pylon !== null, 'Expected Centone Pylon to be planted via KeyR in PvP');
+  assert.equal(host.centone.container.visible, true, 'Expected Centone container visible');
+  assert.ok(guest.otherSide.centone.pylon !== null, 'Expected guest replica to mirror Pylon');
+
+  // Wait for centoneSkillR duration (0.3s) + recoveryCooldown (0.08s) before firing sonic shot across Pylon
+  for (let i = 0; i < 26; i++) advance();
+  // Fire sonic shot across Pylon -> triggers Echo damage + slow on opponent
+  const hpBeforeShot = guest.player.hp;
+  host.triggerAttackFromUi();
+  for (let i = 0; i < 20; i++) advance();
+  assert.ok(guest.player.hp < hpBeforeShot, 'Expected Centone beam/echo to damage real PvP opponent');
+  assert.ok(host.centone.pylon && host.centone.pylon.echoIcd > 0, 'Expected Centone beam crossing Pylon to trigger Echo ICD');
+  assert.equal(host.otherSide.player.hp, guest.player.hp);
+
+  // Press HUD [R] to detonate Pylon -> deals damage & stun in PvP on both host & guest
+  const hpBeforeDetonate = guest.player.hp;
+  host.triggerGrabThrowFromUi();
+  advance();
+  assert.equal(host.centone.pylon, null, 'Expected Pylon cleared after detonation');
+  assert.ok(guest.player.hp < hpBeforeDetonate, 'Expected Centone [R] detonation to deal damage in PvP');
+  assert.ok(guest.player.stunTimer > 0, `Expected Centone [R] detonation stun in PvP, got ${guest.player.stunTimer}`);
+  assert.equal(host.otherSide.player.hp, guest.player.hp);
+});
+
+test('BOESHOKO PvP: 5s shock refreshes & upgrades DPS on heavy hit, and Perfect Deflect grants Tá Lực', (t) => {
+  const { host, guest, advance } = pairedPvp(t, 'boeshoko', 'centone', 'pvp-boeshoko-test');
+  host.player.x = guest.otherSide.player.x = 2400;
+  guest.player.x = host.otherSide.player.x = 2470;
+  host.player.facing = guest.otherSide.player.facing = 1;
+  guest.player.facing = host.otherSide.player.facing = -1;
+
+  // Basic attack applies 5s shock at 10 HP/s
+  host.triggerAttackFromUi();
+  for (let i = 0; i < 18; i++) advance();
+  assert.ok(guest.player.shockTimer > 4.0, `Expected ~5s shock timer on PvP opponent, got ${guest.player.shockTimer}`);
+  assert.equal(guest.player.shockDps, BOESHOKO_SHOCK_BASIC_DPS);
+  assert.equal(host.otherSide.player.hp, guest.player.hp);
+
+  // Wait ~1s so shock timer ticks down, confirming next hit refreshes it & upgrades to heavy 16 HP/s
+  for (let i = 0; i < 60; i++) advance();
+  const shockAfterWait = guest.player.shockTimer;
+  assert.ok(shockAfterWait < 4.5 && shockAfterWait > 3.2, `Expected shock timer to decay, got ${shockAfterWait}`);
+
+  // Step back to Xung Trúc gap-close range so the forward lunge connects cleanly
+  host.player.x = guest.otherSide.player.x = guest.player.x - 190;
+  host.triggerSkillEFromUi();
+  for (let i = 0; i < 28; i++) advance();
+  assert.ok(guest.player.shockTimer > shockAfterWait + 0.5,
+    `Expected shock timer to refresh in PvP (before=${shockAfterWait}, after=${guest.player.shockTimer})`);
+  assert.equal(guest.player.shockDps, BOESHOKO_SHOCK_HEAVY_DPS, 'Expected heavy hit to upgrade shock DPS to 16');
+  assert.ok(guest.player.electrifiedTimer > 0, 'Expected heavy shock to apply electrifiedTimer in PvP');
+  assert.equal(host.otherSide.player.hp, guest.player.hp);
+
+  // Perfect Deflect in PvP grants Tá Lực
+  host.player.boeshokoCharge = 0;
+  host.combatFeel.triggerDeflect();
+  assert.equal(host.combatFeel.isPerfectWindow(), true);
+  const hpBeforeDeflect = host.player.hp;
+  host.handleIncomingPvpHit({
+    dmg: 40,
+    heavy: false,
+    isCrit: false,
+    isPhysical: false,
+    dir: -1,
+    kbX: -80,
+    kbY: 0,
+    stunSec: 0,
+    slowSec: 0,
+    burnDps: 0,
+    burnSec: 0,
+    poisonSec: 0,
+    atkDebuffSec: 0,
+    physVulnSec: 0,
+    combatWeakenSec: 0,
+  });
+  assert.equal(host.player.hp, hpBeforeDeflect);
+  assert.equal(host.player.boeshokoCharge, BOESHOKO_CHARGE_SECONDS);
+});
+
+test('TAKII-RO PvP (as P2): beam 6-stack root, E pull+slam, R spatial+sphere stun, Q Zero-G lift+slow & meteor', (t) => {
+  const { host, guest, advance } = pairedPvp(t, 'boeshoko', 'takiiro', 'pvp-takiiro-test');
+  host.player.x = guest.otherSide.player.x = 2500;
+  guest.player.x = host.otherSide.player.x = 2200;
+  host.player.facing = guest.otherSide.player.facing = -1;
+  guest.player.facing = host.otherSide.player.facing = 1;
+
+  // 1. P2 fires 6 green beams via capture -> triggers Root stun on real P1 opponent
+  guest.duelSession.capture({ kind: 'pointer', op: 'move', button: 0, x: 2500, y: host.arena.groundY - 48 });
+  let sawRootStun = false;
+  for (let shot = 0; shot < 7; shot++) {
+    guest.duelSession.capture({ kind: 'pointer', op: 'press', button: 0, x: 2500, y: host.arena.groundY - 48 });
+    guest.duelSession.capture({ kind: 'pointer', op: 'release', button: 0, x: 2500, y: host.arena.groundY - 48 });
+    for (let f = 0; f < 32; f++) {
+      advance();
+      if (host.player.stunTimer > 0) sawRootStun = true;
+    }
+  }
+  assert.ok(host.player.hp < 5000, 'Expected Takii-ro P2 beams to damage P1');
+  assert.ok(sawRootStun, 'Expected 6-stack Xiềng Trọng Lực to root P1 in PvP');
+  assert.equal(guest.otherSide.player.hp, host.player.hp);
+
+  // 2. P2 [E] Pull + Slam carries P1 closer and deals slam damage
+  host.player.x = guest.otherSide.player.x = 2620;
+  guest.player.x = host.otherSide.player.x = 2200;
+  const hpBeforeE = host.player.hp;
+  guest.duelSession.capture({ kind: 'pointer', op: 'move', button: 0, x: 2620, y: host.arena.groundY - 48 });
+  guest.triggerSkillEFromUi();
+  for (let i = 0; i < 65; i++) advance();
+  assert.ok(host.player.hp < hpBeforeE, 'Expected Takii-ro [E] pull slam to damage P1');
+  assert.ok(host.player.x < 2520, `Expected Takii-ro [E] to pull P1 closer, got x=${host.player.x}`);
+
+  // 3. P2 [R] via HUD triggerGrabThrowFromUi() activates Spatial Strike, second [R] Sphere Slam stuns P1 cleanly
+  guest.triggerGrabThrowFromUi();
+  advance();
+  assert.ok(guest.takiiro.rBuffTimer > 0, 'Expected HUD [R] to activate Takii-ro Spatial Strike in PvP');
+  host.player.x = guest.otherSide.player.x = guest.player.x + 80;
+  host.player.stunTimer = 0;
+  host.player.state = 'idle';
+  const hpBeforeSphere = host.player.hp;
+  guest.triggerGrabThrowFromUi();
+  let sawSphereStun = false;
+  for (let i = 0; i < 120; i++) {
+    advance();
+    if (host.player.stunTimer > 0 && host.player.state === 'stunned') sawSphereStun = true;
+  }
+  assert.ok(host.player.hp < hpBeforeSphere, 'Expected Takii-ro [R] Sphere Slam to damage P1 in PvP');
+  assert.ok(sawSphereStun, 'Expected Takii-ro [R] Sphere Slam detonation to stun P1 without impaled overwrite');
+
+  // 4. P2 [Q] Zero-G Zone lifts and slows P1 inside zone, and Meteor Impact deals damage
+  host.player.x = guest.otherSide.player.x = 2400;
+  host.player.y = guest.otherSide.player.y = host.arena.groundY;
+  host.player.state = 'idle';
+  host.player.stunTimer = 0;
+  host.player.slowTimer = 0;
+  guest.player.x = host.otherSide.player.x = 2200;
+  guest.energy = host.otherSide.energy = 100;
+  const hpBeforeQ = host.player.hp;
+  const groundY = host.arena.groundY;
+  guest.duelSession.capture({ kind: 'pointer', op: 'move', button: 0, x: 2400, y: groundY - 40 });
+  guest.triggerSkillQFromUi();
+  let sawLift = false;
+  let sawSlow = false;
+  for (let i = 0; i < 140; i++) {
+    advance();
+    if (host.player.y < groundY - 25) sawLift = true;
+    if (host.player.slowTimer > 0) sawSlow = true;
+    assert.equal(guest.otherSide.player.y, host.player.y);
+  }
+  assert.ok(sawLift, 'Expected Takii-ro [Q] Zero-G Zone to lift P1 in PvP');
+  assert.ok(sawSlow, 'Expected Takii-ro [Q] Zero-G Zone to slow P1 in PvP');
+  assert.ok(host.player.hp < hpBeforeQ, 'Expected Takii-ro [Q] Meteor Impact to damage P1 in PvP');
 });
 
 test('signaturePose, render options, HUD status pills, and skill hints for both heroes', () => {
@@ -317,8 +559,10 @@ test('signaturePose, render options, HUD status pills, and skill hints for both 
   const centonePillsOff = buildHeroStatusPills({ ...basePillSource, characterId: 'centone', centoneResonance: false });
   assert.equal(centonePillsOff[0]?.label, 'CỘNG HƯỞNG');
   assert.equal(centonePillsOff[0]?.value, '4–8 m');
-  const centonePillsOn = buildHeroStatusPills({ ...basePillSource, characterId: 'centone', centoneResonance: true });
-  assert.equal(centonePillsOn[0]?.value, '+24%');
+  const centonePillsOn = buildHeroStatusPills({ ...basePillSource, characterId: 'centone', centoneResonance: true, centoneHarmonicStacks: 2, centonePylonRemaining: 5.5 });
+  assert.equal(centonePillsOn[0]?.value, '+28%');
+  assert.ok(centonePillsOn.some((p) => p.id === 'centone.harmonic' && p.value === '2/3'));
+  assert.ok(centonePillsOn.some((p) => p.id === 'centone.pylon'));
 
   const boeshokoPills = buildHeroStatusPills({ ...basePillSource, characterId: 'boeshoko', boeshokoCharge: 3.4 });
   assert.equal(boeshokoPills[0]?.label, 'TÁ LỰC');
@@ -326,10 +570,11 @@ test('signaturePose, render options, HUD status pills, and skill hints for both 
   assert.equal(boeshokoPills[0]?.detail, 'E/Q +30%');
   assert.equal(buildHeroStatusPills({ ...basePillSource, characterId: 'boeshoko', boeshokoCharge: 0 }).length, 0);
 
-  const centoneHints = buildHeroSkillHint({ ...basePillSource, characterId: 'centone' });
+  const centoneHints = buildHeroSkillHint({ ...basePillSource, characterId: 'centone', centonePylonRemaining: 0, centonePylonCooldown: 0 });
   assert.equal(centoneHints.basicLabel, 'TAM ÂM');
   assert.equal(centoneHints.skillELabel, 'NGHỊCH ÂM');
   assert.equal(centoneHints.skillQLabel, 'TUYỆT ÂM');
+  assert.ok(centoneHints.extraButtons.some((b) => b.keyLabel === 'R' && b.label === 'TRỤ ÂM'));
 
   const boeshokoHints = buildHeroSkillHint({ ...basePillSource, characterId: 'boeshoko' });
   assert.equal(boeshokoHints.basicLabel, 'LIÊN CÔN');

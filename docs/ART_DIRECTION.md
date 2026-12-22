@@ -17,3 +17,9 @@
 1. Đọc được vị trí nhân vật, vũ khí, đường đạn và tín hiệu nguy hiểm. Dùng hình dạng, viền hoặc nhịp chuyển động để phân biệt các tín hiệu ngay cả khi mất thông tin màu.
 2. Nhìn rõ hướng, điểm chạm và thời điểm đòn có hiệu lực. Ép nền và lớp trang trí xuống khi chúng cạnh tranh với thông tin combat.
 3. Dành độ sáng, độ phủ và chuyển động mạnh nhất cho cao trào như Q, đổi pha Boss và finisher. Mỗi chiêu giữ một mô-típ chính qua cả chuẩn bị, tác động và tan hiệu ứng.
+
+## Cập nhật mỹ thuật tướng SS/S+ (2026-12)
+
+- **ChinD & Mujinkafu (`src/game/render/ssAssassinVisuals.ts`):** Chuyển hướng sắc thái lạnh và sắc nét hơn — áo choác/haori cắt đa giác nhiều tầng, dải mắt xếch lạnh, bao kiếm trang trí có vòng hư không/đốm băng nhẹ, giữ nguyên nhận diện ở thang xám và đồng bộ giữa lobby, preview và chiến đấu.
+- **Takii-ro (`src/game/heroes/takiiro.ts`):** Nâng cấp VFX tia lục xoắn kép, vòng ấn lục giác khi `[E]`, xung chấn Quyền Không Gian khi `[R]`, và thiên thạch hắc diện thạch đa diện khi `[Q]`.
+- **Centone S+ (`src/game/heroes/centone.ts`, `src/game/vfx.ts`, `src/game/render/signatureHeroVisuals.ts`):** Bổ sung Trụ Cộng Hưởng pha lê `[R]`, 3 mảnh tinh thể âm thoa quay quanh áo, và sóng đôi ngược pha trên tia âm thanh.

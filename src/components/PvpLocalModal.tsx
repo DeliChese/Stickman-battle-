@@ -138,7 +138,7 @@ export function PvpLocalModal({
   const portraitIds = useMemo(() => {
     if (!open || (room?.phase !== 'draft' && room?.phase !== 'reveal')) return [];
     // Prepare portraits during draft even when the opposing pick is still hidden.
-    return ['moutte', 'kohano', 'enader'] as const;
+    return ['moutte', 'kohano', 'enader', 'takiiro', 'centone', 'boeshoko'] as const;
   }, [open, room?.phase]);
   const portraits = useHeroPortraits(portraitIds);
 

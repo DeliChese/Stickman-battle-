@@ -4,8 +4,8 @@
 
 ## 1. Roster Tier Distribution & Economy
 
-- **Total Playable Heroes:** 27 (3 SS · 4 S+ · 6 S · 7 A+ · 4 A · 3 B — Option A anti-inflation rebalance)
-- **Acquisition Split:** 7 Gacha-Only (SS, S+) · 20 Direct-Buy (S, A+, A, B)
+- **Total Playable Heroes:** 27 (3 SS · 5 S+ · 6 S · 6 A+ · 4 A · 3 B — Option A anti-inflation rebalance)
+- **Acquisition Split:** 8 Gacha-Only (SS, S+) · 19 Direct-Buy (S, A+, A, B)
 - **Hero Gacha Cost:** 220 Souls / 1 roll · 1980 Souls / 10 rolls · Shards per unlock/upgrade: 40
 - **Pity Thresholds:** Guaranteed ≥ S Hero at 25 rolls · Guaranteed ≥ S+ Hero at 70 rolls
 - **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 27 heroes share 30 permanent unlocks and keep three independent presets each. Each preset has a **15-point cap** with 10 core points (three branches and three bridges) and 5 PvE tactical points (natural and expansion hazards, counters, elite and boss encounters). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Souls**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Souls refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
@@ -13,9 +13,9 @@
 | Tier | Count | Direct Buy | Cinematic Slot | Lv.5 Power Target | Lv.1→Lv.5 Emeralds | Full Hero Gacha % | Shards (1–5) Gacha % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **SS** | 3 | Gacha-Only | Yes | 1005 | 1,790 (180/320/510/780) | 0.30% | 1.80% |
-| **S+** | 4 | Gacha-Only | Yes | 980 | 1,336 (136/240/380/580) | 0.80% | 4.00% |
+| **S+** | 5 | Gacha-Only | Yes | 980 | 1,336 (136/240/380/580) | 0.80% | 4.00% |
 | **S** | 6 | 12,750 Souls | No | 955 | 986 (100/176/280/430) | 2.10% | 9.00% |
-| **A+** | 7 | 7,200 Souls | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
+| **A+** | 6 | 7,200 Souls | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
 | **A** | 4 | 3,900 Souls | No | 905 | 487 (35/74/148/230) | 3.45% | 14.20% |
 | **B** | 3 | 1,800 Souls | No | 880 | 340 (24/52/104/160) | 6.60% | 23.50% |
 
@@ -26,26 +26,26 @@
 
 | Hero | ID | Tier | Role | Diff ★ | Label | Power/Mob | HP | ATK | ARM/MR | SPD | DmgMult | Lv.1→Lv.5 Power | Full Pull % | Shard Pull % | Direct Buy |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 31 | 0/10 | 405 | 1.15 | 568→1017 | 0.1000% | 0.6000% | Gacha |
+| **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 36 | 0/10 | 446 | 1.32 | 570→1017 | 0.1000% | 0.6000% | Gacha |
 | **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 566→1003 | 0.1000% | 0.6000% | Gacha |
 | **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 565→1011 | 0.1000% | 0.6000% | Gacha |
-| **CHRONOS** | `chronos` | **S+** | mage | 5★ | Chiến Thuật | 8/6 | 205 | 28 | 6/22 | 364 | 1.06 | 549→981 | 0.2462% | 1.2308% | Gacha |
-| **ENADER** | `enader` | **S+** | marksman | 4★ | Đột Kích | 8/4 | 200 | 28 | 8/12 | 350 | 1.08 | 548→980 | 0.0615% (0.25×) | 0.3077% | Gacha |
-| **KENSEI** | `kensei` | **S+** | fighter | 6★ | Siêu Khó | 8/6 | 240 | 29 | 14/10 | 374 | 1.08 | 553→986 | 0.2462% | 1.2308% | Gacha |
-| **TAKII-RO** | `takiiro` | **S+** | hybrid | 6★ | Siêu Khó | 8/6 | 225 | 30 | 11/17 | 376 | 1.08 | 549→981 | 0.2462% | 1.2308% | Gacha |
+| **CENTONE** | `centone` | **S+** | marksman | 5★ | Cộng Hưởng | 8/7 | 218 | 31 | 8/14 | 382 | 1.09 | 549→981 | 0.1882% | 0.9412% | Gacha |
+| **CHRONOS** | `chronos` | **S+** | mage | 5★ | Chiến Thuật | 8/6 | 205 | 28 | 6/22 | 364 | 1.06 | 549→981 | 0.1882% | 0.9412% | Gacha |
+| **ENADER** | `enader` | **S+** | marksman | 4★ | Đột Kích | 8/4 | 200 | 28 | 8/12 | 350 | 1.08 | 548→980 | 0.0471% (0.25×) | 0.2353% | Gacha |
+| **KENSEI** | `kensei` | **S+** | fighter | 6★ | Siêu Khó | 8/6 | 240 | 29 | 14/10 | 374 | 1.08 | 553→986 | 0.1882% | 0.9412% | Gacha |
+| **TAKII-RO** | `takiiro` | **S+** | hybrid | 6★ | Siêu Khó | 8/6 | 225 | 30 | 11/17 | 376 | 1.08 | 549→981 | 0.1882% | 0.9412% | Gacha |
 | **ALKONE** | `alkone` | **S** | assassin | 6★ | Siêu Khó | 7/7 | 205 | 29 | 4/8 | 370 | 1.05 | 537→955 | 0.3500% | 1.5000% | 12,750 |
 | **DENRAI** | `denrai` | **S** | marksman | 5★ | Căn Nhịp | 8/7 | 210 | 27 | 0/8 | 385 | 1.06 | 540→962 | 0.3500% | 1.5000% | 12,750 |
 | **KOHANO** | `kohano` | **S** | assassin | 5★ | Săn Lẻ | 8/9 | 220 | 30 | 8/10 | 412 | 1.06 | 537→955 | 0.3500% | 1.5000% | 12,750 |
 | **MOUTTE** | `moutte` | **S** | mage | 4★ | Đột Kích | 8/8 | 215 | 31 | 7/16 | 362 | 1.06 | 538→957 | 0.3500% | 1.5000% | 12,750 |
 | **RONIN** | `ronin` | **S** | fighter | 3★ | Cân Bằng | 8/5 | 255 | 31 | 22/15 | 364 | 1.12 | 537→956 | 0.3500% | 1.5000% | 12,750 |
 | **TFUNEON** | `tfuneon` | **S** | hybrid | 5★ | Kỹ Năng Cao | 8/5 | 255 | 31 | 27/18 | 360 | 1.12 | 539→959 | 0.3500% | 1.5000% | 12,750 |
-| **ACHIKO** | `achiko` | **A+** | hybrid | 4★ | Tâm Ngắm | 7/6 | 201 | 30 | 6/10 | 392 | 1.08 | 525→932 | 0.3929% | 1.6429% | 7,200 |
-| **AODAWA** | `aodawa` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 266 | 34 | 19/9 | 340 | 1.12 | 527→934 | 0.3929% | 1.6429% | 7,200 |
-| **BOESHOKO** | `boeshoko` | **A+** | fighter | 4★ | Phản Kích | 8/5 | 252 | 31 | 17/11 | 356 | 1.08 | 526→932 | 0.3929% | 1.6429% | 7,200 |
-| **CENTONE** | `centone` | **A+** | marksman | 4★ | Cự Ly | 7/6 | 212 | 29 | 7/12 | 368 | 1.04 | 524→930 | 0.3929% | 1.6429% | 7,200 |
-| **G-NYX** | `gnyx` | **A+** | summoner | 6★ | Kỹ Thuật | 7/5 | 218 | 29 | 6/16 | 356 | 1.16 | 521→924 | 0.3929% | 1.6429% | 7,200 |
-| **JURAEN** | `juraen` | **A+** | hybrid | 6★ | Siêu Khó | 7/6 | 235 | 28 | 12/8 | 360 | 1.08 | 527→928 | 0.3929% | 1.6429% | 7,200 |
-| **TAKAYO** | `takayo` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 280 | 31 | 26/16 | 348 | 1.1 | 527→934 | 0.3929% | 1.6429% | 7,200 |
+| **ACHIKO** | `achiko` | **A+** | hybrid | 4★ | Tâm Ngắm | 7/6 | 201 | 30 | 6/10 | 392 | 1.08 | 525→932 | 0.4583% | 1.9167% | 7,200 |
+| **AODAWA** | `aodawa` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 266 | 34 | 19/9 | 340 | 1.12 | 527→934 | 0.4583% | 1.9167% | 7,200 |
+| **BOESHOKO** | `boeshoko` | **A+** | fighter | 4★ | Phản Kích | 8/5 | 252 | 31 | 17/11 | 356 | 1.08 | 526→932 | 0.4583% | 1.9167% | 7,200 |
+| **G-NYX** | `gnyx` | **A+** | summoner | 6★ | Kỹ Thuật | 7/5 | 218 | 29 | 6/16 | 356 | 1.16 | 521→924 | 0.4583% | 1.9167% | 7,200 |
+| **JURAEN** | `juraen` | **A+** | hybrid | 6★ | Siêu Khó | 7/6 | 235 | 28 | 12/8 | 360 | 1.08 | 527→928 | 0.4583% | 1.9167% | 7,200 |
+| **TAKAYO** | `takayo` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 280 | 31 | 26/16 | 348 | 1.1 | 527→934 | 0.4583% | 1.9167% | 7,200 |
 | **HUYIYANG** | `huyiyang` | **A** | marksman | 3★ | Bùng Nổ | 7/6 | 215 | 28 | 5/10 | 394 | 1.06 | 514→901 | 0.8625% | 3.5500% | 3,900 |
 | **NAGOZAE** | `nagozae` | **A** | assassin | 5★ | Tốc Biến | 7/9 | 196 | 26 | 4/8 | 422 | 1.02 | 514→900 | 0.8625% | 3.5500% | 3,900 |
 | **OCEANOR** | `oceanor` | **A** | summoner | 3★ | Kỹ Thuật | 7/5 | 238 | 30 | 10/18 | 374 | 1.08 | 513→903 | 0.8625% | 3.5500% | 3,900 |
@@ -190,12 +190,12 @@
 - **Lv.4 — Song Côn Liên Hoàn:** Giảm 5% hồi chiêu.
 - **Lv.5 — Thức Tỉnh · Trúc Hỏa:** +16% sát thương E và Q.
 
-### CENTONE (`centone` · A+ · marksman)
-- **Lv.5 Scaling Bonus:** +32% HP · +40% ATK · +9 Armor · +13 MR · Power Rating 524 → **930**
-- **Lv.2 — Dây Ngân Dài:** +8% sát thương CRIT.
-- **Lv.3 — Nhịp Vang Xa:** +1 năng lượng mỗi lần đánh trúng.
-- **Lv.4 — Hồi Âm Nhanh:** Giảm 5% hồi chiêu.
-- **Lv.5 — Thức Tỉnh · Vạn Âm:** +18% sát thương E và Q.
+### CENTONE (`centone` · S+ · marksman)
+- **Lv.5 Scaling Bonus:** +48% HP · +56% ATK · +13 Armor · +18 MR · Power Rating 549 → **981**
+- **Lv.2 — Tần Số Sắc Bén:** Cộng Hưởng tăng +28% → +34% ST & +10% ST Chí Mạng.
+- **Lv.3 — Dội Âm Trùng Điệp:** Sát thương Dội Âm Trụ [R] tăng +25% & hồi +1.5 Năng Lượng mỗi đòn trúng.
+- **Lv.4 — Trường Âm Bền Vững:** Thời gian Trụ Cộng Hưởng [R] tăng 7.0s → 8.5s, giảm 6% hồi chiêu & làm chậm [E] +0.8s.
+- **Lv.5 — Thức Tỉnh · Giao Hưởng Tuyệt Âm:** [Q] và Nổ Trụ [R] tăng +22% ST; tia [Q] xuyên Trụ kích hoạt Siêu Dội Âm (1.5× ST mà không phá Trụ).
 
 ### OCEANOR (`oceanor` · A+ · summoner)
 - **Lv.5 Scaling Bonus:** +38% HP · +38% ATK · +14 Armor · +16 MR · Power Rating 516 → **933**

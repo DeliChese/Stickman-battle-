@@ -21,6 +21,8 @@ export const ENADER_CONFIG = {
   stealthSpeedBonus: 0,
   cityCooldownAfterEnd: 10.0,
   cityVisionZoomDivisor: 1.4, // +40% map view range strictly while [E] City Illusion is active
+  cityReloadMult: 0.7, // -30% reload time inside City Illusion (2.0s->1.4s, Lv.2 1.7s->1.19s)
+  cityMoveSpeedBonus: 0.14, // +14% move speed inside City Illusion (350->399 px/s)
   sniperCooldown: 17.0,
   sniperFireInterval: 2.0,
   sniperLaserTelegraph: 0.28,
@@ -121,6 +123,7 @@ export interface EnaderSnapshot {
   npcTotal: number;
   stealthTimer: number;
   sniperActive: boolean;
+  sniperUnlocked: boolean;
   sniperFireCd: number;
   sniperCharging: boolean;
   cityVisionActive: boolean;
@@ -191,6 +194,7 @@ export class EnaderController {
   public cityCooldownPending = false;
   public stealthTimer = 0;
   public sniperActive = false;
+  public sniperUnlocked = false;
   public sniperFireCooldown = 0;
   public sniperTelegraphTimer = 0;
   public sniperShotsFiredThisUlt = 0;
@@ -236,6 +240,7 @@ export class EnaderController {
     this.cityCooldownPending = false;
     this.stealthTimer = 0;
     this.sniperActive = false;
+    this.sniperUnlocked = false;
     this.sniperFireCooldown = 0;
     this.sniperTelegraphTimer = 0;
     this.sniperShotsFiredThisUlt = 0;
@@ -264,6 +269,7 @@ export class EnaderController {
       npcTotal: ENADER_CONFIG.npcCount,
       stealthTimer: Math.max(0, this.stealthTimer),
       sniperActive: this.sniperActive,
+      sniperUnlocked: this.sniperUnlocked,
       sniperFireCd: Math.max(0, this.sniperFireCooldown),
       sniperCharging: this.sniperTelegraphTimer > 0,
       cityVisionActive: this.isCityVisionActive(),
@@ -281,11 +287,13 @@ export class EnaderController {
     return this.isCityVisionActive() ? ENADER_CONFIG.cityVisionZoomDivisor : 1.0;
   }
 
-  /** Lv.2: Reload duration (2.0s base, 1.7s at Lv.2+) */
+  /** Reload duration (2.0s base, 1.7s at Lv.2+; -30% inside City Illusion). */
   public getReloadSeconds(heroLevel: number): number {
-    return heroLevel >= 2
+    const base = heroLevel >= 2
       ? Math.max(0.5, ENADER_CONFIG.pistolReloadSeconds - ENADER_CONFIG.lv2ReloadReductionSec)
       : ENADER_CONFIG.pistolReloadSeconds;
+    if (!this.cityActive) return base;
+    return Math.max(0.5, Number((base * ENADER_CONFIG.cityReloadMult).toFixed(2)));
   }
 
   /** Lv.3: +15% Posture Break while City Illusion is active */
@@ -312,9 +320,11 @@ export class EnaderController {
     return shotDecay * lv5Mult;
   }
 
-  /** Lv.5: +12% Move Speed for 1.5s after a City NPC is destroyed */
+  /** +14% Move Speed inside City Illusion; Lv.5 adds +12% Move Speed for 1.5s after a City NPC is destroyed. */
   public getMoveSpeedMult(heroLevel: number): number {
-    return heroLevel >= 5 && this.npcKillSpeedTimer > 0 ? 1 + ENADER_CONFIG.lv5NpcDeathSpeedBonus : 1.0;
+    const cityMult = this.cityActive ? 1 + ENADER_CONFIG.cityMoveSpeedBonus : 1.0;
+    const npcMult = heroLevel >= 5 && this.npcKillSpeedTimer > 0 ? 1 + ENADER_CONFIG.lv5NpcDeathSpeedBonus : 1.0;
+    return cityMult * npcMult;
   }
 
   /** Consumes newly destroyed NPC count and returns Lv.5 Energy gain (and arms speed buff). */
@@ -419,16 +429,29 @@ export class EnaderController {
   }
 
   public canActivateSniper(): boolean {
-    return this.cityActive && this.npcs.length > 0 && !this.sniperActive;
+    return this.cityActive && this.npcs.length > 0 && !this.sniperUnlocked;
   }
 
   public activateSniper(): boolean {
     if (!this.canActivateSniper()) return false;
     this.sniperActive = true;
+    this.sniperUnlocked = true;
     this.sniperFireCooldown = 0;
     this.sniperTelegraphTimer = 0;
     this.sniperShotsFiredThisUlt = 0;
     return true;
+  }
+
+  /** Toggles between Scouter Rail-Sniper and Tactical Pistol inside City Illusion after [Q] is unlocked. */
+  public toggleWeaponMode(): 'pistol' | 'sniper' | null {
+    if (!this.cityActive || this.npcs.length === 0 || !this.sniperUnlocked) return null;
+    this.sniperActive = !this.sniperActive;
+    if (!this.sniperActive) {
+      // Cancel pending laser telegraph cleanly, while preserving cooldown & shot decay (no exploit).
+      this.sniperTelegraphTimer = 0;
+      this.sniperLockedLine = null;
+    }
+    return this.sniperActive ? 'sniper' : 'pistol';
   }
 
   public beginSniperShot(
@@ -576,6 +599,7 @@ export class EnaderController {
     if (!this.cityActive) return false;
     this.cityActive = false;
     this.sniperActive = false;
+    this.sniperUnlocked = false;
     this.sniperTelegraphTimer = 0;
     this.sniperLockedLine = null;
     this.stealthTimer = 0;

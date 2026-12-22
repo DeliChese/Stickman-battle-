@@ -21,7 +21,7 @@ export const ARENA_CENTER_X = 2500; // 50m dead center of the 100m arena!
 export const LOBBY_PLAYER_X = 2370;
 export const LOBBY_DUMMY_X = 2640;
 export const LOBBY_CAM_X = 2515;
-export const CHIND_E_RANGE_PX = 10 * PIXELS_PER_METER; // 10 meters = 500px!
+export const CHIND_E_RANGE_PX = 11.5 * PIXELS_PER_METER; // 11.5 meters = 575px!
 
 export const ENEMY_STRIKER_PALETTE: FighterPalette = {
   core: 0x0d0914,

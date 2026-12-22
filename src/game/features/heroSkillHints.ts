@@ -69,7 +69,7 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
   if (s.alkoneEmpoweredStabReady) return 'STAB!!';
   if (s.denraiCoinActive && s.denraiCoinZone === 'perfect') return 'VENOM!!';
   if (s.denraiCoinActive && s.denraiCoinZone === 'danger') return 'DANGER!';
-  if (s.chindAimingE) return 'FIRE 10M!';
+  if (s.chindAimingE) return 'FIRE 11.5M!';
   if (s.chindSwordMode) return 'BLINK SLASH';
 
   switch (s.characterId) {
@@ -238,7 +238,7 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
     case 'aether':
       return s.aetherBeamTimer > 0 ? '360° BEAM!' : '360° BEAM';
     case 'chind':
-      return s.chindAimingE ? 'LOCK FIRE!' : '10M SPEAR';
+      return s.chindAimingE ? 'LOCK FIRE!' : '11.5M SPEAR';
     case 'denrai':
       return 'COIN+INV';
     case 'alkone':
@@ -530,6 +530,46 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
         },
       ];
 
+    case 'centone': {
+      const active = (s.centonePylonRemaining ?? 0) > 0;
+      const cd = s.centonePylonCooldown ?? 0;
+      return [
+        {
+          id: 'centone.pylonR',
+          keyLabel: 'R',
+          action: 'skillR',
+          label: active ? 'NỔ TRỤ!' : 'TRỤ ÂM',
+          title:
+            'Đặt Trụ Cộng Hưởng (7s · Lv.4: 8.5s): mở rộng vùng +28% ST & dội âm khi đòn bắn xuyên trụ. Bấm [R] lần 2 để kích nổ AoE (Choáng 0.8s; Boss chậm 25%).',
+          icon: 'sparkle',
+          iconColor: active ? '#78fff4' : cd > 0 ? '#94a3b8' : '#c084fc',
+          highlight: active ? 'ready-ult' : cd <= 0 ? 'air-ready' : '',
+          overlayText: active ? `${s.centonePylonRemaining}s` : cd > 0 ? `${cd}s` : undefined,
+        },
+      ];
+    }
+
+    case 'enader':
+      return s.enaderCityActive
+        ? [
+            {
+              id: 'enader.toggleWeapon',
+              keyLabel: 'R',
+              action: 'skillR',
+              label: s.enaderSniperActive
+                ? '→ SÚNG LỤC'
+                : s.enaderSniperUnlocked
+                ? '→ SNIPER'
+                : 'SÚNG LỤC',
+              title:
+                'Trong Ảo Ảnh Thành Phố, bấm [R] chuyển qua lại giữa Súng Tỉa Scouter và Súng Lục (nạp đạn nhanh hơn 30% & chạy nhanh +14%).',
+              icon: 'crosshair',
+              iconColor: s.enaderSniperUnlocked ? '#22d3ee' : '#94a3b8',
+              highlight: s.enaderSniperUnlocked ? 'ready-ult' : '',
+            },
+          ]
+        : [];
+
     case 'takiiro': {
       const rBuff = s.takiiroRBuffRemaining ?? 0;
       const rCd = s.takiiroRCooldown ?? 0;
@@ -698,7 +738,7 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
   const basicLegendText =
     s.characterId === 'chind'
       ? s.chindAimingE
-        ? 'Phóng xích 10m'
+        ? 'Phóng xích 11.5m'
         : s.chindSwordMode
         ? 'LMB CRIT · RMB Biến hoa'
         : 'Quăng xích'

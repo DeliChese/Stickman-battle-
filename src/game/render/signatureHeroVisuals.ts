@@ -6,6 +6,8 @@ export interface SignatureHeroVisualOptions {
   weaponHero?: CharacterId;
   attackProgress?: number;
   boeshokoCharged?: boolean;
+  centoneHarmonicStacks?: number;
+  centonePylonActive?: boolean;
   fighterState?: FighterState;
 }
 
@@ -24,7 +26,7 @@ export function renderSignatureHeroVisuals(
 
   const motion = opts.fighterState ? signatureTiming(opts.fighterState, opts.attackProgress ?? 0) : undefined;
   if (opts.weaponHero === 'centone') {
-    drawCentoneVisuals(gl, bd, joints, facing, palette, scale, alphaMult, clock, motion, opts.fighterState);
+    drawCentoneVisuals(gl, bd, joints, facing, palette, scale, alphaMult, clock, motion, opts);
   } else {
     drawBoeshokoVisuals(gl, bd, joints, facing, palette, scale, alphaMult, clock, motion, opts);
   }
@@ -40,8 +42,9 @@ function drawCentoneVisuals(
   alpha: number,
   clock: number,
   motion: ReturnType<typeof signatureTiming>,
-  state?: FighterState
+  opts: SignatureHeroVisualOptions
 ): void {
+  const state = opts.fighterState;
   const headR = 11.5 * s;
   const hx = j.head.x;
   const hy = j.head.y;
@@ -235,7 +238,25 @@ function drawCentoneVisuals(
   gl.circle(corePos.x, corePos.y, (5.5 + strike * 2.5) * s).fill({ color: 0x78fff4, alpha: 0.25 * alpha });
   gl.circle(corePos.x, corePos.y, (2.6 + strike * 1.1) * s).fill({ color: 0xfdf4ff, alpha: 0.96 * alpha });
 
-  // 4. Skill Q / Heavy Wind-up Focus Rings & Active Sonic Pulse Arcs
+  // 4. Orbiting S+ Harmonic Crystal Tuning Shards around Centone's coat
+  const shardCount = 3;
+  const stacks = opts.centoneHarmonicStacks ?? 0;
+  const pylonOn = Boolean(opts.centonePylonActive);
+  for (let i = 0; i < shardCount; i++) {
+    const lit = i < stacks || pylonOn || ult;
+    const ang = clock * (ult || pylonOn ? 3.8 : 2.1) + (i * Math.PI * 2) / shardCount;
+    const ox = j.chest.x + Math.cos(ang) * (ult ? 30 : 25) * s;
+    const oy = j.chest.y + 4 * s + Math.sin(ang) * 11 * s;
+    gl.poly([ox, oy - 5.5 * s, ox + 3.6 * s, oy, ox, oy + 5.5 * s, ox - 3.6 * s, oy]).fill({
+      color: lit ? 0x78fff4 : 0xc084fc,
+      alpha: (lit ? 0.92 : 0.45) * alpha,
+    });
+    if (lit) {
+      gl.circle(ox, oy, 7.2 * s).fill({ color: 0x78fff4, alpha: 0.24 * alpha });
+    }
+  }
+
+  // 5. Skill Q / Heavy Wind-up Focus Rings & Active Sonic Pulse Arcs
   const mouth = pt(reach + 4, 0);
   if (motion && !motion.active && (ult || heavy)) {
     const ringCount = ult ? 3 : 2;

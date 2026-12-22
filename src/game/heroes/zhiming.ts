@@ -11,7 +11,8 @@ const FIRE_DURATION = 6.0;
 const FIRE_DMG_PER_STACK = 0.12; // +12% per stack -> max +72%!
 const BOSS_MARK_SCALE = 0.7;
 export const ZHIMING_Q_DRAW_DURATION = 2.0;
-const MAX_DRAGON_PATH_LEN = 1800 * DRAWN_ULTIMATE_RANGE_MULT;
+export const ZHIMING_Q_VISION_MULT = 1.45;
+const MAX_DRAGON_PATH_LEN = 1800 * ZHIMING_Q_VISION_MULT;
 
 export interface ZhiMingEnemyTarget {
   id: number;
@@ -484,7 +485,7 @@ export class ZhiMingController {
     const pts: Vec2[] = [];
     const steps = 26;
     const startX = playerX - playerFacing * 110;
-    const span = 860 * DRAWN_ULTIMATE_RANGE_MULT * playerFacing;
+    const span = 860 * ZHIMING_Q_VISION_MULT * playerFacing;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const x = startX + span * t;

@@ -4,6 +4,9 @@ export interface HeroStatusPillSource {
   characterId: CharacterId;
   boeshokoCharge?: number;
   centoneResonance?: boolean;
+  centoneHarmonicStacks?: number;
+  centonePylonRemaining?: number;
+  centonePylonCooldown?: number;
   // Ronin
   roninSwordIntent: number;
   roninDmgResistTimer: number;
@@ -147,6 +150,7 @@ export interface HeroStatusPillSource {
   enaderNpcTotal?: number;
   enaderStealthTimer?: number;
   enaderSniperActive?: boolean;
+  enaderSniperUnlocked?: boolean;
   enaderSniperFireCd?: number;
   enaderNpcSpeedTimer?: number;
   // Takii-ro
@@ -175,10 +179,32 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
     case 'centone':
       pills.push({
         id: 'centone.resonance', characterId: 'centone', kind: 'stack',
-        label: 'CỘNG HƯỞNG', value: s.centoneResonance ? '+24%' : '4–8 m',
+        label: 'CỘNG HƯỞNG', value: s.centoneResonance ? '+28%' : '4–8 m',
         tone: s.centoneResonance ? 'empowered' : 'default',
         cssClass: s.centoneResonance ? 'empowered' : 'resist', icon: 'sparkle', priority: 10,
       });
+      if ((s.centoneHarmonicStacks ?? 0) > 0) {
+        pills.push({
+          id: 'centone.harmonic', characterId: 'centone', kind: 'stack',
+          label: 'HÒA ÂM', value: `${s.centoneHarmonicStacks}/3`, detail: '· VỠ ÂM -1s E',
+          tone: (s.centoneHarmonicStacks ?? 0) >= 2 ? 'empowered' : 'default',
+          cssClass: (s.centoneHarmonicStacks ?? 0) >= 2 ? 'empowered' : 'resist',
+          icon: 'zap', priority: 11,
+        });
+      }
+      if ((s.centonePylonRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'centone.pylon', characterId: 'centone', kind: 'timer',
+          label: 'TRỤ ÂM [R]', value: `(${s.centonePylonRemaining}s)`, detail: '· DỘI ÂM · BẤM R NỔ',
+          tone: 'empowered', cssClass: 'aberration', icon: 'sparkle', priority: 12,
+        });
+      } else if ((s.centonePylonCooldown ?? 0) > 0) {
+        pills.push({
+          id: 'centone.pylonCd', characterId: 'centone', kind: 'timer',
+          label: 'HỒI TRỤ [R]', value: `(${s.centonePylonCooldown}s)`,
+          tone: 'default', cssClass: 'resist', icon: 'clock', priority: 12,
+        });
+      }
       break;
     case 'boeshoko':
       if (s.boeshokoCharge) pills.push({
@@ -1139,7 +1165,7 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           kind: 'stack',
           label: 'ẢO ẢNH THÀNH PHỐ',
           value: `${s.enaderNpcAlive ?? 0}/${s.enaderNpcTotal ?? 10} NPC`,
-          detail: '· 70 HP · +40% TẦM NHÌN',
+          detail: `· +14% TỐC · NẠP -30% · +40% TẦM NHÌN${s.enaderSniperUnlocked ? ' · [R] ĐỔI SÚNG' : ''}`,
           tone: 'empowered',
           cssClass: 'aberration',
           icon: 'shield',
@@ -1192,7 +1218,7 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           id: 'takiiro.meteorQ',
           characterId: 'takiiro',
           kind: 'timer',
-          label: 'THIÊN THẠCH [Q] · +40% TẦM NHÌN',
+          label: 'THIÊN THẠCH [Q] · +55% TẦM NHÌN',
           value: `(${s.takiiroQRemaining ?? 0}s)`,
           detail: (s.takiiroQShield ?? 0) > 0 ? `· KHIÊN ${s.takiiroQShield} HP` : '· KHÔNG BẤT TỬ',
           tone: 'empowered',

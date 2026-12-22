@@ -189,15 +189,15 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
     powerCapOffset: 0,
     powerBaseOffset: 0,
     growth: {
-      hpPctAtMax: 0.32, atkPctAtMax: 0.4, armorAtMax: 9, magicArmorAtMax: 13,
-      critRateAtMax: 0.08, critDamageAtMax: 0.2, attackSpeedPctAtMax: 0.08,
-      cdrPctAtMax: 0.06, energyGainPctAtMax: 0.09, moveSpeedFlatAtMax: 12,
+      hpPctAtMax: 0.48, atkPctAtMax: 0.56, armorAtMax: 13, magicArmorAtMax: 18,
+      critRateAtMax: 0.11, critDamageAtMax: 0.3, attackSpeedPctAtMax: 0.1,
+      cdrPctAtMax: 0.1, energyGainPctAtMax: 0.13, moveSpeedFlatAtMax: 16,
     },
     passiveMilestones: [
-      { level: 2, title: 'Dây Ngân Dài', effectText: '+8% sát thương CRIT.', combatMods: { critDmgBonus: 0.08 } },
-      { level: 3, title: 'Nhịp Vang Xa', effectText: '+1 năng lượng mỗi lần đánh trúng.', combatMods: { energyOnHit: 1 } },
-      { level: 4, title: 'Hồi Âm Nhanh', effectText: 'Giảm 5% hồi chiêu.', combatMods: { cdrBonusPct: 0.05 } },
-      { level: 5, title: 'Thức Tỉnh · Vạn Âm', effectText: '+18% sát thương E và Q.', combatMods: { skillDmgPct: 0.18 } },
+      { level: 2, title: 'Tần Số Sắc Bén', effectText: 'Cộng Hưởng tăng +28% → +34% ST & +10% ST Chí Mạng.', combatMods: { critDmgBonus: 0.1 } },
+      { level: 3, title: 'Dội Âm Trùng Điệp', effectText: 'Sát thương Dội Âm Trụ [R] tăng +25% & hồi +1.5 Năng Lượng mỗi đòn trúng.', combatMods: { energyOnHit: 1.5, passiveProcDmgPct: 0.25 } },
+      { level: 4, title: 'Trường Âm Bền Vững', effectText: 'Thời gian Trụ Cộng Hưởng [R] tăng 7.0s → 8.5s, giảm 6% hồi chiêu & làm chậm [E] +0.8s.', combatMods: { cdrBonusPct: 0.06 } },
+      { level: 5, title: 'Thức Tỉnh · Giao Hưởng Tuyệt Âm', effectText: '[Q] và Nổ Trụ [R] tăng +22% ST; tia [Q] xuyên Trụ kích hoạt Siêu Dội Âm (1.5× ST mà không phá Trụ).', combatMods: { skillDmgPct: 0.22 } },
     ],
   },
   boeshoko: {
@@ -972,7 +972,7 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
     ],
   },
   chind: {
-    powerCapOffset: 12,
+    powerCapOffset: 10,
     powerBaseOffset: 8,
     growth: {
       hpPctAtMax: 0.64,

@@ -84,7 +84,7 @@
     "skills": {
       "passive": "Dưới 20% HP hóa Dị Thể (Kasa): +15% ST, -10% hồi chiêu, +5% thời gian chiêu.",
       "basic": "Quăng chuỗi xích đầu giáo tầm trung đầm lực (ngang / chéo / dọc).",
-      "skillE": "Xích Giáo Lửa (7.8s) — Chậm thời gian 3s quét Radar thủ công, phóng xích xuyên 10m (+120% ST).",
+      "skillE": "Xích Giáo Lửa (7.8s) — Chậm thời gian 3s quét Radar thủ công, phóng xích xuyên 11.5m (+120% ST).",
       "skillQ": "Anh Đào Thế Thân (9.6s) — Né đòn hoặc chiêu đầu tiên, tạo 34 hoa. Đòn kế tiếp trúng sẽ gây sát thương và làm mất toàn bộ hoa. LMB lướt chém CRIT / gắn Vết Sát (7 vết nổ máu & -30% chiến đấu 9s), RMB né sang hoa khác, [F] gọi hoa, [R] bê ném."
     },
     "accentHex": "#c084fc",
@@ -104,7 +104,7 @@
     },
     "stats": {
       "maxHp": 225,
-      "baseAtk": 31,
+      "baseAtk": 36,
       "damageType": "physical",
       "critRate": 0.28,
       "critDamage": 1.85,
@@ -112,10 +112,10 @@
       "baseCdQ": 9.6,
       "armor": 0,
       "magicArmor": 10,
-      "moveSpeed": 405,
-      "damageMult": 1.15,
+      "moveSpeed": 446,
+      "damageMult": 1.32,
       "reachMult": 1,
-      "attackSpeedMult": 0.88,
+      "attackSpeedMult": 1,
       "cooldownMult": 0.96,
       "bladeLengthMult": 1.12,
       "bladeCurvature": 0.5,

@@ -1,7 +1,7 @@
 import type { AttackSpec } from '../attacks';
 
 export const BOESHOKO_CHARGE_SECONDS = 5;
-export const BOESHOKO_SHOCK_SECONDS = 3;
+export const BOESHOKO_SHOCK_SECONDS = 5;
 export const BOESHOKO_SHOCK_BASIC_DPS = 10;
 export const BOESHOKO_SHOCK_HEAVY_DPS = 16;
 export const BOESHOKO_SHOCK_TICK = 0.5;

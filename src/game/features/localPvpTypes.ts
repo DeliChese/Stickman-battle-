@@ -91,6 +91,7 @@ export interface PvpHeroVisualMeta {
   takiiroSpatial?: boolean;
   takiiroPulling?: boolean;
   takiiroUlt?: boolean;
+  centonePylon?: { x: number; y: number; r: number };
   statusTag?: string | null;
 }
 
@@ -123,7 +124,8 @@ export type PvpLiveFxItem =
   | { k: 'takiiroBeam'; x: number; y: number; vx: number; vy: number }
   | { k: 'takiiroPull'; x1: number; y1: number; x2: number; y2: number; warn: boolean }
   | { k: 'takiiroSphere'; x: number; y: number; r: number; parry: boolean }
-  | { k: 'takiiroMeteor'; zx: number; zy: number; zr: number; mx: number; my: number; imp: boolean };
+  | { k: 'takiiroMeteor'; zx: number; zy: number; zr: number; mx: number; my: number; imp: boolean }
+  | { k: 'centonePylon'; x: number; y: number; r: number; t: number };
 
 export interface PvpStatePacket {
   type: 'pvp_state';

@@ -51,7 +51,8 @@ export const TAKIIRO_CONFIG = {
   qZoneRadiusPx: 200, // 4m
   qZoneDuration: 2.2,
   qLevitateHeightPx: 175,
-  qVisionZoomDivisor: 1.4, // +40% camera view range
+  defaultVisionMult: 0.85, // -15% default map vision for Takii-ro
+  qVisionZoomDivisor: 1.55, // +55% over standard (+82% over Takii-ro default vision!)
   qShieldBaseRatio: 0.15, // 15% current HP (NO invulnerability!)
   qShieldLv5Ratio: 0.22, // 22% current HP at Lv.5
   qMeteorImpactTime: 1.55,
@@ -125,6 +126,9 @@ export interface TakiiroPullState {
   facing: 1 | -1;
   heroLevel: number;
   targetHadShred: boolean;
+  arenaLeft: number;
+  arenaRight: number;
+  groundY: number;
 }
 
 export type TakiiroSpherePhase = 'starter' | 'float' | 'spin' | 'slam' | 'boss_crush' | 'done';
@@ -174,6 +178,16 @@ export interface TakiiroShockwave {
   maxRadius: number;
   color: number;
   accent: number;
+}
+
+export interface TakiiroSpatialFistVfx {
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  style: 'fist1' | 'fist2' | 'fist3' | 'air';
+  scale: number;
+  life: number;
+  maxLife: number;
 }
 
 export interface TakiiroUpdateCallbacks {
@@ -242,6 +256,7 @@ export class TakiiroController {
   public beams: TakiiroBeamShot[] = [];
   public beamTrails: TakiiroBeamTrail[] = [];
   public shockwaves: TakiiroShockwave[] = [];
+  public spatialFists: TakiiroSpatialFistVfx[] = [];
   private nextBeamId = 1;
 
   // [E] Invisible Pull state
@@ -268,6 +283,7 @@ export class TakiiroController {
     this.beams = [];
     this.beamTrails = [];
     this.shockwaves = [];
+    this.spatialFists = [];
     this.pullE = null;
     this.rBuffTimer = 0;
     this.rCooldown = 0;
@@ -564,8 +580,35 @@ export class TakiiroController {
       facing: pullFacing,
       heroLevel,
       targetHadShred,
+      arenaLeft,
+      arenaRight,
+      groundY: casterY,
     };
     return this.pullE;
+  }
+
+  /** Spawns a bespoke emerald-violet spatial fist impact cone (replaces default sword slash). */
+  public spawnSpatialFistVfx(
+    x: number,
+    y: number,
+    facing: 1 | -1,
+    style: 'fist1' | 'fist2' | 'fist3' | 'air',
+    scale = 1
+  ): void {
+    const maxLife = style === 'fist3' ? 0.34 : style === 'air' ? 0.26 : 0.24;
+    this.spatialFists.push({ x, y, facing, style, scale, life: maxLife, maxLife });
+    if (this.spatialFists.length > 10) this.spatialFists.shift();
+    if (style === 'fist3') {
+      this.shockwaves.push({
+        x: x + facing * 28 * scale,
+        y,
+        life: 0.36,
+        maxLife: 0.36,
+        maxRadius: 118 * scale,
+        color: 0x4ade80,
+        accent: 0xa855f7,
+      });
+    }
   }
 
   // --- [R] Spatial Strike Mode & Stone Sphere Slam ---
@@ -828,8 +871,14 @@ export class TakiiroController {
             } else {
               pe.phase = 'pulling';
               pe.timer = 0;
-              pe.destX = casterX + pe.facing * TAKIIRO_CONFIG.ePullLandOffsetPx;
-              pe.destY = casterY;
+              pe.startX = live.x;
+              pe.startY = live.y;
+              pe.facing = live.x >= casterX ? 1 : -1;
+              pe.destX = Math.max(
+                pe.arenaLeft + 60,
+                Math.min(pe.arenaRight - 60, casterX + pe.facing * TAKIIRO_CONFIG.ePullLandOffsetPx)
+              );
+              pe.destY = Math.min(pe.groundY, casterY);
             }
           }
         } else if (pe.phase === 'pulling') {
@@ -1037,10 +1086,14 @@ export class TakiiroController {
       }
     }
 
-    // 7. Shockwaves decay
+    // 7. Shockwaves & spatial fist cones decay
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       this.shockwaves[i].life -= dt;
       if (this.shockwaves[i].life <= 0) this.shockwaves.splice(i, 1);
+    }
+    for (let i = this.spatialFists.length - 1; i >= 0; i--) {
+      this.spatialFists[i].life -= dt;
+      if (this.spatialFists[i].life <= 0) this.spatialFists.splice(i, 1);
     }
 
     if (render) {
@@ -1048,242 +1101,409 @@ export class TakiiroController {
     }
   }
 
-  // --- Three-Layer advance-vfx Renderer (Emerald Core + Mid + Forest Outer + Obsidian/Violet Accents) ---
+  // --- Upgraded Multi-Layer Gravity VFX Renderer (Emerald Core + Cosmic Violet + Shaded Obsidian) ---
+
+  private drawHexRing(
+    g: Graphics,
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    rot: number,
+    color: number,
+    width: number,
+    alpha: number
+  ): void {
+    for (let i = 0; i < 6; i++) {
+      const a0 = rot + (i * Math.PI) / 3;
+      const a1 = rot + ((i + 1) * Math.PI) / 3;
+      g.moveTo(cx + Math.cos(a0) * rx, cy + Math.sin(a0) * ry)
+        .lineTo(cx + Math.cos(a1) * rx, cy + Math.sin(a1) * ry)
+        .stroke({ width, color, alpha, cap: 'round' });
+    }
+  }
 
   public renderVfx(casterX: number, casterY: number, clock: number): void {
     const g = this.gfx;
     g.clear();
 
-    // 1. [R] Spatial Strike active ground aura under Takii-ro
+    // 1. [R] Spatial Strike active rotating hexagram gravity field under Takii-ro
     if (this.rBuffTimer > 0) {
-      const pulse = 0.8 + 0.2 * Math.sin(clock * 11);
-      g.ellipse(casterX, casterY - 4, 62 * pulse, 14 * pulse).stroke({
-        width: 3,
+      const pulse = 0.88 + 0.12 * Math.sin(clock * 11);
+      g.ellipse(casterX, casterY - 4, 68 * pulse, 15.5 * pulse).fill({ color: 0x064e3b, alpha: 0.22 });
+      g.ellipse(casterX, casterY - 4, 66 * pulse, 15 * pulse).stroke({
+        width: 3.4,
         color: 0x065f46,
-        alpha: 0.45,
+        alpha: 0.48,
       });
-      g.ellipse(casterX, casterY - 4, 52 * pulse, 11 * pulse).stroke({
-        width: 1.8,
-        color: 0x22c55e,
-        alpha: 0.82,
-      });
-      // Rotating emerald-violet hex sigil points
+      this.drawHexRing(g, casterX, casterY - 4, 58 * pulse, 13 * pulse, clock * 1.9, 0x22c55e, 2.0, 0.86);
+      this.drawHexRing(g, casterX, casterY - 4, 44 * pulse, 9.8 * pulse, -clock * 2.4, 0xa855f7, 1.5, 0.72);
+      // Rotating emerald-violet orbiting obsidian sigil prisms + rising motes
       for (let k = 0; k < 6; k++) {
         const a = clock * 3.4 + (k * Math.PI) / 3;
-        const sx = casterX + Math.cos(a) * 54;
-        const sy = casterY - 4 + Math.sin(a) * 11;
-        g.circle(sx, sy, 2.8).fill({ color: k % 2 === 0 ? 0x4ade80 : 0xa855f7, alpha: 0.88 });
+        const sx = casterX + Math.cos(a) * 58;
+        const sy = casterY - 4 + Math.sin(a) * 12;
+        g.poly([sx, sy - 4, sx + 3.5, sy, sx, sy + 4, sx - 3.5, sy]).fill({
+          color: k % 2 === 0 ? 0x4ade80 : 0xa855f7,
+          alpha: 0.92,
+        });
+        const lift = ((clock * 1.6 + k * 0.27) % 1);
+        g.circle(sx * 0.35 + casterX * 0.65, casterY - 8 - lift * 62, 1.8).fill({
+          color: k % 2 === 0 ? 0xdcfce7 : 0xc084fc,
+          alpha: Math.sin(lift * Math.PI) * 0.65,
+        });
       }
     }
 
-    // 2. Passive Gravity Shackles pips & Armor Shred sigils on targets
+    // 2. Passive Gravity Shackles faceted obsidian-emerald prisms & gravity cage when rooted
     for (const m of this.targetMarks.values()) {
       if (m.stacks > 0) {
-        const r = 34;
+        const r = 36;
         for (let s = 0; s < m.stacks; s++) {
           const ang = clock * 3.8 + (s * Math.PI * 2) / TAKIIRO_CONFIG.passiveMaxStacks;
           const px = m.x + Math.cos(ang) * r;
-          const py = m.y - 52 + Math.sin(ang) * (r * 0.48);
-          g.circle(px, py, 5.2).fill({ color: 0x065f46, alpha: 0.42 });
-          g.circle(px, py, 3.2).fill({ color: 0x4ade80, alpha: 0.96 });
-          g.circle(px, py, 1.5).fill({ color: 0xdcfce7, alpha: 0.98 });
+          const py = m.y - 52 + Math.sin(ang) * (r * 0.46);
+          g.circle(px, py, 6.2).fill({ color: 0x065f46, alpha: 0.35 });
+          g.poly([px, py - 5.2, px + 4.4, py, px, py + 5.2, px - 4.4, py]).fill({
+            color: 0x1f2937,
+            alpha: 0.94,
+          });
+          g.poly([px, py - 4.4, px + 3.6, py, px, py + 4.4, px - 3.6, py]).stroke({
+            width: 1.6,
+            color: s % 2 === 0 ? 0x4ade80 : 0xa855f7,
+            alpha: 0.95,
+          });
+          g.circle(px, py, 1.6).fill({ color: 0xdcfce7, alpha: 0.98 });
         }
       }
       if (m.shredTimer > 0) {
-        const pulse = 0.85 + 0.15 * Math.sin(clock * 14);
-        // Cracked emerald-violet armor shred halo above target
-        g.ellipse(m.x, m.y - 6, 36 * pulse, 9 * pulse).stroke({
-          width: 2.2,
-          color: 0x22c55e,
-          alpha: 0.78,
-        });
-        g.ellipse(m.x, m.y - 6, 42 * pulse, 11 * pulse).stroke({
-          width: 1.4,
+        const pulse = 0.86 + 0.14 * Math.sin(clock * 14);
+        this.drawHexRing(g, m.x, m.y - 6, 38 * pulse, 9.5 * pulse, clock * 2.2, 0x22c55e, 2.2, 0.82);
+        g.ellipse(m.x, m.y - 6, 44 * pulse, 11.5 * pulse).stroke({
+          width: 1.5,
           color: 0xa855f7,
-          alpha: 0.55,
+          alpha: 0.62,
         });
-        // Broken shield chevron overhead
         const hy = m.y - 114;
-        g.moveTo(m.x - 8, hy - 5)
-          .lineTo(m.x, hy + 5)
-          .lineTo(m.x + 8, hy - 5)
-          .stroke({ width: 2.5, color: 0x4ade80, alpha: 0.95, cap: 'round', join: 'round' });
+        g.poly([m.x, hy + 7, m.x + 8, hy - 3, m.x + 3, hy - 8, m.x, hy - 4, m.x - 3, hy - 8, m.x - 8, hy - 3])
+          .stroke({ width: 2.2, color: 0x4ade80, alpha: 0.95, join: 'round' });
       }
       if (m.rootTimer > 0) {
-        // Luminous green gravity chains anchoring target to floor
-        g.ellipse(m.x, m.y - 3, 28, 7).stroke({ width: 3.2, color: 0x22c55e, alpha: 0.9 });
-        g.ellipse(m.x, m.y - 26, 22, 6).stroke({ width: 2.2, color: 0xdcfce7, alpha: 0.86 });
+        // 3 vertical luminous gravity cage pillars + floor sigil locking target
+        this.drawHexRing(g, m.x, m.y - 3, 30, 8, -clock * 1.4, 0x22c55e, 2.8, 0.92);
+        g.ellipse(m.x, m.y - 30, 24, 6.5).stroke({ width: 2.2, color: 0xa855f7, alpha: 0.82 });
+        for (let b = -1; b <= 1; b++) {
+          const bx = m.x + b * 22;
+          g.moveTo(bx, m.y - 2).lineTo(bx, m.y - 78).stroke({
+            width: 3.4,
+            color: 0x065f46,
+            alpha: 0.45,
+            cap: 'round',
+          });
+          g.moveTo(bx, m.y - 2).lineTo(bx, m.y - 78).stroke({
+            width: 1.6,
+            color: b === 0 ? 0xdcfce7 : 0x4ade80,
+            alpha: 0.92,
+            cap: 'round',
+          });
+        }
       }
     }
 
-    // 3. Basic beam trails & active beams (3-layer advance-vfx)
+    // 3. Basic beam trails & active beams (dual helical emerald-violet plasma + hexagonal muzzle lens)
     for (const tr of this.beamTrails) {
       const a = Math.max(0, tr.life / tr.maxLife);
-      g.moveTo(tr.x0, tr.y0).lineTo(tr.x1, tr.y1).stroke({ width: 13 * a, color: 0x065f46, alpha: 0.3 * a, cap: 'round' });
-      g.moveTo(tr.x0, tr.y0).lineTo(tr.x1, tr.y1).stroke({ width: 6.5 * a, color: 0x22c55e, alpha: 0.68 * a, cap: 'round' });
-      g.moveTo(tr.x0, tr.y0).lineTo(tr.x1, tr.y1).stroke({ width: 2.4 * a, color: 0xdcfce7, alpha: 0.92 * a, cap: 'round' });
+      g.moveTo(tr.x0, tr.y0).lineTo(tr.x1, tr.y1).stroke({ width: 14 * a, color: 0x065f46, alpha: 0.28 * a, cap: 'round' });
+      g.moveTo(tr.x0, tr.y0).lineTo(tr.x1, tr.y1).stroke({ width: 6.5 * a, color: 0x22c55e, alpha: 0.65 * a, cap: 'round' });
+      g.moveTo(tr.x0, tr.y0).lineTo(tr.x1, tr.y1).stroke({ width: 2.4 * a, color: 0xdcfce7, alpha: 0.94 * a, cap: 'round' });
+      this.drawHexRing(g, tr.x0, tr.y0, 14 * a + 4, 14 * a + 4, clock * 5, 0x4ade80, 1.8 * a, 0.75 * a);
     }
     for (const b of this.beams) {
       const len = Math.hypot(b.vx, b.vy) || 1;
       const ux = b.vx / len;
       const uy = b.vy / len;
-      const tailX = b.x - ux * 68;
-      const tailY = b.y - uy * 68;
-      // Outer forest glow -> mid luminous emerald -> near-white core
-      g.moveTo(tailX, tailY).lineTo(b.x, b.y).stroke({ width: 15, color: 0x065f46, alpha: 0.38, cap: 'round' });
-      g.moveTo(tailX + ux * 8, tailY + uy * 8).lineTo(b.x, b.y).stroke({ width: 8, color: 0x22c55e, alpha: 0.92, cap: 'round' });
-      g.moveTo(tailX + ux * 18, tailY + uy * 18).lineTo(b.x, b.y).stroke({ width: 3.2, color: 0xdcfce7, alpha: 0.99, cap: 'round' });
-      g.circle(b.x, b.y, 7.5).fill({ color: 0x4ade80, alpha: 0.65 });
-      g.circle(b.x, b.y, 3.6).fill({ color: 0xdcfce7, alpha: 0.99 });
+      const nx = -uy;
+      const ny = ux;
+      const tailLen = 84;
+      const tailX = b.x - ux * tailLen;
+      const tailY = b.y - uy * tailLen;
+      g.moveTo(tailX, tailY).lineTo(b.x, b.y).stroke({ width: 17, color: 0x065f46, alpha: 0.34, cap: 'round' });
+      g.moveTo(tailX + ux * 10, tailY + uy * 10).lineTo(b.x, b.y).stroke({ width: 8.5, color: 0x22c55e, alpha: 0.92, cap: 'round' });
+      // Helical dual-strand plasma wave spiraling along beam shaft
+      const segs = 7;
+      for (let strand = -1; strand <= 1; strand += 2) {
+        g.moveTo(tailX, tailY);
+        for (let i = 1; i <= segs; i++) {
+          const frac = i / segs;
+          const wave = Math.sin(frac * Math.PI * 2.5 - clock * 26) * 7.5 * strand * Math.sin(frac * Math.PI);
+          g.lineTo(tailX + ux * tailLen * frac + nx * wave, tailY + uy * tailLen * frac + ny * wave);
+        }
+        g.stroke({ width: 2.1, color: strand === 1 ? 0xa855f7 : 0x4ade80, alpha: 0.85, cap: 'round' });
+      }
+      g.moveTo(tailX + ux * 20, tailY + uy * 20).lineTo(b.x, b.y).stroke({ width: 3.4, color: 0xdcfce7, alpha: 0.99, cap: 'round' });
+      // Arrowhead emerald-white kinetic spear tip
+      g.poly([
+        b.x + ux * 9, b.y + uy * 9,
+        b.x - ux * 6 + nx * 6.5, b.y - uy * 6 + ny * 6.5,
+        b.x - ux * 2, b.y - uy * 2,
+        b.x - ux * 6 - nx * 6.5, b.y - uy * 6 - ny * 6.5,
+      ]).fill({ color: 0xdcfce7, alpha: 0.98 });
+      g.circle(b.x, b.y, 10).fill({ color: 0x4ade80, alpha: 0.35 });
     }
 
-    // 4. [E] Invisible Pull crisp warning ring & telekinetic gravitational tether
+    // 3b. Bespoke Spatial Fist Impact Cones (replaces default sword slashes for Takii-ro [R] combo!)
+    for (const sf of this.spatialFists) {
+      const p = 1 - Math.max(0, sf.life / sf.maxLife);
+      const a = Math.pow(1 - p, 1.15);
+      const s = sf.scale * (sf.style === 'fist3' ? 1.38 : sf.style === 'air' ? 1.12 : 1.0);
+      const push = p * (sf.style === 'fist3' ? 76 : 52) * s;
+      const cx = sf.x + sf.facing * push;
+      const cy = sf.y;
+      const dir = sf.facing;
+      // Outer spatial compression shock-cone
+      const coneLen = (sf.style === 'fist3' ? 92 : 64) * s;
+      const coneHalf = (22 + p * 34) * s;
+      g.moveTo(cx - dir * coneLen * 0.4, cy - coneHalf * 0.65)
+        .lineTo(cx + dir * coneLen * 0.55, cy)
+        .lineTo(cx - dir * coneLen * 0.4, cy + coneHalf * 0.65)
+        .stroke({ width: 8 * a * s, color: 0x065f46, alpha: 0.4 * a, cap: 'round', join: 'round' });
+      g.moveTo(cx - dir * coneLen * 0.35, cy - coneHalf * 0.55)
+        .lineTo(cx + dir * coneLen * 0.55, cy)
+        .lineTo(cx - dir * coneLen * 0.35, cy + coneHalf * 0.55)
+        .stroke({ width: 3.4 * a * s, color: sf.style === 'fist2' ? 0xa855f7 : 0x4ade80, alpha: 0.92 * a, cap: 'round', join: 'round' });
+      // Vertical compression ellipses travelling forward
+      for (let rIdx = 0; rIdx < (sf.style === 'fist3' ? 3 : 2); rIdx++) {
+        const rx = (10 + rIdx * 6 + p * 16) * s;
+        const ry = (24 + rIdx * 10 + p * 22) * s;
+        const ox = cx - dir * rIdx * 24 * s;
+        g.ellipse(ox, cy, rx, ry).stroke({
+          width: (rIdx === 0 ? 3.2 : 1.9) * a,
+          color: rIdx % 2 === 0 ? 0x4ade80 : 0xa855f7,
+          alpha: (0.9 - rIdx * 0.2) * a,
+        });
+      }
+      // Kinetic core lance + flying obsidian knuckle shards
+      g.moveTo(cx - dir * 32 * s, cy).lineTo(cx + dir * 48 * s, cy)
+        .stroke({ width: 4.2 * a * s, color: 0xdcfce7, alpha: 0.96 * a, cap: 'round' });
+      const shards = sf.style === 'fist3' ? 6 : 3;
+      for (let k = 0; k < shards; k++) {
+        const ang = (k / shards - 0.5) * 1.4;
+        const sx = cx + dir * Math.cos(ang) * (24 + p * 44) * s;
+        const sy = cy + Math.sin(ang) * (22 + p * 34) * s;
+        g.poly([sx, sy - 4 * s, sx + dir * 7 * s, sy, sx, sy + 4 * s, sx - dir * 3 * s, sy])
+          .fill({ color: 0x1f2937, alpha: 0.92 * a });
+        g.circle(sx, sy, 1.8 * s).fill({ color: 0x4ade80, alpha: 0.9 * a });
+      }
+    }
+
+    // 4. [E] Invisible Pull mandala warning ring & braided telekinetic gravity tether
     if (this.pullE) {
       const pe = this.pullE;
       const ty = pe.targetY - 46;
       const cy = pe.casterY - 56;
+      const handX = pe.casterX + pe.facing * 26;
       if (pe.phase === 'warning') {
         const frac = Math.min(1, pe.timer / TAKIIRO_CONFIG.eWarningDuration);
-        const r = 64 - frac * 22;
-        g.circle(pe.targetX, ty, r + 6).stroke({ width: 6, color: 0x065f46, alpha: 0.42 });
-        g.circle(pe.targetX, ty, r).stroke({ width: 3.2, color: 0x4ade80, alpha: 0.96 });
-        g.circle(pe.targetX, ty, r * 0.68).stroke({ width: 1.8, color: 0xdcfce7, alpha: 0.88 });
-        // Pin crosshair ticks
+        const r = 68 - frac * 24;
+        this.drawHexRing(g, pe.targetX, ty, r + 8, r + 8, clock * 3.5, 0x065f46, 6, 0.36);
+        this.drawHexRing(g, pe.targetX, ty, r, r, -clock * 4.2, 0x4ade80, 3.2, 0.96);
+        this.drawHexRing(g, pe.targetX, ty, r * 0.65, r * 0.65, clock * 6, 0xa855f7, 2.0, 0.85);
         for (let k = 0; k < 4; k++) {
           const a = (k * Math.PI) / 2 + frac * 1.4;
-          g.moveTo(pe.targetX + Math.cos(a) * (r - 8), ty + Math.sin(a) * (r - 8))
-            .lineTo(pe.targetX + Math.cos(a) * (r + 10), ty + Math.sin(a) * (r + 10))
-            .stroke({ width: 2.5, color: 0xdcfce7, alpha: 0.95 });
+          g.moveTo(pe.targetX + Math.cos(a) * (r - 10), ty + Math.sin(a) * (r - 10))
+            .lineTo(pe.targetX + Math.cos(a) * (r + 12), ty + Math.sin(a) * (r + 12))
+            .stroke({ width: 2.8, color: 0xdcfce7, alpha: 0.96, cap: 'round' });
         }
       }
-      // Gravitational distortion tether from Takii-ro's sigil hand to target
-      const handX = pe.casterX + pe.facing * 26;
-      g.moveTo(handX, cy).lineTo(pe.targetX, ty).stroke({ width: 12, color: 0x065f46, alpha: 0.34, cap: 'round' });
-      g.moveTo(handX, cy).lineTo(pe.targetX, ty).stroke({ width: 4.6, color: 0x22c55e, alpha: 0.88, cap: 'round' });
-      g.moveTo(handX, cy).lineTo(pe.targetX, ty).stroke({ width: 1.8, color: 0xdcfce7, alpha: 0.96, cap: 'round' });
+      // Braided curved telekinetic tether (central beam + 2 oscillating sine tendrils + travelling rings)
+      const dx = pe.targetX - handX;
+      const dy = ty - cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dist;
+      const ny = dx / dist;
+      g.moveTo(handX, cy).lineTo(pe.targetX, ty).stroke({ width: 15, color: 0x065f46, alpha: 0.32, cap: 'round' });
+      g.moveTo(handX, cy).lineTo(pe.targetX, ty).stroke({ width: 4.8, color: 0x22c55e, alpha: 0.88, cap: 'round' });
+      g.moveTo(handX, cy).lineTo(pe.targetX, ty).stroke({ width: 1.9, color: 0xdcfce7, alpha: 0.96, cap: 'round' });
+      const steps = 12;
+      for (let strand = -1; strand <= 1; strand += 2) {
+        g.moveTo(handX, cy);
+        for (let i = 1; i <= steps; i++) {
+          const f = i / steps;
+          const amp = Math.sin(f * Math.PI) * (pe.phase === 'pulling' ? 16 : 9) * strand;
+          const wave = Math.sin(f * Math.PI * 3 + clock * 24) * amp;
+          g.lineTo(handX + dx * f + nx * wave, cy + dy * f + ny * wave);
+        }
+        g.stroke({ width: 2.4, color: strand === 1 ? 0xa855f7 : 0x4ade80, alpha: 0.88, cap: 'round' });
+      }
+      if (pe.phase === 'pulling') {
+        for (let r = 0; r < 3; r++) {
+          const rf = 1 - ((clock * 5.2 + r * 0.33) % 1);
+          const rx = handX + dx * rf;
+          const ry = cy + dy * rf;
+          g.circle(rx, ry, 10 + (1 - rf) * 14).stroke({
+            width: 2.2,
+            color: r % 2 === 0 ? 0x4ade80 : 0xdcfce7,
+            alpha: 0.85 * rf,
+          });
+        }
+      }
     }
 
-    // 5. [R] Stone Sphere Slam condensing obsidian boulders & Yellow Parry glint
+    // 5. [R] Stone Sphere Slam multi-faceted shaded obsidian boulder & crisp Yellow Parry star
     if (this.sphereSeq) {
       const sq = this.sphereSeq;
       const cx = sq.targetX;
       const cy = sq.targetY - 46;
       if (sq.phase === 'starter') {
-        // Yellow Parryable starter glint
         const p = 1 - sq.timer / TAKIIRO_CONFIG.rSphereStarterParryWindow;
-        g.circle(cx, cy, 34 * (0.7 + 0.4 * p)).stroke({ width: 3.4, color: 0xfacc15, alpha: 0.95 });
-        g.moveTo(cx - 22, cy).lineTo(cx + 22, cy).stroke({ width: 3, color: 0xfef08a, alpha: 0.96 });
-        g.moveTo(cx, cy - 22).lineTo(cx, cy + 22).stroke({ width: 3, color: 0xfef08a, alpha: 0.96 });
+        const sr = 36 * (0.72 + 0.38 * p);
+        g.circle(cx, cy, sr + 6).stroke({ width: 4, color: 0xca8a04, alpha: 0.45 });
+        this.drawHexRing(g, cx, cy, sr, sr, clock * 7, 0xfacc15, 3.2, 0.96);
+        g.moveTo(cx - 26, cy).lineTo(cx + 26, cy).stroke({ width: 3.4, color: 0xfef08a, alpha: 0.98 });
+        g.moveTo(cx, cy - 26).lineTo(cx, cy + 26).stroke({ width: 3.4, color: 0xfef08a, alpha: 0.98 });
       } else {
-        // Condensing obsidian rock sphere with emerald & cosmic violet veins
-        const sphereR = sq.phase === 'slam' || sq.phase === 'boss_crush' ? 52 : 38;
-        g.circle(cx, cy, sphereR + 10).fill({ color: 0x065f46, alpha: 0.3 });
-        g.circle(cx, cy, sphereR).fill({ color: 0x1f2937, alpha: 0.86 });
-        g.circle(cx, cy, sphereR).stroke({ width: 3.2, color: 0x22c55e, alpha: 0.94 });
+        const sphereR = sq.phase === 'slam' || sq.phase === 'boss_crush' ? 56 : 42;
+        g.circle(cx, cy, sphereR + 14).fill({ color: 0x065f46, alpha: 0.32 });
+        g.circle(cx, cy, sphereR + 7).stroke({ width: 2.6, color: 0xa855f7, alpha: 0.65 });
+        // Jagged outer obsidian rock mass
+        const polyPts: number[] = [];
+        const facets = 9;
+        for (let i = 0; i < facets; i++) {
+          const a = sq.spinAngle * 0.35 + (i * Math.PI * 2) / facets;
+          const jag = sphereR * (i % 2 === 0 ? 1.04 : 0.88);
+          polyPts.push(cx + Math.cos(a) * jag, cy + Math.sin(a) * jag);
+        }
+        g.poly(polyPts).fill({ color: 0x111827, alpha: 0.96 });
+        g.poly(polyPts).stroke({ width: 3.2, color: 0x22c55e, alpha: 0.95, join: 'round' });
+        // Shaded inner rock facets for 3D mass feel
+        g.poly([cx - sphereR * 0.55, cy - sphereR * 0.32, cx + sphereR * 0.1, cy - sphereR * 0.62, cx + sphereR * 0.45, cy - sphereR * 0.1, cx - sphereR * 0.08, cy + sphereR * 0.05])
+          .fill({ color: 0x374151, alpha: 0.72 });
+        // Glowing branching emerald & cosmic violet core fissures
+        g.moveTo(cx - sphereR * 0.65, cy - sphereR * 0.18).lineTo(cx - sphereR * 0.1, cy + sphereR * 0.05).lineTo(cx + sphereR * 0.62, cy - sphereR * 0.25)
+          .stroke({ width: 3.6, color: 0x4ade80, alpha: 0.98, cap: 'round', join: 'round' });
+        g.moveTo(cx - sphereR * 0.1, cy + sphereR * 0.05).lineTo(cx + sphereR * 0.24, cy + sphereR * 0.62)
+          .moveTo(cx - sphereR * 0.1, cy + sphereR * 0.05).lineTo(cx - sphereR * 0.46, cy + sphereR * 0.5)
+          .stroke({ width: 2.6, color: 0xa855f7, alpha: 0.94, cap: 'round' });
+        g.circle(cx - sphereR * 0.1, cy + sphereR * 0.05, 5.5).fill({ color: 0xdcfce7, alpha: 0.95 });
         // Orbiting jagged obsidian fragments condensing inward
-        for (let k = 0; k < 6; k++) {
-          const a = sq.spinAngle + (k * Math.PI) / 3;
-          const dist = sq.phase === 'slam' ? sphereR * 0.72 : sphereR * 1.32;
+        for (let k = 0; k < 8; k++) {
+          const a = sq.spinAngle + (k * Math.PI) / 4;
+          const dist = sq.phase === 'slam' ? sphereR * 0.85 : sphereR * 1.38;
           const rx = cx + Math.cos(a) * dist;
-          const ry = cy + Math.sin(a) * dist * 0.75;
-          g.poly([rx - 9, ry - 5, rx + 2, ry - 10, rx + 10, ry + 2, rx - 3, ry + 8]).fill({
+          const ry = cy + Math.sin(a) * dist * 0.72;
+          g.poly([rx - 10, ry - 5, rx + 3, ry - 11, rx + 11, ry + 3, rx - 4, ry + 9]).fill({
             color: 0x1f2937,
-            alpha: 0.95,
+            alpha: 0.96,
           });
-          g.moveTo(rx - 5, ry - 3)
+          g.moveTo(rx - 6, ry - 3)
             .lineTo(rx + 6, ry + 2)
-            .stroke({ width: 2, color: k % 2 === 0 ? 0x4ade80 : 0xa855f7, alpha: 0.95 });
+            .stroke({ width: 2.2, color: k % 2 === 0 ? 0x4ade80 : 0xa855f7, alpha: 0.96 });
         }
       }
     }
 
-    // 6. [Q] Zero-Gravity Zone, Vulnerable Airborne Shield, and Unblockable Obsidian-Emerald Meteor
+    // 6. [Q] Runic Zero-Gravity Well, Crystalline Shield, and Atmospheric Re-entry Meteor
     if (this.meteorQ) {
       const mq = this.meteorQ;
-      const pulse = 0.9 + 0.1 * Math.sin(clock * 12);
+      const pulse = 0.92 + 0.08 * Math.sin(clock * 12);
 
-      // Temporary airborne shield shell around Takii-ro (clearly vulnerable / breakable, NOT invulnerable!)
+      // Crystalline hexagonal airborne shield (clearly breakable, NOT invulnerable)
       if (mq.shieldActive) {
-        g.circle(casterX, casterY - 48, 48 * pulse).fill({ color: 0x10b981, alpha: 0.14 });
-        g.circle(casterX, casterY - 48, 48 * pulse).stroke({ width: 3, color: 0x4ade80, alpha: 0.84 });
-        g.circle(casterX, casterY - 48, 54 * pulse).stroke({ width: 1.5, color: 0xa855f7, alpha: 0.52 });
+        g.circle(casterX, casterY - 48, 50 * pulse).fill({ color: 0x10b981, alpha: 0.14 });
+        this.drawHexRing(g, casterX, casterY - 48, 50 * pulse, 50 * pulse, clock * 1.8, 0x4ade80, 3.0, 0.88);
+        this.drawHexRing(g, casterX, casterY - 48, 57 * pulse, 57 * pulse, -clock * 1.2, 0xa855f7, 1.6, 0.56);
       }
 
-      // Zero-Gravity Zone (4m radius) with anti-gravity updraft particles & emerald-violet runes
+      // Multi-layered Zero-Gravity Well (4m radius) with lift shafts & floating boulders
       const zx = mq.zoneX;
       const zy = mq.zoneY;
       const zr = mq.zoneRadius;
-      g.ellipse(zx, zy - 4, zr, zr * 0.24).fill({ color: 0x064e3b, alpha: 0.28 });
-      g.ellipse(zx, zy - 4, zr, zr * 0.24).stroke({ width: 4.5, color: 0x22c55e, alpha: 0.88 });
-      g.ellipse(zx, zy - 4, zr * 0.72, zr * 0.17).stroke({ width: 2, color: 0xa855f7, alpha: 0.72 });
-
-      // Rising anti-gravity emerald dust & obsidian pebbles inside the zone
-      for (let k = 0; k < 10; k++) {
-        const phase = ((clock * 1.45 + k * 0.37) % 1);
-        const px = zx + Math.sin(k * 2.13 + clock * 1.4) * (zr * 0.82);
-        const py = zy - 12 - phase * 185;
-        const pa = Math.sin(phase * Math.PI) * 0.88;
-        g.circle(px, py, k % 3 === 0 ? 4.4 : 2.6).fill({
-          color: k % 3 === 0 ? 0x1f2937 : k % 2 === 0 ? 0x4ade80 : 0xa855f7,
-          alpha: pa,
+      g.ellipse(zx, zy - 4, zr, zr * 0.24).fill({ color: 0x064e3b, alpha: 0.34 });
+      this.drawHexRing(g, zx, zy - 4, zr, zr * 0.24, clock * 0.85, 0x22c55e, 4.0, 0.9);
+      this.drawHexRing(g, zx, zy - 4, zr * 0.72, zr * 0.17, -clock * 1.4, 0xa855f7, 2.2, 0.78);
+      // Translucent vertical anti-gravity updraft shafts
+      for (let s = -2; s <= 2; s++) {
+        const sx = zx + s * (zr * 0.34);
+        const h = 150 + Math.sin(clock * 4 + s) * 24;
+        g.moveTo(sx, zy - 8).lineTo(sx, zy - h).stroke({
+          width: 14,
+          color: s % 2 === 0 ? 0x22c55e : 0xa855f7,
+          alpha: 0.08,
+          cap: 'round',
         });
       }
+      // Rising levitating obsidian pebbles & emerald/violet dust
+      for (let k = 0; k < 14; k++) {
+        const phase = (clock * 1.5 + k * 0.31) % 1;
+        const px = zx + Math.sin(k * 2.13 + clock * 1.3) * (zr * 0.84);
+        const py = zy - 10 - phase * 205;
+        const pa = Math.sin(phase * Math.PI) * 0.9;
+        if (k % 3 === 0) {
+          g.poly([px - 5, py - 2, px + 1, py - 6, px + 6, py + 2, px - 2, py + 5]).fill({
+            color: 0x1f2937,
+            alpha: pa,
+          });
+          g.circle(px, py, 2.2).fill({ color: 0x4ade80, alpha: pa });
+        } else {
+          g.circle(px, py, 2.8).fill({ color: k % 2 === 0 ? 0x4ade80 : 0xa855f7, alpha: pa });
+        }
+      }
 
-      // Red Unblockable Meteor target warning reticle before impact
+      // Red Unblockable Meteor warning reticle + atmospheric re-entry meteorite
       if (!mq.impacted) {
         const impFrac = Math.min(1, mq.timer / TAKIIRO_CONFIG.qMeteorImpactTime);
         const innerR = zr * Math.max(0.18, 1 - impFrac * 0.78);
-        g.ellipse(zx, zy - 4, innerR, innerR * 0.24).stroke({
-          width: 3.5,
-          color: 0xef4444,
-          alpha: 0.92,
-        });
-        // Descending colossal obsidian-emerald meteor
+        g.ellipse(zx, zy - 4, innerR, innerR * 0.24).stroke({ width: 4.0, color: 0xef4444, alpha: 0.95 });
+        g.ellipse(zx, zy - 4, innerR * 0.65, innerR * 0.16).stroke({ width: 2.0, color: 0xfef08a, alpha: 0.68 });
         if (mq.timer >= 0.35) {
           const mx = mq.meteorX;
           const my = mq.meteorY;
-          // Atmospheric blazing tail
-          g.moveTo(mx - (zx - mq.meteorStartX) * 0.28, my - 190)
-            .lineTo(mx, my)
-            .stroke({ width: 78, color: 0x065f46, alpha: 0.38, cap: 'round' });
-          g.moveTo(mx - (zx - mq.meteorStartX) * 0.18, my - 135)
-            .lineTo(mx, my)
-            .stroke({ width: 42, color: 0x22c55e, alpha: 0.74, cap: 'round' });
-          g.moveTo(mx - (zx - mq.meteorStartX) * 0.1, my - 88)
-            .lineTo(mx, my)
-            .stroke({ width: 16, color: 0xdcfce7, alpha: 0.92, cap: 'round' });
-          // Meteor rock core (obsidian jagged mass + emerald/violet fracture veins + Red Unblockable rim)
-          g.circle(mx, my, 68).fill({ color: 0x065f46, alpha: 0.42 });
+          const tx = zx - mq.meteorStartX;
+          // Broad flaming emerald-violet plasma re-entry cone
+          g.moveTo(mx - tx * 0.34, my - 230).lineTo(mx, my)
+            .stroke({ width: 96, color: 0x065f46, alpha: 0.36, cap: 'round' });
+          g.moveTo(mx - tx * 0.24, my - 175).lineTo(mx, my)
+            .stroke({ width: 58, color: 0x22c55e, alpha: 0.68, cap: 'round' });
+          g.moveTo(mx - tx * 0.18, my - 140).lineTo(mx, my)
+            .stroke({ width: 32, color: 0xa855f7, alpha: 0.56, cap: 'round' });
+          g.moveTo(mx - tx * 0.1, my - 92).lineTo(mx, my)
+            .stroke({ width: 16, color: 0xdcfce7, alpha: 0.94, cap: 'round' });
+          // Multi-faceted shaded meteorite core
+          g.circle(mx, my, 78).fill({ color: 0x065f46, alpha: 0.44 });
           g.poly([
-            mx - 54, my - 18,
-            mx - 22, my - 56,
-            mx + 34, my - 46,
-            mx + 58, my + 8,
-            mx + 24, my + 54,
-            mx - 36, my + 48,
-          ]).fill({ color: 0x1f2937, alpha: 0.98 });
-          g.circle(mx, my, 54).stroke({ width: 4, color: 0xef4444, alpha: 0.9 });
-          // Luminous fracture veins across meteor face
-          g.moveTo(mx - 30, my - 20)
-            .lineTo(mx + 6, my + 4)
-            .lineTo(mx + 34, my - 14)
-            .stroke({ width: 4, color: 0x4ade80, alpha: 0.96, cap: 'round', join: 'round' });
-          g.moveTo(mx - 12, my + 34)
-            .lineTo(mx + 6, my + 4)
-            .lineTo(mx + 22, my + 32)
-            .stroke({ width: 3, color: 0xa855f7, alpha: 0.92, cap: 'round', join: 'round' });
+            mx - 62, my - 18,
+            mx - 32, my - 64,
+            mx + 22, my - 60,
+            mx + 66, my - 8,
+            mx + 50, my + 48,
+            mx - 6, my + 62,
+            mx - 54, my + 42,
+          ]).fill({ color: 0x111827, alpha: 0.99 });
+          g.poly([
+            mx - 32, my - 64,
+            mx + 22, my - 60,
+            mx + 34, my - 14,
+            mx - 12, my - 22,
+          ]).fill({ color: 0x374151, alpha: 0.78 });
+          g.circle(mx, my, 60).stroke({ width: 4.5, color: 0xef4444, alpha: 0.92 });
+          // Incandescent emerald + violet magma fracture network
+          g.moveTo(mx - 38, my - 22).lineTo(mx + 4, my + 4).lineTo(mx + 42, my - 18)
+            .stroke({ width: 4.8, color: 0x4ade80, alpha: 0.98, cap: 'round', join: 'round' });
+          g.moveTo(mx - 18, my + 40).lineTo(mx + 4, my + 4).lineTo(mx + 26, my + 38)
+            .stroke({ width: 3.4, color: 0xa855f7, alpha: 0.94, cap: 'round', join: 'round' });
+          g.circle(mx + 4, my + 4, 8).fill({ color: 0xdcfce7, alpha: 0.98 });
         }
       }
     }
 
-    // 7. Expanding emerald/violet impact shockwaves
+    // 7. Expanding emerald/violet multi-ring impact shockwaves
     for (const sw of this.shockwaves) {
       const frac = 1 - Math.max(0, sw.life / sw.maxLife);
       const alpha = Math.max(0, 1 - frac);
       const r = 18 + (sw.maxRadius - 18) * (1 - Math.pow(1 - frac, 3));
-      g.circle(sw.x, sw.y, r).stroke({ width: 8 * alpha, color: 0x065f46, alpha: 0.35 * alpha });
-      g.circle(sw.x, sw.y, r * 0.92).stroke({ width: 3.6 * alpha, color: sw.color, alpha: 0.92 * alpha });
-      g.circle(sw.x, sw.y, r * 0.72).stroke({ width: 1.8 * alpha, color: sw.accent, alpha: 0.72 * alpha });
+      g.circle(sw.x, sw.y, r).stroke({ width: 9 * alpha, color: 0x065f46, alpha: 0.36 * alpha });
+      this.drawHexRing(g, sw.x, sw.y, r * 0.94, r * 0.94, frac * 0.8, sw.color, 3.6 * alpha, 0.94 * alpha);
+      g.circle(sw.x, sw.y, r * 0.72).stroke({ width: 2.0 * alpha, color: sw.accent, alpha: 0.78 * alpha });
     }
   }
 }

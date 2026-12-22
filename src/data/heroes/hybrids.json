@@ -204,12 +204,12 @@
       "power": 8,
       "mobility": 6
     },
-    "description": "Chúa Tể Trọng Lực lơ lửng bắn tia năng lượng lục tích 6 cộng dồn trói & phá giáp, kéo mục tiêu chí mạng [E], kích hoạt Quyền Không Gian [R] đập Quả Cầu Đá và triệu hồi Thiên Thạch Vô Trọng [Q] mở tầm nhìn +40%.",
+    "description": "Chúa Tể Trọng Lực lơ lửng bắn tia năng lượng lục tích 6 cộng dồn trói & phá giáp, kéo mục tiêu chí mạng [E], kích hoạt Quyền Không Gian [R] đập Quả Cầu Đá và triệu hồi Thiên Thạch Vô Trọng [Q] mở tầm nhìn +55% (tầm nhìn mặc định -15%).",
     "skills": {
       "passive": "Xiềng Trọng Lực — Tia năng lượng lục dạng thường (tầm 15m theo con trỏ) tích dấu lên mục tiêu. Đủ 6 đòn kích hoạt Trói 1.5s và giảm -12% Giáp & Kháng Phép trong 4.0s (-18% ở Lv.2). Với Boss PvE: chuyển Trói thành Làm Chậm 25% (1.5s), giữ nguyên giảm giáp.",
       "basic": "Dạng thường: phóng tia năng lượng lục tốc độ cao tầm 15m hướng con trỏ. Khi kích hoạt [R]: chuyển sang chuỗi 3 đòn Quyền Không Gian cận chiến (+12% Tốc Đánh, tăng Phá Giáp Thế).",
       "skillE": "Ấn Kéo Vô Hình (11s) — Ghim kẻ địch gần con trỏ nhất trong 14m (ưu tiên mục tiêu có cộng dồn Nội Tại), hiện vòng cảnh báo 0.28s rồi kéo thẳng trước mặt Takii-ro và đập đất chắc chắn Chí Mạng (100% Crit) +25% ST Chí Mạng. Boss PvE: không dịch chuyển, kích hoạt nén trọng lực tại chỗ + Làm Chậm 25%.",
-      "skillQ": "Thiên Thạch Vô Trọng (100 NL · 22s) — Tạo Vùng Không Trọng Lực tại con trỏ (tầm 10m, bán kính 4m) nâng bổng và rối loạn địch 2.2s. Takii-ro bay lên mở rộng tầm nhìn +40% (KHÔNG bất tử, nhận lá chắn 15% HP hiện tại, tắt ngay khi đáp đất), giáng Thiên Thạch Không Thể Đỡ gây sát thương diện rộng & phá giáp thế cực mạnh. [R] Không Gian Lực Trường (12s · 18s CD sau khi hết): kích hoạt Quyền Không Gian & mở khóa Đập Quả Cầu Đá (ICD 6s, tối đa 2 lần)."
+      "skillQ": "Thiên Thạch Vô Trọng (100 NL · 22s) — Tạo Vùng Không Trọng Lực tại con trỏ (tầm 10m, bán kính 4m) nâng bổng và rối loạn địch 2.2s. Takii-ro bay lên mở rộng tầm nhìn +55% so với chuẩn (tăng mạnh từ tầm nhìn mặc định -15%; KHÔNG bất tử, nhận lá chắn 15% HP hiện tại, tắt ngay khi đáp đất), giáng Thiên Thạch Không Thể Đỡ gây sát thương diện rộng & phá giáp thế cực mạnh. [R] Không Gian Lực Trường (12s · 18s CD sau khi hết): kích hoạt Quyền Không Gian & mở khóa Đập Quả Cầu Đá (ICD 6s, tối đa 2 lần)."
     },
     "accentHex": "#22c55e",
     "palette": {

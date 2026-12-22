@@ -132,18 +132,36 @@ test('Enader custom Lv.2-Lv.5 progression passives and Lv.5 power (~1100)', () =
   assert.equal(ctrl.bullets[7].damage, 120);
   assert.ok(Math.abs(ctrl.reloadTimer - 1.7) < 1e-6);
 
-  // Lv.3: City Illusion active -> +15% Posture Break & +10% Attack Speed
-  assert.equal(ctrl.getCityPostureBreakMult(3), 1);
-  assert.equal(ctrl.getCityAttackSpeedMult(3), 1);
+  // Lv.2 inside City Illusion: -30% reload (1.7 * 0.7 = 1.19s) & +14% Move Speed
   ctrl.activateCityIllusion(2500, 560, 5000);
+  assert.ok(Math.abs(ctrl.getReloadSeconds(1) - 1.4) < 1e-6);
+  assert.ok(Math.abs(ctrl.getReloadSeconds(2) - 1.19) < 1e-6);
+  assert.ok(Math.abs(ctrl.getMoveSpeedMult(1) - 1.14) < 1e-6);
+  // Lv.3: City Illusion active -> +15% Posture Break & +10% Attack Speed
   assert.equal(ctrl.getCityPostureBreakMult(3), 1.15);
   assert.equal(ctrl.getCityAttackSpeedMult(3), 1.1);
+
+  // [R] Pistol <-> Sniper toggle inside City Illusion preserves cooldown & shot decay
+  assert.equal(ctrl.toggleWeaponMode(), null); // not unlocked yet
+  assert.equal(ctrl.activateSniper(), true);
+  assert.equal(ctrl.sniperUnlocked, true);
+  assert.equal(ctrl.sniperActive, true);
+  ctrl.sniperFireCooldown = 1.25;
+  ctrl.sniperShotsFiredThisUlt = 2;
+  assert.equal(ctrl.toggleWeaponMode(), 'pistol');
+  assert.equal(ctrl.sniperActive, false);
+  assert.equal(ctrl.sniperFireCooldown, 1.25);
+  assert.equal(ctrl.sniperShotsFiredThisUlt, 2);
+  assert.equal(ctrl.toggleWeaponMode(), 'sniper');
+  assert.equal(ctrl.sniperActive, true);
 
   // Lv.4: -6% CDR + first Q sniper shot +15% Crit DMG
   const lv3Bonuses = getHeroLevelBonuses('enader', 3);
   const lv4Bonuses = getHeroLevelBonuses('enader', 4);
   assert.ok(lv4Bonuses.cdrPct - lv3Bonuses.cdrPct >= 0.06);
-  ctrl.activateSniper();
+  ctrl.endCityIllusion();
+  ctrl.activateCityIllusion(2500, 560, 5000);
+  assert.equal(ctrl.activateSniper(), true);
   assert.equal(ctrl.getFirstSniperCritDmgBonus(4), 0.15);
   assert.equal(ctrl.getFirstSniperCritDmgBonus(3), 0);
 

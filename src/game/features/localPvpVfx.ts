@@ -387,51 +387,112 @@ export class LocalPvpVfxRenderer {
           const len = Math.hypot(item.vx, item.vy) || 1;
           const ux = item.vx / len;
           const uy = item.vy / len;
-          const tx = item.x - ux * 64;
-          const ty = item.y - uy * 64;
-          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 14, color: 0x065f46, alpha: 0.36, cap: 'round' });
-          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 7.5, color: 0x22c55e, alpha: 0.92, cap: 'round' });
-          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 3, color: 0xdcfce7, alpha: 0.98, cap: 'round' });
+          const nx = -uy;
+          const ny = ux;
+          const tailLen = 80;
+          const tx = item.x - ux * tailLen;
+          const ty = item.y - uy * tailLen;
+          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 16, color: 0x065f46, alpha: 0.34, cap: 'round' });
+          g.moveTo(tx, ty).lineTo(item.x, item.y).stroke({ width: 8.2, color: 0x22c55e, alpha: 0.92, cap: 'round' });
+          for (let strand = -1; strand <= 1; strand += 2) {
+            g.moveTo(tx, ty);
+            for (let i = 1; i <= 6; i++) {
+              const f = i / 6;
+              const w = Math.sin(f * Math.PI * 2.4 - clock * 26) * 7 * strand * Math.sin(f * Math.PI);
+              g.lineTo(tx + ux * tailLen * f + nx * w, ty + uy * tailLen * f + ny * w);
+            }
+            g.stroke({ width: 2, color: strand === 1 ? 0xa855f7 : 0x4ade80, alpha: 0.85, cap: 'round' });
+          }
+          g.moveTo(tx + ux * 18, ty + uy * 18).lineTo(item.x, item.y).stroke({ width: 3.2, color: 0xdcfce7, alpha: 0.99, cap: 'round' });
+          g.poly([
+            item.x + ux * 8, item.y + uy * 8,
+            item.x - ux * 6 + nx * 6, item.y - uy * 6 + ny * 6,
+            item.x - ux * 6 - nx * 6, item.y - uy * 6 - ny * 6,
+          ]).fill({ color: 0xdcfce7, alpha: 0.96 });
           break;
         }
 
         case 'takiiroPull': {
-          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 10, color: 0x065f46, alpha: 0.34, cap: 'round' });
-          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 4.2, color: 0x22c55e, alpha: 0.9, cap: 'round' });
-          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 1.8, color: 0xdcfce7, alpha: 0.96, cap: 'round' });
+          const dx = item.x2 - item.x1;
+          const dy = item.y2 - item.y1;
+          const d = Math.hypot(dx, dy) || 1;
+          const nx = -dy / d;
+          const ny = dx / d;
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 13, color: 0x065f46, alpha: 0.32, cap: 'round' });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 4.6, color: 0x22c55e, alpha: 0.9, cap: 'round' });
+          g.moveTo(item.x1, item.y1).lineTo(item.x2, item.y2).stroke({ width: 1.9, color: 0xdcfce7, alpha: 0.96, cap: 'round' });
+          for (let strand = -1; strand <= 1; strand += 2) {
+            g.moveTo(item.x1, item.y1);
+            for (let i = 1; i <= 10; i++) {
+              const f = i / 10;
+              const w = Math.sin(f * Math.PI * 3 + clock * 24) * Math.sin(f * Math.PI) * 12 * strand;
+              g.lineTo(item.x1 + dx * f + nx * w, item.y1 + dy * f + ny * w);
+            }
+            g.stroke({ width: 2.2, color: strand === 1 ? 0xa855f7 : 0x4ade80, alpha: 0.85, cap: 'round' });
+          }
           if (item.warn) {
-            g.circle(item.x2, item.y2, 48).stroke({ width: 3.2, color: 0x4ade80, alpha: 0.95 });
-            g.circle(item.x2, item.y2, 34).stroke({ width: 1.6, color: 0xdcfce7, alpha: 0.85 });
+            g.circle(item.x2, item.y2, 52).stroke({ width: 3.4, color: 0x4ade80, alpha: 0.95 });
+            g.circle(item.x2, item.y2, 36).stroke({ width: 2, color: 0xa855f7, alpha: 0.88 });
           }
           break;
         }
 
         case 'takiiroSphere': {
           if (item.parry) {
-            g.circle(item.x, item.y, 34).stroke({ width: 3.4, color: 0xfacc15, alpha: 0.95 });
+            g.circle(item.x, item.y, 38).stroke({ width: 3.6, color: 0xfacc15, alpha: 0.95 });
+            g.moveTo(item.x - 24, item.y).lineTo(item.x + 24, item.y).stroke({ width: 3, color: 0xfef08a, alpha: 0.96 });
+            g.moveTo(item.x, item.y - 24).lineTo(item.x, item.y + 24).stroke({ width: 3, color: 0xfef08a, alpha: 0.96 });
           } else {
-            g.circle(item.x, item.y, item.r + 8).fill({ color: 0x065f46, alpha: 0.3 });
-            g.circle(item.x, item.y, item.r).fill({ color: 0x1f2937, alpha: 0.88 });
-            g.circle(item.x, item.y, item.r).stroke({ width: 3, color: 0x22c55e, alpha: 0.94 });
-            g.moveTo(item.x - item.r * 0.5, item.y - 8)
-              .lineTo(item.x + item.r * 0.45, item.y + 10)
-              .stroke({ width: 2.5, color: 0xa855f7, alpha: 0.9 });
+            g.circle(item.x, item.y, item.r + 12).fill({ color: 0x065f46, alpha: 0.32 });
+            g.circle(item.x, item.y, item.r + 5).stroke({ width: 2.2, color: 0xa855f7, alpha: 0.65 });
+            g.circle(item.x, item.y, item.r).fill({ color: 0x111827, alpha: 0.94 });
+            g.circle(item.x, item.y, item.r).stroke({ width: 3.2, color: 0x22c55e, alpha: 0.95 });
+            g.moveTo(item.x - item.r * 0.6, item.y - 8)
+              .lineTo(item.x, item.y)
+              .lineTo(item.x + item.r * 0.58, item.y - 10)
+              .stroke({ width: 3, color: 0x4ade80, alpha: 0.96, cap: 'round' });
+            g.moveTo(item.x, item.y)
+              .lineTo(item.x + item.r * 0.32, item.y + item.r * 0.56)
+              .stroke({ width: 2.4, color: 0xa855f7, alpha: 0.92, cap: 'round' });
           }
           break;
         }
 
         case 'takiiroMeteor': {
-          g.ellipse(item.zx, item.zy - 4, item.zr, item.zr * 0.24).fill({ color: 0x064e3b, alpha: 0.26 });
-          g.ellipse(item.zx, item.zy - 4, item.zr, item.zr * 0.24).stroke({ width: 4, color: 0x22c55e, alpha: 0.88 });
-          g.ellipse(item.zx, item.zy - 4, item.zr * 0.72, item.zr * 0.17).stroke({ width: 2, color: 0xa855f7, alpha: 0.72 });
+          g.ellipse(item.zx, item.zy - 4, item.zr, item.zr * 0.24).fill({ color: 0x064e3b, alpha: 0.32 });
+          g.ellipse(item.zx, item.zy - 4, item.zr, item.zr * 0.24).stroke({ width: 4.2, color: 0x22c55e, alpha: 0.9 });
+          g.ellipse(item.zx, item.zy - 4, item.zr * 0.72, item.zr * 0.17).stroke({ width: 2.2, color: 0xa855f7, alpha: 0.78 });
           if (!item.imp) {
-            g.ellipse(item.zx, item.zy - 4, item.zr * 0.55, item.zr * 0.14).stroke({ width: 3, color: 0xef4444, alpha: 0.9 });
-            g.circle(item.mx, item.my, 58).fill({ color: 0x1f2937, alpha: 0.96 });
-            g.circle(item.mx, item.my, 58).stroke({ width: 4, color: 0xef4444, alpha: 0.92 });
-            g.moveTo(item.mx - 28, item.my - 14)
-              .lineTo(item.mx + 24, item.my + 12)
-              .stroke({ width: 3.5, color: 0x4ade80, alpha: 0.95 });
+            g.ellipse(item.zx, item.zy - 4, item.zr * 0.55, item.zr * 0.14).stroke({ width: 3.4, color: 0xef4444, alpha: 0.94 });
+            g.moveTo(item.mx - 28, item.my - 140).lineTo(item.mx, item.my)
+              .stroke({ width: 64, color: 0x065f46, alpha: 0.36, cap: 'round' });
+            g.moveTo(item.mx - 18, item.my - 100).lineTo(item.mx, item.my)
+              .stroke({ width: 32, color: 0x22c55e, alpha: 0.72, cap: 'round' });
+            g.circle(item.mx, item.my, 68).fill({ color: 0x065f46, alpha: 0.42 });
+            g.poly([
+              item.mx - 58, item.my - 18, item.mx - 26, item.my - 60, item.mx + 24, item.my - 54,
+              item.mx + 62, item.my - 6, item.mx + 44, item.my + 46, item.mx - 10, item.my + 58, item.mx - 52, item.my + 36,
+            ]).fill({ color: 0x111827, alpha: 0.98 });
+            g.circle(item.mx, item.my, 58).stroke({ width: 4.2, color: 0xef4444, alpha: 0.94 });
+            g.moveTo(item.mx - 34, item.my - 18).lineTo(item.mx + 4, item.my + 4).lineTo(item.mx + 36, item.my - 14)
+              .stroke({ width: 4, color: 0x4ade80, alpha: 0.96, cap: 'round' });
+            g.moveTo(item.mx + 4, item.my + 4).lineTo(item.mx + 22, item.my + 36)
+              .stroke({ width: 3, color: 0xa855f7, alpha: 0.92, cap: 'round' });
           }
+          break;
+        }
+
+        case 'centonePylon': {
+          const hover = Math.sin(clock * 4.6) * 5;
+          const cy = item.y - 54 + hover;
+          g.ellipse(item.x, item.y - 3, item.r, item.r * 0.17).fill({ color: 0x7c3aed, alpha: 0.14 });
+          g.ellipse(item.x, item.y - 3, item.r, item.r * 0.17).stroke({ width: 2.6, color: 0xc084fc, alpha: 0.72 });
+          g.moveTo(item.x - 11, cy - 28).lineTo(item.x - 11, cy).quadraticCurveTo(item.x - 11, cy + 12, item.x, cy + 12)
+            .quadraticCurveTo(item.x + 11, cy + 12, item.x + 11, cy).lineTo(item.x + 11, cy - 28)
+            .stroke({ width: 4, color: 0xc084fc, alpha: 0.95, cap: 'round', join: 'round' });
+          g.circle(item.x, cy - 14, 5).fill({ color: 0x78fff4, alpha: 0.8 });
+          g.roundRect(item.x - 18, cy - 42, 36, 4, 2).fill({ color: 0x140e26, alpha: 0.85 });
+          g.roundRect(item.x - 17, cy - 41, 34 * Math.max(0, Math.min(1, item.t)), 2, 1).fill({ color: 0x78fff4, alpha: 0.95 });
           break;
         }
       }

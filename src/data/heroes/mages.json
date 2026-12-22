@@ -146,7 +146,7 @@
       "passive": "Hỏa Độc: Mỗi tầng Hỏa Đạo (tối đa 6) tăng +12% ST. Lửa chạm Rượu Độc nổ Tửu Hỏa (+6 NL).",
       "basic": "Combo 4 nhát kiếm cổ gắn Rượu Độc (tối đa 4 tầng). Tiểu Long cắn phụ ở Hit 4.",
       "skillE": "Phun Lửa (7.2s) / Nhảy+E Uống Rượu (1.2s) — Uống hóa Túy Kiếm 5.5s (+28% tốc đánh); dùng E đất lúc say thổi lửa cực đại (hết giờ bị chậm 30%).",
-      "skillQ": "Long Đạo (15.6s) — Trong 2 giây, tầm nhìn và giới hạn chiều dài tăng 40%. Kéo chuột vẽ đường rồng ([R]/RMB phóng sớm). Cự Long Lửa quét đa nhịp và choáng 1,4s. Đường vẽ ẩn với đối thủ trong PvP LAN."
+      "skillQ": "Long Đạo (15.6s) — Trong 2 giây, tầm nhìn và giới hạn chiều dài tăng 45%. Kéo chuột vẽ đường rồng ([R]/RMB phóng sớm). Cự Long Lửa quét đa nhịp và choáng 1,4s. Đường vẽ ẩn với đối thủ trong PvP LAN."
     },
     "accentHex": "#f97316",
     "palette": {

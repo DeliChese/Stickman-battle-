@@ -19,7 +19,7 @@
     },
     "description": "Đấu sĩ cận chiến xoay song côn, mượn lực đối thủ để tung đòn phá vây.",
     "skills": {
-      "passive": "Tá Lực — Phản Đòn hoặc đánh trúng nhịp 3 nhận Tá Lực trong 5 giây (E/Q kế tiếp +30% sát thương). Đòn trúng gây Tích Điện rút 10 HP/s trong 3 giây (16 HP/s với nhịp 3/E/Q, Boss ×0,7).",
+      "passive": "Tá Lực — Phản Đòn hoặc đánh trúng nhịp 3 nhận Tá Lực trong 5 giây (E/Q kế tiếp +30% sát thương). Đòn trúng gây Tích Điện rút 10 HP/s trong 5 giây (16 HP/s với nhịp 3/E/Q, Boss ×0,7).",
       "basic": "Liên Côn — Đánh trái, thúc phải rồi quật song côn gây Tích Điện. Trên không đánh chéo xuống.",
       "skillE": "Xung Trúc — Lao tới rồi thúc côn trong 3 m trước mặt, gây Tích Điện mạnh. Hồi 5 giây.",
       "skillQ": "Hỏa Luân Phá — Xoay song côn quét cả hai phía trong 4 m, gây Tích Điện mạnh. Hồi 10 giây."

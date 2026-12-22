@@ -2,27 +2,28 @@
   "centone": {
     "id": "centone",
     "name": "CENTONE",
-    "titleVi": "Xạ Thủ Âm Thoa",
-    "tier": "A+",
+    "titleVi": "Đại Tông Sư Âm Thoa",
+    "tier": "S+",
+    "hasRevealCinematic": true,
     "summonQuote": "Đứng yên. Ta vừa tìm thấy tần số của ngươi.",
     "role": "marksman",
     "roleLabelVi": "Xạ Thủ",
-    "archetype": "Sóng âm · Giữ cự ly",
+    "archetype": "Sóng âm · Trụ Cộng Hưởng [R]",
     "weaponStyle": "resonance_fork",
     "weaponName": "Âm Thoa Tử Tinh",
     "playable": true,
-    "difficultyStars": 4,
-    "difficultyLabel": "Cự Ly",
+    "difficultyStars": 5,
+    "difficultyLabel": "Cộng Hưởng",
     "ratings": {
-      "power": 7,
-      "mobility": 6
+      "power": 8,
+      "mobility": 7
     },
-    "description": "Bắn sóng âm xuyên hàng địch, giật lùi để đưa mục tiêu vào dải cộng hưởng.",
+    "description": "Đại tông sư sóng âm hạng S+, dựng Trụ Cộng Hưởng [R] khuếch đại vùng 4–8m, tích 3 tầng Hòa Âm kích nổ Vỡ Âm và bắn tia Tuyệt Âm Tuyến xuyên 19m.",
     "skills": {
-      "passive": "Cộng Hưởng — Đòn đánh và kỹ năng gây thêm 24% sát thương lên từng mục tiêu cách 4–8 m theo chiều ngang.",
-      "basic": "Tam Âm — Bắn ngang 3 nhịp xuyên địch trong 11 m. Có thể bắn một nhịp trên không.",
-      "skillE": "Nghịch Âm — Lùi nhanh rồi phóng sóng đẩy địch trong 10 m. Hồi 6 giây.",
-      "skillQ": "Tuyệt Âm Tuyến — Tụ lực 0,48 giây rồi bắn xuyên hàng địch trong 17 m. Hồi 11 giây."
+      "passive": "Cộng Hưởng & Hòa Âm — Đòn trúng địch cách 4–8m hoặc đứng trong vùng Trụ Âm tăng +28% ST (Lv.2: +34%) và tích 1 tầng Hòa Âm (tối đa 3 → nổ Vỡ Âm, giảm 1.0s hồi [E]).",
+      "basic": "Tam Âm — Bắn sóng âm xuyên hàng địch 11.6m–12m (3 nhịp; có thể bắn trên không). Xuyên Trụ Âm kích hoạt Dội Âm AoE.",
+      "skillE": "Nghịch Âm Chấn Ba (5.8s) — Lùi nhanh phóng sóng đẩy địch 10.8m kèm làm chậm 2.0s (Lv.4: 2.8s).",
+      "skillQ": "Tuyệt Âm Tuyến (11s) — Tụ lực 0.45s rồi phóng đại chùm sóng âm xuyên 19m. Xuyên Trụ Âm ở Lv.5 kích hoạt Siêu Dội Âm cực đại. [R] Trụ Cộng Hưởng (12s): đặt trụ 7s (Lv.4: 8.5s) dội âm & mở rộng vùng Cộng Hưởng; bấm [R] lần 2 kích nổ AoE (Choáng 0.8s; Boss chậm 25%)."
     },
     "accentHex": "#e2baff",
     "palette": {
@@ -40,25 +41,25 @@
       "scarfTrim": "#78fff4"
     },
     "stats": {
-      "maxHp": 212,
-      "baseAtk": 29,
+      "maxHp": 218,
+      "baseAtk": 31,
       "damageType": "physical",
-      "critRate": 0.19,
-      "critDamage": 1.6,
-      "armor": 7,
-      "magicArmor": 12,
-      "moveSpeed": 368,
-      "baseCdE": 6,
+      "critRate": 0.23,
+      "critDamage": 1.74,
+      "armor": 8,
+      "magicArmor": 14,
+      "moveSpeed": 382,
+      "baseCdE": 5.8,
       "baseCdQ": 11,
-      "damageMult": 1.04,
-      "attackSpeedMult": 1,
+      "damageMult": 1.09,
+      "attackSpeedMult": 1.05,
       "reachMult": 1,
       "cooldownMult": 1,
       "bladeLengthMult": 1,
       "bladeCurvature": 0,
-      "vfxScale": 1,
-      "dodgeSpeedMult": 1,
-      "energyGainMult": 1
+      "vfxScale": 1.12,
+      "dodgeSpeedMult": 1.12,
+      "energyGainMult": 1.06
     }
   },
   "denrai": {
@@ -270,8 +271,8 @@
     "skills": {
       "passive": "8 viên súng lục đặc nhiệm tầm 25m (0.15s/viên, nạp lại 2.0s). Định vị chiến thuật dựa vào lớp NPC Ảo Ảnh và tầm nhìn mở rộng.",
       "basic": "Súng Lục Đặc Nhiệm — Bắn 8 viên theo hướng chuột tầm 25m (0.15s giữa mỗi viên, nạp đạn 2.0s).",
-      "skillE": "Ảo Ảnh Thành Phố (10s sau khi tan) — Triển khai 10 NPC di chuyển (70 HP mỗi người) chắn sát thương và mở rộng +40% tầm nhìn bản đồ chỉ trong thời gian Ảo Ảnh tồn tại.",
-      "skillQ": "Súng Tỉa Scouter (17s · Cần Ảo Ảnh [E] & 100 NL) — Cởi balo, bật kính Scouter 1 mắt, rút súng tỉa toàn bản đồ với tia laser đỏ-hổ phách (2.0s/phát, -10% ST mỗi phát, vệt trắng không thể né), thừa hưởng tầm nhìn +40% từ [E] đến khi Ảo Ảnh tan."
+      "skillE": "Ảo Ảnh Thành Phố (10s sau khi tan) — Triển khai 10 NPC di chuyển (70 HP mỗi người) chắn sát thương, tăng +14% tốc chạy, giảm 30% thời gian nạp súng lục (1.4s; Lv.2 còn 1.19s) và mở rộng +40% tầm nhìn bản đồ chỉ trong thời gian Ảo Ảnh tồn tại.",
+      "skillQ": "Súng Tỉa Scouter (17s · Cần Ảo Ảnh [E] & 100 NL) — Cởi balo, bật kính Scouter 1 mắt, rút súng tỉa toàn bản đồ với tia laser đỏ-hổ phách (2.0s/phát, -10% ST mỗi phát, vệt trắng không thể né), thừa hưởng tầm nhìn +40% từ [E] đến khi Ảo Ảnh tan. Bấm [R] để chuyển qua lại giữa Súng Tỉa và Súng Lục."
     },
     "accentHex": "#06b6d4",
     "palette": {

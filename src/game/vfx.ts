@@ -1882,35 +1882,37 @@ export class VfxManager {
         cap: 'round',
       });
 
-      // Harmonic oscillating cyan-mint sine wave along the shot path
-      const segs = sh.ultimate ? 28 : 20;
-      const waveAmp = (sh.ultimate ? 20 : sh.heavy ? 14 : 9.5) * sh.vfxScale * (1 - t * 0.25);
-      g.moveTo(sh.x, sh.y);
-      for (let i = 1; i <= segs; i++) {
-        const u = i / segs;
-        const px = sh.x + (endX - sh.x) * u;
-        const taper = Math.sin(u * Math.PI);
-        const py = sh.y + Math.sin(u * Math.PI * (sh.ultimate ? 6 : 4) - t * 14) * waveAmp * taper;
-        g.lineTo(px, py);
+      // Counter-phase twin harmonic oscillating sine waves (S+ resonance signature)
+      const segs = sh.ultimate ? 32 : 22;
+      const waveAmp = (sh.ultimate ? 24 : sh.heavy ? 16 : 11) * sh.vfxScale * (1 - t * 0.22);
+      for (const phaseSign of [1, -1]) {
+        g.moveTo(sh.x, sh.y);
+        for (let i = 1; i <= segs; i++) {
+          const u = i / segs;
+          const px = sh.x + (endX - sh.x) * u;
+          const taper = Math.sin(u * Math.PI);
+          const py = sh.y + Math.sin(u * Math.PI * (sh.ultimate ? 7 : 4.5) - t * 16) * waveAmp * taper * phaseSign;
+          g.lineTo(px, py);
+        }
+        g.stroke({
+          width: (phaseSign === 1 ? (sh.ultimate ? 3.4 : 2.3) : (sh.ultimate ? 2.2 : 1.5)) * sh.vfxScale,
+          color: phaseSign === 1 ? sh.waveColor : sh.midColor,
+          alpha: alpha * (phaseSign === 1 ? 0.94 : 0.72),
+          cap: 'round',
+        });
       }
-      g.stroke({
-        width: (sh.ultimate ? 3.2 : 2.2) * sh.vfxScale,
-        color: sh.waveColor,
-        alpha: alpha * 0.9,
-        cap: 'round',
-      });
 
-      // Gliding vertical elliptical sonic ripple rings along the beam
-      const ringCount = sh.ultimate ? 6 : sh.heavy ? 4 : 3;
+      // Gliding vertical elliptical sonic Mach compression rings along the beam
+      const ringCount = sh.ultimate ? 7 : sh.heavy ? 5 : 3;
       for (let i = 0; i < ringCount; i++) {
         const frac = Math.min(0.98, i / ringCount + t * 0.48);
         const rx = sh.x + sh.facing * sh.reach * frac;
-        const rY = (14 + (i % 2 === 0 ? 7 : 3) + frac * (sh.ultimate ? 24 : 12)) * sh.vfxScale;
-        const rX = rY * 0.32;
+        const rY = (15 + (i % 2 === 0 ? 8 : 4) + frac * (sh.ultimate ? 28 : 14)) * sh.vfxScale;
+        const rX = rY * 0.34;
         g.ellipse(rx, sh.y, rX, rY).stroke({
-          width: Math.max(1.2, (i === 0 ? 2.8 : 1.9) * sh.vfxScale * (1 - t * 0.45)),
-          color: i % 2 === 0 ? sh.waveColor : sh.midColor,
-          alpha: alpha * (0.78 - frac * 0.25),
+          width: Math.max(1.2, (i === 0 ? 3.2 : 2.0) * sh.vfxScale * (1 - t * 0.42)),
+          color: i % 2 === 0 ? sh.waveColor : sh.coreColor,
+          alpha: alpha * (0.86 - frac * 0.25),
         });
       }
     }

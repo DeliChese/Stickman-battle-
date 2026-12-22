@@ -18,6 +18,8 @@ import {
 import { buildHeroStatusPills } from '../src/game/features/heroStatusPills.ts';
 import { buildHeroSkillHint } from '../src/game/features/heroSkillHints.ts';
 import { CinematicMotionController } from '../src/game/features/gsapMotion.ts';
+import { CHIND_E_RANGE_PX } from '../src/game/engineTypes.ts';
+import { ZHIMING_Q_VISION_MULT } from '../src/game/heroes/zhiming.ts';
 
 function makeCallbacks(log) {
   return {
@@ -359,7 +361,7 @@ test('TAKII-RO polymorphic HUD statusPills, skillHints [R] button, and GSAP +40%
     takiiroQShield: 44,
   });
   assert.ok(pills.length >= 5);
-  assert.ok(pills.some((p) => p.id === 'takiiro.meteorQ' && p.label.includes('+40%')));
+  assert.ok(pills.some((p) => p.id === 'takiiro.meteorQ' && p.label.includes('+55%')));
   assert.ok(pills.some((p) => p.id === 'takiiro.spatialR'));
   assert.ok(pills.some((p) => p.id === 'takiiro.sphereIcd'));
   assert.ok(pills.some((p) => p.id === 'takiiro.shred' && p.label.includes('-18%')));
@@ -397,7 +399,25 @@ test('TAKII-RO polymorphic HUD statusPills, skillHints [R] button, and GSAP +40%
   // GSAP vision divisor activates & resets cleanly
   const motion = new CinematicMotionController();
   assert.equal(motion.cameraState.takiiroVisionDivisor, 1);
-  motion.setTakiiroUltVision(true, 1.4);
+  motion.setTakiiroUltVision(true, TAKIIRO_CONFIG.qVisionZoomDivisor);
   motion.reset();
   assert.equal(motion.cameraState.takiiroVisionDivisor, 1);
+});
+
+test('Takii-ro vision tuning, ChinD stat/range buffs, and ZhiMing +45% Q vision', () => {
+  assert.equal(TAKIIRO_CONFIG.defaultVisionMult, 0.85);
+  assert.equal(TAKIIRO_CONFIG.qVisionZoomDivisor, 1.55);
+
+  const ctrl = new TakiiroController();
+  ctrl.spawnSpatialFistVfx(500, 520, 1, 'fist3', 1);
+  assert.equal(ctrl.spatialFists.length, 1);
+  assert.ok(ctrl.shockwaves.length >= 1);
+
+  assert.equal(ZHIMING_Q_VISION_MULT, 1.45);
+  assert.equal(CHIND_E_RANGE_PX, 575);
+  const chind = CHARACTER_DEFINITIONS.chind;
+  assert.equal(chind.stats.baseAtk, 36);
+  assert.equal(chind.stats.damageMult, 1.32);
+  assert.equal(chind.stats.moveSpeed, 446);
+  assert.equal(chind.stats.attackSpeedMult, 1);
 });

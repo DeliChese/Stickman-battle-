@@ -7,6 +7,11 @@ import { SpineCharacterView, spineRegistry } from './render/spineAdapter';
 import { drawSonLamWeapon } from './render/sonLamVisuals';
 import { drawMoutteRegalia, drawMoutteWings } from './render/moutteVisuals';
 import { renderSignatureHeroVisuals, SignatureHeroVisualOptions } from './render/signatureHeroVisuals';
+import {
+  drawChindBackCloak,
+  drawChindCharacterOverlay,
+  drawMujinkafuCharacterOverlay,
+} from './render/ssAssassinVisuals';
 import type { SonLamId } from './heroes/sonLamAttacks';
 
 export class FighterRenderer {
@@ -409,29 +414,13 @@ export class FighterRenderer {
     }
     // Flashing energyAura ring removed for cleaner neon silhouette readability!
 
-    // Elegant Black Nobleman Cloak (ChinD) OR Winter Scarf / Poncho behind body!
+    // Cold SS-tier Nobleman Trench-Cloak (ChinD) OR Winter Scarf / Poncho behind body!
     if (options.hasBlackCloak && options.scarfNodes && options.scarfNodes.length >= 2) {
-      const n = options.scarfNodes;
-      const trimCol = options.aberrationActive ? 0x38bdf8 : 0x7e22ce;
-      // Wide flowing layered cloak silhouette
-      for (let i = 1; i < n.length; i++) {
-        const p0 = n[i - 1];
-        const p1 = n[i];
-        const w = (16 + i * 3.2) * scale;
-        bd.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({
-          width: w,
-          color: 0x09080f,
-          alpha: 0.96,
-          cap: 'round',
-          join: 'round',
-        });
-        gl.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({
-          width: Math.max(2, w * 0.14),
-          color: trimCol,
-          alpha: 0.55,
-          cap: 'round',
-        });
-      }
+      drawChindBackCloak(gl, bd, joints, facing, scale, 1, options.clock, {
+        scarfNodes: options.scarfNodes,
+        aberrationActive: options.aberrationActive,
+        scabbardEmpty: options.scabbardEmpty,
+      });
     } else if (options.scarfNodes && options.scarfNodes.length >= 2) {
       const scColor = palette.scarfPrimary ?? 0xdc2626;
       const trimColor = palette.scarfTrim ?? 0xfecaca;
@@ -693,28 +682,12 @@ export class FighterRenderer {
       }
     }
 
-    // 4. Expressive glowing eyes — OR ChinD Simple Matte-Black Mask with 2 Rectangular White/Blue Eyes!
+    // 4. Expressive glowing eyes — OR Cold SS-tier ChinD Mask, Armor, Scabbard & Aberration Kasa!
     if (options.hasRectMask) {
-      // Matte-black mask covering face
-      bd.circle(joints.head.x, joints.head.y, headR + 1.2 * scale).fill({
-        color: 0x07070c,
-        alpha: 0.99 * alphaMult,
+      drawChindCharacterOverlay(gl, bd, joints, facing, headR, scale, alphaMult, options.clock, {
+        aberrationActive: options.aberrationActive,
+        scabbardEmpty: options.scabbardEmpty,
       });
-      bd.circle(joints.head.x, joints.head.y, headR + 1.2 * scale).stroke({
-        width: 1.6 * scale,
-        color: options.aberrationActive ? 0x38bdf8 : 0x475569,
-        alpha: 0.9 * alphaMult,
-      });
-      // TWO crisp horizontal glowing RECTANGULAR eyes (White normal -> Electric Blue in Aberration <20% HP!)
-      const maskEyeColor = options.aberrationActive ? 0x38bdf8 : 0xffffff;
-      const eyeY = joints.head.y - headR * 0.14;
-      const eyeBackX = joints.head.x + facing * 0.5 * scale;
-      const eyeFrontX = joints.head.x + facing * 6.2 * scale;
-      const rw = 4.2 * scale;
-      const rh = 2.3 * scale;
-      gl.rect(eyeBackX - rw * 0.5, eyeY - rh * 0.5, rw, rh).fill({ color: maskEyeColor, alpha: 0.99 });
-      gl.rect(eyeFrontX - rw * 0.5, eyeY - rh * 0.5, rw, rh).fill({ color: maskEyeColor, alpha: 0.99 });
-      gl.circle(eyeFrontX, eyeY, 5.5 * scale).fill({ color: maskEyeColor, alpha: 0.25 });
     } else {
       const eyeBaseX = joints.head.x + facing * headR * 0.36;
       const eyeBaseY = joints.head.y - headR * 0.1;
@@ -802,8 +775,8 @@ export class FighterRenderer {
         .stroke({ width: 1.3 * scale, color: 0xfda4af, alpha: 0.88 * alphaMult });
     }
 
-    // 4a. ChinD Diagonal Sword Scabbard slung across Left Hip!
-    if (options.hasScabbard) {
+    // 4a. ChinD scabbard & Aberration Kasa hat are rendered inside drawChindCharacterOverlay when hasRectMask is true.
+    if (options.hasScabbard && !options.hasRectMask) {
       const sx = joints.hip.x - facing * 3 * scale;
       const sy = joints.hip.y + 1 * scale;
       const tailX = sx - facing * 34 * scale;
@@ -822,7 +795,6 @@ export class FighterRenderer {
         alpha: 0.72,
         cap: 'round',
       });
-      // Show sheathed hilt & crossguard when sword is NOT drawn!
       if (!options.scabbardEmpty) {
         bd.moveTo(sx, sy).lineTo(hiltX, hiltY).stroke({
           width: 4.0 * scale,
@@ -832,22 +804,6 @@ export class FighterRenderer {
         });
         gl.circle(sx, sy, 3.8 * scale).fill({ color: 0xfef08a, alpha: 0.9 });
       }
-    }
-
-    // 4a2. ChinD Aberration Form (<20% HP): Iconic Black Japanese KASA Conical Hat!
-    if (options.aberrationActive && options.hasRectMask) {
-      const kx = joints.head.x;
-      const ky = joints.head.y - headR * 0.55;
-      const brimW = headR * 2.55;
-      const peakH = headR * 1.15;
-      const kasaPts = [kx - brimW, ky + 4 * scale, kx, ky - peakH, kx + brimW, ky + 4 * scale];
-      bd.poly(kasaPts).fill({ color: 0x07070c, alpha: 0.99 });
-      bd.poly(kasaPts).stroke({ width: 1.8 * scale, color: 0x1e293b, alpha: 0.95 });
-      // Subtle eerie cyan-blue Aberration rim along the Kasa hat edge!
-      gl.moveTo(kx - brimW, ky + 4 * scale)
-        .lineTo(kx, ky - peakH)
-        .lineTo(kx + brimW, ky + 4 * scale)
-        .stroke({ width: 2.2 * scale, color: 0x38bdf8, alpha: 0.72, join: 'round' });
     }
 
     // 4b. Winter Scarf Collar wrapped snugly around Alkone's neck (or Cloak collar for ChinD)!
@@ -1331,94 +1287,10 @@ export class FighterRenderer {
     }
 
     if (options.hasHollowScabbard) {
-      const hx = joints.head.x;
-      const hy = joints.head.y;
-      const cx = joints.chest.x;
-      const cy = joints.chest.y;
-      const hipX = joints.hip.x;
-      const hipY = joints.hip.y;
-
-      // 1. Minimalist Ash-Black Sleeveless Haori with razor-crisp white silver trim!
-      const sway = Math.sin(options.clock * 4.5) * 4 * scale;
-      const haoriPts = [
-        cx - facing * 10 * scale, cy - 6 * scale,
-        cx + facing * 8 * scale, cy - 5 * scale,
-        hipX + facing * 11 * scale, hipY + 12 * scale,
-        hipX + facing * 2 * scale, hipY + 16 * scale,
-        hipX - facing * 18 * scale + sway, hipY + 26 * scale,
-        hipX - facing * 13 * scale, hipY + 3 * scale,
-      ];
-      bd.poly(haoriPts).fill({ color: 0x09090d, alpha: 0.96 * alphaMult });
-      gl.poly(haoriPts).stroke({
-        width: 1.8 * scale,
-        color: 0xf8fafc,
-        alpha: 0.85 * alphaMult,
-        join: 'round',
+      drawMujinkafuCharacterOverlay(gl, bd, joints, facing, headR, scale, alphaMult, options.clock, {
+        mujinkafuDrawingQ: options.mujinkafuDrawingQ,
+        mujinkafuBladeFlash: options.mujinkafuBladeFlash,
       });
-
-      // 2. Crisp Pure-White Forehead Ribbon + Dual Flowing Tails
-      const bandY = hy - headR * 0.28;
-      bd.moveTo(hx - headR * 1.02, bandY)
-        .lineTo(hx + headR * 1.02, bandY)
-        .stroke({ width: 3.0 * scale, color: 0x1e293b, alpha: 0.96 * alphaMult, cap: 'round' });
-      gl.moveTo(hx - headR * 1.02, bandY)
-        .lineTo(hx + headR * 1.02, bandY)
-        .stroke({ width: 2.2 * scale, color: 0xffffff, alpha: 0.96 * alphaMult, cap: 'round' });
-
-      const tailStart = hx - facing * headR * 0.96;
-      const f1 = Math.sin(options.clock * 11) * 6 * scale;
-      const f2 = Math.cos(options.clock * 9.5 + 1) * 5 * scale;
-      gl.moveTo(tailStart, bandY)
-        .quadraticCurveTo(tailStart - facing * 16 * scale, bandY - 2 * scale, tailStart - facing * 34 * scale, bandY + 5 * scale + f1)
-        .stroke({ width: 2.6 * scale, color: 0xf8fafc, alpha: 0.92 * alphaMult, cap: 'round' });
-      gl.moveTo(tailStart, bandY + 1.5 * scale)
-        .quadraticCurveTo(tailStart - facing * 12 * scale, bandY + 5 * scale, tailStart - facing * 25 * scale, bandY + 10 * scale + f2)
-        .stroke({ width: 1.8 * scale, color: 0x94a3b8, alpha: 0.82 * alphaMult, cap: 'round' });
-
-      // 3. Hollow Void Scabbard (EMPTY — no sword hilt protruding!) strapped at left hip
-      const scStartX = hipX + facing * 8 * scale;
-      const scStartY = hipY - 5 * scale;
-      const scEndX = hipX - facing * 34 * scale;
-      const scEndY = hipY + 14 * scale;
-      bd.moveTo(scStartX, scStartY).lineTo(scEndX, scEndY).stroke({
-        width: 5.0 * scale,
-        color: 0x09090d,
-        alpha: 0.98 * alphaMult,
-        cap: 'round',
-      });
-      gl.moveTo(scStartX, scStartY).lineTo(scEndX, scEndY).stroke({
-        width: 1.9 * scale,
-        color: 0xe2e8f0,
-        alpha: 0.9 * alphaMult,
-        cap: 'round',
-      });
-      // Luminous hollow mouth ring at scabbard opening
-      gl.circle(scStartX, scStartY, 3.6 * scale).stroke({
-        width: 1.8 * scale,
-        color: options.mujinkafuDrawingQ ? 0xf43f5e : 0xffffff,
-        alpha: 0.95 * alphaMult,
-      });
-
-      // 4. 0.08s Razor-Thin Invisible Blade Flash ONLY during active swing frames!
-      if (options.mujinkafuBladeFlash) {
-        const hR = joints.handR;
-        const eR = joints.elbowR;
-        const ang = Math.atan2(hR.y - eR.y, hR.x - eR.x);
-        const bx = hR.x + Math.cos(ang) * 68 * scale;
-        const by = hR.y + Math.sin(ang) * 68 * scale;
-        gl.moveTo(hR.x, hR.y).lineTo(bx, by).stroke({
-          width: 7 * scale,
-          color: 0x94a3b8,
-          alpha: 0.42,
-          cap: 'round',
-        });
-        gl.moveTo(hR.x, hR.y).lineTo(bx, by).stroke({
-          width: 2.2 * scale,
-          color: 0xffffff,
-          alpha: 0.98,
-          cap: 'round',
-        });
-      }
     }
 
     if (options.hasMageHood) {
