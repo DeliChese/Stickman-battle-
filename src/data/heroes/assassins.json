@@ -3,7 +3,7 @@
     "id": "alkone",
     "name": "ALKONE",
     "titleVi": "Huyết Đao Hành Giả",
-    "tier": "S+",
+    "tier": "S",
     "summonQuote": "Ba lưỡi dao, một cái chớp mắt.",
     "role": "assassin",
     "roleLabelVi": "Sát Thủ",
@@ -14,15 +14,15 @@
     "difficultyStars": 6,
     "difficultyLabel": "Siêu Khó",
     "ratings": {
-      "power": 8,
+      "power": 7,
       "mobility": 7
     },
-    "description": "Sát thủ phi đao tốc biến [R] thu dao kích nổ Huyết Ấn và bùng phát Huyết Nộ 100% chí mạng.",
+    "description": "Sát thủ phi đao tốc biến [R] thu dao kích nổ Huyết Ấn và bùng phát Huyết Nộ.",
     "skills": {
       "passive": "[R] tốc biến tới dao E (reset 5 đòn). Hạ địch trong Q lập tức reset E.",
       "basic": "Chích nhanh 5 nhịp (hồi 1.5s, vô hạn trong Q). Chạm dao cường hóa đòn kế.",
-      "skillE": "Tam Giác Ngược (7.2s) — Ném dao choáng 1s & bung 3 dao (5s). Nhặt đủ 3 dao nổ X-Cross (+20% ST 4s, đốt máu).",
-      "skillQ": "Huyết Nộ (5s · 9.6s) — Lao áp sát miễn ST vật lý, hút 8–14% máu, đạt 6 đòn kích 100% CRIT (trượt hoàn 30% NL)."
+      "skillE": "Tam Giác Ngược (7.2s) — Ném dao choáng 0.65s (Boss chậm 25% 1.5s) & bung 3 dao (5s). Nhặt đủ 3 dao nổ X-Cross (+12% ST 4s, đốt máu).",
+      "skillQ": "Huyết Nộ (5s · 9.6s) — Lao áp sát giảm 30% ST vật lý nhận vào, hút 5–9% máu, đạt 6 đòn tăng +38% ST Huyết Nộ (trượt hoàn 30% NL)."
     },
     "accentHex": "#f43f5e",
     "palette": {
@@ -41,24 +41,24 @@
     },
     "stats": {
       "maxHp": 205,
-      "baseAtk": 31,
+      "baseAtk": 29,
       "damageType": "physical",
-      "critRate": 0.3,
-      "critDamage": 1.92,
+      "critRate": 0.24,
+      "critDamage": 1.72,
       "baseCdE": 7.2,
       "baseCdQ": 9.6,
-      "armor": 10,
-      "magicArmor": 12,
+      "armor": 4,
+      "magicArmor": 8,
       "moveSpeed": 370,
-      "damageMult": 1.18,
+      "damageMult": 1.05,
       "reachMult": 1,
       "attackSpeedMult": 1.04,
-      "cooldownMult": 0.92,
+      "cooldownMult": 0.96,
       "bladeLengthMult": 0.56,
       "bladeCurvature": 2.2,
       "vfxScale": 1,
       "dodgeSpeedMult": 1.24,
-      "energyGainMult": 1.12
+      "energyGainMult": 1.06
     }
   },
   "chind": {
@@ -85,7 +85,7 @@
       "passive": "Dưới 20% HP hóa Dị Thể (Kasa): +15% ST, -10% hồi chiêu, +5% thời gian chiêu.",
       "basic": "Quăng chuỗi xích đầu giáo tầm trung đầm lực (ngang / chéo / dọc).",
       "skillE": "Xích Giáo Lửa (7.8s) — Chậm thời gian 3s quét Radar thủ công, phóng xích xuyên 10m (+120% ST).",
-      "skillQ": "Anh Đào Thế Thân (9.6s) — Né đòn hoặc chiêu đầu tiên, tạo 34 hoa. Đòn kế tiếp trúng sẽ gây sát thương và làm mất toàn bộ hoa. LMB lướt chém CRIT / gắn Vết Sát (7 vết nổ máu & -30% chiến đấu 24s), RMB né sang hoa khác, [F] gọi hoa, [R] bê ném."
+      "skillQ": "Anh Đào Thế Thân (9.6s) — Né đòn hoặc chiêu đầu tiên, tạo 34 hoa. Đòn kế tiếp trúng sẽ gây sát thương và làm mất toàn bộ hoa. LMB lướt chém CRIT / gắn Vết Sát (7 vết nổ máu & -30% chiến đấu 9s), RMB né sang hoa khác, [F] gọi hoa, [R] bê ném."
     },
     "accentHex": "#c084fc",
     "palette": {
@@ -104,7 +104,7 @@
     },
     "stats": {
       "maxHp": 225,
-      "baseAtk": 34,
+      "baseAtk": 31,
       "damageType": "physical",
       "critRate": 0.28,
       "critDamage": 1.85,
@@ -252,7 +252,7 @@
     "id": "nagozae",
     "name": "NAGOZAE",
     "titleVi": "Ảnh Độn Phân Thân",
-    "tier": "S",
+    "tier": "A",
     "summonQuote": "Ngươi đang chém cái bóng nào thế?",
     "role": "assassin",
     "roleLabelVi": "Sát Thủ",
@@ -314,7 +314,7 @@
     "id": "kohano",
     "name": "KOHANO",
     "titleVi": "Ẩn Ảnh Gậy Sắt",
-    "tier": "S+",
+    "tier": "S",
     "summonQuote": "Đừng nhìn kính ta — coi chừng cái gậy sắt sau lưng ngươi.",
     "role": "assassin",
     "roleLabelVi": "Sát Thủ",
@@ -361,7 +361,7 @@
       "armor": 8,
       "magicArmor": 10,
       "moveSpeed": 412,
-      "damageMult": 1.12,
+      "damageMult": 1.06,
       "reachMult": 1.05,
       "attackSpeedMult": 1.06,
       "cooldownMult": 0.96,

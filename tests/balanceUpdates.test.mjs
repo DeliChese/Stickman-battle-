@@ -284,15 +284,17 @@ test('environment debuffs affect effective stats and DoT death uses the game-ove
   assert.equal(engine.player.hp, 0);
 });
 
-test('Kensei Q honors locks, buffers attacks, and cannot refresh domain or farm Ki stacks', () => {
+test('Kensei Q enforces 50 energy & cooldown, honors locks, buffers attacks, and cannot refresh domain', () => {
   for (const state of ['death', 'hit', 'knockback', 'getup', 'stunned', 'grabbed', 'thrown', 'impaled', 'dodge', 'block']) {
     assert.equal(kenseiQAction(state, false, 0, false, false), 'blocked');
   }
   assert.equal(kenseiQAction('idle', false, 0, true, false), 'blocked');
+  assert.equal(kenseiQAction('idle', false, 0, false, false, 3, 100), 'blocked');
+  assert.equal(kenseiQAction('idle', false, 0, false, false, 0, 49), 'blocked');
   assert.equal(kenseiQAction('kenseiAttack1', true, 0, false, true), 'buffer');
   assert.equal(kenseiQAction('idle', false, 0.1, false, true), 'basic');
-  assert.equal(kenseiQAction('idle', false, 0, false, false), 'domain');
-  assert.equal(kenseiQAction('idle', false, 0, false, true), 'basic');
+  assert.equal(kenseiQAction('idle', false, 0, false, false, 0, 50), 'domain');
+  assert.equal(kenseiQAction('idle', false, 0, false, true, 11, 0), 'basic');
   const kensei = new KenseiController();
   const ctx = new Proxy({ playerX: 2500, playerY: 560 }, { get: (target, key) => key in target ? target[key] : () => {} });
   kensei.startDomainQ(ctx);
@@ -303,7 +305,7 @@ test('Kensei Q honors locks, buffers attacks, and cannot refresh domain or farm 
   assert.equal(kensei.qiStacks, stacks);
 });
 
-test('engine Kensei Q works at zero energy, costs no HP, and routes repeated Q through basic attacks', () => {
+test('engine Kensei Q requires 50 energy and 11s cooldown, costs no HP, and routes repeated Q through basic attacks', () => {
   const engine = engineFixture();
   engine.characterId = 'kensei';
   engine.player.stance = 'kensei';
@@ -314,15 +316,20 @@ test('engine Kensei Q works at zero energy, costs no HP, and routes repeated Q t
   engine.kensei = { domainTimer: 0, isParryActive: () => false, isWhiffVulnerable: () => false,
     startDomainQ: () => { opened++; engine.kensei.domainTimer = 4.5; } };
   engine.hasMousePos = false;
+  engine.getEffectiveCooldownMult = () => 1;
+  engine.applySkillHpCost = noop;
   engine.buildKenseiCtx = () => ({});
   engine.beginAttack = () => { animations++; engine.player.currentAttack = {}; };
   engine.tryPlayerAttack = () => { basic++; };
   engine.combatFeel = { queueInput: () => queued++ };
   engine.trySkillQ();
+  assert.equal(opened, 0);
+  engine.energy = 60;
+  engine.trySkillQ();
   assert.equal(opened, 1);
   assert.equal(animations, 1);
-  assert.equal(engine.energy, 0);
-  assert.equal(engine.skillQCooldown, 0);
+  assert.equal(engine.energy, 10);
+  assert.equal(engine.skillQCooldown, 11);
   assert.equal(engine.player.hp, 1000);
   assert.equal(engine.player.invincibleTimer, 0);
   engine.trySkillQ();
@@ -391,14 +398,14 @@ test('only fighters receive a finisher target or can launch X', () => {
   assert.equal(evaluations, 1);
 });
 
-test('Ronin S-tier direct-buy, Chronos S+ exclusivity, ownership survival, and Kensei zero Q cooldown', () => {
+test('Ronin S-tier direct-buy, Chronos S+ exclusivity, ownership survival, and Kensei 11s Q cooldown', () => {
   assert.equal(CHARACTER_DEFINITIONS.ronin.tier, 'S');
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.ronin.tier), 12750);
   assert.ok(isHeroOwned('ronin', { ronin: 1 }, {}, 'S')); // existing ownership survives tier shift
   assert.equal(CHARACTER_DEFINITIONS.chronos.tier, 'S+');
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.chronos.tier), null);
   assert.equal(STARTER_HERO_ID, 'kazetsu');
-  assert.equal(CHARACTER_DEFINITIONS.kensei.stats.baseCdQ, 0);
+  assert.equal(CHARACTER_DEFINITIONS.kensei.stats.baseCdQ, 11);
 });
 
 test('PvE tuning excludes dummies/duels; AI predicts movement and respects safe escape routes', () => {
@@ -408,10 +415,11 @@ test('PvE tuning excludes dummies/duels; AI predicts movement and respects safe 
   }
   assert.equal(resistSlow(0.6), 0.7);
   assert.equal(PVE_BALANCE.ccResistance, 0.25);
-  assert.ok(Math.abs(PVE_BALANCE.damage / 1.2 - 1.15) < 1e-10);
+  assert.equal(PVE_BALANCE.hp, 1.344);
+  assert.equal(PVE_BALANCE.damage, 1.5);
   assert.ok(Math.abs(PVE_BALANCE.attackSpeed / 1.15 - 1.10) < 1e-10);
-  assert.equal(PVE_BALANCE.stageFlinchScale, 0.4);
-  assert.equal(predictPlayerX(100, 400, 0, 5000), 172);
+  assert.equal(PVE_BALANCE.stageFlinchScale, 0.3);
+  assert.equal(predictPlayerX(100, 400, 0, 5000), 196);
   assert.equal(predictPlayerX(4990, 400, 0, 5000), 4925);
   assert.equal(safeEvadeDirection(100, 200, 0, 5000, () => true), 1);
   assert.equal(safeEvadeDirection(2500, 2400, 0, 5000, (dir) => dir === -1), -1);
@@ -427,7 +435,11 @@ test('spawn applies the shared HP buff once to every PvE archetype, including bo
   for (const archetype of ['striker', 'assassin', 'shield', 'ranger', 'berserker', 'cryomancer',
     'chrono_warden', 'necro_summoner', 'sky_stalker', 'slag_guard', 'void_archer', 'boss_kurogane', 'boss_vexa', 'boss_raiden', 'boss_ignis', 'boss_eclipse', 'duelist']) {
     engine.spawnEnemy(archetype, 2800, {}, 100, 1, archetype.startsWith('boss_'), 0, 0, 100, false, archetype);
-    assert.equal(engine.enemies.at(-1).maxHp, archetype === 'duelist' ? 100 : 125, archetype);
+    assert.equal(
+      engine.enemies.at(-1).maxHp,
+      archetype === 'duelist' ? 100 : archetype.startsWith('boss_') ? 128 : 134,
+      archetype
+    );
     assert.equal(engine.enemies.at(-1).dodgeChance, archetype === 'duelist' ? 0 : 0.05);
   }
   engine.spawnEnemy('dummy', 2800, {}, 100, 1, false, 0, 0, 100, true, 'striker');

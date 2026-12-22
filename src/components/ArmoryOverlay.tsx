@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   Crosshair,
   Flame,
   Gem,
@@ -41,6 +42,7 @@ import {
   canEquipGearInLoadout,
   computeLoadoutStatDiffs,
   countMythicGearInLoadout,
+  getEquippedHoldersForItem,
   loadoutsEqual,
 } from '../game/features/gearEngine';
 import {
@@ -74,9 +76,17 @@ import {
   getHeroUpgradeCost,
 } from '../game/features/heroProgression';
 import { GearGlyph } from './GearIcon';
+import { CircuitGridPanel } from './CircuitGridPanel';
 import { RainbowGearCollection } from './RainbowGearCollection';
 import { TierBadge } from './TierBadge';
 import emeraldIcon from '../assets/images/emerald.webp';
+import {
+  CIRCUIT_MAX_POINTS,
+  CircuitNodeId,
+  HeroCircuitState,
+  createEmptyHeroCircuitState,
+  getCircuitSpentPoints,
+} from '../game/features/heroCircuitGrid';
 
 interface ArmoryOverlayProps {
   characterId: CharacterId;
@@ -86,13 +96,22 @@ interface ArmoryOverlayProps {
   heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
   heroShards: Partial<Record<CharacterId, number>>;
+  circuitCores: number;
+  crimsonRubies: number;
+  circuitForges: number;
+  heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
   inventory: InventoryState;
+  fullInventory?: InventoryState;
+  heroLoadouts?: Partial<Record<CharacterId, HeroLoadout>>;
   ownedGear: InventoryState['gear'];
 
   onSelectHero: (id: CharacterId) => void;
   onApplyLoadout: (id: CharacterId, loadout: HeroLoadout) => void;
   onUpgradeHeroLevel: (id: CharacterId) => boolean;
   onFuseHeroShards: (id: CharacterId) => boolean;
+  onUnlockCircuitNode: (id: CharacterId, nodeId: CircuitNodeId) => { ok: boolean; reason?: string };
+  onResetHeroCircuit: (id: CharacterId) => { ok: boolean; reason?: string };
+  onForgeCircuitCore: () => { ok: boolean; cost: number; reason?: string };
   onPreviewSkill: (kind: 'basic' | 'skillE' | 'skillQ') => void;
   onOpenShop: () => void;
   onClose: () => void;
@@ -128,18 +147,28 @@ export function ArmoryOverlay({
   heroLevels,
   heroCopies,
   heroShards,
+  circuitCores,
+  crimsonRubies,
+  circuitForges,
+  heroCircuits,
   inventory,
+  fullInventory,
+  heroLoadouts,
   ownedGear,
   onSelectHero,
   onApplyLoadout,
   onUpgradeHeroLevel,
   onFuseHeroShards,
+  onUnlockCircuitNode,
+  onResetHeroCircuit,
+  onForgeCircuitCore,
   onPreviewSkill,
   onOpenShop,
   onClose,
 }: ArmoryOverlayProps) {
   // Top-left square [⊞] Hero Filter & Direct Picker popover
   const [heroPickerOpen, setHeroPickerOpen] = useState(false);
+  const [circuitOpen, setCircuitOpen] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
   const [tierFilter, setTierFilter] = useState<'all' | HeroTier>('all');
   const [heroSearch, setHeroSearch] = useState('');
@@ -256,6 +285,8 @@ export function ArmoryOverlay({
     () => !loadoutsEqual(activeLoadout, draftLoadout),
     [activeLoadout, draftLoadout]
   );
+  const activeCircuitState = heroCircuits[characterId] ?? createEmptyHeroCircuitState();
+  const activeCircuitPoints = useMemo(() => getCircuitSpentPoints(activeCircuitState), [activeCircuitState]);
   const statDiffs = useMemo(
     () =>
       computeLoadoutStatDiffs(
@@ -263,9 +294,10 @@ export function ArmoryOverlay({
         activeLoadout,
         draftLoadout,
         currentHeroLevel,
-        effectivePreviewLevel
+        effectivePreviewLevel,
+        activeCircuitState
       ),
-    [characterId, activeLoadout, draftLoadout, currentHeroLevel, effectivePreviewLevel]
+    [characterId, activeLoadout, draftLoadout, currentHeroLevel, effectivePreviewLevel, activeCircuitState]
   );
   const simpleSummary = useMemo(
     () =>
@@ -324,35 +356,42 @@ export function ArmoryOverlay({
       .sort((a, b) => HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder);
   }, [playableHeroes, roleFilter, tierFilter, heroSearch]);
 
+  const effectiveFullInv = fullInventory ?? inventory;
+  const effectiveLoadouts = heroLoadouts ?? {};
+
   const ownedGearList = useMemo(() => {
-    const list: { item: GearItemDefinition; count: number }[] = [];
-    for (const [id, count] of Object.entries(inventory.gear)) {
-      if (count <= 0) continue;
+    const list: { item: GearItemDefinition; count: number; availableCount: number; holders: CharacterId[] }[] = [];
+    for (const [id, totalCount] of Object.entries(effectiveFullInv.gear)) {
+      if (totalCount <= 0) continue;
       const item = GEAR_BY_ID[id];
       if (!item) continue;
       if (invFilter === 'runes') continue;
       if (invFilter !== 'all' && item.slot !== invFilter) continue;
       if (rarityFilter !== 'all' && item.rarity !== rarityFilter) continue;
       if (groupFilter !== 'all' && item.group !== groupFilter) continue;
-      list.push({ item, count });
+      const availableCount = inventory.gear[id] ?? 0;
+      const holders = getEquippedHoldersForItem(effectiveLoadouts, id, 'gear', characterId);
+      list.push({ item, count: totalCount, availableCount, holders });
     }
     return list.sort((a, b) => RARITY_META[b.item.rarity].rank - RARITY_META[a.item.rarity].rank);
-  }, [inventory.gear, invFilter, rarityFilter, groupFilter]);
+  }, [effectiveFullInv.gear, inventory.gear, effectiveLoadouts, characterId, invFilter, rarityFilter, groupFilter]);
 
   const ownedRuneList = useMemo(() => {
-    const list: { rune: RuneDefinition; count: number }[] = [];
+    const list: { rune: RuneDefinition; count: number; availableCount: number; holders: CharacterId[] }[] = [];
     if (invFilter !== 'all' && invFilter !== 'runes') return list;
-    for (const [id, count] of Object.entries(inventory.runes)) {
-      if (count <= 0) continue;
+    for (const [id, totalCount] of Object.entries(effectiveFullInv.runes)) {
+      if (totalCount <= 0) continue;
       const rune = RUNE_BY_ID[id];
       if (!rune) continue;
       if (invFilter === 'runes' && focusedRuneColor && rune.color !== focusedRuneColor) continue;
       if (rarityFilter !== 'all' && rune.rarity !== rarityFilter) continue;
       if (groupFilter !== 'all' && rune.group !== groupFilter) continue;
-      list.push({ rune, count });
+      const availableCount = inventory.runes[id] ?? 0;
+      const holders = getEquippedHoldersForItem(effectiveLoadouts, id, 'rune', characterId);
+      list.push({ rune, count: totalCount, availableCount, holders });
     }
     return list.sort((a, b) => RARITY_META[b.rune.rarity].rank - RARITY_META[a.rune.rarity].rank);
-  }, [inventory.runes, invFilter, focusedRuneColor, rarityFilter, groupFilter]);
+  }, [effectiveFullInv.runes, inventory.runes, effectiveLoadouts, characterId, invFilter, focusedRuneColor, rarityFilter, groupFilter]);
 
   const openInventoryForSlot = (slot: GearSlotType) => {
     setHeroPickerOpen(false);
@@ -471,6 +510,39 @@ export function ArmoryOverlay({
       aria-label="Kho Tướng & Sơ Đồ Trang Bị"
       style={{ ['--hero-accent' as string]: activeChar.accentHex }}
     >
+      {circuitOpen ? (
+        <div
+          style={{
+            gridColumn: '1 / -1',
+            width: '100%',
+            height: '100%',
+            minHeight: 0,
+            pointerEvents: 'auto',
+            position: 'relative',
+            zIndex: 25,
+            background: 'rgba(6, 10, 18, 0.94)',
+            backdropFilter: 'blur(10px)',
+            borderRadius: '16px',
+            overflow: 'hidden',
+          }}
+        >
+          <CircuitGridPanel
+            characterId={characterId}
+            heroName={activeChar.name}
+            accentHex={activeChar.accentHex}
+            souls={souls}
+            circuitCores={circuitCores}
+            crimsonRubies={crimsonRubies}
+            circuitForges={circuitForges}
+            circuitState={activeCircuitState}
+            onUnlockNode={onUnlockCircuitNode}
+            onResetCircuit={onResetHeroCircuit}
+            onForgeCore={onForgeCircuitCore}
+            onClose={() => setCircuitOpen(false)}
+          />
+        </div>
+      ) : (
+      <>
       {/* ==================== LEFT 52%: LIVE HERO + RADIAL [+] DIAGRAM  <->  COMPACT GRID INVENTORY ==================== */}
       {!inventoryOpen ? (
         <section className="arm-hero-stage" aria-label="Nhân vật sống và sơ đồ lắp đồ xung quanh">
@@ -510,7 +582,29 @@ export function ArmoryOverlay({
               </span>
             </div>
 
-            <div className="arm-stage-top-right font-display">
+            <div className="arm-stage-top-right font-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setCircuitOpen(true)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '4px 10px',
+                  borderRadius: '8px',
+                  border: `1px solid ${activeChar.accentHex}88`,
+                  background: `${activeChar.accentHex}1f`,
+                  color: '#f8fafc',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  letterSpacing: '0.04em',
+                }}
+                title="Mở Sơ Đồ Chuyên Môn Hóa (Dùng chung 25 tướng · Mỗi tướng nâng riêng từ 0/10)"
+              >
+                <Cpu size={13} color={activeChar.accentHex} />
+                CHUYÊN MÔN {activeCircuitPoints}/{CIRCUIT_MAX_POINTS} · {circuitCores}◆ {crimsonRubies}●
+              </button>
               <span className="arm-mythic-readout">
                 Thần Thoại / Cầu Vồng{' '}
                 <strong style={{ color: mythicCount > 0 ? '#f43f5e' : '#e2e8f0' }}>{mythicCount}/1</strong>
@@ -1171,9 +1265,11 @@ export function ArmoryOverlay({
 
           {/* Compact Grid of Items — Clicking [i] Expands Details INLINE Right On That Item Card! */}
           <div className="arm-compact-grid">
-            {ownedGearList.map(({ item, count }) => {
+            {ownedGearList.map(({ item, count, availableCount, holders }) => {
               const rarity = RARITY_META[item.rarity];
               const equippedInDraft = draftLoadout.slots[item.slot] === item.id;
+              const isLockedByOther = availableCount <= 0 && !equippedInDraft && holders.length > 0;
+              const holderHero = holders.length > 0 ? CHARACTER_DEFINITIONS[holders[0]] : null;
               const detailKey = `gear:${item.id}`;
               const isExpanded = expandedDetailKey === detailKey;
 
@@ -1183,7 +1279,7 @@ export function ArmoryOverlay({
                     key={detailKey}
                     className={`arm-grid-tile expanded ${equippedInDraft ? 'equipped' : ''} ${item.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
                     style={{
-                      borderColor: rarity.color,
+                      borderColor: isLockedByOther ? '#f59e0b' : rarity.color,
                       background: rarity.bg,
                     }}
                   >
@@ -1197,18 +1293,42 @@ export function ArmoryOverlay({
                           <div className="arm-exp-sub font-display">
                             {GEAR_SLOT_LABELS[item.slot].shortVi} · {rarity.labelVi} ·{' '}
                             {item.group === 'tradeoff' ? 'Đánh Đổi' : 'Bảo Đảm'}
-                            {count > 1 ? ` · ×${count}` : ''}
+                            {count > 1 ? ` · Còn ${availableCount}/${count}` : ''}
                           </div>
                         </div>
                       </div>
-                      <div className="arm-exp-btns">
-                        <button
-                          type="button"
-                          className={`arm-exp-equip-btn font-display ${equippedInDraft ? 'unequip' : ''}`}
-                          onClick={() => handlePreviewGear(item)}
-                        >
-                          {equippedInDraft ? 'Tháo Ra' : 'Lắp Thử'}
-                        </button>
+                      <div className="arm-exp-btns" style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+                        {isLockedByOther && holderHero ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled
+                              className="arm-exp-equip-btn font-display"
+                              style={{ opacity: 0.55, cursor: 'not-allowed', background: 'rgba(15,23,42,0.8)', color: '#fbbf24' }}
+                            >
+                              Đã lắp: {holderHero.name}
+                            </button>
+                            <button
+                              type="button"
+                              className="arm-exp-equip-btn font-display"
+                              style={{ background: '#0284c7', color: '#fff' }}
+                              onClick={() => {
+                                setExpandedDetailKey(null);
+                                onSelectHero(holderHero.id);
+                              }}
+                            >
+                              Đi tới {holderHero.name} →
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`arm-exp-equip-btn font-display ${equippedInDraft ? 'unequip' : ''}`}
+                            onClick={() => handlePreviewGear(item)}
+                          >
+                            {equippedInDraft ? 'Tháo Ra' : 'Lắp Thử'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="arm-icon-close"
@@ -1246,15 +1366,20 @@ export function ArmoryOverlay({
                   key={detailKey}
                   className={`arm-grid-tile ${equippedInDraft ? 'equipped' : ''} ${item.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
                   style={{
-                    borderColor: equippedInDraft ? rarity.color : `${rarity.color}48`,
+                    borderColor: isLockedByOther ? 'rgba(245,158,11,0.62)' : equippedInDraft ? rarity.color : `${rarity.color}48`,
                     background: equippedInDraft ? rarity.bg : undefined,
+                    opacity: isLockedByOther ? 0.86 : 1,
                   }}
                 >
                   <button
                     type="button"
                     className="arm-tile-main"
-                    title={`Bấm để ${equippedInDraft ? 'tháo' : 'lắp thử'} ${item.name} (xem chỉ số tăng/giảm bên phải)`}
-                    onClick={() => handlePreviewGear(item)}
+                    title={
+                      isLockedByOther && holderHero
+                        ? `Đang lắp ở ${holderHero.name} — bấm để xem hoặc đi tới tướng đó`
+                        : `Bấm để ${equippedInDraft ? 'tháo' : 'lắp thử'} ${item.name} (xem chỉ số tăng/giảm bên phải)`
+                    }
+                    onClick={() => (isLockedByOther ? setExpandedDetailKey(detailKey) : handlePreviewGear(item))}
                   >
                     <div className="arm-tile-icon-row">
                       <GearGlyph icon={item.icon} size={22} color={rarity.color} />
@@ -1263,13 +1388,28 @@ export function ArmoryOverlay({
                           <Check size={12} />
                         </span>
                       )}
+                      {isLockedByOther && holderHero && (
+                        <span
+                          style={{
+                            fontSize: '9px',
+                            fontWeight: 800,
+                            padding: '1px 5px',
+                            borderRadius: '999px',
+                            background: 'rgba(245,158,11,0.22)',
+                            border: '1px solid rgba(245,158,11,0.6)',
+                            color: '#fde68a',
+                          }}
+                        >
+                          {holderHero.name}
+                        </span>
+                      )}
                     </div>
                     <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
                       {item.name}
                     </div>
                     <div className="arm-tile-sub font-display">
-                      <span>{GEAR_SLOT_LABELS[item.slot].shortVi}</span>
-                      {count > 1 && <span>×{count}</span>}
+                      <span>{isLockedByOther && holderHero ? `Khóa · ${holderHero.name}` : GEAR_SLOT_LABELS[item.slot].shortVi}</span>
+                      {count > 1 && <span>{availableCount}/{count}</span>}
                     </div>
                   </button>
 
@@ -1289,10 +1429,12 @@ export function ArmoryOverlay({
               );
             })}
 
-            {ownedRuneList.map(({ rune, count }) => {
+            {ownedRuneList.map(({ rune, count, availableCount, holders }) => {
               const rarity = RARITY_META[rune.rarity];
               const colorMeta = RUNE_COLOR_META[rune.color];
               const equippedInDraft = draftLoadout.runes[rune.color] === rune.id;
+              const isLockedByOther = availableCount <= 0 && !equippedInDraft && holders.length > 0;
+              const holderHero = holders.length > 0 ? CHARACTER_DEFINITIONS[holders[0]] : null;
               const detailKey = `rune:${rune.id}`;
               const isExpanded = expandedDetailKey === detailKey;
 
@@ -1302,7 +1444,7 @@ export function ArmoryOverlay({
                     key={detailKey}
                     className={`arm-grid-tile expanded ${equippedInDraft ? 'equipped' : ''}`}
                     style={{
-                      borderColor: colorMeta.color,
+                      borderColor: isLockedByOther ? '#f59e0b' : colorMeta.color,
                       background: rarity.bg,
                     }}
                   >
@@ -1315,18 +1457,42 @@ export function ArmoryOverlay({
                           </div>
                           <div className="arm-exp-sub font-display">
                             Ngọc {colorMeta.shortVi} · {rarity.labelVi}
-                            {count > 1 ? ` · ×${count}` : ''}
+                            {count > 1 ? ` · Còn ${availableCount}/${count}` : ''}
                           </div>
                         </div>
                       </div>
-                      <div className="arm-exp-btns">
-                        <button
-                          type="button"
-                          className={`arm-exp-equip-btn font-display ${equippedInDraft ? 'unequip' : ''}`}
-                          onClick={() => handlePreviewRune(rune)}
-                        >
-                          {equippedInDraft ? 'Tháo Ngọc' : 'Khảm Thử'}
-                        </button>
+                      <div className="arm-exp-btns" style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+                        {isLockedByOther && holderHero ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled
+                              className="arm-exp-equip-btn font-display"
+                              style={{ opacity: 0.55, cursor: 'not-allowed', background: 'rgba(15,23,42,0.8)', color: '#fbbf24' }}
+                            >
+                              Đã khảm: {holderHero.name}
+                            </button>
+                            <button
+                              type="button"
+                              className="arm-exp-equip-btn font-display"
+                              style={{ background: '#0284c7', color: '#fff' }}
+                              onClick={() => {
+                                setExpandedDetailKey(null);
+                                onSelectHero(holderHero.id);
+                              }}
+                            >
+                              Đi tới {holderHero.name} →
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`arm-exp-equip-btn font-display ${equippedInDraft ? 'unequip' : ''}`}
+                            onClick={() => handlePreviewRune(rune)}
+                          >
+                            {equippedInDraft ? 'Tháo Ngọc' : 'Khảm Thử'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="arm-icon-close"
@@ -1358,15 +1524,20 @@ export function ArmoryOverlay({
                   key={detailKey}
                   className={`arm-grid-tile ${equippedInDraft ? 'equipped' : ''}`}
                   style={{
-                    borderColor: equippedInDraft ? colorMeta.color : `${colorMeta.color}48`,
+                    borderColor: isLockedByOther ? 'rgba(245,158,11,0.62)' : equippedInDraft ? colorMeta.color : `${colorMeta.color}48`,
                     background: equippedInDraft ? rarity.bg : undefined,
+                    opacity: isLockedByOther ? 0.86 : 1,
                   }}
                 >
                   <button
                     type="button"
                     className="arm-tile-main"
-                    title={`Bấm để ${equippedInDraft ? 'tháo' : 'khảm thử'} ${rune.name}`}
-                    onClick={() => handlePreviewRune(rune)}
+                    title={
+                      isLockedByOther && holderHero
+                        ? `Đang khảm ở ${holderHero.name} — bấm để xem hoặc đi tới tướng đó`
+                        : `Bấm để ${equippedInDraft ? 'tháo' : 'khảm thử'} ${rune.name}`
+                    }
+                    onClick={() => (isLockedByOther ? setExpandedDetailKey(detailKey) : handlePreviewRune(rune))}
                   >
                     <div className="arm-tile-icon-row">
                       <Gem size={20} color={colorMeta.color} />
@@ -1375,13 +1546,30 @@ export function ArmoryOverlay({
                           <Check size={12} />
                         </span>
                       )}
+                      {isLockedByOther && holderHero && (
+                        <span
+                          style={{
+                            fontSize: '9px',
+                            fontWeight: 800,
+                            padding: '1px 5px',
+                            borderRadius: '999px',
+                            background: 'rgba(245,158,11,0.22)',
+                            border: '1px solid rgba(245,158,11,0.6)',
+                            color: '#fde68a',
+                          }}
+                        >
+                          {holderHero.name}
+                        </span>
+                      )}
                     </div>
                     <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
                       {rune.name}
                     </div>
                     <div className="arm-tile-sub font-display">
-                      <span style={{ color: colorMeta.color }}>Ngọc {colorMeta.shortVi}</span>
-                      {count > 1 && <span>×{count}</span>}
+                      <span style={{ color: isLockedByOther ? '#fde68a' : colorMeta.color }}>
+                        {isLockedByOther && holderHero ? `Khóa · ${holderHero.name}` : `Ngọc ${colorMeta.shortVi}`}
+                      </span>
+                      {count > 1 && <span>{availableCount}/{count}</span>}
                     </div>
                   </button>
 
@@ -1838,6 +2026,8 @@ export function ArmoryOverlay({
           </section>
         </div>
       </aside>
+      </>
+      )}
     </div>
   );
 }

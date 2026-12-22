@@ -8,6 +8,10 @@ import {
   ExpeditionNodeView,
   StyleRankGrade,
 } from '../types';
+import {
+  ExpeditionMutationId,
+  pickHazardComboForNode,
+} from './expeditionMutations';
 
 export interface ArenaModifierMeta {
   id: ArenaModifierId;
@@ -204,6 +208,7 @@ export class ExpeditionRunManager {
   public nodes: ExpeditionNodeView[] = [];
   public currentNodeId: string | null = null;
   public cursedBoons: CursedBoonId[] = [];
+  public activeMutations: ExpeditionMutationId[] = [];
   public pendingEvent: ExpeditionEventView | null = null;
   public nextRoomStartStyle: StyleRankGrade = 'D';
   public nextRoomBonusShield = 0;
@@ -217,6 +222,7 @@ export class ExpeditionRunManager {
     this.stage = 0;
     this.screen = 'map';
     this.cursedBoons = [];
+    this.activeMutations = [];
     this.pendingEvent = null;
     this.currentNodeId = null;
     this.nextRoomStartStyle = 'D';
@@ -227,8 +233,15 @@ export class ExpeditionRunManager {
 
   public stop(): void {
     this.active = false;
+    this.activeMutations = [];
     this.pendingEvent = null;
     this.currentNodeId = null;
+  }
+
+  public addMutation(id: ExpeditionMutationId): void {
+    if (!this.activeMutations.includes(id)) {
+      this.activeMutations.push(id);
+    }
   }
 
   private pickModifier(act: 1 | 2 | 3, seed: number): ArenaModifierId {
@@ -258,6 +271,7 @@ export class ExpeditionRunManager {
         (type === 'boss' && act >= 2) ||
         (type === 'combat' && (stage === 4 || stage === 8));
       const modifierId = hasMod ? this.pickModifier(act, stage * 3 + lane + randSeed) : null;
+      const hazardComboId = pickHazardComboForNode(act, stage, lane, type, theme, randSeed);
 
       const labels: Record<ExpeditionNodeType, { title: string; sub: string }> = {
         combat: { title: 'Giao Tranh', sub: 'Quái đa tầng · Souls & Cổ Vật' },
@@ -292,6 +306,7 @@ export class ExpeditionRunManager {
         subtitle: labels[type].sub,
         arenaTheme: theme,
         modifierId,
+        hazardComboId,
         nextIds,
         cleared: false,
         available: stage === 1,
@@ -586,6 +601,7 @@ export class ExpeditionRunManager {
       screen: this.screen,
       nodes: this.nodes.map((n) => ({ ...n })),
       cursedBoons: [...this.cursedBoons],
+      activeMutations: [...this.activeMutations],
       pendingEvent: this.pendingEvent
         ? {
             ...this.pendingEvent,

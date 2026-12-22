@@ -41,7 +41,7 @@
     },
     "stats": {
       "maxHp": 205,
-      "baseAtk": 29,
+      "baseAtk": 30,
       "damageType": "magic",
       "critRate": 0.14,
       "critDamage": 1.5,
@@ -52,7 +52,7 @@
       "moveSpeed": 355,
       "damageMult": 1.06,
       "reachMult": 1.15,
-      "attackSpeedMult": 0.96,
+      "attackSpeedMult": 1.02,
       "cooldownMult": 1,
       "bladeLengthMult": 1,
       "bladeCurvature": 0,
@@ -206,9 +206,9 @@
     "description": "Gieo hạt lên địch, dựng bụi gai và gọi rễ trồi lên trong vùng ngắm.",
     "skills": {
       "passive": "Mỗi Hạt Mầm trúng địch gắn một hạt trong 5 giây, tối đa 3 hạt.",
-      "basic": "Bắn hạt theo hướng ngắm. Bắn trúng hồi Năng Lượng.",
-      "skillE": "Dây Leo Hộ Thân — dựng bụi gai chắn đạn thường, tồn tại 4 giây hoặc vỡ khi hết 80 độ bền.",
-      "skillQ": "Cổ Mộc Trỗi Dậy — gọi ba đợt rễ tại điểm ngắm. Đợt đầu kích nổ hạt trên địch trong vùng."
+      "basic": "Bắn hạt tầm xa 15m theo hướng ngắm. Bắn trúng hồi Năng Lượng.",
+      "skillE": "Dây Leo Hộ Thân (5.4s) — dựng bụi gai độ bền 180 trong 6 giây, chắn cả đạn xuyên lẫn đòn cận chiến và phản 20% sát thương gai.",
+      "skillQ": "Cổ Mộc Trỗi Dậy (12s) — gọi ba đợt rễ tại điểm ngắm (tầm 11.6m). Đợt đầu kích nổ hạt trên địch trong vùng."
     },
     "accentHex": "#c0f46f",
     "palette": {
@@ -226,19 +226,19 @@
       "scarfTrim": "#fff7dd"
     },
     "stats": {
-      "maxHp": 230,
+      "maxHp": 260,
       "baseAtk": 27,
       "damageType": "magic",
       "critRate": 0.16,
       "critDamage": 1.6,
-      "armor": 8,
-      "magicArmor": 18,
+      "armor": 16,
+      "magicArmor": 24,
       "moveSpeed": 350,
-      "baseCdE": 5.6,
+      "baseCdE": 5.4,
       "baseCdQ": 12,
       "damageMult": 1.12,
       "attackSpeedMult": 1.06,
-      "reachMult": 1,
+      "reachMult": 1.15,
       "cooldownMult": 1,
       "bladeLengthMult": 1,
       "bladeCurvature": 0,
@@ -251,7 +251,7 @@
     "id": "moutte",
     "name": "MOUTTE",
     "titleVi": "Pháp Sư Cánh Sét",
-    "tier": "S+",
+    "tier": "S",
     "summonQuote": "Trời đã nghe tiếng sét của ta.",
     "role": "mage",
     "roleLabelVi": "Pháp Sư",
@@ -262,15 +262,15 @@
     "difficultyStars": 4,
     "difficultyLabel": "Đột Kích",
     "ratings": {
-      "power": 9,
+      "power": 8,
       "mobility": 8
     },
     "description": "Pháp sư lơ lửng với đôi cánh điện vàng, luân phiên hất điện từ hai tay, tốc biến qua kẻ địch và phóng sư điểu điện bám mục tiêu.",
     "skills": {
       "passive": "Cánh Lôi Quang giúp Moutte lơ lửng sát sàn.",
       "basic": "Tia Điện luân phiên hất tia sét từ tay phải và tay trái. Tầm 7 m, gây 78% ATK sát thương phép.",
-      "skillE": "Lôi Bộ (4,5 giây) tốc biến 24 m, để vệt điện trong 2 giây. Cú lao trúng địch phát nổ, gây 290% ATK phép chí mạng ×1,5 và làm chậm mạnh. Vệt điện giật nhẹ mỗi 0,4 giây với sát thương tăng dần. Nhận khiên bằng 10% máu tối đa trong 5 giây.",
-      "skillQ": "Sư Điểu Lôi Quang (20 giây) mở vòng ngắm 16 m và tăng tầm nhìn 20%. Click ghim mục tiêu bằng dây điện, sau đó bấm Q hoặc click trong 3 giây để dùng 100 năng lượng phóng Sư Điểu bám theo mục tiêu. Sư Điểu bám mục tiêu đã ghim xuyên qua né, gây 460% ATK phép và làm chậm mạnh khi chạm. Hủy ngắm hoặc quá hạn ghim sẽ hồi 10 giây."
+      "skillE": "Lôi Bộ (7,2 giây) tốc biến 15 m, để vệt điện trong 2 giây. Cú lao trúng địch phát nổ, gây 290% ATK phép và làm chậm mạnh. Vệt điện giật nhẹ mỗi 0,4 giây với sát thương tăng dần. Nhận khiên bằng 10% máu tối đa trong 5 giây.",
+      "skillQ": "Sư Điểu Lôi Quang (20 giây) mở vòng ngắm 16 m tối đa 5 giây (tự tan biến nếu không khóa mục tiêu và hồi 10 giây), tăng tầm nhìn 20%. Click ghim mục tiêu bằng dây điện, sau đó bấm Q hoặc click trong 3 giây để dùng 100 năng lượng phóng Sư Điểu bám theo mục tiêu xuyên qua né, gây 340% ATK phép và làm chậm mạnh khi chạm. Hủy ngắm hoặc quá hạn ghim sẽ hồi 10 giây."
     },
     "accentHex": "#ffcd45",
     "palette": {
@@ -289,16 +289,16 @@
     },
     "stats": {
       "maxHp": 215,
-      "baseAtk": 35,
+      "baseAtk": 31,
       "damageType": "magic",
       "critRate": 0.16,
       "critDamage": 1.6,
       "armor": 7,
       "magicArmor": 16,
       "moveSpeed": 362,
-      "baseCdE": 4.5,
+      "baseCdE": 7.2,
       "baseCdQ": 20,
-      "damageMult": 1.12,
+      "damageMult": 1.06,
       "attackSpeedMult": 1.02,
       "reachMult": 1,
       "cooldownMult": 1,

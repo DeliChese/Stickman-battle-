@@ -3,8 +3,8 @@ import { Container, Graphics } from 'pixi.js';
 
 export const CHIND_MAX_BLEED_MARKS = 7; // 7 Vệt Cắt Sát -> Siết chặt nổ máu!
 export const CHIND_MARK_LIFETIME = 22.0; // Persists long on enemy, refreshes on each new cut!
-export const CHIND_WEAKEN_DURATION = 24.0; // -30% combat capability for 24s on 7-mark blood rupture!
-export const CHIND_BASE_ATK = 34; // Upgraded ChinD 7★ baseAtk!
+export const CHIND_WEAKEN_DURATION = 9.0; // -30% combat capability for 9s on 7-mark blood rupture!
+export const CHIND_BASE_ATK = 31; // Rebalanced ChinD 7★ baseAtk
 const BOSS_MARK_SCALE = 0.7;
 
 export interface ChinDMarkEnemy {
@@ -173,11 +173,11 @@ export class ChinDMarksController {
       ctx.spawnFloatingText(
         e.x,
         e.y - 134,
-        '7 VẾT SIẾT CHẶT! SỐC & -30% CHIẾN ĐẤU (24s)!',
+        '7 VẾT SIẾT CHẶT! SỐC & -30% CHIẾN ĐẤU (9s)!',
         0xfde047,
         20
       );
-      ctx.pushEvent('CHIND 7★ — 7 VẾT SÁT SIẾT CHẶT: NỔ MÁU CỰC ĐẠI, GÂY SỐC & GIẢM 30% CHIẾN ĐẤU (24s)!');
+      ctx.pushEvent('CHIND 7★ — 7 VẾT SÁT SIẾT CHẶT: NỔ MÁU CỰC ĐẠI, GÂY SỐC & GIẢM 30% CHIẾN ĐẤU (9s)!');
     } else {
       this.marksByEnemy.set(e.id, list);
     }

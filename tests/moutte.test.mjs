@@ -7,11 +7,15 @@ import { MOUTTE, MoutteController } from '../src/game/heroes/moutte.ts';
 
 const origin = { x: 0, y: 0 };
 
-test('Moutte can strike and blink while aiming indefinitely, then lock a target inside the ring', () => {
+test('Moutte can strike and blink while aiming up to 5s, expires if unlocked, then locks inside the ring', () => {
   const kit = new MoutteController();
   const target = { id: 1, x: 200, y: 0 };
   kit.aiming = true;
-  kit.update(60, origin, [target], () => assert.fail('Aiming should never deal damage'));
+  assert.equal(kit.update(4.9, origin, [target], () => assert.fail('Aiming should never deal damage')), false);
+  assert.equal(kit.aiming, true);
+  assert.equal(kit.update(0.2, origin, [target], () => assert.fail('Aiming should never deal damage')), true);
+  assert.equal(kit.aiming, false);
+  kit.aiming = true;
   assert.equal(kit.lock(origin, { ...target, x: MOUTTE.range + 1 }), false);
   const hits = [];
   kit.strike(origin, target, [target], (id) => { hits.push(id); return true; });
@@ -96,7 +100,7 @@ test('Entering the electric trail after E deals only residual damage and produce
   assert.equal(kit.visuals(origin).some(({ shape }) => shape === 'moutteDashImpact'), false);
 });
 
-test('Moutte E moves 24 meters, slows targets and deals repeated damage after the blink', (t) => {
+test('Moutte E moves 15 meters, slows targets and deals repeated damage after the blink', (t) => {
   t.mock.method(sound, 'setBgmScene', () => {});
   const previousMute = sound.muted;
   sound.muted = true;
@@ -114,7 +118,7 @@ test('Moutte E moves 24 meters, slows targets and deals repeated damage after th
   const hp = dummy.hp;
   game.trySkillE();
   game.activateMoutte(caster, 'moutteSkillE');
-  assert.equal(caster.x - startX, 1200);
+  assert.equal(caster.x - startX, 750);
   game.updateMoutte(caster, game.moutte, 1 / 60, false);
   assert.ok(dummy.hp < hp);
   assert.equal(game.moutte.visuals(caster).some(({ shape }) => shape === 'moutteDashImpact'), true);

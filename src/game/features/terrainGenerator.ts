@@ -268,6 +268,94 @@ export function generateSeededTerrain(
   const cfg = getThemeConfig(themeId);
   const pool = THEME_SEGMENT_POOLS[themeId];
 
+  // Phase 2 platform declutter: remove/minimize obstructive platforms on Maps 1–4 while keeping Map 5 intact.
+  if (themeId === 'crimson_moon') {
+    return {
+      seed,
+      segmentIds: ['open_blood_moon'],
+      platforms: [],
+      jumpPads: [],
+      explosiveProps: [
+        makeProp('exp_1', centerX - 520, groundY, cfg),
+        makeProp('exp_2', centerX + 520, groundY, cfg),
+      ],
+      pillars: [
+        makePillar('pil_1', centerX - 980, groundY, cfg),
+        makePillar('pil_2', centerX + 980, groundY, cfg),
+      ],
+      updraftXs: [],
+      reachabilityVerified: true,
+    };
+  }
+
+  if (themeId === 'sakura_ruins') {
+    const jitterL = Math.round((rng() - 0.5) * 120);
+    const jitterR = Math.round((rng() - 0.5) * 120);
+    const leftBamboo = makePlat('p_bamboo_1', centerX - 660 + jitterL - 105, groundY - 128, 210, 14, 1, 0x86efac, 0x1e3a2f);
+    leftBamboo.elasticBounce = true;
+    const rightBamboo = makePlat('p_bamboo_2', centerX + 660 + jitterR - 105, groundY - 128, 210, 14, 1, 0x86efac, 0x1e3a2f);
+    rightBamboo.elasticBounce = true;
+    return {
+      seed,
+      segmentIds: ['bamboo_flanks'],
+      platforms: [leftBamboo, rightBamboo],
+      jumpPads: [],
+      explosiveProps: [
+        makeProp('exp_1', centerX - 420, groundY, cfg),
+        makeProp('exp_2', centerX + 420, groundY, cfg),
+      ],
+      pillars: [
+        makePillar('pil_1', centerX - 980, groundY, cfg),
+        makePillar('pil_2', centerX + 980, groundY, cfg),
+      ],
+      updraftXs: [centerX - 660, centerX + 660],
+      reachabilityVerified: true,
+    };
+  }
+
+  if (themeId === 'thunder_citadel') {
+    const jitterL = Math.round((rng() - 0.5) * 100);
+    const jitterR = Math.round((rng() - 0.5) * 100);
+    return {
+      seed,
+      segmentIds: ['thunder_flanks'],
+      platforms: [
+        makePlat('p_rod_1', centerX - 820 + jitterL - 95, groundY - 122, 190, 14, 1, cfg.accent, cfg.body),
+        makePlat('p_rod_2', centerX + 820 + jitterR - 95, groundY - 122, 190, 14, 1, cfg.accent, cfg.body),
+      ],
+      jumpPads: [],
+      explosiveProps: [
+        makeProp('exp_1', centerX - 540, groundY, cfg),
+        makeProp('exp_2', centerX + 540, groundY, cfg),
+      ],
+      pillars: [
+        makePillar('pil_1', centerX - 1080, groundY, cfg),
+        makePillar('pil_2', centerX + 1080, groundY, cfg),
+      ],
+      updraftXs: [],
+      reachabilityVerified: true,
+    };
+  }
+
+  if (themeId === 'obsidian_foundry') {
+    return {
+      seed,
+      segmentIds: ['open_foundry_floor'],
+      platforms: [],
+      jumpPads: [],
+      explosiveProps: [
+        makeProp('exp_1', centerX - 560, groundY, cfg),
+        makeProp('exp_2', centerX + 560, groundY, cfg),
+      ],
+      pillars: [
+        makePillar('pil_1', centerX - 960, groundY, cfg),
+        makePillar('pil_2', centerX + 960, groundY, cfg),
+      ],
+      updraftXs: [],
+      reachabilityVerified: true,
+    };
+  }
+
   const platforms: ArenaPlatform[] = [];
   const jumpPads: ArenaJumpPad[] = [];
   const explosiveProps: ExplosiveProp[] = [];
@@ -450,10 +538,6 @@ export function generateSeededTerrain(
       }
     }
 
-    // Sakura Ruins signature wind updrafts on flanking segments
-    if (themeId === 'sakura_ruins' && (sIdx === 1 || sIdx === 3)) {
-      updraftXs.push(segCx + (sIdx === 1 ? -70 : 70));
-    }
   }
 
   if (pillars.length < 3) {

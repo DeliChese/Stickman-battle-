@@ -111,7 +111,9 @@ export function rollNormalExpansionClearReward(
   const baseSouls = mapNum === 6 ? 260 : mapNum === 7 ? 380 : 520;
   const stageBonus = Math.max(0, stage - 1) * (mapNum === 6 ? 18 : mapNum === 7 ? 26 : 36);
   const variance = 1 + (Math.min(1, Math.max(0, rng())) * 0.16 - 0.08);
-  const soulsEarned = Math.round((baseSouls + stageBonus) * variance * PVE_BALANCE.stageSoulsMultiplier);
+  const soulsEarned = Math.round(
+    (baseSouls + stageBonus) * variance * PVE_BALANCE.stageSoulsMultiplier * PVE_BALANCE.nonPvpSoulsMult
+  );
   const gearDrop = rollNormalStageGearDrop(mapId, stage, rng);
 
   return {

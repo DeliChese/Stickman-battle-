@@ -7,6 +7,7 @@ export interface MinimapSnapshot {
   visible: boolean;
   left: number; right: number; top: number; bottom: number;
   player: { x: number; y: number; facing: 1 | -1 };
+  ally?: { x: number; y: number; facing: 1 | -1; downed?: boolean };
   enemies: { id: number; x: number; y: number; facing: 1 | -1; boss: boolean; vision: number }[];
   surfaces: { x: number; y: number; width: number }[];
   camera: { x: number; y: number; width: number; height: number } | null;

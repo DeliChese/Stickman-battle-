@@ -62,6 +62,15 @@ import { StyleRankHud } from './components/StyleRankHud';
 import { BestiaryOverlay } from './components/BestiaryOverlay';
 import { BESTIARY_LIST } from './game/features/bestiaryCatalog';
 import { localPvpClient } from './game/features/localPvpClient';
+import { CoopLanClient } from './game/features/coopLanClient';
+import type {
+  CoopInviteView,
+  CoopLaunchPayload,
+  CoopOnlinePlayer,
+  CoopPartyView,
+} from './game/features/coopLanTypes';
+import { CoopLanLobbyModal } from './components/CoopLanLobbyModal';
+import { getCircuitSpentPoints } from './game/features/heroCircuitGrid';
 import { PVP_SLOT_COLORS, type PvpRoomView, type PvpTransportKind } from './game/features/localPvpTypes';
 import { STAGES_PER_MAP } from './game/features/campaignMode';
 import { HudSnapshot, SkillExtraIcon } from './game/types';
@@ -130,6 +139,15 @@ export default function App({ progress, onAccountExit }: {
   const shopOpen = shopTab !== null;
   const [bestiaryOpen, setBestiaryOpen] = useState(false);
   const [matchInspectorOpen, setMatchInspectorOpen] = useState(false);
+  const coopClientRef = useRef<CoopLanClient | null>(null);
+  const [coopModalOpen, setCoopModalOpen] = useState(false);
+  const [coopClientId, setCoopClientId] = useState('');
+  const [coopTransport, setCoopTransport] = useState<'ws' | 'bc' | 'offline'>('offline');
+  const [coopOnlinePlayers, setCoopOnlinePlayers] = useState<CoopOnlinePlayer[]>([]);
+  const [coopParty, setCoopParty] = useState<CoopPartyView | null>(null);
+  const [coopPendingInvite, setCoopPendingInvite] = useState<CoopInviteView | null>(null);
+  const [coopLaunchPayload, setCoopLaunchPayload] = useState<CoopLaunchPayload | null>(null);
+  const [coopNotice, setCoopNotice] = useState<{ text: string; tone: 'info' | 'err' | 'ok' } | null>(null);
   const [lobbyRoute, setLobbyRoute] = useState<LobbyRoute>(() => {
     if (typeof window === 'undefined') return 'home';
     const hash = window.location.hash;
@@ -184,6 +202,55 @@ export default function App({ progress, onAccountExit }: {
       doc.exitFullscreen?.().catch(() => {});
     }
   };
+
+  // Wire Co-op LAN Lobby Presence, Invite & 2-Player Party Router
+  useEffect(() => {
+    const client = new CoopLanClient();
+    coopClientRef.current = client;
+    client.setListeners({
+      onWelcome: (id, transport) => {
+        setCoopClientId(id);
+        setCoopTransport(transport);
+      },
+      onConnectionChange: (connected, transport) => {
+        setCoopTransport(connected ? transport : 'offline');
+      },
+      onPresenceChange: (players) => setCoopOnlinePlayers(players),
+      onPartyChange: (party) => setCoopParty(party),
+      onInviteReceived: (inv) => setCoopPendingInvite(inv),
+      onNotice: (text, tone) => setCoopNotice({ text, tone }),
+      onLaunch: (payload) => {
+        setCoopLaunchPayload(payload);
+        setCoopPendingInvite(null);
+        setCoopModalOpen(false);
+        const c = coopClientRef.current;
+        if (c && engineRef.current) {
+          engineRef.current.startCoopLanSession(payload, c.getClientId(), c);
+        }
+      },
+    });
+    const initName = progress?.profile.username || 'Chiến Binh';
+    client.connect({
+      name: initName,
+      heroId: hud.characterId,
+      heroLevel: getHeroLevel(hud.characterId, hud.heroLevels),
+      circuitPoints: getCircuitSpentPoints(hud.heroCircuits[hud.characterId]),
+    });
+    return () => {
+      client.disconnect();
+      coopClientRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    coopClientRef.current?.updateProfile({
+      name: progress?.profile.username || 'Chiến Binh',
+      heroId: hud.characterId,
+      heroLevel: getHeroLevel(hud.characterId, hud.heroLevels),
+      circuitPoints: getCircuitSpentPoints(hud.heroCircuits[hud.characterId]),
+    });
+  }, [progress?.profile.username, hud.characterId, hud.heroLevels, hud.heroCircuits]);
 
   // Wire Local Realtime PvP WebSocket / BroadcastChannel client once on mount
   useEffect(() => {
@@ -507,6 +574,17 @@ export default function App({ progress, onAccountExit }: {
                 <button type="button" className="lobby-shortcut shop" aria-label="Cửa hàng" onClick={() => setShopTab('fixed')}>
                   <ShoppingBag size={24} /><span>Cửa hàng</span>
                 </button>
+                <button
+                  type="button"
+                  className="lobby-shortcut"
+                  aria-label="Tổ Đội LAN"
+                  title="Lập tổ đội Co-op LAN 2 người"
+                  onClick={() => setCoopModalOpen(true)}
+                  style={{ borderColor: coopParty ? 'rgba(16,185,129,0.6)' : 'rgba(56,189,248,0.45)' }}
+                >
+                  <Users size={24} color={coopParty ? '#4ade80' : '#38bdf8'} />
+                  <span>{coopParty ? 'Đội 2/2' : `Tổ Đội (${Math.max(0, coopOnlinePlayers.length - 1)})`}</span>
+                </button>
               </div>
               <button
                 type="button"
@@ -530,6 +608,78 @@ export default function App({ progress, onAccountExit }: {
         trackCount={hud.bgmTrackCount} onMute={() => engineRef.current?.toggleMute()}
         onBgm={() => engineRef.current?.toggleBgmMute()} onNext={() => engineRef.current?.nextBgmTrack()}
         onReset={() => engineRef.current?.resetSavedProgress()} onClose={() => setLobbyDialog(null)} />}
+
+      {hud.phase === 'lobby' && !coopModalOpen && coopPendingInvite && (
+        <div
+          style={{
+            position: 'fixed',
+            top: '68px',
+            right: '18px',
+            zIndex: 115,
+            padding: '10px 12px',
+            borderRadius: '12px',
+            background: 'rgba(15, 23, 42, 0.94)',
+            border: '1px solid rgba(250, 204, 21, 0.65)',
+            boxShadow: '0 12px 30px rgba(0,0,0,0.5)',
+            color: '#f8fafc',
+            fontSize: '12px',
+            minWidth: '240px',
+          }}
+        >
+          <div style={{ fontWeight: 800, color: '#fef08a' }}>
+            Lời mời Tổ Đội LAN từ {coopPendingInvite.fromName}
+          </div>
+          <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>
+            {CHARACTER_DEFINITIONS[coopPendingInvite.fromHeroId]?.name ?? coopPendingInvite.fromHeroId} · {coopPendingInvite.fromCircuitPoints}/10đ
+          </div>
+          <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                coopClientRef.current?.respondInvite(coopPendingInvite.inviteId, true);
+                setCoopPendingInvite(null);
+                setCoopModalOpen(true);
+              }}
+              style={{ flex: 1, padding: '5px', borderRadius: '7px', border: 'none', background: '#10b981', color: '#052e16', fontWeight: 800, cursor: 'pointer' }}
+            >
+              Chấp nhận
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                coopClientRef.current?.respondInvite(coopPendingInvite.inviteId, false);
+                setCoopPendingInvite(null);
+              }}
+              style={{ padding: '5px 10px', borderRadius: '7px', border: '1px solid rgba(148,163,184,0.35)', background: 'rgba(30,41,59,0.8)', color: '#cbd5e1', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Từ chối
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hud.phase === 'lobby' && coopModalOpen && (
+        <CoopLanLobbyModal
+          myClientId={coopClientId}
+          transport={coopTransport}
+          onlinePlayers={coopOnlinePlayers}
+          party={coopParty}
+          pendingInvite={coopPendingInvite}
+          launchPayload={coopLaunchPayload}
+          notice={coopNotice}
+          onInvite={(targetId) => coopClientRef.current?.sendInvite(targetId)}
+          onRespondInvite={(inviteId, accept) => {
+            coopClientRef.current?.respondInvite(inviteId, accept);
+            setCoopPendingInvite(null);
+          }}
+          onUpdateConfig={(cfg) => coopClientRef.current?.updatePartyConfig(cfg)}
+          onToggleReady={(ready) => coopClientRef.current?.setReady(ready)}
+          onLaunch={() => coopClientRef.current?.requestLaunch()}
+          onLeaveParty={() => coopClientRef.current?.leaveParty()}
+          onClearLaunch={() => setCoopLaunchPayload(null)}
+          onClose={() => setCoopModalOpen(false)}
+        />
+      )}
 
       {/* ==================== BATTLE MODE HUB (battle_modes) ==================== */}
       {hud.phase === 'lobby' && !armoryOpen && !shopOpen && lobbyRoute === 'battle_modes' && (
@@ -575,15 +725,28 @@ export default function App({ progress, onAccountExit }: {
           emeralds={hud.emeralds}
           activeLoadout={hud.activeLoadout}
           inventory={getInventoryForHero(hud.inventory, hud.heroLoadouts, hud.characterId)}
+          fullInventory={hud.inventory}
+          heroLoadouts={hud.heroLoadouts}
           ownedGear={hud.inventory.gear}
           heroLevels={hud.heroLevels}
           heroCopies={hud.heroCopies}
           heroShards={hud.heroShards}
+          circuitCores={hud.circuitCores}
+          crimsonRubies={hud.crimsonRubies}
+          circuitForges={hud.circuitForges}
+          heroCircuits={hud.heroCircuits}
 
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onApplyLoadout={(id, loadout) => engineRef.current?.applyHeroLoadout(id, loadout)}
           onUpgradeHeroLevel={(id) => engineRef.current?.upgradeHeroLevel(id) ?? false}
           onFuseHeroShards={(id) => engineRef.current?.fuseHeroShards(id).ok ?? false}
+          onUnlockCircuitNode={(id, nodeId) =>
+            engineRef.current?.unlockHeroCircuitNode(id, nodeId) ?? { ok: false }
+          }
+          onResetHeroCircuit={(id) => engineRef.current?.resetHeroCircuit(id) ?? { ok: false }}
+          onForgeCircuitCore={() =>
+            engineRef.current?.forgeCircuitCore() ?? { ok: false, cost: 0 }
+          }
           onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
           onOpenShop={() => {
             setArmoryOpen(false);
@@ -1154,6 +1317,80 @@ export default function App({ progress, onAccountExit }: {
 
           {/* Bottom Skill Dock (Clean — no cluttered keybind legend) */}
           <div className="hud-bottom">
+            {hud.coop?.active && (
+              <div className={`coop-hud-card${hud.coop.partnerDowned ? ' downed' : ''}`}>
+                <div className="coop-hud-top">
+                  <span className="coop-hud-role">
+                    CO-OP LAN · {hud.coop.role === 'host' ? 'CHỦ ĐỘI' : 'ĐỒNG ĐỘI'}
+                  </span>
+                  <span className="coop-hud-scale">{hud.coop.scaleLabel}</span>
+                </div>
+                <div className="coop-hud-partner">
+                  <strong>{hud.coop.partnerName}</strong>
+                  <span>{CHARACTER_DEFINITIONS[hud.coop.partnerHeroId]?.name ?? hud.coop.partnerHeroId}</span>
+                  <span className="coop-hud-hp-num">
+                    {hud.coop.partnerDowned
+                      ? `GỤC NGÃ (${hud.coop.partnerBleedoutLeft}s)`
+                      : `${hud.coop.partnerHp}/${hud.coop.partnerMaxHp}`}
+                  </span>
+                </div>
+                <div className="coop-hud-hp-bar">
+                  <div
+                    className="coop-hud-hp-fill"
+                    style={{
+                      width: `${Math.max(0, Math.min(100, (hud.coop.partnerHp / Math.max(1, hud.coop.partnerMaxHp)) * 100))}%`,
+                      background: hud.coop.partnerDowned ? '#f59e0b' : '#34d399',
+                    }}
+                  />
+                </div>
+                {hud.coop.partnerDowned && (
+                  <div className="coop-hud-alert">
+                    LẠI GẦN / GIỮ [F] HỒI SINH ĐỒNG ĐỘI!
+                    {hud.coop.reviveProgress > 0 && (
+                      <div className="coop-revive-bar">
+                        <div style={{ width: `${Math.round(hud.coop.reviveProgress * 100)}%` }} />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {hud.coop?.active && hud.coop.selfDowned && (
+              <div className="coop-downed-banner">
+                <div>
+                  BẠN ĐÃ GỤC NGÃ (còn {hud.coop.selfBleedoutLeft}s) — CHỜ ĐỒNG ĐỘI LẠI GẦN HỒI SINH!
+                </div>
+                {hud.coop.beingRevived && (
+                  <div className="coop-revive-bar">
+                    <div style={{ width: `${Math.round(hud.coop.reviveProgress * 100)}%` }} />
+                  </div>
+                )}
+              </div>
+            )}
+            {hud.mapPhysicsAlert && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  background: 'rgba(15, 23, 42, 0.86)',
+                  border: `1px solid ${hud.mapPhysicsAlert.color}`,
+                  color: hud.mapPhysicsAlert.color,
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  letterSpacing: '0.03em',
+                  marginBottom: '4px',
+                  boxShadow: `0 0 12px ${hud.mapPhysicsAlert.color}33`,
+                }}
+              >
+                <span>{hud.mapPhysicsAlert.label}</span>
+                {typeof hud.mapPhysicsAlert.countdownSec === 'number' && (
+                  <span style={{ color: '#f8fafc' }}>{hud.mapPhysicsAlert.countdownSec.toFixed(1)}s</span>
+                )}
+              </div>
+            )}
             {hud.hazardAlert.active && (
               <div className="hazard-alert-banner font-display" role="alert" aria-live="assertive">
                 <span>⚠ {hud.hazardAlert.label ?? 'Cảnh báo công trình sắp sập!'}</span>
@@ -1322,7 +1559,8 @@ export default function App({ progress, onAccountExit }: {
       {hud.phase === 'playing' &&
         hud.expedition?.active &&
         hud.expedition.screen !== 'combat' &&
-        !(hud.pendingRelicChoices && hud.pendingRelicChoices.length > 0) && (
+        !(hud.pendingRelicChoices && hud.pendingRelicChoices.length > 0) &&
+        !(hud.pendingMutationChoices && hud.pendingMutationChoices.length > 0) && (
           <ExpeditionOverlay
             hud={hud}
             onSelectNode={(nodeId) => engineRef.current?.selectExpeditionNode(nodeId)}
@@ -1330,6 +1568,69 @@ export default function App({ progress, onAccountExit }: {
             onRestartExpedition={() => engineRef.current?.restartGame()}
             onReturnLobby={() => engineRef.current?.returnToLobby()}
           />
+        )}
+
+      {/* ==================== EXPEDITION MUTATION DRAFT MODAL (1 OF 3) ==================== */}
+      {hud.phase === 'playing' &&
+        !(hud.pendingRelicChoices && hud.pendingRelicChoices.length > 0) &&
+        hud.pendingMutationChoices &&
+        hud.pendingMutationChoices.length > 0 && (
+          <div className="center-overlay">
+            <div className="armory-modal" style={{ maxWidth: 840 }}>
+              <div className="armory-header">
+                <div>
+                  <div
+                    className="armory-title font-display"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#38bdf8' }}
+                  >
+                    <Sparkles size={22} /> CHỌN BIẾN DỊ KỸ NĂNG (ĐỘT KÍCH)
+                  </div>
+                  <div style={{ fontSize: 12.5, color: '#cbd5e1', marginTop: 2 }}>
+                    Thay đổi cơ chế chiến đấu riêng cho lượt Đột Kích này
+                  </div>
+                </div>
+                <span className="souls-pill font-display" style={{ borderColor: '#38bdf8', color: '#7dd3fc' }}>
+                  ĐÃ CHỌN: {hud.expedition?.activeMutations?.length ?? 0}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: 14,
+                  marginTop: 14,
+                }}
+              >
+                {hud.pendingMutationChoices.map((mut) => (
+                  <button
+                    key={mut.id}
+                    type="button"
+                    onClick={() => engineRef.current?.pickExpeditionMutation(mut.id)}
+                    className="upgrade-card"
+                    style={{
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      borderColor: `${mut.accentHex}99`,
+                      background: 'rgba(15, 23, 42, 0.92)',
+                      padding: '14px',
+                      borderRadius: '12px',
+                    }}
+                  >
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: mut.accentHex, letterSpacing: '0.08em' }}>
+                      {mut.tag.toUpperCase()}
+                    </div>
+                    <div className="font-display" style={{ fontSize: '15px', color: '#f8fafc', marginTop: '4px' }}>
+                      {mut.name}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '6px', lineHeight: 1.45 }}>
+                      {mut.shortDesc}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
 
       {/* ==================== ROGUELIKE RELIC DRAFT MODAL (1 OF 3) ==================== */}

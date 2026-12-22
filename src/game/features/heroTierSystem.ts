@@ -33,9 +33,9 @@ export interface HeroTierMeta {
 export const HERO_TIER_ORDER: HeroTier[] = ['SS', 'S+', 'S', 'A+', 'A', 'B'];
 
 /**
- * General Hero Gacha total = 100.0% (calibrated for 4 SS · 6 S+ · 6 S · 3 A+ · 2 A · 3 B):
- * - Full Heroes: 16.0% (0.20 + 0.75 + 1.75 + 2.60 + 2.70 + 8.00)
- * - Hero Shards (1-5): 64.0% (1.60 + 4.20 + 7.20 + 10.50 + 11.00 + 29.50)
+ * General Hero Gacha total = 100.0% (calibrated for 3 SS · 4 S+ · 6 S · 5 A+ · 4 A · 3 B):
+ * - Full Heroes: 16.0% (0.30 + 0.80 + 2.10 + 2.75 + 3.45 + 6.60)
+ * - Hero Shards (1-5): 64.0% (1.80 + 4.00 + 9.00 + 11.50 + 14.20 + 23.50)
  * - Emeralds: 20.0% (11.0 + 5.5 + 2.5 + 0.8 + 0.2)
  */
 export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
@@ -47,8 +47,8 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(255, 77, 141, 0.62)',
     bgGradient: 'linear-gradient(135deg, #be123c 0%, #9333ea 52%, #f59e0b 100%)',
     borderColor: '#fda4af',
-    fullHeroDropRatePct: 0.2,
-    shardDropRatePct: 1.6,
+    fullHeroDropRatePct: 0.3,
+    shardDropRatePct: 1.8,
     shardQtyWeights: [60, 25, 10, 4, 1],
     overflowSouls: 600,
     hasCinematicSlot: true,
@@ -61,8 +61,8 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(251, 113, 133, 0.52)',
     bgGradient: 'linear-gradient(135deg, #e11d48 0%, #f97316 100%)',
     borderColor: '#fda4af',
-    fullHeroDropRatePct: 0.75,
-    shardDropRatePct: 4.2,
+    fullHeroDropRatePct: 0.8,
+    shardDropRatePct: 4.0,
     shardQtyWeights: [54, 26, 12, 6, 2],
     overflowSouls: 420,
     hasCinematicSlot: true,
@@ -75,8 +75,8 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(250, 204, 21, 0.48)',
     bgGradient: 'linear-gradient(135deg, #ca8a04 0%, #f59e0b 100%)',
     borderColor: '#fde047',
-    fullHeroDropRatePct: 1.75,
-    shardDropRatePct: 7.2,
+    fullHeroDropRatePct: 2.1,
+    shardDropRatePct: 9.0,
     shardQtyWeights: [46, 27, 15, 8, 4],
     overflowSouls: 300,
     hasCinematicSlot: false,
@@ -89,8 +89,8 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(192, 132, 252, 0.44)',
     bgGradient: 'linear-gradient(135deg, #7e22ce 0%, #a855f7 100%)',
     borderColor: '#d8b4fe',
-    fullHeroDropRatePct: 2.6,
-    shardDropRatePct: 10.5,
+    fullHeroDropRatePct: 2.75,
+    shardDropRatePct: 11.5,
     shardQtyWeights: [40, 27, 17, 10, 6],
     overflowSouls: 220,
     hasCinematicSlot: false,
@@ -103,8 +103,8 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(56, 189, 248, 0.38)',
     bgGradient: 'linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%)',
     borderColor: '#7dd3fc',
-    fullHeroDropRatePct: 2.7,
-    shardDropRatePct: 11.0,
+    fullHeroDropRatePct: 3.45,
+    shardDropRatePct: 14.2,
     shardQtyWeights: [34, 28, 19, 12, 7],
     overflowSouls: 160,
     hasCinematicSlot: false,
@@ -117,8 +117,8 @@ export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
     glow: 'rgba(74, 222, 128, 0.32)',
     bgGradient: 'linear-gradient(135deg, #15803d 0%, #22c55e 100%)',
     borderColor: '#86efac',
-    fullHeroDropRatePct: 8.0,
-    shardDropRatePct: 29.5,
+    fullHeroDropRatePct: 6.6,
+    shardDropRatePct: 23.5,
     shardQtyWeights: [30, 28, 21, 13, 8],
     overflowSouls: 110,
     hasCinematicSlot: false,

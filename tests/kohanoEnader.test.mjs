@@ -19,9 +19,9 @@ import {
 } from '../src/game/heroes/kohano.ts';
 import { ENADER_CONFIG, EnaderController } from '../src/game/heroes/enader.ts';
 
-test('Enader rebalance: SS rank, 4★, 200 HP, 350 speed, 0.25 gacha weight, preserved offensive stats', () => {
+test('Enader rebalance: S+ rank, 4★, 200 HP, 350 speed, 0.25 gacha weight, preserved offensive stats', () => {
   const enader = CHARACTER_DEFINITIONS.enader;
-  assert.equal(enader.tier, 'SS');
+  assert.equal(enader.tier, 'S+');
   assert.equal(enader.role, 'marksman');
   assert.equal(enader.difficultyStars, 4);
   assert.equal(enader.difficultyLabel, 'Đột Kích');
@@ -32,25 +32,25 @@ test('Enader rebalance: SS rank, 4★, 200 HP, 350 speed, 0.25 gacha weight, pre
   assert.equal(enader.stats.baseCdQ, 17);
   assert.equal(enader.gachaWeight, 0.25);
 
-  const otherSs = CHARACTER_LIST.find((h) => h.tier === 'SS' && h.id !== 'enader');
-  assert.ok(otherSs, 'expected at least one standard SS hero for rate comparison');
+  const otherSPlus = CHARACTER_LIST.find((h) => h.tier === 'S+' && h.id !== 'enader');
+  assert.ok(otherSPlus, 'expected at least one standard S+ hero for rate comparison');
 
   const enaderHeroPct = getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'hero');
-  const standardHeroPct = getHeroEffectivePullRatePct(CHARACTER_LIST, otherSs.id, 'hero');
+  const standardHeroPct = getHeroEffectivePullRatePct(CHARACTER_LIST, otherSPlus.id, 'hero');
   assert.ok(Math.abs(enaderHeroPct * 4 - standardHeroPct) < 1e-6);
 
   const enaderShardPct = getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'shards');
-  const standardShardPct = getHeroEffectivePullRatePct(CHARACTER_LIST, otherSs.id, 'shards');
+  const standardShardPct = getHeroEffectivePullRatePct(CHARACTER_LIST, otherSPlus.id, 'shards');
   assert.ok(Math.abs(enaderShardPct * 4 - standardShardPct) < 1e-6);
 
-  const ssBucket = CHARACTER_LIST.filter((h) => h.tier === 'SS');
+  const sPlusBucket = CHARACTER_LIST.filter((h) => h.tier === 'S+');
   let enaderPicks = 0;
   const samples = 1000;
   for (let i = 0; i < samples; i++) {
-    const picked = pickWeightedHeroFromBucket(ssBucket, () => i / samples);
+    const picked = pickWeightedHeroFromBucket(sPlusBucket, () => i / samples);
     if (picked.id === 'enader') enaderPicks++;
   }
-  const totalWeight = ssBucket.reduce((acc, h) => acc + (h.gachaWeight ?? 1), 0);
+  const totalWeight = sPlusBucket.reduce((acc, h) => acc + (h.gachaWeight ?? 1), 0);
   const expectedShare = 0.25 / totalWeight;
   assert.ok(Math.abs(enaderPicks / samples - expectedShare) < 0.02);
 });
@@ -155,12 +155,12 @@ test('Enader custom Lv.2-Lv.5 progression passives and Lv.5 power (~1100)', () =
   assert.ok(Math.abs(ctrl.getSniperDamageScale(1) - 0.9) < 1e-6);
 
   const lv5Power = computeHeroPowerRating('enader', 5).current;
-  assert.ok(lv5Power >= 1085 && lv5Power <= 1115, `expected Enader Lv.5 power ~1100, got ${lv5Power}`);
+  assert.ok(lv5Power >= 965 && lv5Power <= 995, `expected Enader Lv.5 power ~980, got ${lv5Power}`);
 });
 
-test('Kohano rework: pure S+ 5★ assassin, 2.8s Q lockout visible to both players, zero clones on Q, 1v1 choke & Boss PvE blitz', () => {
+test('Kohano rework: pure S 5★ assassin, 2.8s Q lockout visible to both players, zero clones on Q, 1v1 choke & Boss PvE blitz', () => {
   const kohano = CHARACTER_DEFINITIONS.kohano;
-  assert.equal(kohano.tier, 'S+');
+  assert.equal(kohano.tier, 'S');
   assert.equal(kohano.role, 'assassin');
   assert.equal(kohano.secondaryRoles, undefined);
   assert.equal(kohano.difficultyStars, 5);
@@ -301,5 +301,5 @@ test('Kohano rework: pure S+ 5★ assassin, 2.8s Q lockout visible to both playe
   assert.equal(ctrl.getSkillEQDamageMult(5), 1.22);
 
   const kLv5Power = computeHeroPowerRating('kohano', 5).current;
-  assert.ok(kLv5Power >= 990 && kLv5Power <= 1020, `expected Kohano Lv.5 power ~1005, got ${kLv5Power}`);
+  assert.ok(kLv5Power >= 940 && kLv5Power <= 970, `expected Kohano Lv.5 power ~955, got ${kLv5Power}`);
 });

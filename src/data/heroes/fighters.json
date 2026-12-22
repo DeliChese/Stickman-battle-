@@ -144,7 +144,7 @@
       "passive": "Kiếm Tâm: Parry chuẩn tích Kiếm Khí (tối đa 3), cường hóa +35% ST & +6 NL cho đòn kế. [F] Giải Khống. Có 50% cơ hội kháng gián đoạn khi trúng đòn.",
       "basic": "Combo 3 nhát Trường Đao tốc độ cao. Nhát 3 phá giáp và bắt đầu hồi đánh thường 1 giây.",
       "skillE": "Tuyệt Phản (5.4s) — Thế Parry 0.24s chặn 100% ST, phản Sóng Chân Không (Choáng 0.9s), hồi +22 NL & reset E.",
-      "skillQ": "Kiếm Vực (4,5 giây) — Đánh thường liên tục, phóng Ảo Ảnh, có 10% cơ hội làm choáng và tăng 25% tốc chạy. Nới Parry lên 0,4 giây."
+      "skillQ": "Kiếm Vực (4,5 giây · 11 giây · 50 NL) — Mở miền đánh thường liên tục, phóng Ảo Ảnh, có 10% cơ hội làm choáng và tăng 25% tốc chạy. Nới Parry lên 0,4 giây. Bấm Q trong miền nối đánh thường."
     },
     "accentHex": "#dc2626",
     "palette": {
@@ -168,7 +168,7 @@
       "critRate": 0.22,
       "critDamage": 1.72,
       "baseCdE": 5.4,
-      "baseCdQ": 0,
+      "baseCdQ": 11,
       "armor": 14,
       "magicArmor": 10,
       "moveSpeed": 374,

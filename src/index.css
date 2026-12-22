@@ -8576,4 +8576,120 @@ body,
   to { transform: scale(1.02); opacity: 1; }
 }
 
+/* ==================== PHASE 5: CO-OP LAN REAL-TIME HUD ==================== */
+.coop-hud-card {
+  position: fixed;
+  top: 96px;
+  left: 18px;
+  width: 248px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(6, 20, 18, 0.88);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.coop-hud-card.downed {
+  border-color: rgba(245, 158, 11, 0.9);
+  background: rgba(45, 22, 6, 0.92);
+  animation: hazardPulse 0.65s ease-in-out infinite alternate;
+}
+
+.coop-hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.coop-hud-role {
+  color: #6ee7b7;
+}
+
+.coop-hud-scale {
+  color: #fde047;
+}
+
+.coop-hud-partner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #f1f5f9;
+}
+
+.coop-hud-partner span {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.coop-hud-hp-num {
+  font-weight: 800;
+  color: #ecfdf5 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-hud-hp-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+}
+
+.coop-hud-hp-fill {
+  height: 100%;
+  transition: width 0.1s linear;
+}
+
+.coop-hud-alert {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fde047;
+  text-align: center;
+}
+
+.coop-downed-banner {
+  position: fixed;
+  bottom: 138px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: rgba(69, 26, 3, 0.94);
+  border: 1px solid rgba(251, 191, 36, 0.85);
+  color: #fef08a;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: center;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  z-index: 40;
+}
+
+.coop-revive-bar {
+  width: 100%;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: rgba(9, 9, 11, 0.85);
+  overflow: hidden;
+}
+
+.coop-revive-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #34d399, #fde047);
+}
+
+
 

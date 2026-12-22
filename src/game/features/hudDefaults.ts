@@ -14,6 +14,7 @@ import {
 } from './heroTierSystem';
 import { createDefaultCampaignProgress } from './campaignMode';
 import { createDefaultExpansionProgress } from '../../config/balanceRules';
+import { STARTER_CIRCUIT_CORES, STARTER_CRIMSON_RUBIES } from './heroCircuitGrid';
 
 export const INITIAL_HUD: HudSnapshot = {
   minimap: { visible: true, left: 0, right: 5000, top: 0, bottom: 850,
@@ -25,6 +26,10 @@ export const INITIAL_HUD: HudSnapshot = {
   characterId: STARTER_HERO_ID,
   souls: STARTER_SOULS,
   emeralds: STARTER_EMERALDS,
+  circuitCores: STARTER_CIRCUIT_CORES,
+  crimsonRubies: STARTER_CRIMSON_RUBIES,
+  circuitForges: 0,
+  mapPhysicsAlert: null,
   playerHp: 250,
   playerMaxHp: 250,
   playerShield: 0,
@@ -37,6 +42,7 @@ export const INITIAL_HUD: HudSnapshot = {
     runes: { ...STARTER_LOADOUT.runes },
   },
   heroLoadouts: {},
+  heroCircuits: {},
   heroLevels: { kazetsu: 1 },
   heroCopies: {},
   heroShards: {},
@@ -103,6 +109,7 @@ export const INITIAL_HUD: HudSnapshot = {
   pvpLocalPingMs: 0,
   pvpLocalDisconnected: false,
   pvpLocalOpponentShield: 0,
+  coop: null,
   combo: 0,
   comboTimer: 0,
   maxCombo: 0,
@@ -118,6 +125,7 @@ export const INITIAL_HUD: HudSnapshot = {
   arenaTheme: 'crimson_moon',
   activeRelics: [],
   pendingRelicChoices: null,
+  pendingMutationChoices: null,
   bestWave: 1,
   bestBossKills: 0,
   bestExpeditionAct: 1,

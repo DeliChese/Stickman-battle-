@@ -134,10 +134,10 @@ export class SonLamController {
   private fire(shape: Shot['shape'], aim: Vec2, ctx: SonLamContext): void {
     const origin = torso(ctx.player);
     const angle = achikoAim(origin, aim, ctx.player.facing);
-    const speed = shape === 'seed' ? 885 : shape === 'arrow' ? 1490 : ACHIKO_Q.speed;
+    const speed = shape === 'seed' ? FUTUGO_BALANCE.seedSpeed : shape === 'arrow' ? 1490 : ACHIKO_Q.speed;
     this.shots.push({
       ...origin, origin, shape, velocity: { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-      life: shape === 'piercingArrow' ? ACHIKO_Q.range / speed : shape === 'seed' ? 0.58 : 0.8,
+      life: shape === 'piercingArrow' ? ACHIKO_Q.range / speed : shape === 'seed' ? FUTUGO_BALANCE.seedLife : 0.8,
       hitIds: new Set(),
     });
   }
@@ -164,7 +164,7 @@ export class SonLamController {
         return;
       }
       case 'futugoSkillQ': {
-        const point = groundPoint(450);
+        const point = groundPoint(FUTUGO_BALANCE.qRange);
         point.y = Math.min(point.y, p.y + 80);
         this.roots = { ...point, until: this.elapsed + 0.88 };
         for (let index = 0; index < 3; index++) {
@@ -246,14 +246,63 @@ export class SonLamController {
   blockShot(path: SonLamShotPath, power: number): boolean {
     const b = this.bramble;
     if (!b || !b.hp || b.until <= this.elapsed) return false;
+    const minX = b.x - FUTUGO_BALANCE.brambleHalfWidth;
+    const maxX = b.x + FUTUGO_BALANCE.brambleHalfWidth;
+    const minY = b.y - FUTUGO_BALANCE.brambleHeight;
+    const maxY = b.y + 6;
     const dx = path.to.x - path.from.x;
-    if (Math.abs(dx) < 0.01) return false;
-    const t = (b.x - path.from.x) / dx;
-    if (t < 0 || t > 1) return false;
-    const y = path.from.y + t * (path.to.y - path.from.y);
-    if (y < b.y - 100 || y > b.y + 3) return false;
+    const dy = path.to.y - path.from.y;
+    let t0 = 0;
+    let t1 = 1;
+    const clip = (p: number, q: number): boolean => {
+      if (Math.abs(p) < 1e-6) return q >= 0;
+      const r = q / p;
+      if (p < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+      return true;
+    };
+    if (
+      !clip(-dx, path.from.x - minX) ||
+      !clip(dx, maxX - path.from.x) ||
+      !clip(-dy, path.from.y - minY) ||
+      !clip(dy, maxY - path.from.y)
+    ) {
+      return false;
+    }
     b.hp = Math.max(0, b.hp - power);
     return true;
+  }
+
+  blockMelee(
+    attacker: Vec2,
+    target: Vec2,
+    power: number,
+  ): { blocked: boolean; reflectDamage: number; x: number; y: number } {
+    const b = this.bramble;
+    if (!b || !b.hp || b.until <= this.elapsed) {
+      return { blocked: false, reflectDamage: 0, x: 0, y: 0 };
+    }
+    const minX = Math.min(attacker.x, target.x) - FUTUGO_BALANCE.brambleHalfWidth;
+    const maxX = Math.max(attacker.x, target.x) + FUTUGO_BALANCE.brambleHalfWidth;
+    const inBetween = b.x >= minX && b.x <= maxX;
+    const segDist = segmentDistance({ x: b.x, y: b.y - FUTUGO_BALANCE.brambleHeight * 0.4 }, attacker, target);
+    const heightOk = target.y >= b.y - FUTUGO_BALANCE.brambleHeight && target.y <= b.y + 18;
+    if (!heightOk || (!inBetween && segDist > FUTUGO_BALANCE.brambleHalfWidth + 14)) {
+      return { blocked: false, reflectDamage: 0, x: 0, y: 0 };
+    }
+    const safePower = Math.max(0, power);
+    b.hp = Math.max(0, b.hp - safePower);
+    return {
+      blocked: true,
+      reflectDamage: Math.max(1, Math.round(safePower * FUTUGO_BALANCE.brambleReflectRatio)),
+      x: b.x,
+      y: b.y,
+    };
   }
 
   strikeSpirits(from: Vec2, to: Vec2, radius: number, damage: number, hitIds?: Set<number>): boolean {
@@ -402,7 +451,7 @@ export class SonLamController {
   visuals(hero: SonLamId, targets: SonLamTarget[]): SonLamFx[] {
     const effects: SonLamFx[] = [];
     const b = this.bramble;
-    if (b?.hp && b.until > this.elapsed) effects.push({ shape: 'bramble', x: b.x, y: b.y, radius: 28, hp: b.hp / BRAMBLE_HP });
+    if (b?.hp && b.until > this.elapsed) effects.push({ shape: 'bramble', x: b.x, y: b.y, radius: 34, hp: b.hp / BRAMBLE_HP });
     if (this.roots && this.roots.until > this.elapsed) effects.push({ shape: 'roots', x: this.roots.x, y: this.roots.y, radius: 125 });
     for (const shot of this.shots) effects.push({ shape: shot.shape, x: shot.x, y: shot.y, angle: Math.atan2(shot.velocity.y, shot.velocity.x) });
     for (const spirit of this.spirits) {

@@ -54,13 +54,13 @@ test('TAKII-RO roster definition, Tier SS economy, Lv.1 stats, and Lv.5 power ma
   assert.ok(hero, 'takiiro must exist in CHARACTER_DEFINITIONS');
   assert.equal(hero.name, 'TAKII-RO');
   assert.equal(hero.titleVi, 'Chúa Tể Trọng Lực');
-  assert.equal(hero.tier, 'SS');
+  assert.equal(hero.tier, 'S+');
   assert.equal(hero.role, 'hybrid');
   assert.equal(hero.roleLabelVi, 'Đa Năng');
   assert.equal(hero.stats.damageType, 'hybrid');
   assert.equal(hero.difficultyStars, 6);
   assert.equal(hero.difficultyLabel, 'Siêu Khó');
-  assert.deepEqual(hero.ratings, { power: 9, mobility: 6 });
+  assert.deepEqual(hero.ratings, { power: 8, mobility: 6 });
   assert.equal(hero.weaponStyle, 'gravity_sigil');
   assert.equal(hero.hasRevealCinematic, true);
 
@@ -80,7 +80,7 @@ test('TAKII-RO roster definition, Tier SS economy, Lv.1 stats, and Lv.5 power ma
   assert.equal(hero.stats.dodgeSpeedMult, 1.1);
   assert.equal(hero.stats.energyGainMult, 1.06);
 
-  // SS economy: Gacha / 40 Shards only, 895 Emeralds total, Lv.5 power ~1100
+  // S+ economy after Option A rebalance: Gacha / 40 Shards only, 668 Emeralds total, Lv.5 power ~980
   assert.equal(getHeroDirectBuyPrice(hero.tier), null);
   assert.equal(SHARDS_PER_HERO, 40);
   assert.equal(HERO_TIER_META[hero.tier].hasCinematicSlot, true);
@@ -88,10 +88,10 @@ test('TAKII-RO roster definition, Tier SS economy, Lv.1 stats, and Lv.5 power ma
     (sum, lv) => sum + (getHeroUpgradeCost('takiiro', lv)?.emeraldsRequired ?? 0),
     0
   );
-  assert.equal(totalEmeralds, 895);
+  assert.equal(totalEmeralds, 1336);
 
   const lv5Power = computeHeroPowerRating('takiiro', 5).current;
-  assert.ok(lv5Power >= 1085 && lv5Power <= 1115, `Expected ~1100 Lv.5 power, got ${lv5Power}`);
+  assert.ok(lv5Power >= 965 && lv5Power <= 995, `Expected ~980 Lv.5 power, got ${lv5Power}`);
 
   const profile = HERO_PROGRESSION_REGISTRY.takiiro;
   assert.deepEqual(

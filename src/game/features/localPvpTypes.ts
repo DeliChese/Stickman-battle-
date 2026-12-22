@@ -1,13 +1,14 @@
 import type { SonLamFx, SonLamShotPath } from '../heroes/sonLam';
 import { ArenaThemeId, CharacterId, FighterState, Vec2 } from '../types';
 import { HeroLoadout } from './gearTypes';
+import type { CircuitNodeId } from './heroCircuitGrid';
 
 export type PvpSlot = 'p1' | 'p2';
 export const PVP_SLOT_COLORS = { p1: '#67e8f9', p2: '#fda4af' } as const;
 export type PvpRoomPhase = 'waiting' | 'draft' | 'reveal' | 'playing';
 export type PvpTransportKind = 'ws' | 'broadcast' | 'disconnected';
 // Only the selected build travels with the pick. Never import it into inventory.
-export type PvpLoadout = HeroLoadout & { heroLevel?: number };
+export type PvpLoadout = HeroLoadout & { heroLevel?: number; circuitNodes?: CircuitNodeId[] };
 
 export interface PvpOpenRoomInfo {
   roomId: string;

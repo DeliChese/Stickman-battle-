@@ -599,8 +599,387 @@ class PvpRoomHub {
   }
 }
 
+const DEFAULT_COOP_CONFIG = {
+  mode: 'campaign',
+  mapId: 'crimson_moon',
+  stage: 1,
+  difficulty: 'NORMAL',
+};
+
+function sanitizeCoopConfig(raw) {
+  const allowedModes = new Set(['campaign', 'expansion', 'expedition', 'survival', 'boss_rush']);
+  const mode = allowedModes.has(raw?.mode) ? raw.mode : DEFAULT_COOP_CONFIG.mode;
+  const mapId = String(raw?.mapId ?? DEFAULT_COOP_CONFIG.mapId).slice(0, 40) || 'crimson_moon';
+  const stage = Math.max(1, Math.min(20, Math.floor(Number(raw?.stage) || 1)));
+  const difficulty = raw?.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
+  return { mode, mapId, stage, difficulty };
+}
+
+function sanitizeCoopProfile(raw, fallbackName) {
+  return {
+    name: sanitizeName(raw?.name, fallbackName),
+    heroId: String(raw?.heroId ?? 'kazetsu').slice(0, 32) || 'kazetsu',
+    heroLevel: Math.max(1, Math.min(5, Math.floor(Number(raw?.heroLevel) || 1))),
+    circuitPoints: Math.max(0, Math.min(10, Math.floor(Number(raw?.circuitPoints) || 0))),
+    loadoutSummary: raw?.loadoutSummary ? String(raw.loadoutSummary).slice(0, 80) : undefined,
+  };
+}
+
+/**
+ * Dedicated LAN Co-op Presence, Invite & 2-Player Party Router (/ws/coop).
+ * Kept completely isolated from PvpRoomHub (/ws/pvp).
+ */
+export class CoopPartyHub {
+  constructor() {
+    this.clients = new Map(); // clientId -> { client, profile, partyId }
+    this.parties = new Map(); // partyId -> { id, host, guest, config, phase, lastLaunchId }
+    this.invites = new Map(); // inviteId -> { inviteId, fromClientId, toClientId, createdAt }
+  }
+
+  getOnlineCount() {
+    return this.clients.size;
+  }
+
+  getOpenPartyCount() {
+    let n = 0;
+    for (const p of this.parties.values()) {
+      if (!p.guest) n++;
+    }
+    return n;
+  }
+
+  attachClient(client) {
+    const entry = {
+      client,
+      profile: sanitizeCoopProfile({}, `Chiến Binh ${client.id.slice(0, 3).toUpperCase()}`),
+      partyId: null,
+    };
+    this.clients.set(client.id, entry);
+    client.onMessage = (msg) => this._handleMessage(client, msg);
+    client.onClose = () => this._handleDisconnect(client);
+    client.send({ type: 'coop_welcome', clientId: client.id });
+    this._broadcastPresence();
+  }
+
+  _serializePresence() {
+    const list = [];
+    for (const [clientId, entry] of this.clients.entries()) {
+      list.push({
+        clientId,
+        name: entry.profile.name,
+        heroId: entry.profile.heroId,
+        heroLevel: entry.profile.heroLevel,
+        circuitPoints: entry.profile.circuitPoints,
+        status: entry.partyId ? 'in_party' : 'idle',
+        partyId: entry.partyId,
+      });
+    }
+    return list;
+  }
+
+  _broadcastPresence() {
+    const payload = { type: 'coop_presence_list', players: this._serializePresence() };
+    for (const entry of this.clients.values()) {
+      if (entry.client.open) entry.client.send(payload);
+    }
+  }
+
+  _serializeParty(party) {
+    return {
+      id: party.id,
+      host: party.host,
+      guest: party.guest,
+      config: party.config,
+      phase: party.phase,
+      lastLaunchId: party.lastLaunchId,
+    };
+  }
+
+  _broadcastParty(party) {
+    const msg = { type: 'coop_party_update', party: this._serializeParty(party) };
+    const hostEntry = this.clients.get(party.host.clientId);
+    if (hostEntry?.client.open) hostEntry.client.send(msg);
+    if (party.guest) {
+      const guestEntry = this.clients.get(party.guest.clientId);
+      if (guestEntry?.client.open) guestEntry.client.send(msg);
+    }
+  }
+
+  _syncMemberProfile(party, clientId, profile) {
+    const member = party.host.clientId === clientId ? party.host : party.guest?.clientId === clientId ? party.guest : null;
+    if (!member) return;
+    member.name = profile.name;
+    member.heroId = profile.heroId;
+    member.heroLevel = profile.heroLevel;
+    member.circuitPoints = profile.circuitPoints;
+    member.loadoutSummary = profile.loadoutSummary;
+  }
+
+  _leaveCurrentParty(clientId, reasonText) {
+    const entry = this.clients.get(clientId);
+    if (!entry || !entry.partyId) return;
+    const party = this.parties.get(entry.partyId);
+    entry.partyId = null;
+    if (!party) return;
+
+    const peerId = party.host.clientId === clientId ? party.guest?.clientId : party.host.clientId;
+    this.parties.delete(party.id);
+    if (peerId) {
+      const peerEntry = this.clients.get(peerId);
+      if (peerEntry) {
+        peerEntry.partyId = null;
+        if (peerEntry.client.open) {
+          peerEntry.client.send({ type: 'coop_party_update', party: null });
+          peerEntry.client.send({
+            type: 'coop_peer_left',
+            message: reasonText || 'Đồng đội đã rời tổ đội.',
+          });
+        }
+      }
+    }
+    if (entry.client.open) {
+      entry.client.send({ type: 'coop_party_update', party: null });
+    }
+  }
+
+  _handleDisconnect(client) {
+    for (const [id, inv] of this.invites.entries()) {
+      if (inv.fromClientId === client.id || inv.toClientId === client.id) {
+        this.invites.delete(id);
+      }
+    }
+    this._leaveCurrentParty(client.id, 'Đồng đội đã ngắt kết nối LAN.');
+    this.clients.delete(client.id);
+    this._broadcastPresence();
+  }
+
+  _handleMessage(client, msg) {
+    if (!msg || typeof msg !== 'object') return;
+    const entry = this.clients.get(client.id);
+    if (!entry) return;
+
+    switch (msg.type) {
+      case 'coop_ping': {
+        client.send({ type: 'coop_pong', t: msg.t });
+        return;
+      }
+      case 'coop_register':
+      case 'coop_update_profile': {
+        entry.profile = sanitizeCoopProfile(msg.profile, entry.profile.name);
+        if (entry.partyId) {
+          const party = this.parties.get(entry.partyId);
+          if (party) {
+            this._syncMemberProfile(party, client.id, entry.profile);
+            this._broadcastParty(party);
+          }
+        }
+        this._broadcastPresence();
+        return;
+      }
+      case 'coop_invite': {
+        const targetId = String(msg.targetClientId ?? '');
+        if (!targetId || targetId === client.id) {
+          client.send({ type: 'coop_error', message: 'Không thể tự mời chính mình.' });
+          return;
+        }
+        const target = this.clients.get(targetId);
+        if (!target || !target.client.open) {
+          client.send({ type: 'coop_error', message: 'Người chơi không còn trực tuyến.' });
+          return;
+        }
+        if (target.partyId) {
+          client.send({ type: 'coop_error', message: 'Người chơi này đã ở trong tổ đội khác.' });
+          return;
+        }
+        if (entry.partyId) {
+          client.send({ type: 'coop_error', message: 'Bạn đang ở trong tổ đội khác.' });
+          return;
+        }
+        const inviteId = crypto.randomBytes(6).toString('hex');
+        const invite = {
+          inviteId,
+          fromClientId: client.id,
+          toClientId: targetId,
+          createdAt: Date.now(),
+        };
+        this.invites.set(inviteId, invite);
+        target.client.send({
+          type: 'coop_invite_received',
+          invite: {
+            inviteId,
+            fromClientId: client.id,
+            fromName: entry.profile.name,
+            fromHeroId: entry.profile.heroId,
+            fromCircuitPoints: entry.profile.circuitPoints,
+            createdAt: invite.createdAt,
+          },
+        });
+        client.send({ type: 'coop_invite_sent', inviteId, targetName: target.profile.name });
+        return;
+      }
+      case 'coop_invite_response': {
+        const inviteId = String(msg.inviteId ?? '');
+        const invite = this.invites.get(inviteId);
+        if (!invite || invite.toClientId !== client.id) {
+          client.send({ type: 'coop_error', message: 'Lời mời không còn hiệu lực.' });
+          return;
+        }
+        this.invites.delete(inviteId);
+        const inviter = this.clients.get(invite.fromClientId);
+        if (!inviter || !inviter.client.open) {
+          client.send({ type: 'coop_error', message: 'Người mời đã rời khỏi phòng chờ.' });
+          return;
+        }
+        if (!msg.accept) {
+          inviter.client.send({
+            type: 'coop_invite_declined',
+            name: entry.profile.name,
+          });
+          return;
+        }
+        if (inviter.partyId || entry.partyId) {
+          client.send({ type: 'coop_error', message: 'Một trong hai người đã vào tổ đội khác.' });
+          return;
+        }
+        const partyId = crypto.randomBytes(4).toString('hex').toUpperCase();
+        const party = {
+          id: partyId,
+          host: { clientId: inviter.client.id, role: 'host', ...inviter.profile, ready: false },
+          guest: { clientId: client.id, role: 'guest', ...entry.profile, ready: false },
+          config: sanitizeCoopConfig(DEFAULT_COOP_CONFIG),
+          phase: 'forming',
+          lastLaunchId: null,
+        };
+        this.parties.set(partyId, party);
+        inviter.partyId = partyId;
+        entry.partyId = partyId;
+        this._broadcastParty(party);
+        this._broadcastPresence();
+        return;
+      }
+      case 'coop_set_config': {
+        const party = entry.partyId ? this.parties.get(entry.partyId) : null;
+        if (!party || party.host.clientId !== client.id) {
+          client.send({ type: 'coop_error', message: 'Chỉ Chủ đội mới đổi được cấu hình ải.' });
+          return;
+        }
+        party.config = sanitizeCoopConfig(msg.config);
+        party.host.ready = false;
+        if (party.guest) party.guest.ready = false;
+        party.phase = 'forming';
+        this._broadcastParty(party);
+        return;
+      }
+      case 'coop_toggle_ready': {
+        const party = entry.partyId ? this.parties.get(entry.partyId) : null;
+        if (!party) return;
+        const member =
+          party.host.clientId === client.id
+            ? party.host
+            : party.guest?.clientId === client.id
+            ? party.guest
+            : null;
+        if (!member) return;
+        member.ready = Boolean(msg.ready);
+        party.phase = party.guest && party.host.ready && party.guest.ready ? 'ready' : 'forming';
+        this._broadcastParty(party);
+        return;
+      }
+      case 'coop_launch_request': {
+        const party = entry.partyId ? this.parties.get(entry.partyId) : null;
+        if (!party || party.host.clientId !== client.id) {
+          client.send({ type: 'coop_error', message: 'Chỉ Chủ đội mới có thể phát lệnh xuất trận.' });
+          return;
+        }
+        if (!party.guest || !party.host.ready || !party.guest.ready) {
+          client.send({ type: 'coop_error', message: 'Cần đủ 2 người và cả 2 đều đã Sẵn sàng!' });
+          return;
+        }
+        const sessionId = crypto.randomUUID();
+        const seed = 100000 + crypto.randomInt(0, 899999);
+        party.phase = 'launched';
+        party.lastLaunchId = sessionId;
+        const payload = {
+          type: 'coop_launch',
+          payload: {
+            partyId: party.id,
+            sessionId,
+            seed,
+            config: party.config,
+            host: party.host,
+            guest: party.guest,
+          },
+        };
+        const hostEntry = this.clients.get(party.host.clientId);
+        const guestEntry = this.clients.get(party.guest.clientId);
+        if (hostEntry?.client.open) hostEntry.client.send(payload);
+        if (guestEntry?.client.open) guestEntry.client.send(payload);
+        this._broadcastParty(party);
+        return;
+      }
+      case 'coop_guest_state': {
+        const party = entry.partyId ? this.parties.get(entry.partyId) : null;
+        if (!party || party.phase !== 'launched' || party.guest?.clientId !== client.id) return;
+        const hostEntry = this.clients.get(party.host.clientId);
+        if (hostEntry?.client.open) {
+          hostEntry.client.send({ ...msg, fromClientId: client.id });
+        }
+        return;
+      }
+      case 'coop_host_snapshot': {
+        const party = entry.partyId ? this.parties.get(entry.partyId) : null;
+        if (!party || party.phase !== 'launched' || party.host.clientId !== client.id || !party.guest) return;
+        const guestEntry = this.clients.get(party.guest.clientId);
+        if (guestEntry?.client.open) {
+          guestEntry.client.send(msg);
+        }
+        return;
+      }
+      case 'coop_combat_end': {
+        const party = entry.partyId ? this.parties.get(entry.partyId) : null;
+        if (!party || party.phase !== 'launched' || party.host.clientId !== client.id) return;
+        party.phase = 'forming';
+        party.host.ready = false;
+        if (party.guest) {
+          party.guest.ready = false;
+          const guestEntry = this.clients.get(party.guest.clientId);
+          if (guestEntry?.client.open) {
+            guestEntry.client.send({ ...msg, type: 'coop_combat_end' });
+          }
+        }
+        this._broadcastParty(party);
+        return;
+      }
+      case 'coop_return_party': {
+        const party = entry.partyId ? this.parties.get(entry.partyId) : null;
+        if (!party || party.phase !== 'launched') return;
+        party.phase = 'forming';
+        party.host.ready = false;
+        if (party.guest) party.guest.ready = false;
+        const peerId = party.host.clientId === client.id ? party.guest?.clientId : party.host.clientId;
+        if (peerId) {
+          const peerEntry = this.clients.get(peerId);
+          if (peerEntry?.client.open) {
+            peerEntry.client.send({ type: 'coop_peer_returned', fromName: entry.profile.name });
+          }
+        }
+        this._broadcastParty(party);
+        return;
+      }
+      case 'coop_leave_party': {
+        this._leaveCurrentParty(client.id, 'Đồng đội đã rời tổ đội.');
+        this._broadcastPresence();
+        return;
+      }
+      default:
+        return;
+    }
+  }
+}
+
 export function pvpLocalRelayPlugin() {
   const hub = new PvpRoomHub();
+  const coopHub = new CoopPartyHub();
 
   function attachToServer(httpServer, middlewares) {
     middlewares.use('/api/pvp-network', (req, res) => {
@@ -617,11 +996,29 @@ export function pvpLocalRelayPlugin() {
       res.end(body);
     });
 
+    middlewares.use('/api/coop-network', (req, res) => {
+      const hostHeader = req.headers.host || 'localhost:3000';
+      const portMatch = String(hostHeader).match(/:(\d+)$/);
+      const port = portMatch ? Number(portMatch[1]) : 3000;
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(
+        JSON.stringify({
+          lanIps: getLanIps(),
+          port,
+          onlineCount: coopHub.getOnlineCount(),
+          openPartyCount: coopHub.getOpenPartyCount(),
+        })
+      );
+    });
+
     if (!httpServer) return;
 
     httpServer.on('upgrade', (req, socket) => {
       const url = req.url || '';
-      if (!url.startsWith('/ws/pvp')) return;
+      const isPvp = url.startsWith('/ws/pvp');
+      const isCoop = url.startsWith('/ws/coop');
+      if (!isPvp && !isCoop) return;
 
       const key = req.headers['sec-websocket-key'];
       if (!key) {
@@ -644,7 +1041,11 @@ export function pvpLocalRelayPlugin() {
 
       socket.write(responseHeaders);
       const client = new RawWsClient(socket);
-      hub.attachClient(client);
+      if (isCoop) {
+        coopHub.attachClient(client);
+      } else {
+        hub.attachClient(client);
+      }
     });
   }
 

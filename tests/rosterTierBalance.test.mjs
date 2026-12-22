@@ -23,26 +23,26 @@ import {
 import { normalizeSaveData } from '../src/game/features/relicsAndSave.ts';
 
 const EXPECTED_ROSTER = {
-  takiiro: { role: 'hybrid', tier: 'SS', diff: 6, label: 'Siêu Khó', power: 9, mobility: 6 },
-  enader: { role: 'marksman', tier: 'SS', diff: 4, label: 'Đột Kích', power: 9, mobility: 4 },
+  mujinkafu: { role: 'assassin', tier: 'SS', diff: 7, label: 'Cực Hạn', power: 9, mobility: 9 },
   zhiming: { role: 'mage', tier: 'SS', diff: 7, label: 'Cực Hạn', power: 9, mobility: 6 },
   chind: { role: 'assassin', tier: 'SS', diff: 7, label: 'Cực Hạn', power: 9, mobility: 8 },
-  mujinkafu: { role: 'assassin', tier: 'SS', diff: 7, label: 'Cực Hạn', power: 9, mobility: 9 },
+  takiiro: { role: 'hybrid', tier: 'S+', diff: 6, label: 'Siêu Khó', power: 8, mobility: 6 },
+  enader: { role: 'marksman', tier: 'S+', diff: 4, label: 'Đột Kích', power: 8, mobility: 4 },
   chronos: { role: 'mage', tier: 'S+', diff: 5, label: 'Chiến Thuật', power: 8, mobility: 6 },
-  kohano: { role: 'assassin', tier: 'S+', diff: 5, label: 'Săn Lẻ', power: 8, mobility: 9 },
   kensei: { role: 'fighter', tier: 'S+', diff: 6, label: 'Siêu Khó', power: 8, mobility: 6 },
-  moutte: { role: 'mage', tier: 'S+', diff: 4, label: 'Đột Kích', power: 9, mobility: 8 },
-  juraen: { role: 'hybrid', tier: 'S+', diff: 6, label: 'Siêu Khó', power: 8, mobility: 6 },
-  alkone: { role: 'assassin', tier: 'S+', diff: 6, label: 'Siêu Khó', power: 8, mobility: 7 },
-  achiko: { role: 'hybrid', tier: 'S', diff: 4, label: 'Tâm Ngắm', power: 8, mobility: 6 },
-  tfuneon: { role: 'hybrid', tier: 'S', diff: 5, label: 'Kỹ Năng Cao', power: 8, mobility: 5 },
+  alkone: { role: 'assassin', tier: 'S', diff: 6, label: 'Siêu Khó', power: 7, mobility: 7 },
+  kohano: { role: 'assassin', tier: 'S', diff: 5, label: 'Săn Lẻ', power: 8, mobility: 9 },
+  moutte: { role: 'mage', tier: 'S', diff: 4, label: 'Đột Kích', power: 8, mobility: 8 },
   ronin: { role: 'fighter', tier: 'S', diff: 3, label: 'Cân Bằng', power: 8, mobility: 5 },
-  nagozae: { role: 'assassin', tier: 'S', diff: 5, label: 'Tốc Biến', power: 7, mobility: 9 },
+  tfuneon: { role: 'hybrid', tier: 'S', diff: 5, label: 'Kỹ Năng Cao', power: 8, mobility: 5 },
   denrai: { role: 'marksman', tier: 'S', diff: 5, label: 'Căn Nhịp', power: 8, mobility: 7 },
-  gnyx: { role: 'summoner', tier: 'S', diff: 6, label: 'Kỹ Thuật', power: 7, mobility: 5 },
+  juraen: { role: 'hybrid', tier: 'A+', diff: 6, label: 'Siêu Khó', power: 7, mobility: 6 },
+  achiko: { role: 'hybrid', tier: 'A+', diff: 4, label: 'Tâm Ngắm', power: 7, mobility: 6 },
+  gnyx: { role: 'summoner', tier: 'A+', diff: 6, label: 'Kỹ Thuật', power: 7, mobility: 5 },
   takayo: { role: 'fighter', tier: 'A+', diff: 3, label: 'Chiến Thuật', power: 8, mobility: 4 },
   aodawa: { role: 'fighter', tier: 'A+', diff: 3, label: 'Chiến Thuật', power: 8, mobility: 4 },
-  oceanor: { role: 'summoner', tier: 'A+', diff: 3, label: 'Kỹ Thuật', power: 7, mobility: 5 },
+  nagozae: { role: 'assassin', tier: 'A', diff: 5, label: 'Tốc Biến', power: 7, mobility: 9 },
+  oceanor: { role: 'summoner', tier: 'A', diff: 3, label: 'Kỹ Thuật', power: 7, mobility: 5 },
   veldris: { role: 'marksman', tier: 'A', diff: 4, label: 'Tâm Ngắm', power: 7, mobility: 7 },
   huyiyang: { role: 'marksman', tier: 'A', diff: 3, label: 'Bùng Nổ', power: 7, mobility: 6 },
   aether: { role: 'mage', tier: 'B', diff: 2, label: 'Nhập Môn', power: 6, mobility: 5 },
@@ -67,12 +67,12 @@ test('all 25 heroes match the standardized tier, difficulty, label, and power/mo
     counts[hero.tier] += 1;
   }
 
-  assert.deepEqual(counts, { SS: 5, 'S+': 6, S: 6, 'A+': 3, A: 2, B: 3 });
+  assert.deepEqual(counts, { SS: 3, 'S+': 4, S: 6, 'A+': 5, A: 4, B: 3 });
 
   const gachaOnlyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) === null).length;
   const directBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) !== null).length;
-  assert.equal(gachaOnlyCount, 11);
-  assert.equal(directBuyCount, 14);
+  assert.equal(gachaOnlyCount, 7);
+  assert.equal(directBuyCount, 18);
 });
 
 test('Ronin and Alkone outlier base stats and growth curves match rebalance spec', () => {
@@ -92,16 +92,22 @@ test('Ronin and Alkone outlier base stats and growth curves match rebalance spec
   assert.equal(roninProfile.growth.magicArmorAtMax, 12);
 
   const alkone = CHARACTER_DEFINITIONS.alkone;
-  assert.equal(alkone.tier, 'S+');
+  assert.equal(alkone.tier, 'S');
+  assert.equal(alkone.stats.baseAtk, 29);
+  assert.equal(alkone.stats.damageMult, 1.05);
+  assert.equal(alkone.stats.critRate, 0.24);
+  assert.equal(alkone.stats.critDamage, 1.72);
+  assert.equal(alkone.stats.armor, 4);
+  assert.equal(alkone.stats.magicArmor, 8);
   assert.equal(alkone.stats.moveSpeed, 370);
   const alkoneTotalEmeralds = [1, 2, 3, 4].reduce(
     (sum, lv) => sum + (getHeroUpgradeCost('alkone', lv)?.emeraldsRequired ?? 0),
     0
   );
-  assert.equal(alkoneTotalEmeralds, 668);
+  assert.equal(alkoneTotalEmeralds, 986);
   assert.equal(
-    TIER_EMERALD_UPGRADE_COSTS['S+'].reduce((a, b) => a + b, 0),
-    668
+    TIER_EMERALD_UPGRADE_COSTS.S.reduce((a, b) => a + b, 0),
+    986
   );
 });
 
@@ -193,10 +199,10 @@ test('General Hero Gacha rates sum to 100%, stay strictly monotonic per tier and
   // Shop prices and cinematic flags for tier-changed heroes
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.chronos.tier), null);
   assert.equal(HERO_TIER_META[CHARACTER_DEFINITIONS.chronos.tier].hasCinematicSlot, true);
-  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.alkone.tier), null);
-  assert.equal(HERO_TIER_META[CHARACTER_DEFINITIONS.alkone.tier].hasCinematicSlot, true);
+  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.alkone.tier), 12750);
+  assert.equal(HERO_TIER_META[CHARACTER_DEFINITIONS.alkone.tier].hasCinematicSlot, false);
 
-  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.achiko.tier), 12750);
+  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.achiko.tier), 7200);
   assert.equal(HERO_TIER_META[CHARACTER_DEFINITIONS.achiko.tier].hasCinematicSlot, false);
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.ronin.tier), 12750);
   assert.equal(HERO_TIER_META[CHARACTER_DEFINITIONS.ronin.tier].hasCinematicSlot, false);
@@ -227,10 +233,10 @@ test('existing player saves retain owned heroes, levels, copies, shards, and val
   assert.equal(migrated.heroShards.chronos, 28);
 
   // Upgrade costs resolve cleanly using each hero's new tier
-  assert.equal(getHeroUpgradeCost('ronin', 3)?.emeraldsRequired, 140); // S tier Lv3->4
-  assert.equal(getHeroUpgradeCost('achiko', 2)?.emeraldsRequired, 88); // S tier Lv2->3
-  assert.equal(getHeroUpgradeCost('chronos', 4)?.emeraldsRequired, 290); // S+ tier Lv4->5
-  assert.equal(getHeroUpgradeCost('alkone', 2)?.emeraldsRequired, 120); // S+ tier Lv2->3
+  assert.equal(getHeroUpgradeCost('ronin', 3)?.emeraldsRequired, 280); // S tier Lv3->4
+  assert.equal(getHeroUpgradeCost('achiko', 2)?.emeraldsRequired, 112); // A+ tier Lv2->3
+  assert.equal(getHeroUpgradeCost('chronos', 4)?.emeraldsRequired, 580); // S+ tier Lv4->5
+  assert.equal(getHeroUpgradeCost('alkone', 2)?.emeraldsRequired, 176); // S tier Lv2->3
   assert.equal(getHeroUpgradeCost('takayo', 5), null); // max level
-  assert.equal(getHeroUpgradeCost('aether', 3)?.emeraldsRequired, 52); // B tier Lv3->4
+  assert.equal(getHeroUpgradeCost('aether', 3)?.emeraldsRequired, 104); // B tier Lv3->4
 });

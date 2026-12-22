@@ -26,6 +26,7 @@ export class NaturalHazardController {
   public readonly debuffs = new Map<NaturalEffect, number>();
   private timer = NATURAL_HAZARDS.interval;
   private enabled = false;
+  private enemyAppliedIds = new Set<number>();
 
   setup(theme: string, enabled: boolean): void {
     this.clear();
@@ -35,11 +36,36 @@ export class NaturalHazardController {
   clear(): void {
     this.zone = null;
     this.debuffs.clear();
+    this.enemyAppliedIds.clear();
     this.timer = NATURAL_HAZARDS.interval;
     this.enabled = false;
   }
 
   active(kind: NaturalEffect): boolean { return (this.debuffs.get(kind) ?? 0) > 0; }
+
+  /**
+   * Two-way hazard check: collects enemies caught inside the currently active natural zone
+   * so players can lure or knock enemies into hazards as well. Each enemy is hit at most once per zone.
+   */
+  collectEnemyZoneHits(
+    enemies: ReadonlyArray<{ id: number; x: number; y: number; killed?: boolean; state?: string; isDummy?: boolean }>
+  ): { kind: NaturalEffect; enemyIds: number[] } | null {
+    if (!this.enabled || !this.zone) return null;
+    const end = NATURAL_HAZARDS.telegraph + NATURAL_HAZARDS.zoneDuration;
+    if (this.zone.age < NATURAL_HAZARDS.telegraph - 1e-9 || this.zone.age >= end - 1e-9) {
+      return null;
+    }
+    const enemyIds: number[] = [];
+    for (const e of enemies) {
+      if (e.killed || e.state === 'death' || e.isDummy) continue;
+      if (this.enemyAppliedIds.has(e.id)) continue;
+      if (Math.abs(e.x - this.zone.x) <= NATURAL_HAZARDS.radius && Math.abs(e.y - this.zone.y) <= 140) {
+        this.enemyAppliedIds.add(e.id);
+        enemyIds.push(e.id);
+      }
+    }
+    return enemyIds.length > 0 ? { kind: this.zone.kind, enemyIds } : null;
+  }
 
   update(dt: number, player: { x: number; y: number }, random = Math.random): { hpRatio: number; energy: number } {
     const result = { hpRatio: 0, energy: 0 };
@@ -48,6 +74,7 @@ export class NaturalHazardController {
     do {
       if (!this.zone && this.timer <= 1e-9) {
         this.timer = NATURAL_HAZARDS.interval;
+        this.enemyAppliedIds.clear();
         this.zone = { kind: NATURAL_EFFECTS[Math.min(NATURAL_EFFECTS.length - 1, Math.floor(random() * NATURAL_EFFECTS.length))],
           x: Math.max(350, Math.min(4650, player.x + (random() - 0.5) * 240)), y: player.y, age: 0, applied: false };
       }
@@ -72,7 +99,10 @@ export class NaturalHazardController {
       remaining -= step;
       if (zone) {
         zone.age += step;
-        if (zone.age >= end - 1e-9) this.zone = null;
+        if (zone.age >= end - 1e-9) {
+          this.zone = null;
+          this.enemyAppliedIds.clear();
+        }
       }
     } while (true);
     return result;

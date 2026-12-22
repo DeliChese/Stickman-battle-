@@ -274,7 +274,7 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
     case 'huyiyang':
       return s.huyiyangUltActive ? 'PHÁO HOA!' : 'LONG PHÁO';
     case 'kensei':
-      return s.kenseiDomainTimer > 0 ? 'Q: CHÉM' : 'KIẾM VỰC · ∞';
+      return s.kenseiDomainTimer > 0 ? 'Q: CHÉM' : 'KIẾM VỰC';
     case 'chronos':
       return s.chronosTimeStopTimer > 0 ? `${s.chronosTimeStopTimer}s STOP` : 'ĐÓNG BĂNG';
     case 'nagozae':

@@ -130,6 +130,7 @@ export interface ExpeditionNodeView {
   subtitle: string;
   arenaTheme: ArenaThemeId;
   modifierId: ArenaModifierId | null;
+  hazardComboId?: import('./features/expeditionMutations').ExpeditionHazardComboId | null;
   nextIds: string[];
   cleared: boolean;
   available: boolean;
@@ -160,6 +161,7 @@ export interface ExpeditionHudState {
   screen: 'map' | 'combat' | 'event' | 'victory';
   nodes: ExpeditionNodeView[];
   cursedBoons: CursedBoonId[];
+  activeMutations: import('./features/expeditionMutations').ExpeditionMutationId[];
   pendingEvent: ExpeditionEventView | null;
   currentRoomTitle: string | null;
   currentNodeType: ExpeditionNodeType | null;
@@ -731,6 +733,10 @@ export interface HudSnapshot {
   characterId: CharacterId;
   souls: number;
   emeralds: number;
+  circuitCores: number;
+  crimsonRubies: number;
+  circuitForges: number;
+  mapPhysicsAlert?: { label: string; color: string; countdownSec?: number } | null;
   playerHp: number;
   playerMaxHp: number;
   playerShield: number;
@@ -740,6 +746,7 @@ export interface HudSnapshot {
   activeLoadout: HeroLoadout;
   playerHeroLevel: number;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  heroCircuits: Partial<Record<CharacterId, import('./features/heroCircuitGrid').HeroCircuitState>>;
   heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
   heroShards: Partial<Record<CharacterId, number>>;
@@ -790,6 +797,7 @@ export interface HudSnapshot {
   pvpLocalPingMs: number;
   pvpLocalDisconnected: boolean;
   pvpLocalOpponentShield: number;
+  coop: import('./features/coopLanTypes').CoopHudSnapshot | null;
   combo: number;
   comboTimer: number;
   maxCombo: number;
@@ -805,6 +813,7 @@ export interface HudSnapshot {
   arenaTheme: ArenaThemeId;
   activeRelics: RelicId[];
   pendingRelicChoices: RelicDefinition[] | null;
+  pendingMutationChoices: import('./features/expeditionMutations').ExpeditionMutationDefinition[] | null;
   bestWave: number;
   bestBossKills: number;
   bestExpeditionAct: number;

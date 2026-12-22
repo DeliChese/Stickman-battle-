@@ -13,6 +13,10 @@ import {
 } from 'lucide-react';
 import { ARENA_THEMES } from '../game/arena';
 import { ARENA_MODIFIERS, CURSED_BOONS } from '../game/features/expeditionMode';
+import {
+  EXPEDITION_HAZARD_COMBOS,
+  EXPEDITION_MUTATION_BY_ID,
+} from '../game/features/expeditionMutations';
 import { ExpeditionNodeType, HudSnapshot } from '../game/types';
 
 interface ExpeditionOverlayProps {
@@ -177,6 +181,29 @@ export function ExpeditionOverlay({
           </div>
         </header>
 
+        {/* Active Mutations Strip */}
+        {exp.activeMutations && exp.activeMutations.length > 0 && (
+          <div className="exp-boons-strip" style={{ borderColor: 'rgba(56,189,248,0.35)' }}>
+            <span className="exp-boons-label font-display" style={{ color: '#7dd3fc' }}>
+              BIẾN DỊ KỸ NĂNG:
+            </span>
+            {exp.activeMutations.map((id) => {
+              const mut = EXPEDITION_MUTATION_BY_ID[id];
+              if (!mut) return null;
+              return (
+                <span
+                  key={id}
+                  className="exp-boon-item"
+                  style={{ borderColor: `${mut.accentHex}77`, color: mut.accentHex }}
+                  title={mut.shortDesc}
+                >
+                  <strong>{mut.name}</strong>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
         {/* Active Cursed Boons Summary */}
         {exp.cursedBoons.length > 0 && (
           <div className="exp-boons-strip">
@@ -221,6 +248,7 @@ export function ExpeditionOverlay({
                       const meta = NODE_TYPE_META[node.type];
                       const arena = ARENA_THEMES.find((t) => t.id === node.arenaTheme);
                       const mod = node.modifierId ? ARENA_MODIFIERS[node.modifierId] : null;
+                      const combo = node.hazardComboId ? EXPEDITION_HAZARD_COMBOS[node.hazardComboId] : null;
                       const disabled = !node.available;
                       return (
                         <button
@@ -231,8 +259,9 @@ export function ExpeditionOverlay({
                             node.cleared ? 'cleared' : ''
                           } ${node.type === 'boss' ? 'boss-node' : ''}`}
                           style={{
-                            borderColor: node.available ? meta.color : undefined,
+                            borderColor: node.available ? (combo ? combo.accentHex : meta.color) : undefined,
                           }}
+                          title={combo ? `Đa hiệu ứng: ${combo.desc} · Thưởng +${combo.bonusCores} Thạch Anh +${combo.bonusRubies} Hồng Ngọc` : undefined}
                           onClick={() => onSelectNode(node.id)}
                         >
                           <div className="exp-node-head font-display" style={{ color: meta.color }}>
@@ -245,6 +274,22 @@ export function ExpeditionOverlay({
                             {arena?.name ?? node.arenaTheme}
                             {mod ? ` · ${mod.name}` : ''}
                           </div>
+                          {combo && (
+                            <div
+                              style={{
+                                marginTop: '4px',
+                                fontSize: '10px',
+                                fontWeight: 800,
+                                color: combo.accentHex,
+                                padding: '2px 5px',
+                                borderRadius: '5px',
+                                background: 'rgba(15,23,42,0.72)',
+                                border: `1px solid ${combo.accentHex}55`,
+                              }}
+                            >
+                              ⚡ 2 MAP: {combo.name} (+{combo.bonusCores}◆ +{combo.bonusRubies}●)
+                            </div>
+                          )}
                         </button>
                       );
                     })}

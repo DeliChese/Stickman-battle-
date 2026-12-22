@@ -23,6 +23,8 @@ export interface ArenaPlatform {
   phase: number;
   deltaX: number;
   deltaY: number;
+  /** Optional elastic bamboo bounce surface (Map 2 sakura_ruins). */
+  elasticBounce?: boolean;
 }
 
 export interface ArenaJumpPad {

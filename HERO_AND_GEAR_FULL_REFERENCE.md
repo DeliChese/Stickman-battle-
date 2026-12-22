@@ -4,51 +4,53 @@
 
 ## 1. Roster Tier Distribution & Economy
 
-- **Total Playable Heroes:** 25 (5 SS · 6 S+ · 6 S · 3 A+ · 2 A · 3 B)
-- **Acquisition Split:** 11 Gacha-Only (SS, S+) · 14 Direct-Buy (S, A+, A, B)
+- **Total Playable Heroes:** 25 (3 SS · 4 S+ · 6 S · 5 A+ · 4 A · 3 B — Option A anti-inflation rebalance)
+- **Acquisition Split:** 7 Gacha-Only (SS, S+) · 18 Direct-Buy (S, A+, A, B)
 - **Hero Gacha Cost:** 220 Souls / 1 roll · 1980 Souls / 10 rolls · Shards per unlock/upgrade: 40
 - **Pity Thresholds:** Guaranteed ≥ S Hero at 25 rolls · Guaranteed ≥ S+ Hero at 70 rolls
+- **Universal Specialization Grid (`heroCircuitGrid.ts`):** Shared **21-node** radial web across all 25 heroes (3 main axes × 4 tiers + 3 cross-axis hybrid bridges; **every hero starts fresh at `0/10`**), hard cap **`10` points**. Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Souls**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Souls refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. **Non-refundable escalating Reset** costs `5+2×n` Thạch Anh, `4+2×n` Hồng Ngọc, and `1,800+900×n` Souls.
 
 | Tier | Count | Direct Buy | Cinematic Slot | Lv.5 Power Target | Lv.1→Lv.5 Emeralds | Full Hero Gacha % | Shards (1–5) Gacha % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SS** | 5 | Gacha-Only | Yes | 1100 | 895 (90/160/255/390) | 0.20% | 1.60% |
-| **S+** | 6 | Gacha-Only | Yes | 1005 | 668 (68/120/190/290) | 0.75% | 4.20% |
-| **S** | 6 | 12,750 Souls | No | 980 | 493 (50/88/140/215) | 1.75% | 7.20% |
-| **A+** | 3 | 7,200 Souls | No | 935 | 357 (36/64/102/155) | 2.60% | 10.50% |
-| **A** | 2 | 3,900 Souls | No | 900 | 261 (26/46/74/115) | 2.70% | 11.00% |
-| **B** | 3 | 1,800 Souls | No | 840 | 182 (18/32/52/80) | 8.00% | 29.50% |
+| **SS** | 3 | Gacha-Only | Yes | 1005 | 1,790 (180/320/510/780) | 0.30% | 1.80% |
+| **S+** | 4 | Gacha-Only | Yes | 980 | 1,336 (136/240/380/580) | 0.80% | 4.00% |
+| **S** | 6 | 12,750 Souls | No | 955 | 986 (100/176/280/430) | 2.10% | 9.00% |
+| **A+** | 5 | 7,200 Souls | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
+| **A** | 4 | 3,900 Souls | No | 905 | 487 (35/74/148/230) | 3.45% | 14.20% |
+| **B** | 3 | 1,800 Souls | No | 880 | 340 (24/52/104/160) | 6.60% | 23.50% |
 
 - **General Hero Gacha Breakdown (100.00% Total):** Full Hero **16.00%** · Shards (1–5) **64.00%** · Emeralds **20.00%** (+3: 11%, +6: 5.5%, +12: 2.5%, +25: 0.8%, +50: 0.2%).
+- **Anti-Inflation Stat Hard Caps (`gearEngine.ts`):** `critRate ≤ 80%` · `critDamage ≤ 280%` · `attackSpeedMult ≤ 1.65×` · `cdrPct ≤ 40%` · `lifestealPct ≤ 25%` · `armorPen / magicPen ≤ 50%`.
 
 ## 2. All 25 Playable Heroes — Stats, Ratings, Gacha & Lv.5 Power
 
 | Hero | ID | Tier | Role | Diff ★ | Label | Power/Mob | HP | ATK | ARM/MR | SPD | DmgMult | Lv.1→Lv.5 Power | Full Pull % | Shard Pull % | Direct Buy |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 34 | 0/10 | 405 | 1.15 | 567→1113 | 0.0471% | 0.3765% | Gacha |
-| **ENADER** | `enader` | **SS** | marksman | 4★ | Đột Kích | 9/4 | 200 | 28 | 8/12 | 350 | 1.08 | 558→1100 | 0.0118% (0.25×) | 0.0941% | Gacha |
-| **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 564→1098 | 0.0471% | 0.3765% | Gacha |
-| **TAKII-RO** | `takiiro` | **SS** | hybrid | 6★ | Siêu Khó | 9/6 | 225 | 30 | 11/17 | 376 | 1.08 | 559→1101 | 0.0471% | 0.3765% | Gacha |
-| **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 563→1106 | 0.0471% | 0.3765% | Gacha |
-| **ALKONE** | `alkone` | **S+** | assassin | 6★ | Siêu Khó | 8/7 | 205 | 31 | 10/12 | 370 | 1.18 | 544→1006 | 0.1250% | 0.7000% | Gacha |
-| **CHRONOS** | `chronos` | **S+** | mage | 5★ | Chiến Thuật | 8/6 | 205 | 28 | 6/22 | 364 | 1.06 | 543→1006 | 0.1250% | 0.7000% | Gacha |
-| **JURAEN** | `juraen` | **S+** | hybrid | 6★ | Siêu Khó | 8/6 | 235 | 25 | 12/8 | 360 | 1.02 | 544→1002 | 0.1250% | 0.7000% | Gacha |
-| **KENSEI** | `kensei` | **S+** | fighter | 6★ | Siêu Khó | 8/6 | 240 | 29 | 14/10 | 374 | 1.08 | 547→1011 | 0.1250% | 0.7000% | Gacha |
-| **KOHANO** | `kohano` | **S+** | assassin | 5★ | Săn Lẻ | 8/9 | 220 | 30 | 8/10 | 412 | 1.12 | 543→1005 | 0.1250% | 0.7000% | Gacha |
-| **MOUTTE** | `moutte` | **S+** | mage | 4★ | Đột Kích | 9/8 | 215 | 35 | 7/16 | 362 | 1.12 | 545→1008 | 0.1250% | 0.7000% | Gacha |
-| **ACHIKO** | `achiko` | **S** | hybrid | 4★ | Tâm Ngắm | 8/6 | 201 | 34 | 6/10 | 392 | 1.17 | 532→983 | 0.2917% | 1.2000% | 12,750 |
-| **DENRAI** | `denrai` | **S** | marksman | 5★ | Căn Nhịp | 8/7 | 210 | 25 | 0/8 | 385 | 1 | 533→986 | 0.2917% | 1.2000% | 12,750 |
-| **G-NYX** | `gnyx` | **S** | summoner | 6★ | Kỹ Thuật | 7/5 | 218 | 29 | 6/16 | 356 | 1.16 | 527→974 | 0.2917% | 1.2000% | 12,750 |
-| **NAGOZAE** | `nagozae` | **S** | assassin | 5★ | Tốc Biến | 7/9 | 196 | 26 | 4/8 | 422 | 1.02 | 532→975 | 0.2917% | 1.2000% | 12,750 |
-| **RONIN** | `ronin` | **S** | fighter | 3★ | Cân Bằng | 8/5 | 255 | 31 | 22/15 | 364 | 1.12 | 531→981 | 0.2917% | 1.2000% | 12,750 |
-| **TFUNEON** | `tfuneon` | **S** | hybrid | 5★ | Kỹ Năng Cao | 8/5 | 255 | 31 | 27/18 | 360 | 1.12 | 533→984 | 0.2917% | 1.2000% | 12,750 |
-| **AODAWA** | `aodawa` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 266 | 34 | 19/9 | 340 | 1.12 | 518→939 | 0.8667% | 3.5000% | 7,200 |
-| **OCEANOR** | `oceanor` | **A+** | summoner | 3★ | Kỹ Thuật | 7/5 | 238 | 30 | 10/18 | 374 | 1.08 | 516→933 | 0.8667% | 3.5000% | 7,200 |
-| **TAKAYO** | `takayo` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 280 | 31 | 26/16 | 348 | 1.1 | 518→939 | 0.8667% | 3.5000% | 7,200 |
-| **HUYIYANG** | `huyiyang` | **A** | marksman | 3★ | Bùng Nổ | 7/6 | 215 | 28 | 5/10 | 394 | 1.06 | 502→896 | 1.3500% | 5.5000% | 3,900 |
-| **VELDRIS** | `veldris` | **A** | marksman | 4★ | Tâm Ngắm | 7/7 | 208 | 29 | 4/8 | 396 | 1.04 | 505→908 | 1.3500% | 5.5000% | 3,900 |
-| **AETHER** | `aether` | **B** | mage | 2★ | Nhập Môn | 6/5 | 205 | 29 | 5/25 | 355 | 1.06 | 475→841 | 2.6667% | 9.8333% | 1,800 |
-| **FUTUGO** | `futugo` | **B** | mage | 2★ | Nhập Môn | 6/4 | 230 | 27 | 8/18 | 350 | 1.12 | 477→838 | 2.6667% | 9.8333% | 1,800 |
-| **KAZETSU** | `kazetsu` | **B** | assassin | 2★ | Nhập Môn | 6/8 | 218 | 26 | 2/6 | 410 | 1.12 | 477→839 | 2.6667% | 9.8333% | 1,800 |
+| **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 31 | 0/10 | 405 | 1.15 | 568→1017 | 0.1000% | 0.6000% | Gacha |
+| **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 566→1003 | 0.1000% | 0.6000% | Gacha |
+| **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 565→1011 | 0.1000% | 0.6000% | Gacha |
+| **CHRONOS** | `chronos` | **S+** | mage | 5★ | Chiến Thuật | 8/6 | 205 | 28 | 6/22 | 364 | 1.06 | 549→981 | 0.2462% | 1.2308% | Gacha |
+| **ENADER** | `enader` | **S+** | marksman | 4★ | Đột Kích | 8/4 | 200 | 28 | 8/12 | 350 | 1.08 | 548→980 | 0.0615% (0.25×) | 0.3077% | Gacha |
+| **KENSEI** | `kensei` | **S+** | fighter | 6★ | Siêu Khó | 8/6 | 240 | 29 | 14/10 | 374 | 1.08 | 553→986 | 0.2462% | 1.2308% | Gacha |
+| **TAKII-RO** | `takiiro` | **S+** | hybrid | 6★ | Siêu Khó | 8/6 | 225 | 30 | 11/17 | 376 | 1.08 | 549→981 | 0.2462% | 1.2308% | Gacha |
+| **ALKONE** | `alkone` | **S** | assassin | 6★ | Siêu Khó | 7/7 | 205 | 29 | 4/8 | 370 | 1.05 | 537→955 | 0.3500% | 1.5000% | 12,750 |
+| **DENRAI** | `denrai` | **S** | marksman | 5★ | Căn Nhịp | 8/7 | 210 | 27 | 0/8 | 385 | 1.06 | 540→962 | 0.3500% | 1.5000% | 12,750 |
+| **KOHANO** | `kohano` | **S** | assassin | 5★ | Săn Lẻ | 8/9 | 220 | 30 | 8/10 | 412 | 1.06 | 537→955 | 0.3500% | 1.5000% | 12,750 |
+| **MOUTTE** | `moutte` | **S** | mage | 4★ | Đột Kích | 8/8 | 215 | 31 | 7/16 | 362 | 1.06 | 538→957 | 0.3500% | 1.5000% | 12,750 |
+| **RONIN** | `ronin` | **S** | fighter | 3★ | Cân Bằng | 8/5 | 255 | 31 | 22/15 | 364 | 1.12 | 537→956 | 0.3500% | 1.5000% | 12,750 |
+| **TFUNEON** | `tfuneon` | **S** | hybrid | 5★ | Kỹ Năng Cao | 8/5 | 255 | 31 | 27/18 | 360 | 1.12 | 539→959 | 0.3500% | 1.5000% | 12,750 |
+| **ACHIKO** | `achiko` | **A+** | hybrid | 4★ | Tâm Ngắm | 7/6 | 201 | 30 | 6/10 | 392 | 1.08 | 525→932 | 0.5500% | 2.3000% | 7,200 |
+| **AODAWA** | `aodawa` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 266 | 34 | 19/9 | 340 | 1.12 | 527→934 | 0.5500% | 2.3000% | 7,200 |
+| **G-NYX** | `gnyx` | **A+** | summoner | 6★ | Kỹ Thuật | 7/5 | 218 | 29 | 6/16 | 356 | 1.16 | 521→924 | 0.5500% | 2.3000% | 7,200 |
+| **JURAEN** | `juraen` | **A+** | hybrid | 6★ | Siêu Khó | 7/6 | 235 | 28 | 12/8 | 360 | 1.08 | 527→928 | 0.5500% | 2.3000% | 7,200 |
+| **TAKAYO** | `takayo` | **A+** | fighter | 3★ | Chiến Thuật | 8/4 | 280 | 31 | 26/16 | 348 | 1.1 | 527→934 | 0.5500% | 2.3000% | 7,200 |
+| **HUYIYANG** | `huyiyang` | **A** | marksman | 3★ | Bùng Nổ | 7/6 | 215 | 28 | 5/10 | 394 | 1.06 | 514→901 | 0.8625% | 3.5500% | 3,900 |
+| **NAGOZAE** | `nagozae` | **A** | assassin | 5★ | Tốc Biến | 7/9 | 196 | 26 | 4/8 | 422 | 1.02 | 514→900 | 0.8625% | 3.5500% | 3,900 |
+| **OCEANOR** | `oceanor` | **A** | summoner | 3★ | Kỹ Thuật | 7/5 | 238 | 30 | 10/18 | 374 | 1.08 | 513→903 | 0.8625% | 3.5500% | 3,900 |
+| **VELDRIS** | `veldris` | **A** | marksman | 4★ | Tâm Ngắm | 7/7 | 208 | 29 | 4/8 | 396 | 1.04 | 517→913 | 0.8625% | 3.5500% | 3,900 |
+| **AETHER** | `aether` | **B** | mage | 2★ | Nhập Môn | 6/5 | 205 | 30 | 5/25 | 355 | 1.06 | 498→882 | 2.2000% | 7.8333% | 1,800 |
+| **FUTUGO** | `futugo` | **B** | mage | 2★ | Nhập Môn | 6/4 | 260 | 27 | 16/24 | 350 | 1.12 | 499→878 | 2.2000% | 7.8333% | 1,800 |
+| **KAZETSU** | `kazetsu` | **B** | assassin | 2★ | Nhập Môn | 6/8 | 218 | 26 | 2/6 | 410 | 1.12 | 499→879 | 2.2000% | 7.8333% | 1,800 |
 
 ## 3. Hero Lv.2–Lv.5 Awakening Passives & Lv.5 Scaling
 

@@ -41,7 +41,7 @@
     },
     "stats": {
       "maxHp": 210,
-      "baseAtk": 25,
+      "baseAtk": 27,
       "damageType": "physical",
       "critRate": 0.22,
       "critDamage": 1.65,
@@ -50,7 +50,7 @@
       "armor": 0,
       "magicArmor": 8,
       "moveSpeed": 385,
-      "damageMult": 1,
+      "damageMult": 1.06,
       "reachMult": 1,
       "attackSpeedMult": 1.05,
       "cooldownMult": 0.96,
@@ -189,7 +189,7 @@
     "id": "enader",
     "name": "ENADER",
     "titleVi": "Ảo Ảnh Xạ Thủ",
-    "tier": "SS",
+    "tier": "S+",
     "gachaWeight": 0.25,
     "summonQuote": "Giữa thành phố đông người này, ngươi nghĩ mình nhìn thấy ai?",
     "role": "marksman",
@@ -201,7 +201,7 @@
     "difficultyStars": 4,
     "difficultyLabel": "Đột Kích",
     "ratings": {
-      "power": 9,
+      "power": 8,
       "mobility": 4
     },
     "description": "Xạ thủ trinh sát đặc nhiệm cực hiếm (tỷ lệ SS ×0.25). Biến đấu trường thành Ảo Ảnh Thành Phố với 10 NPC 70 HP mở rộng +40% tầm nhìn bản đồ và khai hỏa Súng Tỉa Scouter xuyên toàn bản đồ.",

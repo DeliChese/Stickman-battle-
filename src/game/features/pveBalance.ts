@@ -1,19 +1,21 @@
 /** Shared PvE tuning. Applied once at spawn / damage resolution, never to duelists or dummies. */
 export const PVE_BALANCE = Object.freeze({
-  hp: 1.25,
-  damage: 1.38,
+  hp: 1.344,
+  damage: 1.5,
   moveSpeed: 1.12,
   attackSpeed: 1.265,
   dodgeBonus: 0.05,
-  stageFlinchScale: 0.4,
+  stageFlinchScale: 0.3,
   stageRecoveryRate: 1.2,
   stageSoulsMultiplier: 1.1,
+  nonPvpSoulsMult: 1.3,
+  bossOverallPowerMult: 0.95,
   ccResistance: 0.25,
-  reactionRate: 1.3,
-  predictionSeconds: 0.18,
+  reactionRate: 1.48,
+  predictionSeconds: 0.24,
 });
 
-export const DUEL_BOT_BALANCE = Object.freeze({ damage: 1.12, cooldownRate: 1.15, moveSpeed: 1.1 });
+export const DUEL_BOT_BALANCE = Object.freeze({ damage: 1.344, hp: 1.2, cooldownRate: 1.24, moveSpeed: 1.14 });
 
 export function safeEvadeDirection(x: number, dangerX: number, left: number, right: number,
   canWalk: (direction: 1 | -1) => boolean): 1 | -1 | null {

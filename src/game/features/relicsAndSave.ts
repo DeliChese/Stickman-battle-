@@ -48,6 +48,12 @@ import {
   isHeroOwned,
 } from './heroTierSystem';
 import { clampHeroLevel } from './heroProgression';
+import {
+  HeroCircuitState,
+  STARTER_CIRCUIT_CORES,
+  STARTER_CRIMSON_RUBIES,
+  sanitizeHeroCircuitsMap,
+} from './heroCircuitGrid';
 
 export const RELIC_CATALOG: Record<RelicId, RelicDefinition> = {
   blood_sigil: {
@@ -180,8 +186,12 @@ export interface PersistentSaveData {
   version: 2;
   souls: number;
   emeralds: number;
+  circuitCores: number;
+  crimsonRubies: number;
+  circuitForges: number;
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
   heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
   heroShards: Partial<Record<CharacterId, number>>;
@@ -211,10 +221,14 @@ export function createDefaultSave(): PersistentSaveData {
     version: 2,
     souls: STARTER_SOULS,
     emeralds: STARTER_EMERALDS,
+    circuitCores: STARTER_CIRCUIT_CORES,
+    crimsonRubies: STARTER_CRIMSON_RUBIES,
+    circuitForges: 0,
     inventory: createStarterInventory(),
     heroLoadouts: {
       kazetsu: cloneLoadout(null),
     },
+    heroCircuits: {},
     heroLevels: {
       kazetsu: 1,
     },
@@ -314,6 +328,23 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
         ? Math.max(0, Math.round(parsed.emeralds))
         : STARTER_EMERALDS;
 
+    const circuitCores =
+      typeof parsed.circuitCores === 'number' && Number.isFinite(parsed.circuitCores)
+        ? Math.max(0, Math.floor(parsed.circuitCores))
+        : STARTER_CIRCUIT_CORES;
+
+    const crimsonRubies =
+      typeof parsed.crimsonRubies === 'number' && Number.isFinite(parsed.crimsonRubies)
+        ? Math.max(0, Math.floor(parsed.crimsonRubies))
+        : STARTER_CRIMSON_RUBIES;
+
+    const circuitForges =
+      typeof parsed.circuitForges === 'number' && Number.isFinite(parsed.circuitForges)
+        ? Math.max(0, Math.floor(parsed.circuitForges))
+        : 0;
+
+    const heroCircuits = sanitizeHeroCircuitsMap(parsed.heroCircuits);
+
     const hasExplicitLevels = Boolean(
       parsed.heroLevels && typeof parsed.heroLevels === 'object' && Object.keys(parsed.heroLevels).length > 0
     );
@@ -407,8 +438,12 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
       version: 2,
       souls,
       emeralds,
+      circuitCores,
+      crimsonRubies,
+      circuitForges,
       inventory,
       heroLoadouts,
+      heroCircuits,
       heroLevels,
       heroCopies,
       heroShards,

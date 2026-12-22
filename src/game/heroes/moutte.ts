@@ -3,11 +3,11 @@ import { segmentDistance, segmentHitsHead, type HeadHurtbox } from '../features/
 
 export const MOUTTE = {
   range: 800, launchTime: 0.16, releaseTime: 0.42, birdSpeed: 1850, vision: 1.2,
-  blink: 1200, trailRadius: 60, trailTime: 2, trailTick: 0.4, shieldTime: 5, shieldRatio: 0.1,
+  blink: 750, trailRadius: 60, trailTime: 2, trailTick: 0.4, shieldTime: 5, shieldRatio: 0.1,
   dashHitRadius: 26, trailTickPower: 0.12, trailRamp: 0.5, selfShockScale: 0.5,
   dashSlow: 1.6, birdSlow: 2.2,
-  lockTime: 3, birdScale: 1.55, impactTime: 0.38,
-  basicRange: 350, basicPower: 0.78, ePower: 2.9 * 1.5, qPower: 4.6,
+  aimTime: 5, lockTime: 3, birdScale: 1.55, impactTime: 0.38,
+  basicRange: 350, basicPower: 0.78, ePower: 2.9, qPower: 3.4,
 } as const;
 
 export type MoutteFx =
@@ -20,8 +20,16 @@ export type MoutteFx =
 interface Target extends Vec2 { id: number; head?: HeadHurtbox }
 
 export class MoutteController {
-  aiming = false;
+  private _aiming = false;
+  private aimLeft = 0;
   aim?: Vec2;
+
+  get aiming(): boolean { return this._aiming; }
+  set aiming(value: boolean) {
+    this._aiming = value;
+    this.aimLeft = value ? MOUTTE.aimTime : 0;
+  }
+  get aimRemaining(): number { return this._aiming ? Math.max(0, this.aimLeft) : 0; }
 
   get hasVision(): boolean { return this.aiming || Boolean(this.pin || this.cast); }
   get lockRemaining(): number { return this.pin?.left ?? 0; }
@@ -50,7 +58,8 @@ export class MoutteController {
   }
 
   reset(): void {
-    this.aiming = false;
+    this._aiming = false;
+    this.aimLeft = 0;
     this.aim = undefined;
     this.leftNext = false;
     this.releaseLeft = 0;
@@ -142,6 +151,14 @@ export class MoutteController {
         if (!inside.has(id)) trail.occupants.delete(id);
       }
       if ((trail.left -= dt) <= 0) this.trail = undefined;
+    }
+    if (this._aiming) {
+      this.aimLeft -= dt;
+      if (this.aimLeft <= 0) {
+        this._aiming = false;
+        this.aimLeft = 0;
+        return true;
+      }
     }
     if (this.pin) {
       const target = targets.find((candidate) => candidate.id === this.pin!.target.id);

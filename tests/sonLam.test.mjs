@@ -104,18 +104,21 @@ test('Columns have independent lifetimes and stop blinks through the solid rock'
   assert.deepEqual(ridges().map(({ ridge }) => ridge.x), [375]);
 });
 
-test('Bramble intercepts only shots crossing its height and breaks after absorbing 110 damage', () => {
+test('Bramble intercepts shots crossing its box, blocks melee with reflect, and breaks after absorbing 180 damage', () => {
   const { context } = fixture();
   const controller = new SonLamController();
   controller.activate('futugoSkillE', context);
-  const high = { from: { x: 275, y: 440 }, to: { x: 100, y: 440 } };
+  const high = { from: { x: 275, y: 400 }, to: { x: 100, y: 400 } };
   const through = { from: { x: 275, y: 512 }, to: { x: 100, y: 512 } };
   assert.equal(controller.blockShot(high, 80), false);
-  assert.equal(controller.blockShot(through, 55), true);
-  assert.equal(controller.blockShot(through, 55), true);
+  assert.equal(controller.blockShot(through, 90), true);
+  const melee = controller.blockMelee({ x: 280, y: 560 }, { x: 100, y: 560 }, 50);
+  assert.equal(melee.blocked, true);
+  assert.equal(melee.reflectDamage, 10);
+  assert.equal(controller.blockShot(through, 40), true);
   assert.equal(controller.blockShot(through, 5), false);
   controller.activate('futugoSkillE', context);
-  controller.update('futugo', 5, context);
+  controller.update('futugo', 6, context);
   assert.equal(controller.blockShot(through, 5), false);
 });
 

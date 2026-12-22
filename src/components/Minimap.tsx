@@ -16,9 +16,15 @@ export function Minimap({ map, onToggle }: { map: MinimapSnapshot; onToggle: () 
           <path d={`M ${enemy.x} ${enemy.y} l ${enemy.facing * enemy.vision} -100 v 200 Z`} fill={enemy.boss ? '#fbbf24' : '#fb7185'} fillOpacity="0.18" />
           <ellipse cx={enemy.x} cy={enemy.y} rx={enemy.boss ? 48 : 32} ry={enemy.boss ? 22 : 16} fill={enemy.boss ? '#fbbf24' : '#fb7185'} />
         </g>)}
+        {map.ally && (
+          <g>
+            <title>{`Đồng đội${map.ally.downed ? ' (GỤC NGÃ)' : ''} · ${(map.ally.x / 50).toFixed(1)}m`}</title>
+            <ellipse cx={map.ally.x} cy={map.ally.y} rx="38" ry="19" fill={map.ally.downed ? '#f59e0b' : '#34d399'} stroke="#022c22" strokeWidth="6" />
+          </g>
+        )}
         <ellipse cx={map.player.x} cy={map.player.y} rx="40" ry="20" fill="#67e8f9" stroke="#fff" strokeWidth="6" />
       </g>
     </svg>
-    <footer><span>● BẠN</span><span>● ĐỊCH · QUẠT = HƯỚNG NHÌN</span></footer>
+    <footer><span>● BẠN</span>{map.ally && <span style={{ color: '#34d399' }}>● ĐỒNG ĐỘI</span>}<span>● ĐỊCH · QUẠT = HƯỚNG NHÌN</span></footer>
   </aside>;
 }

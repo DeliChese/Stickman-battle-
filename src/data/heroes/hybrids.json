@@ -3,7 +3,7 @@
     "id": "juraen",
     "name": "JURAEN",
     "titleVi": "Hiệp Sĩ Xích Thương",
-    "tier": "S+",
+    "tier": "A+",
     "summonQuote": "Ngọn giáo này không bao giờ phóng trượt.",
     "role": "hybrid",
     "roleLabelVi": "Đa Năng",
@@ -14,7 +14,7 @@
     "difficultyStars": 6,
     "difficultyLabel": "Siêu Khó",
     "ratings": {
-      "power": 8,
+      "power": 7,
       "mobility": 6
     },
     "description": "Hiệp sĩ biến hình Thương ↔ Pháo [R], bổ nhào ghim vị trí và phi giáo ngắm đầu kết liễu.",
@@ -41,7 +41,7 @@
     },
     "stats": {
       "maxHp": 235,
-      "baseAtk": 25,
+      "baseAtk": 28,
       "damageType": "hybrid",
       "critRate": 0.2,
       "critDamage": 1.6,
@@ -50,7 +50,7 @@
       "armor": 12,
       "magicArmor": 8,
       "moveSpeed": 360,
-      "damageMult": 1.02,
+      "damageMult": 1.08,
       "reachMult": 1.05,
       "attackSpeedMult": 1,
       "cooldownMult": 1,
@@ -127,7 +127,7 @@
     "id": "achiko",
     "name": "ACHIKO",
     "titleVi": "Ưng Thủ Vân Lâm",
-    "tier": "S",
+    "tier": "A+",
     "summonQuote": "Từ trên cao, nó đã thấy dấu chân ngươi.",
     "role": "hybrid",
     "roleLabelVi": "Xạ Thủ · Triệu Hồi",
@@ -138,7 +138,7 @@
     "difficultyStars": 4,
     "difficultyLabel": "Tâm Ngắm",
     "ratings": {
-      "power": 8,
+      "power": 7,
       "mobility": 6
     },
     "description": "Cung thủ theo dấu con mồi cùng ưng linh và kết liễu bằng một mũi tên xuyên chiến trường.",
@@ -165,7 +165,7 @@
     },
     "stats": {
       "maxHp": 201,
-      "baseAtk": 34,
+      "baseAtk": 30,
       "damageType": "physical",
       "critRate": 0.16,
       "critDamage": 1.6,
@@ -174,7 +174,7 @@
       "moveSpeed": 392,
       "baseCdE": 5.6,
       "baseCdQ": 16,
-      "damageMult": 1.17,
+      "damageMult": 1.08,
       "attackSpeedMult": 1.04,
       "reachMult": 1,
       "cooldownMult": 1,
@@ -189,7 +189,7 @@
     "id": "takiiro",
     "name": "TAKII-RO",
     "titleVi": "Chúa Tể Trọng Lực",
-    "tier": "SS",
+    "tier": "S+",
     "summonQuote": "Trọng lực ở đây do ta quyết định.",
     "role": "hybrid",
     "roleLabelVi": "Đa Năng",
@@ -201,7 +201,7 @@
     "difficultyStars": 6,
     "difficultyLabel": "Siêu Khó",
     "ratings": {
-      "power": 9,
+      "power": 8,
       "mobility": 6
     },
     "description": "Chúa Tể Trọng Lực lơ lửng bắn tia năng lượng lục tích 6 cộng dồn trói & phá giáp, kéo mục tiêu chí mạng [E], kích hoạt Quyền Không Gian [R] đập Quả Cầu Đá và triệu hồi Thiên Thạch Vô Trọng [Q] mở tầm nhìn +40%.",

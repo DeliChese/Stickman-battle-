@@ -10,24 +10,24 @@ export const SHARDS_PER_HERO = 40;
  * Calculated purely from Hero base stats + Hero Level 1..5 (excludes Gear & Runes).
  */
 export const TIER_POWER_CAP_TARGET: Record<HeroTier, number> = {
-  B: 840,
-  A: 900,
-  'A+': 935,
-  S: 980,
-  'S+': 1005,
-  SS: 1100,
+  B: 880,
+  A: 905,
+  'A+': 930,
+  S: 955,
+  'S+': 980,
+  SS: 1005,
 };
 
 /**
- * Tier Lv.1 baseline power target so progression from Lv.1 -> Lv.5 feels steep and authentic.
+ * Tier Lv.1 baseline power target so progression from Lv.1 -> Lv.5 feels meaningful without steep inflation.
  */
 const TIER_POWER_BASE_TARGET: Record<HeroTier, number> = {
-  B: 478,
-  A: 500,
-  'A+': 515,
-  S: 530,
-  'S+': 542,
-  SS: 558,
+  B: 500,
+  A: 512,
+  'A+': 524,
+  S: 536,
+  'S+': 548,
+  SS: 560,
 };
 
 /**
@@ -35,25 +35,28 @@ const TIER_POWER_BASE_TARGET: Record<HeroTier, number> = {
  * Each step also consumes 1 spare duplicate copy.
  */
 export const TIER_EMERALD_UPGRADE_COSTS: Record<HeroTier, [number, number, number, number]> = {
-  B: [18, 32, 52, 80],
-  A: [26, 46, 74, 115],
-  'A+': [36, 64, 102, 155],
-  S: [50, 88, 140, 215],
-  'S+': [68, 120, 190, 290],
-  SS: [90, 160, 255, 390],
+  B: [24, 52, 104, 160],
+  A: [35, 74, 148, 230],
+  'A+': [54, 112, 204, 310],
+  S: [100, 176, 280, 430],
+  'S+': [136, 240, 380, 580],
+  SS: [180, 320, 510, 780],
 };
 
 /**
  * Base tier scale multiplier applied to each hero's custom stat growth curve from Lv.1 to Lv.5.
  */
 const TIER_GROWTH_SCALAR: Record<HeroTier, number> = {
-  B: 1.16,
-  A: 1.36,
-  'A+': 1.54,
-  S: 1.78,
-  'S+': 1.98,
-  SS: 2.32,
+  B: 1.22,
+  A: 1.28,
+  'A+': 1.35,
+  S: 1.42,
+  'S+': 1.49,
+  SS: 1.56,
 };
+
+/** Anti-inflation compression applied to base Lv.1→Lv.5 stat growth curves. */
+export const HERO_LEVEL_GROWTH_COMPRESSION = 0.78;
 
 export interface HeroLevelStatCurve {
   /** Total bonus at Lv.5 BEFORE tier scalar? No — exact total bonus reached at Lv.5! */
@@ -165,7 +168,7 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
       {
         level: 3,
         title: 'Bụi Gai Cứng Cáp',
-        effectText: 'Độ bền Bụi Gai [E] tăng (+25 độ bền: 80 → 105 chuẩn) và phản sát thương phép nhẹ lên địch cận chiến đập vào bụi.',
+        effectText: 'Độ bền Bụi Gai [E] tăng (+35 độ bền: 180 → 215 chuẩn) và phản sát thương phép nhẹ lên địch cận chiến đập vào bụi.',
         combatMods: { passiveProcDmgPct: 0.08 },
       },
       {
@@ -705,26 +708,26 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
       {
         level: 2,
         title: 'Dao Găm Rỉ Máu',
-        effectText: 'Đòn đâm cường hóa & Phi đao +16% sát thương.',
-        combatMods: { passiveProcDmgPct: 0.16 },
+        effectText: 'Đòn đâm cường hóa & Phi đao +10% sát thương.',
+        combatMods: { passiveProcDmgPct: 0.1 },
       },
       {
         level: 3,
         title: 'Tốc Biến Sát Yếu Huyệt',
-        effectText: 'Sát thương Chí Mạng tăng thêm +18%.',
-        combatMods: { critDmgBonus: 0.18 },
+        effectText: 'Sát thương Chí Mạng tăng thêm +10%.',
+        combatMods: { critDmgBonus: 0.1 },
       },
       {
         level: 4,
         title: 'Khát Máu Huyết Nộ',
-        effectText: 'Hút máu +5% & giảm 6% hồi chiêu E/Q.',
-        combatMods: { lifestealPct: 0.05, cdrBonusPct: 0.06 },
+        effectText: 'Hút máu +3% & giảm 5% hồi chiêu E/Q.',
+        combatMods: { lifestealPct: 0.03, cdrBonusPct: 0.05 },
       },
       {
         level: 5,
         title: 'Thức Tỉnh · Huyết Ảnh Liên Trảm',
-        effectText: 'Kỹ năng +22% ST · Nội tại kết liễu +24% ST.',
-        combatMods: { skillDmgPct: 0.22, passiveProcDmgPct: 0.24 },
+        effectText: 'Kỹ năng +14% ST · Nội tại kết liễu +12% ST.',
+        combatMods: { skillDmgPct: 0.14, passiveProcDmgPct: 0.12 },
       },
     ],
   },
@@ -1302,18 +1305,20 @@ export function getHeroLevelBonuses(
     }
   }
 
+  const compFrac = frac * HERO_LEVEL_GROWTH_COMPRESSION;
+
   return {
     level,
-    hpPct: Number((g.hpPctAtMax * frac).toFixed(4)),
-    atkPct: Number((g.atkPctAtMax * frac).toFixed(4)),
-    armor: Math.round(g.armorAtMax * frac),
-    magicArmor: Math.round(g.magicArmorAtMax * frac),
-    critRate: Number((g.critRateAtMax * frac).toFixed(4)),
-    critDamage: Number((g.critDamageAtMax * frac + critDmgBonus).toFixed(3)),
-    attackSpeedPct: Number((g.attackSpeedPctAtMax * frac).toFixed(4)),
-    cdrPct: Number((g.cdrPctAtMax * frac + cdrBonusPct).toFixed(4)),
-    energyGainPct: Number((g.energyGainPctAtMax * frac).toFixed(4)),
-    moveSpeedFlat: Math.round(g.moveSpeedFlatAtMax * frac),
+    hpPct: Number((g.hpPctAtMax * compFrac).toFixed(4)),
+    atkPct: Number((g.atkPctAtMax * compFrac).toFixed(4)),
+    armor: Math.round(g.armorAtMax * compFrac),
+    magicArmor: Math.round(g.magicArmorAtMax * compFrac),
+    critRate: Number((g.critRateAtMax * compFrac).toFixed(4)),
+    critDamage: Number((g.critDamageAtMax * compFrac + critDmgBonus).toFixed(3)),
+    attackSpeedPct: Number((g.attackSpeedPctAtMax * compFrac).toFixed(4)),
+    cdrPct: Number((g.cdrPctAtMax * compFrac + cdrBonusPct).toFixed(4)),
+    energyGainPct: Number((g.energyGainPctAtMax * compFrac).toFixed(4)),
+    moveSpeedFlat: Math.round(g.moveSpeedFlatAtMax * compFrac),
     skillDmgMult: Number((1 + skillDmgPct).toFixed(3)),
     guardBreakMult: Number((1 + guardBreakPct).toFixed(3)),
     passiveProcMult: Number((1 + passiveProcDmgPct).toFixed(3)),
@@ -1326,7 +1331,7 @@ export function getHeroLevelBonuses(
 /**
  * Computes Hero Overall Power Rating (Current / MaxCap) strictly from
  * Hero base identity + Hero Level 1..5 (ZERO Gear or Runes included!).
- * Produces authentic per-hero variation around tier ceilings (B ~840 .. SS ~1100).
+ * Produces authentic per-hero variation around tier ceilings (B ~880 .. SS ~1005).
  */
 export function computeHeroPowerRating(
   heroId: CharacterId,

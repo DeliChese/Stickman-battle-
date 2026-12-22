@@ -115,13 +115,13 @@ export const DEBUFF_CAPS = Object.freeze({
  */
 export const EXPANSION_STAGE_SCALING = Object.freeze({
   stagesPerMap: 20 as const,
-  hpPerStage: 0.12,
-  atkPerStage: 0.075,
-  defPerStage: 0.06,
+  hpPerStage: 0.095,
+  atkPerStage: 0.06,
+  defPerStage: 0.045,
   baseMapMultipliers: Object.freeze<Record<ExpansionMapNumber, number>>({
-    6: 2.85,
-    7: 3.60,
-    8: 4.60,
+    6: 2.25,
+    7: 2.80,
+    8: 3.50,
   }),
   promptBaselineReference: Object.freeze({
     hpPerStage: 0.09,
@@ -265,7 +265,7 @@ export function computeExpansionEnemyMultipliers(
 /**
  * Config skeletons for Maps 6–8 (20 stages each).
  * worldWidth is aligned to the game's 50px/m scale (Maps 1–5 standard floor = 5000px = 100m):
- *   Map 6 = 5500px (110m), Map 7 = 6000px (120m), Map 8 = 6500px (130m).
+ *   Map 6 = 6600px (132m), Map 7 = 7200px (144m), Map 8 = 7800px (156m).
  * Combat integration is intentionally disabled (`combatEnabled: false`) in Phase 1.
  */
 export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freeze([
@@ -277,8 +277,8 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
     difficultyLabel: 'Map 6 · Cực Hàn',
     accentHex: '#38bdf8',
     stageCount: 20,
-    worldWidth: 5500,
-    worldWidthMeters: 110,
+    worldWidth: 6600,
+    worldWidthMeters: 132,
     aiPacing: 'TACTICAL_SLOW',
     maxSimultaneousAttackers: 2,
     isExpansionMap: true,
@@ -317,9 +317,9 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
         ]),
       }),
     ]),
-    hazardSummary: 'Bể Độc Băng Ngầm (16s / 3 đòn) tạo mây độc 5s (-20% DEF) · Cả địch & người chơi dính sát thương',
-    terrainSummary: '110m (5500px) · Rộng hơn Map 1–5 (+10%), nhịp giao tranh chiến thuật',
-    tierSummary: '2 tầng tường thành băng & cầu đá cổ',
+    hazardSummary: 'Sàn băng trơn gồ ghề + Hàn Khí 2.2s (-28% tốc) · 3 hố bùn băng (-32% tốc) · Bão tuyết giảm tầm nhìn · Bể Độc (16s / 3 đòn)',
+    terrainSummary: '132m (6600px) · Sàn mở không bệ vướng, trượt đà quán tính băng gồ ghề',
+    tierSummary: 'Sàn phẳng mở rộng · Bể Độc chiến thuật hai chiều',
     pillarEffectSummary: 'Trụ băng vỡ tỏa sương lạnh làm chậm kẻ địch',
     jumpPadSummary: 'Mạch Khí Băng phóng lên tường thành cao',
     signatureTerrainTitle: 'DỐC BĂNG TRƠN & BỂ ĐỘC',
@@ -334,8 +334,8 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
     difficultyLabel: 'Map 7 · Tro Tàn',
     accentHex: '#f97316',
     stageCount: 20,
-    worldWidth: 6000,
-    worldWidthMeters: 120,
+    worldWidth: 7200,
+    worldWidthMeters: 144,
     aiPacing: 'TACTICAL_SLOW',
     maxSimultaneousAttackers: 2,
     isExpansionMap: true,
@@ -373,9 +373,9 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
         ]),
       }),
     ]),
-    hazardSummary: 'Trụ Đá Hắc Diện (15s / phá đế) sập đè 18%/30%/8% maxHP + choáng · Hardcore giảm thêm ATK',
-    terrainSummary: '120m (6000px) · Rộng hơn Map 1–5 (+20%), nhiều tuyến áp sát',
-    tierSummary: '2 tầng cầu đá đổ & vách hắc diện thạch',
+    hazardSummary: 'Khe Tro Phun 8.5s (Thiêu Rụi -35% hồi máu) · Động Đất 14s & Khói tro · Trụ Đá sập đè (15s / phá đế)',
+    terrainSummary: '144m (7200px) · Sàn mở gồ ghề nhiều tuyến né khe lửa & đá sập',
+    tierSummary: 'Sàn phẳng mở rộng · Khe tro & trụ sập hai chiều',
     pillarEffectSummary: 'Cột đá nứt sập đè cả địch lẫn người chơi, ngắt chiêu Boss 0.4s',
     jumpPadSummary: 'Luồng Dung Nham phóng vượt khe nứt lửa',
     signatureTerrainTitle: 'KHE NỨT TRO TÀN & TRỤ SẬP',
@@ -390,8 +390,8 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
     difficultyLabel: 'Map 8 · Hư Vô',
     accentHex: '#c084fc',
     stageCount: 20,
-    worldWidth: 6500,
-    worldWidthMeters: 130,
+    worldWidth: 7800,
+    worldWidthMeters: 156,
     aiPacing: 'TACTICAL_SLOW',
     maxSimultaneousAttackers: 2,
     isExpansionMap: true,
@@ -428,9 +428,9 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
         ]),
       }),
     ]),
-    hazardSummary: 'Cặp Cột Lôi Điện phóng hồ quang ngang mỗi 14s (14%/22%/6% maxHP) + đẩy lùi & ngắt chiêu',
-    terrainSummary: '130m (6500px) · Rộng hơn Map 1–5 (+30%), đấu trường đại quy mô',
-    tierSummary: '3 tầng phù ấn lơ lửng quanh xoáy tinh vân',
+    hazardSummary: 'Trọng lực đảo chu kỳ 16s + Xoáy Hư Vô · 2 Lốc Xoáy Hư Vô di động (Boss miễn hất) · Cặp Cột Lôi Điện (14s)',
+    terrainSummary: '156m (7800px) · Sàn mở cổ ngữ gồ ghề quy mô đại chiến',
+    tierSummary: 'Sàn phẳng mở rộng · Đấu trường đại quy mô',
     pillarEffectSummary: 'Trụ phù văn vỡ giải phóng sóng áp chế hư không',
     jumpPadSummary: 'Cổng Không Gian đưa lên bệ đá tầng đỉnh',
     signatureTerrainTitle: 'ĐÀI PHÙ VĂN & CỘT SÉT ĐÔI',
