@@ -9,18 +9,18 @@ Tra dòng liên quan khi chưa biết điểm bắt đầu. [`AGENTS.md`](AGENTS
 | Chỉ số, màu, mô tả, thứ tự **27 tướng** | `src/data/heroes/` theo ID, `src/data/heroes/meta.json` | `src/data/dataRegistry.ts` → `src/game/classes.ts` |
 | Sát thương, tầm, timing của đòn | Tìm ID/state trong `src/data/attacks/` và `src/game/heroes/` | `src/game/attacks.ts` để kiểm tra phần ghép bảng và ghi đè |
 | Hành vi kỹ năng riêng | `src/game/heroes/<id>.ts` (`sonLam.ts`, `kenseiQ.ts`, `futugoBalance.ts`, `sharedSkills.ts`) | Nơi gọi controller trong `src/game/engine.ts` |
-| HUD, Minimap và nút kỹ năng | `heroStatusPills.ts`, `heroSkillHints.ts`, `minimap.ts`, `matchSummary.ts` trong `src/game/features/` | `HudSnapshot` trong `src/game/types.ts`, `hudDefaults.ts`, `src/components/Minimap.tsx`, `NewHeroStatusPills.tsx`, `PostMatchSummaryChart.tsx` |
-| Helper thuần tách từ engine & Lint | `engineCombatMath.ts`, `pvpFxSnapshot.ts` trong `src/game/features/` | `eslint.config.js` (`npm run lint`), `tests/engineExtractedModules.test.mjs`, `tests/matchSummary.test.mjs` |
+| HUD, Minimap và nút kỹ năng | `heroHudRegistry.ts` (`HudMetaSliceCache` + 27 adapter lazy), `heroStatusPills.ts`, `heroSkillHints.ts`, `minimap.ts`, `matchSummary.ts` trong `src/game/features/` | `HudSnapshot` (`metaRevision`) trong `src/game/types.ts`, `hudDefaults.ts`, `src/components/Minimap.tsx`, `NewHeroStatusPills.tsx`, `PostMatchSummaryChart.tsx` |
+| Helper thuần, Combat Resolver, Economy Service, Camera & Pipeline | `combatDamageResolver.ts`, `progressionEconomyService.ts`, `legacyHeroReset.ts`, `simulationPipeline.ts`, `cameraAndFlash.ts`, `engineCombatMath.ts`, `pvpFxSnapshot.ts` trong `src/game/features/` | `eslint.config.js` (`npm run lint`), `tests/architectureRefactor.test.mjs`, `tests/tokenOptimization.test.mjs`, `tests/engineExtractedModules.test.mjs` |
 | **16 Quái/Boss**, Traits và Bestiary | `src/data/enemies/`, `src/data/attacks/enemyAttacks.json` | `enemyAiController.ts`, `flyingEnemyAi.ts`, `enemiesAndBosses.ts`, `enemyTraits.ts`, `bestiaryCatalog.ts` |
 | Spawn, Campaign (`5×15` + Map 6–8), Đột Kích (`3×10` Roguelite) | `campaignMode.ts`, `expeditionMode.ts`, `expeditionMutations.ts`, `waveSpawner.ts`, `src/config/balanceRules.ts` | `src/types/mapExpansion.ts`, `CampaignMapPage.tsx`, `ExpeditionOverlay.tsx`, `engine.ts` |
 | Cân bằng PvE, Cổng vào màn, AI Phối hợp/Tinh Anh, Vật lý & Địa hình Map 1–8, Thiên tai | `pveBalance.ts`, `stageEntryPortal.ts`, `squadAiDirector.ts`, `mapPhysics.ts`, `arenaEnvironment.ts`, `naturalHazards.ts`, `voidTowerHazard.ts`, `voidFloatingRocks.ts`, `revivalRules.ts` | `stageTerrain.ts`, `terrainGenerator.ts`, `hazardManager.ts`, `arena.ts` |
 | Combat Feel, Style Rank, Hurtboxes, nhịp kiếm Ronin | `combatFeel.ts`, `rig/roninPoses.ts`, `combatResolve.ts`, `hurtboxes.ts`, `styleAndFinisher.ts` | `StyleRankHud.tsx`, `engine.ts` |
-| Trang bị (52), Ngọc (15), Cầu Vồng (2), Chuyên môn chung 30 nút (10 + 5 điểm, 3 bộ), Gacha, Save | `gearCatalog.ts`, `gearExpansion.ts`, `gearEngine.ts`, `heroCircuitGrid.ts`, `heroTierSystem.ts`, `heroProgression.ts`, `relicsAndSave.ts` | `rewardSystem.ts`, `ShopGachaOverlay.tsx`, `ArmoryOverlay.tsx`, `CircuitGridPanel.tsx`, `circuitGrid.css`, `RainbowGearCollection.tsx` |
-| Sảnh, chọn tướng, chọn chế độ và bản đồ, cửa hàng | `src/App.tsx`, `src/components/frontEnd.css`, `BattleMark.tsx`, `BattleHubOverlay.tsx`, `CampaignMapPage.tsx` | `ArmoryOverlay.tsx`, `ShopGachaOverlay.tsx`, `useHeroPortraits.ts`, `engine.ts` (updateCamera), `tests/lobbyPresentation.test.mjs` |
-| Giao diện Desktop Web & Điều khiển | `src/components/` theo tên, nhãn hoặc CSS selector | `src/App.tsx`, `src/index.css`, `src/hooks/useGsapOverlayEntrance.ts` |
+| Trang bị (52), Ngọc (15), Cầu Vồng (2), Bán đồ Kho, Chuyên môn 4 nhánh 49 nút riêng từng tướng (12 + 5 điểm, 3 bộ), Gacha, Save | `progressionEconomyService.ts`, `gearCatalog.ts`, `gearExpansion.ts`, `gearEngine.ts`, `heroCircuitGrid.ts`, `heroTierSystem.ts`, `heroProgression.ts`, `relicsAndSave.ts` | `rewardSystem.ts`, `ShopGachaOverlay.tsx`, `ArmoryOverlay.tsx`, `CircuitGridPanel.tsx`, `circuitGrid.css`, `RainbowGearCollection.tsx` |
+| Sảnh, chọn tướng, chọn chế độ và bản đồ, cửa hàng | `src/App.tsx`, `src/components/LobbyStageView.tsx`, `src/components/frontEnd.css`, `BattleMark.tsx`, `BattleHubOverlay.tsx`, `CampaignMapPage.tsx` | `ArmoryOverlay.tsx`, `ShopGachaOverlay.tsx`, `useHeroPortraits.ts`, `cameraAndFlash.ts`, `tests/lobbyPresentation.test.mjs` |
+| Giao diện Desktop Web, CSS theo miền & Điều khiển | `src/styles/*.css` (nhập theo thứ tự từ `src/index.css`), `src/components/` | `docs/AI_CODE_INDEX.md`, `src/App.tsx`, `src/hooks/useGsapOverlayEntrance.ts` |
 | Rig, VFX, audio, Spine | `src/game/rig/` (`signaturePose.ts`), `src/game/render/` (`signatureHeroVisuals.ts`), `src/game/vfx.ts`, `src/game/audio.ts` | `rig.ts`, `fighterRenderer.ts`, `heroRenderOptions.ts`, `src/data/spineManifest.json`, `public/audio/README.md` |
 | Hiệu năng, Tài khoản LAN, Co-op LAN Combat & Router và PvP LAN | `frameTiming.ts`, `playerAccounts.ts`, `coopLanTypes.ts`, `coopLanClient.ts`, `coopCombatSync.ts`, `localPvpClient.ts`, `localPvpSync.ts`, `localPvpRewards.ts` | `CoopLanLobbyModal.tsx`, `pvpHeroBridge.ts`, `localPvpVfx.ts`, `server/pvpRelayPlugin.mjs`, `server/playerAccountsPlugin.mjs` |
-| Kiểm thử tự động & Đồng bộ tài liệu | `tests/*.test.mjs`, `tests/docsSync.test.mjs`, `scripts/checkDocsSync.mjs` | Chạy `npm run check:docs`, `npm test`, `npm run build` |
+| Kiểm thử gọn, Đồng bộ bảng & Chỉ mục AI | `scripts/runTestsQuiet.mjs`, `scripts/syncDocTables.mjs`, `scripts/generateAiIndex.mjs`, `scripts/checkDocsSync.mjs` | `docs/AI_CODE_INDEX.md`, `tests/tokenOptimization.test.mjs`, `tests/docsSync.test.mjs` |
 
 ## Tài liệu theo chủ đề
 
@@ -43,10 +43,13 @@ rg -n -C 3 -m 2 'attackSpeedMult' src/game/engine.ts
 rg -n '^#{2,4} .*KENSEI' GAME_DESIGN_DOC.md
 ```
 
-## Lệnh kiểm chứng bắt buộc
+## Lệnh kiểm chứng & tiết kiệm token
 
 ```bash
-npm run check:docs   # Phát hiện lệch giữa code runtime và toàn bộ tài liệu
-npm test             # Chạy toàn bộ bộ unit/integration test (gồm docsSync.test.mjs)
-npm run build        # Kiểm tra TypeScript (tsc -b) và đóng gói Vite
+npm run test:fast -- tests/takiiro.test.mjs  # Làn 1: chạy nhanh đúng bài test liên quan (log < 0.5 KB)
+npm run test:quiet                           # Làn 2/3: chạy toàn bộ unit test với log gọn 1 dòng khi xanh
+npm run docs:sync-tables                     # Tự động đồng bộ bảng chỉ số Tướng & Quái từ runtime
+npm run ai:index                             # Làm mới tọa độ vùng mã nóng (docs/AI_CODE_INDEX.md)
+npm run check:docs                           # Phát hiện lệch giữa code runtime và toàn bộ tài liệu
+npm run build                                # Kiểm tra TypeScript (tsc -b) và đóng gói Vite
 ```

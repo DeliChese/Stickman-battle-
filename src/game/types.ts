@@ -185,6 +185,7 @@ export interface CampaignVictorySummary {
   unlockedNextStage: number | null;
   unlockedNextMapId: ArenaThemeId | null;
   isFirstClear: boolean;
+  materialDrop?: { cores: number; rubies: number };
 }
 
 export type EnemyArchetype =
@@ -736,6 +737,7 @@ export interface SkillHintSnapshot {
   skillQIconActive: boolean;
   skillQHideOverlay: boolean;
   accentHex: string | null;
+  hudThemeVariant?: 'default' | 'aberrant';
   extraButtons: SkillExtraButtonHint[];
   ammoChamber: HeroAmmoChamberHud | null;
   coinGauge: HeroCoinGaugeHud | null;
@@ -753,6 +755,8 @@ export interface HudSnapshot {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  specializationMaterialsUnlocked: boolean;
+  runMaterialDrop: { cores: number; rubies: number };
   mapPhysicsAlert?: { label: string; color: string; countdownSec?: number } | null;
   playerHp: number;
   playerMaxHp: number;
@@ -790,11 +794,7 @@ export interface HudSnapshot {
   deflectCooldown: number;
   deflectActive: boolean;
   counterCritTimer: number;
-  resolveActiveTimer?: number;
-  resolveCooldown?: number;
-  mouttePinned?: boolean;
-  mouttePinTimeLeft?: number;
-  moutteSkin?: 'default' | 'storm_sovereign';
+  metaRevision: number;
   statusPills: HeroStatusPill[];
   skillHint: SkillHintSnapshot;
   // 1v1 Hero Duel (VS AI Duelist)

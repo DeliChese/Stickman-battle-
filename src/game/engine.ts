@@ -3,7 +3,55 @@ import { MOUTTE, MoutteController } from './heroes/moutte';
 import { COMBAT_RESOLVE, hasCombatResolve } from './features/combatResolve';
 import { battleRandom } from './features/duelRandom';
 import { defaultGameplayZoom, minimapEnemies, type MinimapSnapshot } from './features/minimap';
-import { DENRAI_E, DENRAI_Q, DENRAI_REVOLVER, denraiHighNoonPath } from './heroes/denrai';
+import {
+  DENRAI_E,
+  DENRAI_Q,
+  denraiHighNoonPath,
+  type DenraiCombatHost,
+  activateDenraiBackstepFocusAction,
+  fireDenraiShotAction,
+  spawnDenraiCoinAction,
+  startDenraiHighNoonAction,
+  startDenraiReloadAction,
+  updateDenraiBullets,
+  updateDenraiTossedCoins,
+} from './heroes/denrai';
+import {
+  type RoninCombatHost,
+  fireRoninAimedSwordsAction,
+  spawnRoninFireWavesAction,
+  summonRoninTenSwordsAction,
+  triggerRoninQLandingStunAction,
+  updateRoninFireWaves,
+  updateRoninFlyingSwords,
+} from './heroes/ronin';
+import {
+  type AlkoneCombatHost,
+  applyAlkoneBloodRageHitBonusAction,
+  spawnAlkoneThrownDaggerAction,
+  tryAlkoneBlinkToDaggerAction,
+  updateAlkoneThrownDaggers,
+  updateAlkoneTriangleDaggers,
+} from './heroes/alkone';
+import {
+  type ChindCombatHost,
+  computeChindRadarAngle,
+  countNearbySakuraPetalsFromList,
+  findSafeSakuraPetalFromList,
+  fireChindSpearEAction,
+  performChindPetalBlinkSlashAction,
+  performChindPetalBlinkToPetalAction,
+  toggleChindPetalRecallAction,
+  triggerChindSakuraShatterAction,
+  tryChindGrabThrowAction,
+  updateChindSakuraPetals,
+} from './heroes/chind';
+import {
+  type AetherCombatHost,
+  spawnAetherMagicPouchAction,
+  updateAetherMagicPouches,
+  updateAetherStormStrikes,
+} from './heroes/aether';
 import { PVE_BALANCE, DUEL_BOT_BALANCE, isPveEnemy, resistSlow, safeEvadeDirection } from './features/pveBalance';
 import { blockRevival, canRevive, reviveFighter, healLivingFighter } from './features/revivalRules';
 import {
@@ -74,10 +122,9 @@ import {
   HeroCircuitState,
   STARTER_CIRCUIT_CORES,
   STARTER_CRIMSON_RUBIES,
-  canUnlockCircuitNode,
   computeSpecializationMaterialDrop,
-  getCircuitForgeCost,
   circuitLibraryFromSave,
+  isSpecializationMaterialUnlocked,
   sanitizeHeroCircuitState,
   sanitizeHeroCircuitsMap,
 } from './features/heroCircuitGrid';
@@ -130,8 +177,6 @@ import {
   CHARACTER_LIST,
 } from './classes';
 import {
-  GEAR_BY_ID,
-  RUNE_BY_ID,
   EMPTY_LOADOUT,
   STARTER_SOULS,
   cloneLoadout,
@@ -140,20 +185,11 @@ import {
 import {
   ComputedPlayerStats,
   DEFAULT_GACHA_PITY,
-  GACHA_SINGLE_COST,
-  GACHA_TEN_COST,
-  SHOP_REFRESH_COST,
-  bulkSalvageExtraLowRarity,
   computeHeroStatsWithLoadout,
   computeOpponentGearBonus,
   generateBossLoadout,
   generateDuelAiLoadout,
   generateShopRotation,
-  getEquippedCountsAcrossLoadouts,
-  getInventoryForHero,
-  getGearSalvageValue,
-  getRuneSalvageValue,
-  performGachaPulls,
   sanitizeLoadoutForInventory,
 } from './features/gearEngine';
 import {
@@ -167,33 +203,61 @@ import {
 import {
   DEFAULT_EMERALD_GACHA_PITY,
   DEFAULT_HERO_GACHA_PITY,
-  EMERALD_GACHA_SINGLE_COST,
-  EMERALD_GACHA_TEN_COST,
   EmeraldGachaPullResult,
-  HERO_RECRUIT_SINGLE_COST,
-  HERO_RECRUIT_TEN_COST,
   HeroRecruitPullResult,
   STARTER_EMERALDS,
   STARTER_HERO_ID,
-  getHeroDirectBuyPrice,
-  grantFullHeroCopy,
   isHeroOwned,
-  rollEmeraldGachaBatch,
-  rollHeroRecruitBatch,
 } from './features/heroTierSystem';
+import { getHeroLevel } from './features/heroProgression';
 import {
-  MAX_HERO_LEVEL,
-  SHARDS_PER_HERO,
-  getHeroLevel,
-  getHeroUpgradeCost,
-} from './features/heroProgression';
+  applyHeroLoadoutToEconomy,
+  bulkSalvageExtrasInEconomy,
+  buyHeroDirectInEconomy,
+  buyShopGearInEconomy,
+  buyShopRuneInEconomy,
+  EconomyStateBag,
+  editCircuitInEconomy,
+  forgeCircuitCoreInEconomy,
+  fuseHeroShardsInEconomy,
+  recruitHeroInEconomy,
+  refreshShopRotationInEconomy,
+  rollEmeraldGachaInEconomy,
+  rollGearGachaInEconomy,
+  salvageGearInEconomy,
+  salvageRuneInEconomy,
+  SellItemSelection,
+  sellSelectedItemsInEconomy,
+  unlockCircuitNodeInEconomy,
+  upgradeHeroLevelInEconomy,
+} from './features/progressionEconomyService';
 import { FighterRenderer } from './fighterRenderer';
 import { applyOrganicMotion, computeSkeleton, createNeutralPose, evaluateTargetPose, lerpPose, RIG_DIMS } from './rig';
 import { applyAimIKToPose } from './rig/ikSolver';
 import { destroyPixiAppSafely, initPixiAppWithFallback } from './render/pixiBootstrap';
 import { CinematicMotionController } from './features/gsapMotion';
-import { buildHeroStatusPills } from './features/heroStatusPills';
-import { buildHeroSkillHint, HeroSkillHintSource } from './features/heroSkillHints';
+import {
+  buildActiveHeroHud,
+  HeroHudLazyReaders,
+  HudMetaSliceCache,
+} from './features/heroHudRegistry';
+import {
+  evaluateEnemyPoiseResistance,
+  resolveArmorPenetrationDamage,
+  resolvePlayerIncomingMitigation,
+} from './features/combatDamageResolver';
+import {
+  computeRoninQCancelRefund,
+  LegacyWave0HeroState,
+  resetLegacyWave0HeroState,
+} from './features/legacyHeroReset';
+import { advanceHudEmitThrottle } from './features/simulationPipeline';
+import {
+  clampCameraForExpandedVision,
+  renderScreenFlashOverlays,
+  resolveCameraFocus,
+  resolveCameraTargetZoom,
+} from './features/cameraAndFlash';
 import {
   ArenaThemeId,
   CharacterId,
@@ -204,6 +268,7 @@ import {
   FighterState,
   GameMode,
   HeroGachaPityState,
+  HeroStatusPill,
   HudSnapshot,
   RelicDefinition,
   RelicId,
@@ -292,7 +357,6 @@ import {
   DRAWN_ULTIMATE_RANGE_MULT,
   MUJINKAFU_BASIC_MANA_COST,
   MUJINKAFU_DASH_MANA_COST,
-  MUJINKAFU_Q_DRAW_DURATION,
   MujinkafuController,
   MujinkafuUpdateContext,
 } from './heroes/mujinkafu';
@@ -323,22 +387,21 @@ import {
 import { spawnWaveEnemies } from './features/waveSpawner';
 import { TakayoController, TAKAYO_ROBOT_BONUS_ARMOR, TAKAYO_ROBOT_BONUS_MAGIC_ARMOR, TAKAYO_ROBOT_E_CD, TAKAYO_ROCKET_PUNCH } from './heroes/takayo';
 import { OceanorController, oceanorTridentTip } from './heroes/oceanor';
-import { HUYIYANG_Q_VISION, HuyiyangController } from './heroes/huyiyang';
+import { HuyiyangController } from './heroes/huyiyang';
 import {
   KENSEI_BASIC_COOLDOWN, KENSEI_BASIC_SPEED, KENSEI_DOMAIN_RUN_SPEED,
   KENSEI_DOMAIN_STUN_CHANCE, KENSEI_DOMAIN_STUN_SECONDS, KenseiController,
 } from './heroes/kensei';
-import { CHRONOS_TIME_STOP_SECONDS, ChronosController } from './heroes/chronos';
+import { ChronosController } from './heroes/chronos';
 import { NagozaeController } from './heroes/nagozae';
-import { ZhiMingController, ZHIMING_Q_DRAW_DURATION, ZHIMING_Q_VISION_MULT } from './heroes/zhiming';
+import { ZhiMingController, ZHIMING_Q_VISION_MULT } from './heroes/zhiming';
 import { TFuneonController } from './heroes/tfuneon';
 import { VeldrisController, VeldrisUpdateContext } from './heroes/veldris';
 import { KohanoController, KOHANO_CONFIG, type KohanoTargetView } from './heroes/kohano';
-import { EnaderController, ENADER_CONFIG, drawEnaderCityHudOverlay } from './heroes/enader';
+import { EnaderController, ENADER_CONFIG } from './heroes/enader';
 import {
   TakiiroController,
   TAKIIRO_CONFIG,
-  drawTakiiroUltHudOverlay,
   type TakiiroTargetView,
 } from './heroes/takiiro';
 import { boxHitsHead, segmentDistance, segmentHitsHead } from './features/hurtboxes';
@@ -545,6 +608,8 @@ export class StickmanGameEngine {
   private virtualAimActive = false;
   private virtualAimWorld: Vec2 | null = null;
 
+  private readonly hudMetaCache = new HudMetaSliceCache();
+
   // Roguelike Relics, Arena Theme & Persistent Save State
   private arenaTheme: ArenaThemeId = 'crimson_moon';
   private activeRelics: RelicId[] = [];
@@ -604,6 +669,7 @@ export class StickmanGameEngine {
   private campaignCustomSeed: number | null = null;
   private campaignVictory: CampaignVictorySummary | null = null;
   private expansionVictory: ExpansionVictorySummary | null = null;
+  private runMaterialDrop: { cores: number; rubies: number } = { cores: 0, rubies: 0 };
   private activeExpansionStage = 1;
   private activeExpansionMode: DifficultyMode = 'NORMAL';
   private runDifficulty: DifficultyMode = 'NORMAL';
@@ -964,43 +1030,67 @@ export class StickmanGameEngine {
       !!this.heroCircuits?.[this.characterId]?.unlockedNodes.includes(id);
   }
 
-  private saveCircuit(id: CharacterId, state: HeroCircuitState) {
-    this.heroCircuits = { ...this.heroCircuits, [id]: sanitizeHeroCircuitState(state) };
-    if (id === this.characterId) this.recomputePlayerStats(false);
-    sound.playUiClick();
+  private get economyState(): EconomyStateBag {
+    // Live getter/setter facade over engine economy fields so ProgressionEconomyService
+    // mutates state with zero copy/sync drift while remaining independently testable.
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
+    return {
+      get souls() { return self.souls; },
+      set souls(v) { self.souls = v; },
+      get emeralds() { return self.emeralds; },
+      set emeralds(v) { self.emeralds = v; },
+      get circuitCores() { return self.circuitCores; },
+      set circuitCores(v) { self.circuitCores = v; },
+      get crimsonRubies() { return self.crimsonRubies; },
+      set crimsonRubies(v) { self.crimsonRubies = v; },
+      get circuitForges() { return self.circuitForges; },
+      set circuitForges(v) { self.circuitForges = v; },
+      get inventory() { return self.inventory; },
+      set inventory(v) { self.inventory = v; },
+      get heroLoadouts() { return self.heroLoadouts; },
+      set heroLoadouts(v) { self.heroLoadouts = v; },
+      get circuitLibrary() { return self.circuitLibrary; },
+      set circuitLibrary(v) { self.circuitLibrary = v; },
+      get heroCircuits() { return self.heroCircuits; },
+      set heroCircuits(v) { self.heroCircuits = v; },
+      get heroLevels() { return self.heroLevels; },
+      set heroLevels(v) { self.heroLevels = v; },
+      get heroCopies() { return self.heroCopies; },
+      set heroCopies(v) { self.heroCopies = v; },
+      get heroShards() { return self.heroShards; },
+      set heroShards(v) { self.heroShards = v; },
+      get heroGachaPity() { return self.heroGachaPity; },
+      set heroGachaPity(v) { self.heroGachaPity = v; },
+      get emeraldGachaPity() { return self.emeraldGachaPity; },
+      set emeraldGachaPity(v) { self.emeraldGachaPity = v; },
+      get gachaPity() { return self.gachaPity; },
+      set gachaPity(v) { self.gachaPity = v; },
+      get shopRotation() { return self.shopRotation; },
+      set shopRotation(v) { self.shopRotation = v; },
+    };
+  }
+
+  private commitEconomyMutation(recomputeHeroId?: CharacterId, playSummonSfx = false): void {
+    if (recomputeHeroId && recomputeHeroId === this.characterId && this.mode !== 'pvp_local') {
+      this.recomputePlayerStats(false);
+    }
+    if (playSummonSfx) sound.playSwordSummon();
+    else sound.playUiClick();
     this.persistSave();
     this.emitHud(true);
-    return { ok: true };
   }
 
   public unlockHeroCircuitNode(id: CharacterId, nodeId: CircuitNodeId): { ok: boolean; reason?: string } {
-    if (this.phase === 'playing') return { ok: false, reason: 'Đã khóa chuyên môn trong trận.' };
-    const cur = this.getHeroCircuit(id);
-    const library = this.circuitLibrary ?? [];
-    const check = canUnlockCircuitNode(cur, nodeId, this.circuitCores, this.crimsonRubies, this.souls, library);
-    if (!check.allowed) return { ok: false, reason: check.reason };
-    if (!library.includes(nodeId)) {
-      const { cost } = CIRCUIT_NODE_BY_ID[nodeId];
-      this.circuitCores -= cost.cores;
-      this.crimsonRubies -= cost.rubies;
-      this.souls -= cost.souls;
-      this.circuitLibrary = [...library, nodeId];
-    }
-    return this.saveCircuit(id, { ...cur, unlockedNodes: [...cur.unlockedNodes, nodeId] });
+    const res = unlockCircuitNodeInEconomy(this.economyState, id, nodeId, this.phase === 'playing');
+    if (res.ok) this.commitEconomyMutation(id);
+    return res;
   }
 
   public editCircuit(id: CharacterId, action: CircuitNodeId | number | 'clear'): { ok: boolean; reason?: string } {
-    if (this.phase === 'playing') return { ok: false, reason: 'Đã khóa chuyên môn trong trận.' };
-    const cur = this.getHeroCircuit(id);
-    if (typeof action === 'number') {
-      if (![0, 1, 2].includes(action)) return { ok: false };
-      const presets = cur.presets ?? [cur.unlockedNodes, [], []];
-      return this.saveCircuit(id, { ...cur, presets, slot: action, unlockedNodes: presets[action] });
-    }
-    if (action === 'clear') return this.saveCircuit(id, { ...cur, unlockedNodes: [] });
-    if (!cur.unlockedNodes.includes(action)) return { ok: false };
-    // Sanitizing the remainder removes descendants whose last prerequisite was detached.
-    return this.saveCircuit(id, { ...cur, unlockedNodes: cur.unlockedNodes.filter(n => n !== action) });
+    const res = editCircuitInEconomy(this.economyState, id, action, this.phase === 'playing');
+    if (res.ok) this.commitEconomyMutation(id);
+    return res;
   }
 
   public resetHeroCircuit(id: CharacterId) {
@@ -1008,21 +1098,10 @@ export class StickmanGameEngine {
   }
 
   public forgeCircuitCore(): { ok: boolean; cost: number; reason?: string } {
-    const cost = getCircuitForgeCost(this.circuitForges);
-    if (this.souls < cost) {
-      return {
-        ok: false,
-        cost,
-        reason: `Thiếu Souls để tinh luyện Thạch Anh Hư Không (cần ${cost.toLocaleString('en-US')}).`,
-      };
-    }
-    this.souls -= cost;
-    this.circuitCores += 1;
-    this.circuitForges += 1;
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
-    return { ok: true, cost };
+    const unlocked = isSpecializationMaterialUnlocked(this.campaignProgress);
+    const res = forgeCircuitCoreInEconomy(this.economyState, unlocked);
+    if (res.ok) this.commitEconomyMutation();
+    return res;
   }
 
   public getPvpLoadout(id: CharacterId): PvpLoadout | null {
@@ -1260,15 +1339,21 @@ export class StickmanGameEngine {
       };
     }
 
-    this.expansionVictory = summary;
     const expDrop = computeSpecializationMaterialDrop({
       source: 'expansion',
       mapId,
       stage,
       isHardcore: mode === 'HARDCORE',
+      materialsUnlocked: isSpecializationMaterialUnlocked(this.campaignProgress),
     });
+    summary.materialDrop = expDrop;
+    this.expansionVictory = summary;
     this.circuitCores += expDrop.cores;
     this.crimsonRubies += expDrop.rubies;
+    this.runMaterialDrop = {
+      cores: this.runMaterialDrop.cores + expDrop.cores,
+      rubies: this.runMaterialDrop.rubies + expDrop.rubies,
+    };
     this.paused = true;
     const expCoopEmeralds = this.tryAwardCoopEmeraldDrop(
       true,
@@ -1544,11 +1629,13 @@ export class StickmanGameEngine {
       this.getHeroCircuit(this.characterId)
     );
     if (this.phase === 'lobby') this.setupLobbyStage();
+    this.hudMetaCache.markDirty();
     if (!this.secondary) this.progressStorage?.save(fresh);
     this.emitHud(true);
   }
 
   private persistSave(): void {
+    this.hudMetaCache.markDirty();
     if (this.secondary) return;
     const save = this.progressStorage?.save ?? saveProgress;
     save({
@@ -3973,12 +4060,7 @@ export class StickmanGameEngine {
 
   public applyHeroLoadout(characterId: CharacterId, nextLoadout: HeroLoadout): void {
     if (this.phase === 'playing') return;
-    const available = getInventoryForHero(this.inventory, this.heroLoadouts, characterId);
-    const clean = sanitizeLoadoutForInventory(nextLoadout, available);
-    this.heroLoadouts = {
-      ...this.heroLoadouts,
-      [characterId]: clean,
-    };
+    applyHeroLoadoutToEconomy(this.economyState, characterId, nextLoadout);
     if (characterId === this.characterId && this.mode !== 'pvp_local') {
       this.recomputePlayerStats(false);
       if (this.player) {
@@ -3994,144 +4076,45 @@ export class StickmanGameEngine {
   }
 
   public buyShopGear(itemId: string): boolean {
-    const item = GEAR_BY_ID[itemId];
-    if (!item || item.rarity === 'rainbow' || this.souls < item.buyCost) return false;
-    this.souls -= item.buyCost;
-    this.inventory = {
-      gear: {
-        ...this.inventory.gear,
-        [itemId]: (this.inventory.gear[itemId] ?? 0) + 1,
-      },
-      runes: { ...this.inventory.runes },
-    };
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
-    return true;
+    const ok = buyShopGearInEconomy(this.economyState, itemId);
+    if (ok) this.commitEconomyMutation();
+    return ok;
   }
 
   public buyShopRune(runeId: string): boolean {
-    const rune = RUNE_BY_ID[runeId];
-    if (!rune || this.souls < rune.buyCost) return false;
-    this.souls -= rune.buyCost;
-    this.inventory = {
-      gear: { ...this.inventory.gear },
-      runes: {
-        ...this.inventory.runes,
-        [runeId]: (this.inventory.runes[runeId] ?? 0) + 1,
-      },
-    };
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
-    return true;
+    const ok = buyShopRuneInEconomy(this.economyState, runeId);
+    if (ok) this.commitEconomyMutation();
+    return ok;
   }
 
   public refreshShopRotation(): boolean {
-    if (this.souls < SHOP_REFRESH_COST) return false;
-    this.souls -= SHOP_REFRESH_COST;
-    this.shopRotation = generateShopRotation(this.shopRotation.refreshCount + 1);
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
-    return true;
+    const ok = refreshShopRotationInEconomy(this.economyState);
+    if (ok) this.commitEconomyMutation();
+    return ok;
   }
 
   public rollGacha(count: 1 | 10): GachaPullResult[] | null {
-    const cost = count === 10 ? GACHA_TEN_COST : GACHA_SINGLE_COST;
-    if (this.souls < cost) return null;
-    this.souls -= cost;
-    const { results, nextPity, nextInventory } = performGachaPulls(
-      count,
-      this.gachaPity,
-      this.inventory
-    );
-    this.gachaPity = nextPity;
-    this.inventory = nextInventory;
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
+    const results = rollGearGachaInEconomy(this.economyState, count);
+    if (results) this.commitEconomyMutation();
     return results;
   }
 
   public recruitHero(count: 1 | 10 = 1): HeroRecruitPullResult[] | null {
-    const cost = count === 10 ? HERO_RECRUIT_TEN_COST : HERO_RECRUIT_SINGLE_COST;
-    if (this.souls < cost) return null;
-    this.souls -= cost;
-
-    const {
-      results,
-      nextLevels,
-      nextCopies,
-      nextShards,
-      nextPity,
-      totalSoulsOverflow,
-      totalEmeraldsGained,
-    } = rollHeroRecruitBatch(
-      CHARACTER_LIST,
-      this.heroLevels,
-      this.heroCopies,
-      this.heroShards,
-      this.heroGachaPity,
-      count
-    );
-    this.heroLevels = nextLevels;
-    this.heroCopies = nextCopies;
-    this.heroShards = nextShards;
-    this.heroGachaPity = nextPity;
-    if (totalEmeraldsGained > 0) {
-      this.emeralds += totalEmeraldsGained;
-    }
-    if (totalSoulsOverflow > 0) {
-      this.souls += totalSoulsOverflow;
-    }
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
+    const results = recruitHeroInEconomy(this.economyState, count);
+    if (results) this.commitEconomyMutation();
     return results;
   }
 
   public rollEmeraldGacha(count: 1 | 10 = 1): EmeraldGachaPullResult[] | null {
-    const cost = count === 10 ? EMERALD_GACHA_TEN_COST : EMERALD_GACHA_SINGLE_COST;
-    if (this.souls < cost) return null;
-    this.souls -= cost;
-
-    const { results, nextPity, totalEmeralds } = rollEmeraldGachaBatch(
-      this.emeraldGachaPity,
-      count
-    );
-    this.emeraldGachaPity = nextPity;
-    this.emeralds += totalEmeralds;
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
+    const results = rollEmeraldGachaInEconomy(this.economyState, count);
+    if (results) this.commitEconomyMutation();
     return results;
   }
 
   public buyHeroDirect(heroId: CharacterId): boolean {
-    const def = CHARACTER_DEFINITIONS[heroId];
-    if (!def || !def.playable) return false;
-    const price = getHeroDirectBuyPrice(def.tier);
-    if (price === null) return false; // S+ and SS are Gacha/Shard-only, C is starter
-    const owned = isHeroOwned(heroId, this.heroLevels, this.heroCopies, def.tier);
-    const curLv = owned ? getHeroLevel(heroId, this.heroLevels) : 0;
-    const spareCopies = this.heroCopies[heroId] ?? 0;
-    const copiesNeededToMax = Math.max(0, MAX_HERO_LEVEL - Math.max(1, curLv));
-    if (owned && (curLv >= MAX_HERO_LEVEL || spareCopies >= copiesNeededToMax)) {
-      return false;
-    }
-    if (this.souls < price) return false;
-
-    this.souls -= price;
-    const nextLevels = { ...this.heroLevels };
-    const nextCopies = { ...this.heroCopies };
-    grantFullHeroCopy(def, nextLevels, nextCopies);
-    this.heroLevels = nextLevels;
-    this.heroCopies = nextCopies;
-    sound.playSwordSummon();
-    this.persistSave();
-    this.emitHud(true);
-    return true;
+    const ok = buyHeroDirectInEconomy(this.economyState, heroId);
+    if (ok) this.commitEconomyMutation(undefined, true);
+    return ok;
   }
 
   public fuseHeroShards(heroId: CharacterId): {
@@ -4140,60 +4123,14 @@ export class StickmanGameEngine {
     addedSpareCopy?: boolean;
     soulsOverflow?: number;
   } {
-    const def = CHARACTER_DEFINITIONS[heroId];
-    if (!def || !def.playable) return { ok: false };
-    const curShards = this.heroShards[heroId] ?? 0;
-    if (curShards < SHARDS_PER_HERO) return { ok: false };
-
-    const nextShards = { ...this.heroShards };
-    const rem = curShards - SHARDS_PER_HERO;
-    if (rem > 0) nextShards[heroId] = rem;
-    else delete nextShards[heroId];
-
-    const nextLevels = { ...this.heroLevels };
-    const nextCopies = { ...this.heroCopies };
-    const grant = grantFullHeroCopy(def, nextLevels, nextCopies);
-    this.heroShards = nextShards;
-    this.heroLevels = nextLevels;
-    this.heroCopies = nextCopies;
-    if (grant.soulsOverflow > 0) {
-      this.souls += grant.soulsOverflow;
-    }
-    sound.playSwordSummon();
-    this.persistSave();
-    this.emitHud(true);
-    return {
-      ok: true,
-      isNew: grant.isNew,
-      addedSpareCopy: grant.addedSpareCopy,
-      soulsOverflow: grant.soulsOverflow,
-    };
+    const res = fuseHeroShardsInEconomy(this.economyState, heroId);
+    if (res.ok) this.commitEconomyMutation(undefined, true);
+    return res;
   }
 
   public upgradeHeroLevel(heroId: CharacterId): boolean {
-    const def = CHARACTER_DEFINITIONS[heroId];
-    if (!def || !def.playable) return false;
-    if (!isHeroOwned(heroId, this.heroLevels, this.heroCopies, def.tier)) return false;
-    const curLv = Math.max(1, getHeroLevel(heroId, this.heroLevels));
-    if (curLv >= MAX_HERO_LEVEL) return false;
-
-    const cost = getHeroUpgradeCost(heroId, curLv);
-    if (!cost) return false;
-    const spareCopies = this.heroCopies[heroId] ?? 0;
-    if (spareCopies < cost.copiesRequired || this.emeralds < cost.emeraldsRequired) return false;
-
-    const nextCopies = { ...this.heroCopies };
-    const remCopies = spareCopies - cost.copiesRequired;
-    if (remCopies > 0) nextCopies[heroId] = remCopies;
-    else delete nextCopies[heroId];
-
-    this.emeralds -= cost.emeraldsRequired;
-    this.heroCopies = nextCopies;
-    this.heroLevels = {
-      ...this.heroLevels,
-      [heroId]: curLv + 1,
-    };
-
+    const res = upgradeHeroLevelInEconomy(this.economyState, heroId);
+    if (!res.ok) return false;
     if (heroId === this.characterId && this.mode !== 'pvp_local') {
       this.recomputePlayerStats(true);
       if (this.player) {
@@ -4202,61 +4139,38 @@ export class StickmanGameEngine {
     }
     sound.playSwordSummon();
     this.persistSave();
-    this.pushEvent('gear', `${def.name} ĐỘT PHÁ CẤP ${curLv + 1}/5!`);
+    this.pushEvent('gear', `${res.heroName ?? heroId} ĐỘT PHÁ CẤP ${res.nextLevel}/5!`);
     this.emitHud(true);
     return true;
   }
 
   public salvageGear(itemId: string, qty = 1): number {
-    const unitValue = getGearSalvageValue(itemId);
-    if (!unitValue) return 0;
-    const owned = this.inventory.gear[itemId] ?? 0;
-    if (owned <= 0) return 0;
-    const minKeep = getEquippedCountsAcrossLoadouts(this.heroLoadouts).gear.get(itemId) ?? 0;
-    const maxSalvage = Math.max(0, owned - minKeep);
-    const actual = Math.min(Math.max(1, qty), maxSalvage);
-    if (actual <= 0) return 0;
-    const refund = actual * unitValue;
-    const nextGear = { ...this.inventory.gear };
-    nextGear[itemId] = owned - actual;
-    if (nextGear[itemId] <= 0) delete nextGear[itemId];
-    this.inventory = { gear: nextGear, runes: { ...this.inventory.runes } };
-    this.souls += refund;
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
+    const refund = salvageGearInEconomy(this.economyState, itemId, qty);
+    if (refund > 0) this.commitEconomyMutation();
     return refund;
   }
 
   public salvageRune(runeId: string, qty = 1): number {
-    const owned = this.inventory.runes[runeId] ?? 0;
-    if (owned <= 0) return 0;
-    const minKeep = getEquippedCountsAcrossLoadouts(this.heroLoadouts).runes.get(runeId) ?? 0;
-    const maxSalvage = Math.max(0, owned - minKeep);
-    const actual = Math.min(Math.max(1, qty), maxSalvage);
-    if (actual <= 0) return 0;
-    const refund = actual * getRuneSalvageValue(runeId);
-    const nextRunes = { ...this.inventory.runes };
-    nextRunes[runeId] = owned - actual;
-    if (nextRunes[runeId] <= 0) delete nextRunes[runeId];
-    this.inventory = { gear: { ...this.inventory.gear }, runes: nextRunes };
-    this.souls += refund;
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
+    const refund = salvageRuneInEconomy(this.economyState, runeId, qty);
+    if (refund > 0) this.commitEconomyMutation();
     return refund;
   }
 
   public bulkSalvageExtras(): { soulsGained: number; itemsSalvaged: number } {
-    const res = bulkSalvageExtraLowRarity(this.inventory, this.heroLoadouts);
-    if (res.itemsSalvaged > 0) {
-      this.inventory = res.nextInventory;
-      this.souls += res.soulsGained;
-      sound.playUiClick();
-      this.persistSave();
-      this.emitHud(true);
+    const res = bulkSalvageExtrasInEconomy(this.economyState);
+    if (res.itemsSalvaged > 0) this.commitEconomyMutation();
+    return res;
+  }
+
+  public sellSelectedItems(
+    selections: readonly SellItemSelection[]
+  ): { soulsGained: number; itemsSold: number; skippedLocked: number } {
+    const res = sellSelectedItemsInEconomy(this.economyState, selections);
+    if (res.itemsSold > 0) {
+      this.commitEconomyMutation();
+      this.pushEvent('gear', `ĐÃ BÁN ${res.itemsSold} VẬT PHẨM (+${res.soulsGained.toLocaleString('en-US')} LINH HỒN)`);
     }
-    return { soulsGained: res.soulsGained, itemsSalvaged: res.itemsSalvaged };
+    return res;
   }
 
   public toggleRig(): void {
@@ -4473,6 +4387,114 @@ export class StickmanGameEngine {
     this.arena.resize(this.app.screen.width, this.app.screen.height);
   }
 
+  private get legacyWave0State(): LegacyWave0HeroState {
+    // Live getter/setter facade binding all 5 Wave-0 legacy heroes' inline fields to one canonical reset contract.
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
+    return {
+      get roninConnected() { return self.roninConnected; },
+      set roninConnected(v) { self.roninConnected = v; },
+      get roninDmgResistTimer() { return self.roninDmgResistTimer; },
+      set roninDmgResistTimer(v) { self.roninDmgResistTimer = v; },
+      get roninSwordIntent() { return self.roninSwordIntent; },
+      set roninSwordIntent(v) { self.roninSwordIntent = v; },
+      get roninAimingQTimer() { return self.roninAimingQTimer; },
+      set roninAimingQTimer(v) { self.roninAimingQTimer = v; },
+      get roninQSwordsFired() { return self.roninQSwordsFired; },
+      set roninQSwordsFired(v) { self.roninQSwordsFired = v; },
+      get roninQAimTarget() { return self.roninQAimTarget; },
+      set roninQAimTarget(v) { self.roninQAimTarget = v; },
+      get roninQPostFireTimer() { return self.roninQPostFireTimer; },
+      set roninQPostFireTimer(v) { self.roninQPostFireTimer = v; },
+      get roninSpeedBoostTimer() { return self.roninSpeedBoostTimer; },
+      set roninSpeedBoostTimer(v) { self.roninSpeedBoostTimer = v; },
+      get alkoneBloodEdgeTimer() { return self.alkoneBloodEdgeTimer; },
+      set alkoneBloodEdgeTimer(v) { self.alkoneBloodEdgeTimer = v; },
+      get alkoneBloodRageTimer() { return self.alkoneBloodRageTimer; },
+      set alkoneBloodRageTimer(v) { self.alkoneBloodRageTimer = v; },
+      get alkoneBloodRageElapsed() { return self.alkoneBloodRageElapsed; },
+      set alkoneBloodRageElapsed(v) { self.alkoneBloodRageElapsed = v; },
+      get alkoneRageStacks() { return self.alkoneRageStacks; },
+      set alkoneRageStacks(v) { self.alkoneRageStacks = v; },
+      get alkoneUltConnected() { return self.alkoneUltConnected; },
+      set alkoneUltConnected(v) { self.alkoneUltConnected = v; },
+      get alkoneDaggersCollected() { return self.alkoneDaggersCollected; },
+      set alkoneDaggersCollected(v) { self.alkoneDaggersCollected = v; },
+      get alkonePrimedStabTimer() { return self.alkonePrimedStabTimer; },
+      set alkonePrimedStabTimer(v) { self.alkonePrimedStabTimer = v; },
+      get alkoneEyeFlashTimer() { return self.alkoneEyeFlashTimer; },
+      set alkoneEyeFlashTimer(v) { self.alkoneEyeFlashTimer = v; },
+      get alkoneBasicStrikes() { return self.alkoneBasicStrikes; },
+      set alkoneBasicStrikes(v) { self.alkoneBasicStrikes = v; },
+      get alkoneOverheatPending() { return self.alkoneOverheatPending; },
+      set alkoneOverheatPending(v) { self.alkoneOverheatPending = v; },
+      get alkoneBlinkCooldown() { return self.alkoneBlinkCooldown; },
+      set alkoneBlinkCooldown(v) { self.alkoneBlinkCooldown = v; },
+      get denraiFocusTimer() { return self.denraiFocusTimer; },
+      set denraiFocusTimer(v) { self.denraiFocusTimer = v; },
+      get denraiRetreatAcc() { return self.denraiRetreatAcc; },
+      set denraiRetreatAcc(v) { self.denraiRetreatAcc = v; },
+      get denraiAmmo() { return self.denraiAmmo; },
+      set denraiAmmo(v) { self.denraiAmmo = v; },
+      get denraiReloadTimer() { return self.denraiReloadTimer; },
+      set denraiReloadTimer(v) { self.denraiReloadTimer = v; },
+      get denraiStealthTimer() { return self.denraiStealthTimer; },
+      set denraiStealthTimer(v) { self.denraiStealthTimer = v; },
+      get denraiHatGlintTimer() { return self.denraiHatGlintTimer; },
+      set denraiHatGlintTimer(v) { self.denraiHatGlintTimer = v; },
+      get denraiAimHoldTimer() { return self.denraiAimHoldTimer; },
+      set denraiAimHoldTimer(v) { self.denraiAimHoldTimer = v; },
+      get highNoonSunsetAlpha() { return self.highNoonSunsetAlpha; },
+      set highNoonSunsetAlpha(v) { self.highNoonSunsetAlpha = v; },
+      get highNoonDiagonalSlash() { return self.highNoonDiagonalSlash; },
+      set highNoonDiagonalSlash(v) { self.highNoonDiagonalSlash = v; },
+      get chindAimTimer() { return self.chindAimTimer; },
+      set chindAimTimer(v) { self.chindAimTimer = v; },
+      get chindRadarPhase() { return self.chindRadarPhase; },
+      set chindRadarPhase(v) { self.chindRadarPhase = v; },
+      get chindLockedAngle() { return self.chindLockedAngle; },
+      set chindLockedAngle(v) { self.chindLockedAngle = v; },
+      get chindFireChainTimer() { return self.chindFireChainTimer; },
+      set chindFireChainTimer(v) { self.chindFireChainTimer = v; },
+      get chindFireEndX() { return self.chindFireEndX; },
+      set chindFireEndX(v) { self.chindFireEndX = v; },
+      get chindFireEndY() { return self.chindFireEndY; },
+      set chindFireEndY(v) { self.chindFireEndY = v; },
+      get chindSubstituteTimer() { return self.chindSubstituteTimer; },
+      set chindSubstituteTimer(v) { self.chindSubstituteTimer = v; },
+      get chindGrabCooldown() { return self.chindGrabCooldown; },
+      set chindGrabCooldown(v) { self.chindGrabCooldown = v; },
+      get chindGrabbedEnemy() { return self.chindGrabbedEnemy; },
+      set chindGrabbedEnemy(v) { self.chindGrabbedEnemy = v; },
+      get chindLobbyAutoFireE() { return self.chindLobbyAutoFireE; },
+      set chindLobbyAutoFireE(v) { self.chindLobbyAutoFireE = v; },
+      get chindPetalSlashPendingRetreat() { return self.chindPetalSlashPendingRetreat; },
+      set chindPetalSlashPendingRetreat(v) { self.chindPetalSlashPendingRetreat = v; },
+      get chindPetalSlashHitAny() { return self.chindPetalSlashHitAny; },
+      set chindPetalSlashHitAny(v) { self.chindPetalSlashHitAny = v; },
+      get chindBlossomDash() { return self.chindBlossomDash; },
+      set chindBlossomDash(v) { self.chindBlossomDash = v; },
+      get chindPetalRecallActive() { return self.chindPetalRecallActive; },
+      set chindPetalRecallActive(v) { self.chindPetalRecallActive = v; },
+      get aetherBeamTimer() { return self.aetherBeamTimer; },
+      set aetherBeamTimer(v) { self.aetherBeamTimer = v; },
+      get aetherBeamAngle() { return self.aetherBeamAngle; },
+      set aetherBeamAngle(v) { self.aetherBeamAngle = v; },
+      get aetherBeamTickAcc() { return self.aetherBeamTickAcc; },
+      set aetherBeamTickAcc(v) { self.aetherBeamTickAcc = v; },
+      get aetherBeamHitIds() { return self.aetherBeamHitIds; },
+      set aetherBeamHitIds(v) { self.aetherBeamHitIds = v; },
+      get aetherBeamBurstDone() { return self.aetherBeamBurstDone; },
+      set aetherBeamBurstDone(v) { self.aetherBeamBurstDone = v; },
+      get aetherStormTimer() { return self.aetherStormTimer; },
+      set aetherStormTimer(v) { self.aetherStormTimer = v; },
+      get aetherStormStrikeAcc() { return self.aetherStormStrikeAcc; },
+      set aetherStormStrikeAcc(v) { self.aetherStormStrikeAcc = v; },
+      get aetherStormCloudAlpha() { return self.aetherStormCloudAlpha; },
+      set aetherStormCloudAlpha(v) { self.aetherStormCloudAlpha = v; },
+    };
+  }
+
   private clearProjectiles(): void {
     sound.stopAllSkillAudio(0.07);
     this.flyingSwords = [];
@@ -4481,60 +4503,16 @@ export class StickmanGameEngine {
     this.bullets = [];
     this.tossedCoins = [];
     this.sakuraPetals = [];
-    this.chindSubstituteTimer = 0;
     this.fireWaves = [];
     this.magicPouches = [];
     this.stormStrikes = [];
-    this.aetherBeamTimer = 0;
-    this.aetherBeamTickAcc = 0;
-    this.aetherBeamHitIds.clear();
-    this.aetherBeamBurstDone = false;
-    this.aetherStormTimer = 0;
-    this.aetherStormStrikeAcc = 0;
-    this.aetherStormCloudAlpha = 0;
-    this.alkoneDaggersCollected = 0;
-    this.alkonePrimedStabTimer = 0;
-    this.alkoneEyeFlashTimer = 0;
-    this.alkoneBasicStrikes = 0;
-    this.alkoneOverheatPending = false;
-    this.alkoneBlinkCooldown = 0;
-    this.roninConnected = false;
-    this.roninDmgResistTimer = 0;
-    this.roninSwordIntent = 0;
-    this.roninAimingQTimer = 0;
-    this.roninQSwordsFired = false;
-    this.roninQAimTarget = null;
-    this.roninQPostFireTimer = 0;
-    this.roninSpeedBoostTimer = 0;
-    this.alkoneBloodEdgeTimer = 0;
-    this.denraiFocusTimer = 0;
-    this.denraiRetreatAcc = 0;
-    this.alkoneBloodRageTimer = 0;
-    this.alkoneBloodRageElapsed = 0;
-    this.alkoneRageStacks = 0;
-    this.denraiAmmo = this.denraiMaxAmmo;
-    this.denraiReloadTimer = 0;
-    this.denraiStealthTimer = 0;
-    this.denraiHatGlintTimer = 0;
-    this.highNoonSunsetAlpha = 0;
-    this.highNoonDiagonalSlash = 0;
+    resetLegacyWave0HeroState(this.legacyWave0State, this.denraiMaxAmmo);
     this.camTilt = 0;
     this.targetCamTilt = 0;
-    this.chindAimTimer = 0;
-    this.chindFireChainTimer = 0;
-    this.chindSubstituteTimer = 0;
-    this.chindGrabCooldown = 0;
-    this.chindGrabbedEnemy = null;
-    this.chindLobbyAutoFireE = false;
-    this.chindPetalSlashPendingRetreat = false;
-    this.chindPetalSlashHitAny = false;
-    this.chindBlossomDash = null;
-    this.chindPetalRecallActive = false;
     this.takayo.reset();
     this.oceanor.reset();
     this.huyiyang.reset();
     this.cinematicMotion.reset();
-    this.denraiAimHoldTimer = 0;
     this.kensei.reset();
     this.moutte.reset();
     this.sonLam.reset();
@@ -4562,8 +4540,8 @@ export class StickmanGameEngine {
     return this.characterId;
   }
 
-  private environmentStatusPills(): ReturnType<typeof buildHeroStatusPills> {
-    const pills: ReturnType<typeof buildHeroStatusPills> = [];
+  private environmentStatusPills(): HeroStatusPill[] {
+    const pills: HeroStatusPill[] = [];
     if (this.player?.revivalBlocked) pills.push({ id: 'void.noRevive', characterId: this.characterId,
       kind: 'text', label: 'CẤM HỒI SINH', value: 'HẾT MAP', tone: 'danger', icon: 'shield', priority: 0 });
     const zone = this.terrain.natural.zone;
@@ -4970,6 +4948,7 @@ export class StickmanGameEngine {
 
   private resetRun(): void {
     this.matchSummary.reset();
+    this.runMaterialDrop = { cores: 0, rubies: 0 };
     this.activeDamageBucket = null;
     this.clearFighters();
     this.clearProjectiles();
@@ -11452,9 +11431,14 @@ export class StickmanGameEngine {
               stage: this.campaignStage,
               isBoss: this.campaignStage >= 15,
               isHardcore: this.runDifficulty === 'HARDCORE',
+              materialsUnlocked: isSpecializationMaterialUnlocked(this.campaignProgress),
             });
             this.circuitCores += campDrop.cores;
             this.crimsonRubies += campDrop.rubies;
+            this.runMaterialDrop = {
+              cores: this.runMaterialDrop.cores + campDrop.cores,
+              rubies: this.runMaterialDrop.rubies + campDrop.rubies,
+            };
             const campMatNote =
               campDrop.cores > 0 || campDrop.rubies > 0
                 ? ` · +${campDrop.cores} Thạch Anh +${campDrop.rubies} Hồng Ngọc`
@@ -11471,6 +11455,7 @@ export class StickmanGameEngine {
               unlockedNextStage: rec.unlockedNextStage,
               unlockedNextMapId: rec.unlockedNextMapId,
               isFirstClear: rec.isFirstClear,
+              materialDrop: campDrop,
             };
             this.paused = true;
             const campCoopEmeralds = this.tryAwardCoopEmeraldDrop(
@@ -11507,18 +11492,27 @@ export class StickmanGameEngine {
                 this.getNonPvpSoulsMult()
             );
             this.souls += roomSouls;
+            const matsUnlocked = isSpecializationMaterialUnlocked(this.campaignProgress);
             const raidDrop = computeSpecializationMaterialDrop({
               source: 'expedition',
               act: this.expedition.act,
               isBoss: isBossNode,
               isHardcore: this.runDifficulty === 'HARDCORE',
+              materialsUnlocked: matsUnlocked,
             });
-            const bonusCores = comboMeta?.bonusCores ?? 0;
-            const bonusRubies =
-              (comboMeta?.bonusRubies ?? 0) +
-              (isBossNode && this.expedition.act >= 2 && this.expedition.cursedBoons.length > 0 ? 1 : 0);
-            this.circuitCores += raidDrop.cores + bonusCores;
-            this.crimsonRubies += raidDrop.rubies + bonusRubies;
+            const bonusCores = matsUnlocked ? (comboMeta?.bonusCores ?? 0) : 0;
+            const bonusRubies = matsUnlocked
+              ? (comboMeta?.bonusRubies ?? 0) +
+                (isBossNode && this.expedition.act >= 2 && this.expedition.cursedBoons.length > 0 ? 1 : 0)
+              : 0;
+            const totalRaidCores = raidDrop.cores + bonusCores;
+            const totalRaidRubies = raidDrop.rubies + bonusRubies;
+            this.circuitCores += totalRaidCores;
+            this.crimsonRubies += totalRaidRubies;
+            this.runMaterialDrop = {
+              cores: this.runMaterialDrop.cores + totalRaidCores,
+              rubies: this.runMaterialDrop.rubies + totalRaidRubies,
+            };
             const healAmt = Math.round((isBossNode ? 65 : 28) * this.cursedMods.healMult);
             this.healFighter(this.player, healAmt);
             this.updateExpeditionRecord();
@@ -11578,22 +11572,33 @@ export class StickmanGameEngine {
             ((this.mode === 'boss_rush' ? 68 : 34) + this.wave * 11) * styleMult * this.getNonPvpSoulsMult()
           );
           this.souls += waveBonus;
+          const matsUnlockedNow = isSpecializationMaterialUnlocked(this.campaignProgress);
           if (this.mode === 'boss_rush') {
             const brDrop = computeSpecializationMaterialDrop({
               source: 'boss_rush',
               isBoss: true,
               isHardcore: this.runDifficulty === 'HARDCORE',
+              materialsUnlocked: matsUnlockedNow,
             });
             this.circuitCores += brDrop.cores;
             this.crimsonRubies += brDrop.rubies;
+            this.runMaterialDrop = {
+              cores: this.runMaterialDrop.cores + brDrop.cores,
+              rubies: this.runMaterialDrop.rubies + brDrop.rubies,
+            };
           } else if (this.mode === 'survival') {
             const svDrop = computeSpecializationMaterialDrop({
               source: 'survival',
               wave: clearedWave,
               isHardcore: this.runDifficulty === 'HARDCORE',
+              materialsUnlocked: matsUnlockedNow,
             });
             this.circuitCores += svDrop.cores;
             this.crimsonRubies += svDrop.rubies;
+            this.runMaterialDrop = {
+              cores: this.runMaterialDrop.cores + svDrop.cores,
+              rubies: this.runMaterialDrop.rubies + svDrop.rubies,
+            };
           }
           this.healFighter(this.player, 35);
           this.vfx.spawnFloatingText(
@@ -13124,377 +13129,338 @@ export class StickmanGameEngine {
     this.arena.update(dt, this.camX, this.clock, draw, halfWidth);
     this.renderScreenFlash(rawDt);
 
-    this.hudThrottle += rawDt;
-    const hudInterval = this.mode === 'pvp_local' ? 0.08 : 0.05;
-    if (draw && this.hudThrottle >= hudInterval) {
-      this.hudThrottle = 0;
+    const hudTick = advanceHudEmitThrottle(this.hudThrottle, rawDt, this.mode, draw, this.secondary);
+    this.hudThrottle = hudTick.nextAccumulator;
+    if (hudTick.shouldEmit) {
       this.emitHud(false);
     }
   }
 
-  // --- Ronin 10-Sword Blade Storm & Alkone Dagger Systems ---
+  // --- Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) ---
+
+  private buildRoninHost(): RoninCombatHost {
+    return StickmanGameEngine.createRoninHost(this);
+  }
+
+  private static createRoninHost(engine: StickmanGameEngine): RoninCombatHost {
+    return {
+      player: engine.player,
+      enemies: engine.enemies,
+      flyingSwords: engine.flyingSwords,
+      fireWaves: engine.fireWaves,
+      arenaLeft: engine.arena.arenaLeft,
+      arenaRight: engine.arena.arenaRight,
+      groundY: engine.arena.groundY,
+      phase: engine.phase,
+      hasMousePos: engine.hasMousePos,
+      damageMult: engine.stats.damageMult,
+      effectiveDamageMult: engine.getEffectiveDamageMult(),
+      vfxScale: engine.stats.vfxScale,
+      get roninQSwordsFired() { return engine.roninQSwordsFired; },
+      set roninQSwordsFired(v) { engine.roninQSwordsFired = v; },
+      get roninAimingQTimer() { return engine.roninAimingQTimer; },
+      set roninAimingQTimer(v) { engine.roninAimingQTimer = v; },
+      get roninQAimTarget() { return engine.roninQAimTarget; },
+      set roninQAimTarget(v) { engine.roninQAimTarget = v; },
+      get roninQPostFireTimer() { return engine.roninQPostFireTimer; },
+      set roninQPostFireTimer(v) { engine.roninQPostFireTimer = v; },
+      get roninDmgResistTimer() { return engine.roninDmgResistTimer; },
+      set roninDmgResistTimer(v) { engine.roninDmgResistTimer = v; },
+      get roninSpeedBoostTimer() { return engine.roninSpeedBoostTimer; },
+      set roninSpeedBoostTimer(v) { engine.roninSpeedBoostTimer = v; },
+      get shakeIntensity() { return engine.shakeIntensity; },
+      set shakeIntensity(v) { engine.shakeIntensity = v; },
+      get screenFlashColor() { return engine.screenFlashColor; },
+      set screenFlashColor(v) { engine.screenFlashColor = v; },
+      get screenFlashAlpha() { return engine.screenFlashAlpha; },
+      set screenFlashAlpha(v) { engine.screenFlashAlpha = v; },
+      get targetZoom() { return engine.targetZoom; },
+      set targetZoom(v) { engine.targetZoom = v; },
+      getMouseWorldPos: () => engine.getMouseWorldPos(),
+      targetableEnemies: () => engine.targetableEnemies(),
+      fighterHead: (f) => engine.fighterHead(f),
+      isFighterControlImmune: (f) => engine.isFighterControlImmune(f),
+      isEnemyHardControlImmune: (f) => engine.isEnemyHardControlImmune(f),
+      applyDirectDamage: (a, t, d, h, s) => engine.applyDirectDamage(a, t, d, h, s),
+      healFighter: (f, amt) => engine.healFighter(f, amt),
+      playSlash: (lvl) => sound.playSlash(lvl),
+      playSkillE: () => sound.playSkillE(),
+      playUltimateBlast: () => sound.playUltimateBlast(),
+      spawnAuraRing: (x, y, c, r) => engine.vfx.spawnAuraRing(x, y, c, r),
+      spawnImpact: (x, y, fac, pal, h, sc) => engine.vfx.spawnImpact(x, y, fac, pal, h, sc),
+      spawnAirPillar: (x, y, pal, sc, ult) => engine.vfx.spawnAirPillar(x, y, pal, sc, ult),
+      spawnGroundExplosion: (x, y, fac, pal, h, sc) => engine.vfx.spawnGroundExplosion(x, y, fac, pal, h, sc),
+      spawnFloatingText: (x, y, txt, c, sz) => engine.vfx.spawnFloatingText(x, y, txt, c, sz),
+      pushEvent: (k, l) => engine.pushEvent(k as NonNullable<HudSnapshot['lastEvent']>['type'], l),
+    };
+  }
+
+  private buildAlkoneHost(): AlkoneCombatHost {
+    return StickmanGameEngine.createAlkoneHost(this);
+  }
+
+  private static createAlkoneHost(engine: StickmanGameEngine): AlkoneCombatHost {
+    return {
+      characterId: engine.characterId,
+      player: engine.player,
+      thrownDaggers: engine.thrownDaggers,
+      get triangleDaggers() { return engine.triangleDaggers; },
+      set triangleDaggers(v) { engine.triangleDaggers = v; },
+      arenaLeft: engine.arena.arenaLeft,
+      arenaRight: engine.arena.arenaRight,
+      groundY: engine.arena.groundY,
+      cooldownMult: engine.stats.cooldownMult,
+      effectiveCooldownMult: engine.getEffectiveCooldownMult(),
+      effectiveDamageMult: engine.getEffectiveDamageMult(),
+      vfxScale: engine.stats.vfxScale,
+      get alkoneDaggersCollected() { return engine.alkoneDaggersCollected; },
+      set alkoneDaggersCollected(v) { engine.alkoneDaggersCollected = v; },
+      get alkonePrimedStabTimer() { return engine.alkonePrimedStabTimer; },
+      set alkonePrimedStabTimer(v) { engine.alkonePrimedStabTimer = v; },
+      get alkoneBasicStrikes() { return engine.alkoneBasicStrikes; },
+      set alkoneBasicStrikes(v) { engine.alkoneBasicStrikes = v; },
+      get alkoneOverheatPending() { return engine.alkoneOverheatPending; },
+      set alkoneOverheatPending(v) { engine.alkoneOverheatPending = v; },
+      get alkoneBloodEdgeTimer() { return engine.alkoneBloodEdgeTimer; },
+      set alkoneBloodEdgeTimer(v) { engine.alkoneBloodEdgeTimer = v; },
+      get alkoneBlinkCooldown() { return engine.alkoneBlinkCooldown; },
+      set alkoneBlinkCooldown(v) { engine.alkoneBlinkCooldown = v; },
+      get alkoneBloodRageTimer() { return engine.alkoneBloodRageTimer; },
+      set alkoneBloodRageTimer(v) { engine.alkoneBloodRageTimer = v; },
+      get alkoneRageStacks() { return engine.alkoneRageStacks; },
+      set alkoneRageStacks(v) { engine.alkoneRageStacks = v; },
+      get attackCooldown() { return engine.attackCooldown; },
+      set attackCooldown(v) { engine.attackCooldown = v; },
+      get skillECooldown() { return engine.skillECooldown; },
+      set skillECooldown(v) { engine.skillECooldown = v; },
+      get shakeIntensity() { return engine.shakeIntensity; },
+      set shakeIntensity(v) { engine.shakeIntensity = v; },
+      nextEntityId: () => engine.nextId++,
+      targetableEnemies: () => engine.targetableEnemies(),
+      findNearestEnemy: (x) => engine.findNearestEnemy(x),
+      fighterHead: (f) => engine.fighterHead(f),
+      isPlayerActionLocked: (f) => engine.isPlayerActionLocked(f),
+      isEnemyHardControlImmune: (f) => engine.isEnemyHardControlImmune(f),
+      stoneStopsBlink: (f, dx, dy, notify) => engine.stoneStopsBlink(f, dx, dy, notify),
+      beginAttack: (f, spec) => engine.beginAttack(f, spec),
+      applyDirectDamage: (a, t, d, h, s) => engine.applyDirectDamage(a, t, d, h, s),
+      healFighter: (f, amt) => engine.healFighter(f, amt),
+      playBlink: () => sound.playBlink(),
+      playUltimateBlast: () => sound.playUltimateBlast(),
+      spawnBlinkBeam: (x1, y1, x2, y2, o, c) => engine.vfx.spawnBlinkBeam(x1, y1, x2, y2, o, c),
+      spawnAuraRing: (x, y, c, r) => engine.vfx.spawnAuraRing(x, y, c, r),
+      spawnDust: (x, y, fac, cnt) => engine.vfx.spawnDust(x, y, fac, cnt),
+      spawnAfterimage: (j, c, sc) => engine.vfx.spawnAfterimage(j, c, sc),
+      spawnXSlash: (x, y, fac, r, pal, sc, ult) => engine.vfx.spawnXSlash(x, y, fac, r, pal, sc, ult),
+      spawnFloatingText: (x, y, txt, c, sz) => engine.vfx.spawnFloatingText(x, y, txt, c, sz),
+      pushEvent: (k, l) => engine.pushEvent(k as NonNullable<HudSnapshot['lastEvent']>['type'], l),
+    };
+  }
+
+  private buildDenraiHost(): DenraiCombatHost {
+    return StickmanGameEngine.createDenraiHost(this);
+  }
+
+  private static createDenraiHost(engine: StickmanGameEngine): DenraiCombatHost {
+    return {
+      characterId: engine.characterId,
+      mode: engine.mode,
+      phase: engine.phase,
+      player: engine.player,
+      bullets: engine.bullets,
+      get tossedCoins() { return engine.tossedCoins; },
+      set tossedCoins(v) { engine.tossedCoins = v; },
+      arenaLeft: engine.arena.arenaLeft,
+      arenaRight: engine.arena.arenaRight,
+      groundY: engine.arena.groundY,
+      damageMult: engine.stats.damageMult,
+      cooldownMult: engine.stats.cooldownMult,
+      effectiveCooldownMult: engine.getEffectiveCooldownMult(),
+      baseSkillQCooldown: engine.baseSkillQCooldown,
+      denraiMaxAmmo: engine.denraiMaxAmmo,
+      denraiAimAngle: engine.denraiAimAngle,
+      get denraiAmmo() { return engine.denraiAmmo; },
+      set denraiAmmo(v) { engine.denraiAmmo = v; },
+      get denraiReloadTimer() { return engine.denraiReloadTimer; },
+      set denraiReloadTimer(v) { engine.denraiReloadTimer = v; },
+      get denraiFocusTimer() { return engine.denraiFocusTimer; },
+      set denraiFocusTimer(v) { engine.denraiFocusTimer = v; },
+      get denraiStealthTimer() { return engine.denraiStealthTimer; },
+      set denraiStealthTimer(v) { engine.denraiStealthTimer = v; },
+      get skillQCooldown() { return engine.skillQCooldown; },
+      set skillQCooldown(v) { engine.skillQCooldown = v; },
+      get shakeIntensity() { return engine.shakeIntensity; },
+      set shakeIntensity(v) { engine.shakeIntensity = v; },
+      nextEntityId: () => engine.nextId++,
+      isDenraiStealthed: (f) => engine.isDenraiStealthed(f),
+      isTakayoRobot: (f) => engine.isTakayoRobot(f),
+      showFighterMovementVfx: (f) => engine.showFighterMovementVfx(f),
+      clearDuelAiDenraiStealth: () => { engine.duelAi.denraiStealthTimer = 0; },
+      getPointFacing: (f, pt) => engine.getPointFacing(f, pt) ?? null,
+      getHighNoonPath: (f, aim, rh) => engine.getDenraiHighNoonPath(f, aim, rh),
+      getCoinAngleInfo: (c) => engine.getCoinAngleInfo(c),
+      findNearestEnemy: (x) => engine.findNearestEnemy(x),
+      targetableEnemies: () => engine.targetableEnemies(),
+      fighterHead: (f) => engine.fighterHead(f),
+      beginAttack: (f, spec, fac) => engine.beginAttack(f, spec, fac),
+      applyDirectDamage: (a, t, d, h, s) => engine.applyDirectDamage(a, t, d, h, s),
+      applyHit: (a, t, spec, blk) => engine.applyHit(a, t, spec, blk),
+      resolveIncomingHit: (a, t, spec) => engine.resolveIncomingHit(a, t, spec),
+      trackPvpShot: (t, hp, shot) => engine.trackPvpShot(t, hp, shot),
+      playGunshot: (h) => sound.playGunshot(h),
+      playCoinRicochet: () => sound.playCoinRicochet(),
+      playBlock: () => sound.playBlock(),
+      playHit: (h) => sound.playHit(h),
+      playHighNoonBell: () => sound.playHighNoonBell(),
+      spawnBlinkBeam: (x1, y1, x2, y2, o, c) => engine.vfx.spawnBlinkBeam(x1, y1, x2, y2, o, c),
+      spawnAuraRing: (x, y, c, r) => engine.vfx.spawnAuraRing(x, y, c, r),
+      spawnImpact: (x, y, fac, pal, h, sc) => engine.vfx.spawnImpact(x, y, fac, pal, h, sc),
+      spawnBlockClash: (x, y, fac) => engine.vfx.spawnBlockClash(x, y, fac),
+      spawnDust: (x, y, fac, cnt) => engine.vfx.spawnDust(x, y, fac, cnt),
+      spawnFloatingText: (x, y, txt, c, sz) => engine.vfx.spawnFloatingText(x, y, txt, c, sz),
+      pushEvent: (k, l) => engine.pushEvent(k as NonNullable<HudSnapshot['lastEvent']>['type'], l),
+    };
+  }
+
+  private buildChindHost(): ChindCombatHost {
+    return StickmanGameEngine.createChindHost(this);
+  }
+
+  private static createChindHost(engine: StickmanGameEngine): ChindCombatHost {
+    return {
+      characterId: engine.characterId,
+      phase: engine.phase,
+      player: engine.player,
+      enemies: engine.enemies,
+      get sakuraPetals() { return engine.sakuraPetals; },
+      set sakuraPetals(v) { engine.sakuraPetals = v; },
+      arenaLeft: engine.arena.arenaLeft,
+      arenaRight: engine.arena.arenaRight,
+      groundY: engine.arena.groundY,
+      clock: engine.clock,
+      hasMousePos: engine.hasMousePos,
+      effectiveDamageMult: engine.getEffectiveDamageMult(),
+      effectiveDurationMult: engine.getEffectiveDurationMult(),
+      effectiveCooldownMult: engine.getEffectiveCooldownMult(),
+      vfxScale: engine.stats.vfxScale,
+      get chindRadarPhase() { return engine.chindRadarPhase; },
+      set chindRadarPhase(v) { engine.chindRadarPhase = v; },
+      get chindAimTimer() { return engine.chindAimTimer; },
+      set chindAimTimer(v) { engine.chindAimTimer = v; },
+      get chindLockedAngle() { return engine.chindLockedAngle; },
+      set chindLockedAngle(v) { engine.chindLockedAngle = v; },
+      get chindFireEndX() { return engine.chindFireEndX; },
+      set chindFireEndX(v) { engine.chindFireEndX = v; },
+      get chindFireEndY() { return engine.chindFireEndY; },
+      set chindFireEndY(v) { engine.chindFireEndY = v; },
+      get chindFireChainTimer() { return engine.chindFireChainTimer; },
+      set chindFireChainTimer(v) { engine.chindFireChainTimer = v; },
+      get chindSubstituteTimer() { return engine.chindSubstituteTimer; },
+      set chindSubstituteTimer(v) { engine.chindSubstituteTimer = v; },
+      get chindPetalSlashPendingRetreat() { return engine.chindPetalSlashPendingRetreat; },
+      set chindPetalSlashPendingRetreat(v) { engine.chindPetalSlashPendingRetreat = v; },
+      get chindPetalSlashHitAny() { return engine.chindPetalSlashHitAny; },
+      set chindPetalSlashHitAny(v) { engine.chindPetalSlashHitAny = v; },
+      get chindPetalRecallActive() { return engine.chindPetalRecallActive; },
+      set chindPetalRecallActive(v) { engine.chindPetalRecallActive = v; },
+      get chindBlossomDash() { return engine.chindBlossomDash; },
+      set chindBlossomDash(v) { engine.chindBlossomDash = v; },
+      get chindGrabCooldown() { return engine.chindGrabCooldown; },
+      set chindGrabCooldown(v) { engine.chindGrabCooldown = v; },
+      get chindGrabbedEnemy() { return engine.chindGrabbedEnemy; },
+      set chindGrabbedEnemy(v) { engine.chindGrabbedEnemy = v; },
+      get dodgeCooldown() { return engine.dodgeCooldown; },
+      set dodgeCooldown(v) { engine.dodgeCooldown = v; },
+      get shakeIntensity() { return engine.shakeIntensity; },
+      set shakeIntensity(v) { engine.shakeIntensity = v; },
+      get screenFlashColor() { return engine.screenFlashColor; },
+      set screenFlashColor(v) { engine.screenFlashColor = v; },
+      get screenFlashAlpha() { return engine.screenFlashAlpha; },
+      set screenFlashAlpha(v) { engine.screenFlashAlpha = v; },
+      nextEntityId: () => engine.nextId++,
+      getMoveInput: () => engine.getMoveInput(),
+      getMouseWorldPos: () => engine.getMouseWorldPos(),
+      targetableEnemies: () => engine.targetableEnemies(),
+      findNearestEnemy: (x) => engine.findNearestEnemy(x),
+      fighterHead: (f) => engine.fighterHead(f),
+      isPlayerActionLocked: (f) => engine.isPlayerActionLocked(f),
+      isFighterControlImmune: (f) => engine.isFighterControlImmune(f),
+      isEnemyHardControlImmune: (f) => engine.isEnemyHardControlImmune(f),
+      stoneStopsBlink: (f, dx, dy, notify) => engine.stoneStopsBlink(f, dx, dy, notify),
+      recordPendingBlinkPath: (x1, y1, x2, y2) => engine.chindMarks.recordPendingBlinkPath(x1, y1, x2, y2),
+      pathCrossesAnyEnemy: (x1, y1, x2, y2, enemies) =>
+        engine.chindMarks.pathCrossesAnyEnemy(x1, y1, x2, y2, enemies),
+      beginAttack: (f, spec, fac) => engine.beginAttack(f, spec, fac),
+      applyDirectDamage: (a, t, d, h, s) => engine.applyDirectDamage(a, t, d, h, s),
+      emitHud: (force) => engine.emitHud(force),
+      playFireSpear: () => sound.playFireSpear(),
+      playSakuraBurst: () => sound.playSakuraBurst(),
+      playBlink: () => sound.playBlink(),
+      playDash: (h) => sound.playDash(h),
+      spawnBlinkBeam: (x1, y1, x2, y2, o, c) => engine.vfx.spawnBlinkBeam(x1, y1, x2, y2, o, c),
+      spawnAuraRing: (x, y, c, r) => engine.vfx.spawnAuraRing(x, y, c, r),
+      spawnGroundExplosion: (x, y, fac, pal, h, sc) => engine.vfx.spawnGroundExplosion(x, y, fac, pal, h, sc),
+      spawnFloatingText: (x, y, txt, c, sz) => engine.vfx.spawnFloatingText(x, y, txt, c, sz),
+      pushEvent: (k, l) => engine.pushEvent(k as NonNullable<HudSnapshot['lastEvent']>['type'], l),
+    };
+  }
+
+  private buildAetherHost(): AetherCombatHost {
+    return StickmanGameEngine.createAetherHost(this);
+  }
+
+  private static createAetherHost(engine: StickmanGameEngine): AetherCombatHost {
+    return {
+      player: engine.player,
+      magicPouches: engine.magicPouches,
+      stormStrikes: engine.stormStrikes,
+      groundY: engine.arena.groundY,
+      effectiveDamageMult: engine.getEffectiveDamageMult(),
+      vfxScale: engine.stats.vfxScale,
+      get shakeIntensity() { return engine.shakeIntensity; },
+      set shakeIntensity(v) { engine.shakeIntensity = v; },
+      targetableEnemies: () => engine.targetableEnemies(),
+      fighterHead: (f) => engine.fighterHead(f),
+      applyMagicDamage: (a, t, raw, h, ks, pen, tag) =>
+        engine.applyMagicDamage(a, t, raw, h, ks, pen, tag),
+      playPouchThrow: () => sound.playPouchThrow(),
+      playThunderStrike: () => sound.playThunderStrike(),
+      spawnAuraRing: (x, y, c, r) => engine.vfx.spawnAuraRing(x, y, c, r),
+      spawnImpact: (x, y, fac, pal, h, sc) => engine.vfx.spawnImpact(x, y, fac, pal, h, sc),
+      spawnGroundExplosion: (x, y, fac, pal, h, sc) => engine.vfx.spawnGroundExplosion(x, y, fac, pal, h, sc),
+    };
+  }
 
   private fireRoninAimedSwords(targetPt: Vec2): void {
-    const p = this.player;
-    this.roninQSwordsFired = true;
-    this.roninAimingQTimer = 0;
-    this.roninQAimTarget = { x: targetPt.x, y: targetPt.y };
-    this.roninQPostFireTimer = 0.56;
-    if (Math.abs(targetPt.x - p.x) > 10) p.facing = targetPt.x >= p.x ? 1 : -1;
-    // Schedule all 15 hovering swords to shoot straight toward the player's pointed cursor!
-    for (let i = 0; i < this.flyingSwords.length; i++) {
-      const sw = this.flyingSwords[i];
-      if (sw.phase === 'summon') {
-        sw.timer = 0;
-        sw.launchDelay = 0.04 + i * 0.026;
-      }
-    }
-    sound.playSlash(5);
-    this.vfx.spawnAuraRing(targetPt.x, targetPt.y, 0xfef08a, 95);
-    this.pushEvent('ultimate', 'HẤT TAY PHÓNG 15 KIẾM THEO HƯỚNG CHỈ!');
+    fireRoninAimedSwordsAction(this.buildRoninHost(), targetPt);
   }
 
   private summonRoninTenSwords(f: Fighter): void {
-    const count = 15; // 15 Blazing Swords arranged in a FULL 360° Circular Ring!
-    const radius = 136;
-    for (let i = 0; i < count; i++) {
-      const orbitAngle = (i / count) * Math.PI * 2 - Math.PI * 0.5;
-      const sx = f.x + Math.cos(orbitAngle) * radius;
-      const sy = f.y - 62 + Math.sin(orbitAngle) * radius;
-      this.flyingSwords.push({
-        x: sx,
-        y: sy,
-        vx: 0,
-        vy: 0,
-        angle: orbitAngle + Math.PI * 0.5,
-        phase: 'summon',
-        launchDelay: 99, // Waits for player's manual pointer click/Q (NO auto-target!)
-        timer: 0,
-        orbitAngle,
-        orbitRadius: radius,
-        hitIds: new Set(),
-        trail: [],
-        life: 9.5,
-      });
-      this.vfx.spawnAuraRing(sx, sy, f.palette.slashCore, 34);
-    }
-    this.vfx.spawnAuraRing(f.x, f.y - 62, 0xf97316, radius + 24);
+    summonRoninTenSwordsAction(this.buildRoninHost(), f);
   }
 
   private updateFlyingSwords(dt: number): void {
-    const p = this.player;
-    const manualCursor =
-      this.roninQAimTarget ??
-      (this.phase === 'playing' && this.hasMousePos
-        ? this.getMouseWorldPos()
-        : { x: p.x + p.facing * 420, y: this.arena.groundY - 40 });
-
-    for (let i = this.flyingSwords.length - 1; i >= 0; i--) {
-      const sw = this.flyingSwords[i];
-      sw.timer += dt;
-      sw.life -= dt;
-      if (sw.life <= 0) {
-        this.flyingSwords.splice(i, 1);
-        continue;
-      }
-
-      if (sw.phase === 'summon') {
-        // Rotate smoothly in a full 360° circle behind Ronin, pointing STRICTLY at player's cursor (NO auto-aim!)
-        sw.orbitAngle += dt * 1.45;
-        sw.x = p.x + Math.cos(sw.orbitAngle) * sw.orbitRadius;
-        sw.y = p.y - 62 + Math.sin(sw.orbitAngle) * sw.orbitRadius;
-
-        const spreadOffset = (i - 7) * 4;
-        const aimAngle = Math.atan2(manualCursor.y + spreadOffset - sw.y, manualCursor.x - sw.x);
-        let diff = aimAngle - sw.angle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        sw.angle += diff * Math.min(1, dt * 18);
-
-        if (this.roninQSwordsFired && sw.timer >= sw.launchDelay) {
-          sw.phase = 'launch';
-          sw.angle = aimAngle;
-          const speed = 1780;
-          sw.vx = Math.cos(aimAngle) * speed;
-          sw.vy = Math.sin(aimAngle) * speed;
-          sound.playSlash(4);
-        }
-      } else {
-        const previous = { x: sw.x, y: sw.y };
-        sw.x += sw.vx * dt;
-        sw.y += sw.vy * dt;
-        sw.trail.push({ x: sw.x, y: sw.y });
-        if (sw.trail.length > 8) sw.trail.shift();
-
-        // Hit enemies -> deal damage + MINI-STUN (0.45s) so swords pin enemies in place!
-        for (const e of this.targetableEnemies()) {
-          if (e.state === 'death' || e.invincibleTimer > 0 || sw.hitIds.has(e.id)) continue;
-          if ((Math.abs(e.x - sw.x) < 46 && Math.abs(e.y - 48 * e.scale - sw.y) < 58) ||
-              segmentHitsHead(this.fighterHead(e), previous, sw, 7)) {
-            sw.hitIds.add(e.id);
-            if (e.isBoss) {
-              e.bossControlSlowTimer = Math.max(e.bossControlSlowTimer ?? 0, 0.48);
-            } else if (e.state !== 'knockback' && !this.isFighterControlImmune(e) && !this.isEnemyHardControlImmune(e)) {
-              e.currentAttack = null;
-              e.pendingEnemyAttack = null;
-              e.telegraphTimer = 0;
-              e.state = 'stunned';
-              e.stateTime = 0;
-              e.stunTimer = Math.max(e.stunTimer, 0.48);
-            }
-            this.applyDirectDamage(p, e, Math.round(18 * this.stats.damageMult), false, true);
-          }
-        }
-
-        if (sw.y >= this.arena.groundY) {
-          this.vfx.spawnImpact(sw.x, this.arena.groundY - 4, p.facing, p.palette, false, 0.75);
-          this.flyingSwords.splice(i, 1);
-        }
-      }
-    }
+    updateRoninFlyingSwords(this.buildRoninHost(), dt);
   }
 
   private spawnAlkoneThrownDagger(f: Fighter): void {
-    this.thrownDaggers.push({
-      x: f.x + f.facing * 26,
-      y: f.y - 50,
-      vx: f.facing * 1260,
-      vy: 0,
-      facing: f.facing,
-      traveled: 0,
-      maxDist: 560,
-      trail: [],
-    });
+    spawnAlkoneThrownDaggerAction(this.buildAlkoneHost(), f);
   }
 
   private updateThrownDaggers(dt: number): void {
-    const p = this.player;
-    for (let i = this.thrownDaggers.length - 1; i >= 0; i--) {
-      const td = this.thrownDaggers[i];
-      const previous = { x: td.x, y: td.y };
-      const stepX = td.vx * dt;
-      td.x += stepX;
-      td.traveled += Math.abs(stepX);
-      td.trail.push({ x: td.x, y: td.y });
-      if (td.trail.length > 8) td.trail.shift();
-
-      let hitEnemy: Fighter | null = null;
-      for (const e of this.targetableEnemies()) {
-        if (e.state === 'death' || e.invincibleTimer > 0) continue;
-        if ((Math.abs(e.x - td.x) < 42 && Math.abs(e.y - 48 * e.scale - td.y) < 62) ||
-            segmentHitsHead(this.fighterHead(e), previous, td, 6)) {
-          hitEnemy = e;
-          break;
-        }
-      }
-
-      if (hitEnemy) {
-        this.thrownDaggers.splice(i, 1);
-        this.onAlkoneEDaggerHit(hitEnemy);
-        continue;
-      }
-
-      if (td.traveled >= td.maxDist || td.x < this.arena.arenaLeft || td.x > this.arena.arenaRight) {
-        // Missed! Cooldown runs normally.
-        this.vfx.spawnDust(td.x, td.y, td.facing, 4);
-        this.thrownDaggers.splice(i, 1);
-      }
-    }
-  }
-
-  /** Alkone E Hit -> 1.0s STUN + Blink stab + Burst 3 floating daggers in a HIGH INVERTED SYMMETRICAL TRIANGLE (▽, 5s)! */
-  private onAlkoneEDaggerHit(enemy: Fighter): void {
-    const p = this.player;
-    const oldX = p.x;
-    const oldY = p.y - 48;
-    const facing = enemy.x >= p.x ? 1 : -1;
-    const destX = Math.max(this.arena.arenaLeft + 60, Math.min(this.arena.arenaRight - 60, enemy.x - facing * 44));
-    if (this.stoneStopsBlink(p, destX, enemy.y, true)) return;
-
-    // Stun normal target 0.65s; Boss / hard-CC-immune enemies receive 25% slow (1.5s)!
-    if (enemy.state !== 'death') {
-      if (enemy.isBoss || this.isEnemyHardControlImmune(enemy)) {
-        enemy.slowTimer = Math.max(enemy.slowTimer, 1.5);
-        this.vfx.spawnFloatingText(enemy.x, enemy.y - 122 * enemy.scale, 'CHẬM 1.5s!', 0xfda4af, 18);
-      } else {
-        enemy.currentAttack = null;
-        enemy.pendingEnemyAttack = null;
-        enemy.telegraphTimer = 0;
-        enemy.state = 'stunned';
-        enemy.stateTime = 0;
-        enemy.stunTimer = Math.max(enemy.stunTimer, 0.65);
-        this.vfx.spawnFloatingText(enemy.x, enemy.y - 122 * enemy.scale, 'STUN 0.65s!', 0xfef08a, 19);
-      }
-    }
-
-    p.facing = facing;
-    p.x = destX;
-    p.y = enemy.y;
-    p.vx = 0;
-    p.vy = 0;
-
-    this.vfx.spawnBlinkBeam(oldX, oldY, p.x, p.y - 48, 0xf43f5e, 0xfff1f2);
-    sound.playBlink();
-    this.beginAttack(p, PLAYER_ATTACKS.alkoneBlinkStrike);
-
-    // Spawn 3 floating daggers in an INVERTED SYMMETRICAL TRIANGLE (▽) higher in the air (5.0s)!
-    this.triangleDaggers = [];
-    this.alkoneDaggersCollected = 0;
-    const cx = Math.max(this.arena.arenaLeft + 290, Math.min(this.arena.arenaRight - 290, enemy.x));
-    const gy = this.arena.groundY;
-    const positions: Vec2[] = [
-      { x: cx - 225, y: gy - 305 }, // High Top-Left
-      { x: cx + 225, y: gy - 305 }, // High Top-Right
-      { x: cx, y: gy - 175 }, // Higher Centered Bottom Apex (▽)
-    ];
-
-    positions.forEach((pos, idx) => {
-      this.triangleDaggers.push({
-        id: this.nextId++,
-        x: pos.x,
-        y: pos.y,
-        life: 5.0,
-        maxLife: 5.0,
-        index: idx,
-      });
-      this.vfx.spawnBlinkBeam(enemy.x, enemy.y - 48, pos.x, pos.y, 0xf43f5e, 0xfef08a);
-      this.vfx.spawnAuraRing(pos.x, pos.y, 0xf43f5e, 54);
-    });
-
-    this.pushEvent('air', '3 DAGGERS (▽) — JUMP TO PICK UP!');
+    updateAlkoneThrownDaggers(this.buildAlkoneHost(), dt);
   }
 
   private updateTriangleDaggers(dt: number): void {
-    const p = this.player;
-    for (let i = this.triangleDaggers.length - 1; i >= 0; i--) {
-      const d = this.triangleDaggers[i];
-      d.life -= dt;
-      if (d.life <= 0) {
-        this.vfx.spawnDust(d.x, d.y, 0, 5);
-        this.triangleDaggers.splice(i, 1);
-        continue;
-      }
-
-      // Check if Alkone's body touches this floating dagger!
-      const px = p.x;
-      const py = p.y - 48;
-      const dist = Math.hypot(px - d.x, py - d.y);
-      if (dist <= 52 && this.characterId === 'alkone' && p.state !== 'death') {
-        this.triangleDaggers.splice(i, 1);
-        this.onAlkonePickUpDagger(d);
-        break; // Handle one pickup per frame cleanly
-      }
-    }
+    updateAlkoneTriangleDaggers(this.buildAlkoneHost(), dt);
   }
 
-  /** Touching a triangle dagger -> Auto-blink to nearest enemy, prime Empowered J Stab! 3/3 = Burst + -15% E CD! */
-  private onAlkonePickUpDagger(d: TriangleDagger): void {
-    const p = this.player;
-    this.alkoneDaggersCollected++;
-    sound.playBlink();
-    this.vfx.spawnAuraRing(d.x, d.y, 0xfef08a, 70);
-
-    const nearest = this.findNearestEnemy(p.x);
-    if (nearest) {
-      const destSide: 1 | -1 = p.x <= nearest.x ? -1 : 1;
-      const destX = Math.max(
-        this.arena.arenaLeft + 60,
-        Math.min(this.arena.arenaRight - 60, nearest.x + destSide * 46)
-      );
-      this.vfx.spawnBlinkBeam(d.x, d.y, destX, nearest.y - 48, 0xf43f5e, 0xfef08a);
-      p.x = destX;
-      p.y = nearest.y;
-      p.vx = 0;
-      p.vy = 0;
-      p.facing = nearest.x >= p.x ? 1 : -1;
-      p.airComboUsed = false;
-      p.invincibleTimer = Math.max(p.invincibleTimer, 0.24);
-      this.vfx.spawnAfterimage(p.joints, 0xf43f5e, p.scale);
-    }
-
-    // Prime Empowered Stab (press J for heavy hurt stab!) & reset 5-hit basic counter!
-    this.alkonePrimedStabTimer = 1.65;
-    this.alkoneBasicStrikes = 0;
-    this.alkoneOverheatPending = false;
-    this.attackCooldown = 0;
-
-    if (this.alkoneDaggersCollected >= 3) {
-      // ALL 3 PICKED UP -> Horizontal Crimson X-Slash Burst (NO sky beam!) + Reduce E Cooldown by 15%!
-      const maxE = 6.0 * this.stats.cooldownMult;
-      this.skillECooldown = Math.max(0, this.skillECooldown - maxE * 0.15);
-      sound.playUltimateBlast();
-      this.vfx.spawnXSlash(p.x, p.y - 52, p.facing, 172, p.palette, this.stats.vfxScale, false);
-      this.vfx.spawnAuraRing(p.x, p.y - 46, 0xf43f5e, 185 * this.stats.vfxScale);
-      this.vfx.spawnAuraRing(p.x, p.y - 46, 0xfef08a, 130 * this.stats.vfxScale);
-      this.shakeIntensity = Math.max(this.shakeIntensity, 18);
-
-      if (nearest && Math.abs(nearest.x - p.x) < 220) {
-        this.applyDirectDamage(p, nearest, Math.round(62 * this.getEffectiveDamageMult()), true, false);
-        // 3-Dagger Burst inflicts Blood Mark Burn (12/s for 3s) + grants +12% Phys DMG (4s)!
-        nearest.burnTimer = Math.max(nearest.burnTimer, 3.0);
-        nearest.burnDps = Math.max(nearest.burnDps, Math.round(12 * this.getEffectiveDamageMult()));
-      }
-      this.alkoneBloodEdgeTimer = 4.0;
-      this.vfx.spawnFloatingText(p.x, p.y - 128, 'TRIPLE BURST! +12% ST (4s) & -15% E', 0xfef08a, 22);
-      this.pushEvent('alkoneBurst', 'TRIPLE DAGGER BURST — HUYẾT NHÃN +12% ST (4s) & HUYẾT ẤN!');
-    } else {
-      this.vfx.spawnFloatingText(
-        p.x,
-        p.y - 112,
-        `DAO ${this.alkoneDaggersCollected}/3 — BẤM J!`,
-        0xfda4af,
-        19
-      );
-    }
-  }
-
-  /** Alkone [R]: Instantly BLINK directly onto the nearest active floating Dagger (picking it up & blinking to enemy)! */
   private tryAlkoneBlinkToDagger(): void {
-    if (this.characterId !== 'alkone') return;
-    const p = this.player;
-    if (this.isPlayerActionLocked(p) || this.alkoneBlinkCooldown > 0) return;
-
-    if (this.triangleDaggers.length === 0) {
-      this.vfx.spawnFloatingText(p.x, p.y - 104, 'CHƯA CÓ PHI ĐAO [E]!', 0x94a3b8, 17);
-      return;
-    }
-
-    let bestIdx = 0;
-    let bestD = Infinity;
-    for (let i = 0; i < this.triangleDaggers.length; i++) {
-      const d = Math.hypot(this.triangleDaggers[i].x - p.x, this.triangleDaggers[i].y - (p.y - 48));
-      if (d < bestD) {
-        bestD = d;
-        bestIdx = i;
-      }
-    }
-
-    const chosen = this.triangleDaggers[bestIdx];
-    const destY = Math.min(this.arena.groundY, chosen.y + 40);
-    if (this.stoneStopsBlink(p, chosen.x, destY, true)) return;
-    this.triangleDaggers.splice(bestIdx, 1);
-
-    const oldX = p.x;
-    const oldY = p.y - 48;
-    this.alkoneBlinkCooldown = 1.2 * this.getEffectiveCooldownMult();
-    this.alkoneBasicStrikes = 0;
-    this.alkoneOverheatPending = false;
-    this.vfx.spawnBlinkBeam(oldX, oldY, chosen.x, chosen.y, 0xf43f5e, 0xfef08a);
-    p.x = chosen.x;
-    p.y = destY;
-    this.onAlkonePickUpDagger(chosen);
-    this.pushEvent('alkoneBurst', 'R — TỐC BIẾN NHẶT PHI ĐAO!');
+    tryAlkoneBlinkToDaggerAction(this.buildAlkoneHost());
   }
-
-  // --- DENRAI COWBOY REVOLVER, SPINNING COIN & VENOM SYSTEMS ---
 
   private startDenraiReload(): void {
-    if (this.denraiReloadTimer > 0) return;
-    this.denraiReloadTimer = 0.78 * this.stats.cooldownMult;
-    this.player.state = 'denraiReload';
-    this.player.stateTime = 0;
-    this.player.stateDuration = this.denraiReloadTimer;
-    this.vfx.spawnFloatingText(this.player.x, this.player.y - 102, 'RELOADING...', 0xfde68a, 17);
+    startDenraiReloadAction(this.buildDenraiHost());
   }
 
   /** Evaluates Denrai's spinning coin angle (0..180 deg) -> zone + real reflection vector */
@@ -13518,191 +13484,11 @@ export class StickmanGameEngine {
   }
 
   private fireDenraiShot(f: Fighter, isAerial: boolean): void {
-    if (this.denraiAmmo <= 0) {
-      this.startDenraiReload();
-      return;
-    }
-
-    const isLastBulletCrit = this.denraiAmmo === 1;
-    const showMuzzle = this.mode !== 'pvp_local' || !this.isDenraiStealthed(f);
-    this.denraiAmmo--;
-    const muzzleX = f.joints.handR.x + f.facing * 24 * f.scale;
-    const muzzleY = f.joints.handR.y;
-
-    // Auto-aim at active Spinning Coin if one is airborne! Outcome depends strictly on the Coin Angle Gauge!
-    if (this.tossedCoins.length > 0) {
-      const coin = this.tossedCoins[0];
-      const info = this.getCoinAngleInfo(coin);
-      this.tossedCoins.splice(0, 1);
-
-      const beamColor =
-        info.zone === 'perfect' ? 0x22c55e : info.zone === 'danger' ? 0xf43f5e : 0xf59e0b;
-      if (showMuzzle) this.vfx.spawnBlinkBeam(muzzleX, muzzleY, coin.x, coin.y, beamColor, 0xfef08a);
-      sound.playGunshot(true);
-
-      if (info.zone === 'perfect') {
-        // GREEN SWEET SPOT -> HOMING VENOM RICOCHET (+25% ATK + 5s Escalating Poison 5->10%/s & Heal Reduction!)
-        sound.playCoinRicochet();
-        this.vfx.spawnAuraRing(coin.x, coin.y, 0x4ade80, 96);
-        this.vfx.spawnImpact(coin.x, coin.y, f.facing, f.palette, true, 0.9);
-
-        const target = this.findNearestEnemy(coin.x);
-        if (target) {
-          this.vfx.spawnBlinkBeam(coin.x, coin.y, target.x, target.y - 48, 0x22c55e, 0xfef08a);
-          const baseAtk = 22 * this.stats.damageMult;
-          const venomDmg = Math.round(baseAtk * 1.25 * (isLastBulletCrit ? 1.35 : 1));
-          target.poisonTimer = 5.0;
-          target.poisonTickAcc = 0;
-          target.poisonTickCount = 0;
-          // Denrai Bounty Buff: Green Sweet Spot restores +2 ammo & reduces Q High Noon cooldown by 20%!
-          this.denraiAmmo = Math.min(this.denraiMaxAmmo, this.denraiAmmo + 2);
-          const maxQ = this.baseSkillQCooldown * this.getEffectiveCooldownMult();
-          this.skillQCooldown = Math.max(0, this.skillQCooldown - maxQ * 0.2);
-
-          this.applyDirectDamage(f, target, venomDmg, true, false);
-          this.vfx.spawnFloatingText(
-            target.x,
-            target.y - 126 * target.scale,
-            'VENOM +25%! (+2 ĐẠN)',
-            0x4ade80,
-            22
-          );
-          this.pushEvent('venom', 'PERFECT ANGLE — VENOM +25% & +2 ĐẠN!');
-        }
-      } else if (info.zone === 'danger' && !this.isDenraiStealthed(f)) {
-        // RED DANGER ZONE -> SELF RICOCHET RIGHT BACK INTO DENRAI!!
-        sound.playBlock();
-        sound.playHit(true);
-        this.vfx.spawnBlinkBeam(coin.x, coin.y, f.x, f.y - 50, 0xf43f5e, 0xfef08a);
-        this.vfx.spawnImpact(f.x, f.y - 52, (f.facing * -1) as 1 | -1, f.palette, true, 0.85);
-
-        const selfDmg = 18;
-        f.hp = Math.max(1, f.hp - selfDmg); // Hilarious painful punish without unfair instant 0-HP glitch
-        f.flashTimer = 0.16;
-        f.vx = -f.facing * 240;
-        f.state = 'hit';
-        f.stateTime = 0;
-        f.stateDuration = 0.34;
-        f.currentAttack = null;
-        this.shakeIntensity = Math.max(this.shakeIntensity, 12);
-        this.vfx.spawnFloatingText(f.x, f.y - 114, `SELF RICOCHET! -${selfDmg}`, 0xf43f5e, 22);
-        this.pushEvent('venom', 'SELF RICOCHET!!');
-      } else if (info.zone !== 'danger') {
-        // AMBER DEFLECT ZONE -> Fires a real physical bullet along the deflected angle (may hit another enemy or miss!)
-        sound.playBlock();
-        this.vfx.spawnBlockClash(coin.x, coin.y, f.facing);
-        const speed = 1520;
-        this.bullets.push({
-          x: coin.x,
-          y: coin.y,
-          vx: info.reflectDirX * speed,
-          vy: info.reflectDirY * speed,
-          damage: Math.round(20 * this.stats.damageMult),
-          isCrit: false,
-          isVenom: true,
-          life: 0.72,
-          trail: [{ x: coin.x, y: coin.y }],
-        });
-        this.vfx.spawnFloatingText(coin.x, coin.y - 24, `DEFLECTED (${Math.round(info.deg)}°)`, 0xfbbf24, 18);
-      }
-
-      if (this.denraiAmmo <= 0) this.startDenraiReload();
-      return;
-    }
-
-    // Standard / Aerial Revolver Shot — 360° Free-Aim toward clicked mouse position to max range!
-    const aimAngle = f.isPlayer ? this.denraiAimAngle : isAerial ? (f.facing > 0 ? 0.58 : Math.PI - 0.58) : (f.facing > 0 ? 0 : Math.PI);
-    const dirX = Math.cos(aimAngle);
-    const dirY = Math.sin(aimAngle);
-    const trueMuzzleX = f.joints.handR.x + dirX * 24 * f.scale;
-    const trueMuzzleY = f.joints.handR.y + dirY * 24 * f.scale;
-
-    sound.playGunshot(isLastBulletCrit);
-    if (showMuzzle) this.vfx.spawnImpact(trueMuzzleX, trueMuzzleY, f.facing, f.palette, isLastBulletCrit, 0.55);
-    this.shakeIntensity = Math.max(this.shakeIntensity, isLastBulletCrit ? 9 : 4.5);
-
-    const speed = DENRAI_REVOLVER.speed;
-    const vx = dirX * speed;
-    const vy = dirY * speed;
-    const dmg = Math.round(DENRAI_REVOLVER.shotDamage * this.stats.damageMult *
-      (isLastBulletCrit ? DENRAI_REVOLVER.lastShotMultiplier : 1));
-
-    this.bullets.push({
-      x: trueMuzzleX,
-      y: trueMuzzleY,
-      vx,
-      vy,
-      damage: dmg,
-      isCrit: isLastBulletCrit,
-      isVenom: false,
-      life: DENRAI_REVOLVER.lifetime,
-      trail: [{ x: trueMuzzleX, y: trueMuzzleY }],
-    });
-
-    if (this.denraiAmmo <= 0) this.startDenraiReload();
+    fireDenraiShotAction(this.buildDenraiHost(), f, isAerial);
   }
 
   private updateBullets(dt: number): void {
-    const p = this.player;
-    for (let i = this.bullets.length - 1; i >= 0; i--) {
-      const b = this.bullets[i];
-      const shotOrigin = b.origin ?? (b.origin = { x: b.x, y: b.y });
-      const previous = { x: b.x, y: b.y };
-      b.life -= dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      b.trail.push({ x: b.x, y: b.y });
-      if (b.trail.length > 7) b.trail.shift();
-
-      let hit = false;
-      for (const e of this.targetableEnemies()) {
-        if (e.hp <= 0 || e.killed || e.state === 'death' || e.invincibleTimer > 0) continue;
-        const headHit = segmentHitsHead(this.fighterHead(e), previous, b, 6);
-        const bodyHit = Math.abs(e.x - b.x) < 38 && Math.abs(e.y - 48 - b.y) < 58;
-        if (headHit || bodyHit) {
-          hit = true;
-          const bulletSpec: AttackSpec = {
-            ...PLAYER_ATTACKS.denraiShoot,
-            damage: Math.round(b.damage / Math.max(0.01, this.stats.damageMult)),
-            heavy: b.isCrit,
-            knockbackX: b.isCrit ? 360 : 120,
-            knockbackY: b.isCrit ? -180 : -30,
-          };
-          if (b.isVenom && !this.isTakayoRobot(e)) {
-            e.poisonTimer = Math.max(e.poisonTimer, 3.0);
-            e.poisonTickAcc = 0;
-            e.poisonTickCount = 0;
-          }
-          const hpBeforeShot = e.hp;
-          // Denrai Retreat Focus (11s): Basic shots CANNOT be blocked by shields!
-          if (this.characterId === 'denrai' && this.denraiFocusTimer > 0) {
-            const wasBlocking = e.state === 'block';
-            this.applyHit(p, e, bulletSpec, false);
-            if (wasBlocking) {
-              this.vfx.spawnFloatingText(e.x, e.y - 124, 'XUYÊN KHIÊN!', 0xfef08a, 19);
-            }
-          } else {
-            this.resolveIncomingHit(p, e, bulletSpec);
-          }
-          this.trackPvpShot(e, hpBeforeShot, { from: shotOrigin, to: { x: b.x, y: b.y } });
-          break;
-        }
-      }
-
-      if (
-        hit ||
-        b.life <= 0 ||
-        b.y >= this.arena.groundY ||
-        b.y < MIN_AIR_Y - 120 ||
-        b.x < this.arena.arenaLeft ||
-        b.x > this.arena.arenaRight
-      ) {
-        if (!hit && b.y >= this.arena.groundY) {
-          this.vfx.spawnDust(b.x, this.arena.groundY, 0, 4);
-        }
-        this.bullets.splice(i, 1);
-      }
-    }
+    updateDenraiBullets(this.buildDenraiHost(), dt);
   }
 
   private getDenraiHighNoonPath(f: Fighter, aim: Vec2, rightHand: boolean): SonLamShotPath {
@@ -13717,133 +13503,23 @@ export class StickmanGameEngine {
   }
 
   private startDenraiHighNoon(f: Fighter, point: Vec2): void {
-    if (f.isPlayer) this.denraiStealthTimer = 0;
-    else if (this.mode === 'duel') this.duelAi.denraiStealthTimer = 0;
-    const facing = this.getPointFacing(f, point) ?? f.facing;
-    this.beginAttack(f, PLAYER_ATTACKS.denraiHighNoon, facing);
-    f.denraiHighNoonPoint = point;
-    f.vx = -facing * 740;
-    f.vy = -280;
-    sound.playHighNoonBell();
-    if (this.showFighterMovementVfx(f)) this.vfx.spawnDust(f.x, f.y, facing, 14);
-    const { from, to } = this.getDenraiHighNoonPath(f, point, true);
-    const marker = Math.hypot(point.x - from.x, point.y - from.y) <= DENRAI_Q.range ? point : to;
-    this.vfx.spawnAuraRing(marker.x, marker.y, 0xfbbf24, DENRAI_Q.bodyRadius);
+    startDenraiHighNoonAction(this.buildDenraiHost(), f, point);
   }
 
   private spawnDenraiCoin(f: Fighter): void {
-    this.tossedCoins = [
-      {
-        id: this.nextId++,
-        x: f.x + f.facing * 64,
-        y: f.y - 84,
-        vx: f.facing * 125,
-        vy: -DENRAI_E.coinLaunchSpeed,
-        spinAngle: 0.3,
-        spinSpeed: 5.2, // Smooth readable spin so player can time the glowing face angle!
-        life: DENRAI_E.coinLifetime,
-        maxLife: DENRAI_E.coinLifetime,
-      },
-    ];
+    spawnDenraiCoinAction(this.buildDenraiHost(), f);
   }
 
   private updateTossedCoins(dt: number): void {
-    for (let i = this.tossedCoins.length - 1; i >= 0; i--) {
-      const c = this.tossedCoins[i];
-      c.life -= dt;
-      c.vy += DENRAI_E.coinGravity * dt;
-      c.x += c.vx * dt;
-      c.y += c.vy * dt;
-      c.spinAngle += c.spinSpeed * dt;
-
-      // In Lobby preview, auto-fire Denrai's shot right when coin enters the 72°..108° green sweet spot!
-      const info = this.getCoinAngleInfo(c);
-      if (
-        c.lobbyAutoShoot &&
-        this.phase === 'lobby' &&
-        c.life < c.maxLife - 0.35 &&
-        info.zone === 'perfect'
-      ) {
-        c.lobbyAutoShoot = false;
-        this.beginAttack(this.player, PLAYER_ATTACKS.denraiShoot);
-      }
-
-      if (c.life <= 0 || c.y >= this.arena.groundY - 6) {
-        this.vfx.spawnDust(c.x, Math.min(c.y, this.arena.groundY), 0, 4);
-        this.tossedCoins.splice(i, 1);
-      }
-    }
+    updateDenraiTossedCoins(this.buildDenraiHost(), dt);
   }
 
-  // --- CHIND RADAR 20M SPEAR, SAKURA PETALS, GRAB-THROW & RONIN FIRE WAVE ---
-
   private getChindRadarAngle(): number {
-    // Sweeps continuously between -0.82 rad (~-47 deg up) and +0.46 rad (~+26 deg down) with NO assist!
-    const mid = -0.18;
-    const amp = 0.64;
-    return mid + Math.sin(this.chindRadarPhase) * amp;
+    return computeChindRadarAngle(this.chindRadarPhase);
   }
 
   private fireChindSpearE(): void {
-    const p = this.player;
-    this.chindAimTimer = 0;
-    this.chindLockedAngle = this.getChindRadarAngle();
-    this.beginAttack(p, PLAYER_ATTACKS.chindFireE, p.facing);
-    sound.playFireSpear();
-
-    const originX = p.x + p.facing * 18;
-    const originY = p.y - 52;
-    const worldAngle = p.facing === 1 ? this.chindLockedAngle : Math.PI - this.chindLockedAngle;
-    const rangePx = CHIND_E_RANGE_PX; // 10 METERS (500px) piercing chain-spear!
-    const dirX = Math.cos(worldAngle);
-    const dirY = Math.sin(worldAngle);
-    const endX = Math.max(this.arena.arenaLeft + 20, Math.min(this.arena.arenaRight - 20, originX + dirX * rangePx));
-    const endY = Math.min(this.arena.groundY - 6, originY + dirY * rangePx);
-
-    this.chindFireEndX = endX;
-    this.chindFireEndY = endY;
-    this.chindFireChainTimer = 0.42;
-
-    this.vfx.spawnBlinkBeam(originX, originY, endX, endY, 0xf97316, 0xfef08a);
-    this.shakeIntensity = Math.max(this.shakeIntensity, 20);
-    this.screenFlashColor = 0xffedd5;
-    this.screenFlashAlpha = 0.24;
-
-    // Check EVERY living enemy along the 20m piercing ray (pierces through all enemies!)
-    const baseBurst = Math.round(58 * 2.2 * this.getEffectiveDamageMult()); // +120% BURST!
-    let hitCount = 0;
-    for (const e of this.targetableEnemies()) {
-      if (e.state === 'death' || e.invincibleTimer > 0) continue;
-      const from = { x: originX, y: originY };
-      const to = { x: endX, y: endY };
-      if (segmentDistance({ x: e.x, y: e.y - 48 * e.scale }, from, to) <= 58 ||
-          segmentHitsHead(this.fighterHead(e), from, to, 12)) {
-        hitCount++;
-        if (e.isBoss) {
-          e.bossControlSlowTimer = Math.max(e.bossControlSlowTimer ?? 0, 0.85);
-        } else if (!this.isFighterControlImmune(e)) {
-          e.currentAttack = null;
-          e.pendingEnemyAttack = null;
-          e.telegraphTimer = 0;
-          e.guardHp = 0;
-          e.blockCooldown = 3.0;
-          e.state = 'impaled';
-          e.stateTime = 0;
-          e.impaleTimer = 0.85 * this.getEffectiveDurationMult();
-          e.vx = dirX * 360;
-          e.vy = -170;
-        }
-        this.applyDirectDamage(p, e, baseBurst, true, true);
-        this.vfx.spawnGroundExplosion(e.x, this.arena.groundY, p.facing, p.palette, false, this.stats.vfxScale);
-        this.vfx.spawnFloatingText(e.x, e.y - 128 * e.scale, 'IMPALED! +120%', 0xfef08a, 24);
-      }
-    }
-
-    if (hitCount >= 2) {
-      this.pushEvent('chind', `MULTI-IMPALE x${hitCount} (+120% BURST)!`);
-    } else if (hitCount === 0) {
-      this.vfx.spawnFloatingText(p.x, p.y - 108, 'SPEAR MISSED!', 0x94a3b8, 19);
-    }
+    fireChindSpearEAction(this.buildChindHost());
   }
 
   private tryChindSubstitute(): boolean {
@@ -13864,248 +13540,28 @@ export class StickmanGameEngine {
     this.pushEvent('chind', 'TRÚNG ĐÒN — MẤT HOA ANH ĐÀO');
   }
 
-  /** ChinD Q Trigger: Shatter into Cherry Blossom Petals across the map, blink to safest spot, draw straight sword! */
   private triggerChindSakuraShatter(): void {
-    const p = this.player;
-    this.chindSubstituteTimer = 0;
-    sound.playSakuraBurst();
-    sound.playBlink();
-
-    const oldX = p.x;
-    const oldY = p.y - 48;
-    this.vfx.spawnAuraRing(oldX, oldY, 0xf472b6, 175);
-
-    // Find safest spot away from nearest enemy!
-    const nearest = this.findNearestEnemy(p.x);
-    let safeX = p.x - p.facing * 240;
-    if (nearest) {
-      const awayDir: 1 | -1 = p.x >= nearest.x ? 1 : -1;
-      safeX = nearest.x + awayDir * 280;
-    }
-    const destX = Math.max(this.arena.arenaLeft + 90, Math.min(this.arena.arenaRight - 90, safeX));
-    if (!this.stoneStopsBlink(p, destX, this.arena.groundY, true)) {
-      p.x = destX;
-      p.y = this.arena.groundY;
-    }
-    p.vx = 0;
-    p.vy = 0;
-    if (nearest) p.facing = nearest.x >= p.x ? 1 : -1;
-    p.invincibleTimer = 0.65;
-    p.currentAttack = null;
-    p.state = 'idle';
-
-    this.vfx.spawnBlinkBeam(oldX, oldY, p.x, p.y - 48, 0xf472b6, 0xfdf2f8);
-    this.screenFlashColor = 0xfce7f3;
-    this.screenFlashAlpha = 0.28;
-
-    this.sakuraPetals = [];
-    const fallRateMult = 1 / this.getEffectiveDurationMult(); // +5% longer in Aberration!
-    const totalPetals = 34;
-    const mapSpan = this.arena.arenaRight - this.arena.arenaLeft - 140;
-    const spacing = mapSpan / totalPetals;
-    for (let i = 0; i < totalPetals; i++) {
-      const baseX = this.arena.arenaLeft + 70 + i * spacing;
-      const px = Math.max(
-        this.arena.arenaLeft + 60,
-        Math.min(this.arena.arenaRight - 60, baseX + (battleRandom() - 0.5) * spacing * 0.85)
-      );
-      const py = this.arena.groundY - 120 - battleRandom() * 340;
-      this.sakuraPetals.push({
-        id: this.nextId++,
-        x: px,
-        y: py,
-        vx: (battleRandom() - 0.5) * 20,
-        vy: (15 + battleRandom() * 17) * fallRateMult,
-        rot: battleRandom() * Math.PI * 2,
-        vRot: (battleRandom() - 0.5) * 3.8,
-        size: 5 + battleRandom() * 3.2,
-        swayPhase: battleRandom() * Math.PI * 2,
-      });
-    }
-
-    this.pushEvent('chind', 'HOA ANH ĐÀO 100M — CLICK BIẾN CHÉM!');
+    triggerChindSakuraShatterAction(this.buildChindHost());
   }
 
-  /** Finds a SAFE airborne/distant petal strictly inside the ACTIVE COMBAT RADIUS (~110..275px of enemy) so ChinD never blinks far away! */
   private findSafeSakuraPetal(): SakuraPetal | null {
     if (this.sakuraPetals.length === 0) return null;
-    const p = this.player;
     const living = this.enemies.filter((e) => e.state !== 'death');
-    const anchorEnemy = this.findNearestEnemy(p.x);
-    const fightX = anchorEnemy ? anchorEnemy.x : p.x;
-
-    let best: SakuraPetal | null = null;
-    let bestScore = -Infinity;
-    for (const pt of this.sakuraPetals) {
-      const distFromFight = Math.abs(pt.x - fightX);
-      // Keep ChinD tightly inside the active combat skirmish (max ~290px from enemy!)
-      if (distFromFight > 290) continue;
-      let minEnemyDist = 300;
-      for (const e of living) {
-        const d = Math.hypot(pt.x - e.x, pt.y - (e.y - 48));
-        if (d < minEnemyDist) minEnemyDist = d;
-      }
-      // Ideal retreat zone: 130..240px from enemy (safe from melee yet 1 click away from diving right back in!)
-      const idealDistPenalty = Math.abs(minEnemyDist - 185) * 0.8;
-      const heightBonus = Math.max(0, this.arena.groundY - pt.y) * 0.25;
-      const score = 300 - idealDistPenalty + heightBonus;
-      if (score > bestScore) {
-        bestScore = score;
-        best = pt;
-      }
-    }
-
-    // Fallback: closest petal to the fight center if none are currently inside 290px
-    if (!best) {
-      let closest = this.sakuraPetals[0];
-      let closestD = Infinity;
-      for (const pt of this.sakuraPetals) {
-        const d = Math.abs(pt.x - fightX);
-        if (d < closestD) {
-          closestD = d;
-          closest = pt;
-        }
-      }
-      return closest;
-    }
-    return best;
-  }
-
-  /** ChinD 7★ Blossom Blink-Slash [LMB]: Blinks to CLICKED spot & strikes (Super CRIT on hit; graze-through leaves 10% ATK Vết Sát up to 12!). Press [RMB] to manually blink to another petal! */
-  private performChindPetalBlinkSlash(clickWorld?: Vec2): void {
-    const p = this.player;
-    if (this.sakuraPetals.length === 0) return;
-
-    const oldX = p.x;
-    const oldY = p.y - 48;
-
-    let targetX: number;
-    let targetY: number;
-    if (clickWorld) {
-      targetX = clickWorld.x;
-      targetY = Math.min(this.arena.groundY, Math.max(MIN_AIR_Y + 35, clickWorld.y + 38));
-    } else if (this.phase === 'playing' && this.hasMousePos) {
-      const m = this.getMouseWorldPos();
-      targetX = m.x;
-      targetY = Math.min(this.arena.groundY, Math.max(MIN_AIR_Y + 35, m.y + 38));
-    } else {
-      const nearest = this.findNearestEnemy(p.x);
-      targetX = nearest ? nearest.x - p.facing * 42 : p.x + p.facing * 180;
-      targetY = nearest ? nearest.y : this.arena.groundY;
-    }
-
-    // Restrict blink target within active combat range (~320px of enemy / fight) so ChinD stays in the battle!
-    const combatAnchor = this.findNearestEnemy(p.x);
-    const anchorX = combatAnchor ? combatAnchor.x : p.x;
-    const maxCombatBlink = 320;
-    if (Math.abs(targetX - anchorX) > maxCombatBlink) {
-      targetX = anchorX + Math.sign(targetX - anchorX) * maxCombatBlink;
-    }
-
-    const clampedX = Math.max(this.arena.arenaLeft + 55, Math.min(this.arena.arenaRight - 55, targetX));
-    const destY = targetY;
-    if (this.stoneStopsBlink(p, clampedX, destY, true)) return;
-
-    // Check if LMB was clicked directly ON an enemy (Direct Super CRIT) vs past/behind an enemy (Dash-Through Touch-Cut!)
-    const directEnemyAtDest = this.enemies.some(
-      (e) => e.state !== 'death' && Math.hypot(e.x - clampedX, e.y - 48 - (destY - 48)) <= 86
+    const anchorEnemy = this.findNearestEnemy(this.player.x);
+    return findSafeSakuraPetalFromList(
+      this.sakuraPetals,
+      anchorEnemy ? anchorEnemy.x : this.player.x,
+      living,
+      this.arena.groundY
     );
-    const markEnemies = this.enemies.map((e) => ({
-      id: e.id,
-      x: e.x,
-      y: e.y,
-      hp: e.hp,
-      maxHp: e.maxHp,
-      isBoss: e.isBoss,
-      isDummy: e.isDummy,
-      state: e.state,
-      combatWeakenTimer: e.combatWeakenTimer,
-    }));
-
-    this.chindMarks.recordPendingBlinkPath(oldX, oldY, clampedX, destY - 48);
-
-    if (!directEnemyAtDest && this.chindMarks.pathCrossesAnyEnemy(oldX, oldY, clampedX, destY - 48, markEnemies)) {
-      // Missed directly, but path crosses enemy -> perform snappy 0.22s Blossom Dash-Through!
-      // Player can tap LMB right on enemy contact to carve a Blood Suture Cut (1/7) & blink straight to (clampedX, destY)!
-      p.facing = clampedX >= oldX ? 1 : -1;
-      p.invincibleTimer = Math.max(p.invincibleTimer, 0.26);
-      this.chindBlossomDash = {
-        startX: p.x,
-        startY: p.y,
-        destX: clampedX,
-        destY,
-        timer: 0,
-        duration: 0.22,
-      };
-      this.vfx.spawnBlinkBeam(oldX, oldY, clampedX, destY - 48, 0xf472b6, 0xfdf2f8);
-      sound.playDash(true);
-      return;
-    }
-
-    p.x = clampedX;
-    p.y = destY;
-    p.vx = 0;
-    p.vy = 0;
-    const nearest = this.findNearestEnemy(p.x);
-    if (nearest) p.facing = nearest.x >= p.x ? 1 : -1;
-    else p.facing = clampedX >= oldX ? 1 : -1;
-    p.invincibleTimer = Math.max(p.invincibleTimer, 0.14);
-
-    this.chindPetalSlashPendingRetreat = true;
-    this.chindPetalSlashHitAny = false;
-
-    this.vfx.spawnBlinkBeam(oldX, oldY, p.x, p.y - 48, 0xf472b6, 0xfdf2f8);
-    this.vfx.spawnAuraRing(p.x, p.y - 48, 0xf472b6, 68);
-    sound.playBlink();
-    this.beginAttack(p, PLAYER_ATTACKS.chindPetalSlash);
   }
 
-  /**
-   * ChinD 7★ [RMB — Right Click during Blossom Phase]:
-   * Manually blink away to another Sakura Petal! Without pressing RMB, ChinD stays exposed after LMB slash!
-   * Zero petals consumed!
-   */
+  private performChindPetalBlinkSlash(clickWorld?: Vec2): void {
+    performChindPetalBlinkSlashAction(this.buildChindHost(), clickWorld);
+  }
+
   private performChindPetalBlinkToPetal(clickWorld?: Vec2): void {
-    const p = this.player;
-    if (this.sakuraPetals.length === 0 || this.dodgeCooldown > 0) return;
-    if (p.state === 'death' || p.state === 'stunned' || p.state === 'knockback' || p.state === 'getup') return;
-
-    // Pick another sakura petal at least 90px away (favoring cursor position, else safe petal away from enemies!)
-    const candidates = this.sakuraPetals.filter((pt) => Math.hypot(pt.x - p.x, pt.y - (p.y - 48)) >= 90);
-    let chosen: SakuraPetal | null = null;
-    if (candidates.length > 0 && clickWorld) {
-      let bestScore = Infinity;
-      for (const pt of candidates) {
-        const dCursor = Math.hypot(pt.x - clickWorld.x, pt.y - clickWorld.y);
-        if (dCursor < bestScore) {
-          bestScore = dCursor;
-          chosen = pt;
-        }
-      }
-    }
-    if (!chosen) chosen = this.findSafeSakuraPetal();
-    if (!chosen) return;
-
-    const destX = Math.max(this.arena.arenaLeft + 55, Math.min(this.arena.arenaRight - 55, chosen.x));
-    const destY = Math.min(this.arena.groundY, Math.max(MIN_AIR_Y + 35, chosen.y + 42));
-    if (this.stoneStopsBlink(p, destX, destY, true)) return;
-    const oldX = p.x;
-    const oldY = p.y - 48;
-    p.currentAttack = null;
-    p.bufferedAttack = false;
-    p.x = destX;
-    p.y = destY;
-    p.vx = 0;
-    p.vy = -30;
-    p.state = p.y < this.arena.groundY - 12 ? 'fall' : 'idle';
-    p.invincibleTimer = Math.max(p.invincibleTimer, 0.24);
-    this.dodgeCooldown = 0.18;
-    const nearest = this.findNearestEnemy(p.x);
-    if (nearest) p.facing = nearest.x >= p.x ? 1 : -1;
-
-    this.vfx.spawnBlinkBeam(oldX, oldY, p.x, p.y - 48, 0xf472b6, 0xfdf2f8);
-    this.vfx.spawnAuraRing(chosen.x, chosen.y, 0xfdf2f8, 56);
-    sound.playBlink();
+    performChindPetalBlinkToPetalAction(this.buildChindHost(), clickWorld);
   }
 
   private buildChinDMarksCtx() {
@@ -14168,279 +13624,46 @@ export class StickmanGameEngine {
     this.chindMarks.resolvePetalSlashOutcome(this.chindPetalSlashHitAny, this.buildChinDMarksCtx());
   }
 
-  /** ChinD [R]: Grab nearby enemy overhead and HURL them into other enemies for a Domino Pile-Up! */
   private tryChindGrabThrow(): void {
-    if (this.characterId !== 'chind') return;
-    const p = this.player;
-    if (this.isPlayerActionLocked(p) || this.chindGrabCooldown > 0) return;
-
-    // Find closest enemy within 155px
-    let target: Fighter | null = null;
-    let bestD = 155;
-    for (const e of this.targetableEnemies()) {
-      if (e.hp <= 0 || e.killed || e.state === 'death' || e.state === 'grabbed' ||
-        this.isFighterControlImmune(e) || this.isEnemyHardControlImmune(e)) continue;
-      const d = Math.abs(e.x - p.x);
-      if (d < bestD && Math.abs(e.y - p.y) < 110) {
-        bestD = d;
-        target = e;
-      }
-    }
-
-    if (!target) {
-      this.vfx.spawnFloatingText(p.x, p.y - 104, 'QUÁ XA ĐỂ BÊ [R]!', 0x94a3b8, 17);
-      return;
-    }
-
-    const moveDir = this.getMoveInput();
-    if (moveDir !== 0) p.facing = moveDir;
-    else p.facing = target.x >= p.x ? 1 : -1;
-
-    this.chindGrabCooldown = 2.4 * this.getEffectiveCooldownMult();
-    this.chindGrabbedEnemy = target;
-    target.currentAttack = null;
-    target.pendingEnemyAttack = null;
-    target.telegraphTimer = 0;
-    target.state = 'grabbed';
-    target.stateTime = 0;
-    target.thrownHitIds.clear();
-
-    this.beginAttack(p, PLAYER_ATTACKS.chindGrabThrow);
-    this.vfx.spawnFloatingText(p.x, p.y - 122, 'GRAB & THROW!', 0xf472b6, 20);
+    tryChindGrabThrowAction(this.buildChindHost());
   }
 
-  /** ChinD [F] Toggle: Call distant Sakura Petals into combat range to keep blinking, or press F again to cancel for safety! */
   private toggleChindPetalRecall(): void {
-    if (this.characterId !== 'chind') return;
-    const p = this.player;
-    if (this.sakuraPetals.length === 0) {
-      this.chindPetalRecallActive = false;
-      this.vfx.spawnFloatingText(p.x, p.y - 104, 'CHƯA CÓ HOA [Q]!', 0x94a3b8, 17);
-      return;
-    }
-    this.chindPetalRecallActive = !this.chindPetalRecallActive;
-    if (this.chindPetalRecallActive) {
-      sound.playSakuraBurst();
-      this.vfx.spawnAuraRing(p.x, p.y - 48, 0xf472b6, 130);
-      this.vfx.spawnFloatingText(p.x, p.y - 118, 'F — GỌI HOA BAY VỀ!', 0xfbcfe8, 21);
-      this.pushEvent('chind', 'GỌI HOA ANH ĐÀO BAY VỀ VÙNG CHIẾN!');
-    } else {
-      this.vfx.spawnFloatingText(p.x, p.y - 118, 'F — HỦY GỌI HOA (AN TOÀN)', 0x94a3b8, 19);
-    }
-    this.emitHud(true);
+    toggleChindPetalRecallAction(this.buildChindHost());
   }
 
   private countNearbySakuraPetals(): number {
     if (this.sakuraPetals.length === 0 || !this.player) return 0;
     const nearest = this.findNearestEnemy(this.player.x);
-    const anchorX = nearest ? nearest.x : this.player.x;
-    let count = 0;
-    for (const pt of this.sakuraPetals) {
-      if (Math.abs(pt.x - anchorX) <= 290) count++;
-    }
-    return count;
+    return countNearbySakuraPetalsFromList(this.sakuraPetals, nearest ? nearest.x : this.player.x);
   }
 
   private updateSakuraPetals(dt: number): void {
-    if (this.sakuraPetals.length === 0) {
-      this.chindPetalRecallActive = false;
-      return;
-    }
-
-    const nearest = this.player ? this.findNearestEnemy(this.player.x) : null;
-    const anchorX = nearest ? nearest.x : this.player?.x ?? ARENA_CENTER_X;
-    const nearbyCount = this.countNearbySakuraPetals();
-    // When Recall [F] is toggled ON and combat-zone petals are running low (< 8), pull distant petals swiftly into combat!
-    const pullIntoCombat = this.chindPetalRecallActive && nearbyCount < 8;
-
-    for (let i = this.sakuraPetals.length - 1; i >= 0; i--) {
-      const pt = this.sakuraPetals[i];
-      const dxToCombat = anchorX - pt.x;
-      const distX = Math.abs(dxToCombat);
-
-      if (pullIntoCombat && distX > 180) {
-        // Swirling pink breeze pulls distant map petals smoothly right into combat range!
-        const pullSpeed = Math.min(540, 290 + distX * 0.22);
-        const dir = Math.sign(dxToCombat);
-        pt.x += dir * pullSpeed * dt;
-        // Gently buoy upward while traveling so recalled petals don't vanish on floor before arriving!
-        const targetY = this.arena.groundY - 195 + Math.sin(this.clock * 4 + pt.swayPhase) * 60;
-        pt.y += (targetY - pt.y) * Math.min(1, dt * 2.4);
-        pt.rot += pt.vRot * 2.4 * dt;
-      } else {
-        pt.x += (pt.vx + Math.sin(this.clock * 2.6 + pt.swayPhase) * 26) * dt;
-        pt.y += pt.vy * dt;
-        pt.rot += pt.vRot * dt;
-      }
-      // Touch ground => vanish!
-      if (pt.y >= this.arena.groundY - 3) {
-        this.sakuraPetals.splice(i, 1);
-      }
-    }
-
-    if (this.sakuraPetals.length === 0) {
-      this.chindPetalRecallActive = false;
-    }
+    updateChindSakuraPetals(this.buildChindHost(), dt);
   }
 
   private activateDenraiBackstepFocus(): void {
-    const wasActive = this.denraiFocusTimer > 0;
-    this.denraiFocusTimer = 11.0;
-    if (!wasActive && this.player) {
-      if (this.showFighterMovementVfx(this.player)) {
-        this.vfx.spawnAuraRing(this.player.x, this.player.y - 52, 0xf59e0b, 105);
-        this.vfx.spawnFloatingText(this.player.x, this.player.y - 126, '+30% TẦM NHÌN & XUYÊN KHIÊN (11s)!', 0xfef08a, 18);
-      }
-      this.pushEvent('combo', 'LÙI LẠI — +30% TẦM NHÌN & ĐẠN XUYÊN KHIÊN (11s)!');
-    }
+    activateDenraiBackstepFocusAction(this.buildDenraiHost());
   }
 
   private spawnRoninFireWave(f: Fighter): void {
-    // Power 8/9 Upgrade: Twin Blazing Fire Waves + Heal 12 HP + +15% Move Speed for 3s!
-    for (const offset of [0, 32]) {
-      this.fireWaves.push({
-        x: f.x + f.facing * (45 + offset),
-        y: f.y - 52,
-        vx: f.facing * (780 + offset * 4),
-        facing: f.facing,
-        radius: 74 * this.stats.vfxScale,
-        damage: Math.round(32 * this.getEffectiveDamageMult()),
-        life: 0.78,
-        maxLife: 0.78,
-        hitIds: new Set(),
-      });
-    }
-    sound.playSkillE();
-    this.healFighter(f, 12);
-    this.roninSpeedBoostTimer = 3.0;
-    this.vfx.spawnFloatingText(f.x, f.y - 118, 'SONG KIẾM Ý +12 HP & +15% TỐC CHẠY!', 0xfbbf24, 19);
+    spawnRoninFireWavesAction(this.buildRoninHost(), f);
   }
 
   private updateFireWaves(dt: number): void {
-    const p = this.player;
-    for (let i = this.fireWaves.length - 1; i >= 0; i--) {
-      const fw = this.fireWaves[i];
-      const previous = { x: fw.x, y: fw.y };
-      fw.life -= dt;
-      fw.x += fw.vx * dt;
-      for (const e of this.targetableEnemies()) {
-        if (e.state === 'death' || e.invincibleTimer > 0 || fw.hitIds.has(e.id)) continue;
-        if ((Math.abs(e.x - fw.x) < fw.radius * 0.85 && Math.abs(e.y - 48 * e.scale - fw.y) < fw.radius * 1.1) ||
-            segmentHitsHead(this.fighterHead(e), previous, fw, fw.radius * 0.65)) {
-          fw.hitIds.add(e.id);
-          this.applyDirectDamage(p, e, fw.damage, true, false);
-        }
-      }
-      if (fw.life <= 0 || fw.x < this.arena.arenaLeft || fw.x > this.arena.arenaRight) {
-        this.fireWaves.splice(i, 1);
-      }
-    }
+    updateRoninFireWaves(this.buildRoninHost(), dt);
   }
 
-  // --- AETHER MAGE: MAGIC POUCHES, 180° LIGHTNING BEAM, 7s STORM & MAGIC DAMAGE PIPELINE ---
-
   private spawnAetherMagicPouch(f: Fighter, isAerial: boolean): void {
-    sound.playPouchThrow();
-    const ox = f.joints.handL.x + f.facing * 14;
-    const oy = f.joints.handL.y;
-    const dmg = Math.round((isAerial ? 26 : 24) * this.getEffectiveDamageMult());
-    this.magicPouches.push({
-      x: ox,
-      y: oy,
-      vx: f.facing * (isAerial ? 660 : 780),
-      vy: isAerial ? 260 : -155,
-      rot: 0,
-      damage: dmg,
-      life: 1.2,
-      trail: [{ x: ox, y: oy }],
-    });
+    spawnAetherMagicPouchAction(this.buildAetherHost(), f, isAerial);
   }
 
   private updateMagicPouches(dt: number): void {
-    const p = this.player;
-    for (let i = this.magicPouches.length - 1; i >= 0; i--) {
-      const mp = this.magicPouches[i];
-      const previous = { x: mp.x, y: mp.y };
-      mp.life -= dt;
-      mp.vy += 480 * dt;
-      mp.x += mp.vx * dt;
-      mp.y += mp.vy * dt;
-      mp.rot += 11 * dt;
-      mp.trail.push({ x: mp.x, y: mp.y });
-      if (mp.trail.length > 8) mp.trail.shift();
-
-      let exploded = false;
-      for (const e of this.targetableEnemies()) {
-        if (e.state === 'death' || e.invincibleTimer > 0) continue;
-        if ((Math.abs(e.x - mp.x) < 44 && Math.abs(e.y - 48 * e.scale - mp.y) < 58) ||
-            segmentHitsHead(this.fighterHead(e), previous, mp, 8)) {
-          exploded = true;
-          break;
-        }
-      }
-
-      if (exploded || mp.y >= this.arena.groundY - 4 || mp.life <= 0) {
-        const ex = mp.x;
-        const ey = Math.min(this.arena.groundY - 8, mp.y);
-        this.vfx.spawnAuraRing(ex, ey, 0x38bdf8, 86 * this.stats.vfxScale);
-        this.vfx.spawnImpact(ex, ey, p.facing, p.palette, false, this.stats.vfxScale * 0.9);
-        // Splash Magic Damage to all enemies within 78px of pouch detonation!
-        for (const e of this.targetableEnemies()) {
-          if (e.state === 'death' || e.invincibleTimer > 0) continue;
-          const center = { x: ex, y: ey };
-          const splash = 82 * this.stats.vfxScale;
-          if (Math.hypot(e.x - ex, e.y - 48 * e.scale - ey) <= splash ||
-              segmentHitsHead(this.fighterHead(e), center, center, splash)) {
-            this.applyMagicDamage(p, e, mp.damage, false, false, 0);
-          }
-        }
-        this.magicPouches.splice(i, 1);
-      }
-    }
+    updateAetherMagicPouches(this.buildAetherHost(), dt);
   }
 
   private updateStormStrikes(dt: number): void {
-    const p = this.player;
-    for (let i = this.stormStrikes.length - 1; i >= 0; i--) {
-      const st = this.stormStrikes[i];
-      st.timer += dt;
-
-      if (st.phase === 'telegraph') {
-        if (st.timer >= st.telegraphDuration) {
-          st.phase = 'strike';
-          st.timer = 0;
-          sound.playThunderStrike();
-          this.shakeIntensity = Math.max(this.shakeIntensity, 13);
-          this.vfx.spawnAuraRing(st.x, this.arena.groundY - 4, 0x38bdf8, 128);
-          this.vfx.spawnGroundExplosion(st.x, this.arena.groundY, p.facing, p.palette, false, 0.95);
-
-          // Hit any enemy caught inside the thunderbolt strike zone!
-          const strikeDmg = Math.round(32 * this.getEffectiveDamageMult());
-          for (const e of this.targetableEnemies()) {
-            if (e.state === 'death' || st.hitIds.has(e.id)) continue;
-            if (Math.abs(e.x - st.x) <= 74 && e.invincibleTimer <= 0) {
-              st.hitIds.add(e.id);
-              // Stun 1.2s + Electrified/Numb (0.3s attack slowdown per strike!; Boss: slow 25% per Boss rule)
-              if (!e.isBoss) {
-                e.currentAttack = null;
-                e.pendingEnemyAttack = null;
-                e.telegraphTimer = 0;
-                e.state = 'stunned';
-                e.stateTime = 0;
-                e.stunTimer = Math.max(e.stunTimer, 1.2);
-              } else {
-                e.slowTimer = Math.max(e.slowTimer, 1.8);
-              }
-              e.electrifiedTimer = Math.min(4.5, e.electrifiedTimer + 1.8);
-              e.aiCooldown += 0.3; // Immediate +0.3s attack slowdown per lightning bolt!
-              this.applyMagicDamage(p, e, strikeDmg, true, true, 0, e.isBoss ? 'SÉT CHẬM (TÊ)' : 'SÉT STUN 1.2s! (TÊ)');
-            }
-          }
-        }
-      } else if (st.timer >= st.strikeDuration) {
-        this.stormStrikes.splice(i, 1);
-      }
-    }
+    updateAetherStormStrikes(this.buildAetherHost(), dt);
   }
 
   /** Magic Damage Pipeline: mitigated by target's Magic Armor (Giáp Phép), reduced by magicPenPct (e.g. +15% on Aether E!) */
@@ -15672,41 +14895,8 @@ export class StickmanGameEngine {
 
   /** Ronin Q Ground/Platform Landing: 5m (~310px) 2.0s Stun + 3.0s 20% Damage Reduction! */
   private triggerRoninQLandingStun(f: Fighter): void {
-    f.roninSlamTriggered = true;
-    const vfxScale = this.stats.vfxScale;
     const impactY = f.y;
-    this.roninDmgResistTimer = 3.0; // 20% Damage Resist for 3 seconds!
-
-    sound.playUltimateBlast();
-    this.vfx.spawnAirPillar(f.x, impactY, f.palette, vfxScale, true);
-    this.vfx.spawnGroundExplosion(f.x, impactY, f.facing, f.palette, true, vfxScale);
-    this.vfx.spawnAuraRing(f.x, impactY, 0xfef08a, 315); // Visual 5m stun ring!
-    this.shakeIntensity = Math.max(this.shakeIntensity, 24);
-    this.screenFlashColor = 0xffedd5;
-    this.screenFlashAlpha = 0.32;
-    this.targetZoom = 1;
-
-    // Stun ALL enemies within 5m (~310px) for 2.0 seconds! (Boss gets slow + guard break)
-    const stunRadius = 315;
-    for (const e of this.enemies) {
-      if (e.state === 'death') continue;
-      if (Math.abs(e.x - f.x) <= stunRadius && Math.abs(e.y - impactY) <= 185) {
-        if (!e.isBoss) {
-          e.currentAttack = null;
-          e.pendingEnemyAttack = null;
-          e.telegraphTimer = 0;
-          e.state = 'stunned';
-          e.stateTime = 0;
-          e.stunTimer = 2.0;
-        } else {
-          e.slowTimer = Math.max(e.slowTimer, 2.0);
-        }
-        e.guardHp = 0;
-        e.blockCooldown = 2.5;
-        this.applyDirectDamage(f, e, Math.round(40 * this.stats.damageMult), true, true);
-        this.vfx.spawnFloatingText(e.x, e.y - 124 * e.scale, e.isBoss ? 'PHÁ GIÁP!' : 'STUNNED 2s!', 0xfef08a, 21);
-      }
-    }
+    triggerRoninQLandingStunAction(this.buildRoninHost(), f);
     if (this.terrain.enabled) {
       this.terrain.damagePillarsInRadius(f.x, impactY - 30, 190, 90, this.buildTerrainCallbacks());
     }
@@ -15855,7 +15045,7 @@ export class StickmanGameEngine {
             f.vy = 1480;
             f.vx = 0;
             if (this.phase === 'playing') {
-              this.skillQCooldown = Math.max(0.5, this.skillQCooldown * 0.1);
+              this.skillQCooldown = computeRoninQCancelRefund(this.skillQCooldown);
             }
             this.vfx.spawnFloatingText(f.x, f.y - 128, 'KHÔNG BẮN KIẾM — HOÀN 90% CD Q!', 0x4ade80, 21);
             this.pushEvent('ultimate', 'KHÔNG BẮN 15 KIẾM — ĐÁP ĐẤT BÙNG NỔ & HOÀN 90% CD Q!');
@@ -17193,31 +16383,11 @@ export class StickmanGameEngine {
     }
   }
 
-  /** Alkone Blood Rage hit hook: STRICT 5s cap (-15% speed), +1 Rage Stack, 5-10% Lifesteal, 10+ stacks = +100% Crit! */
   private applyAlkoneBloodRageHitBonus(
     attacker: Fighter,
     baseDmg: number
   ): { dmg: number; isRageCrit: boolean } {
-    if (!attacker.isPlayer || this.characterId !== 'alkone' || this.alkoneBloodRageTimer <= 0) {
-      return { dmg: baseDmg, isRageCrit: false };
-    }
-
-    this.alkoneRageStacks++;
-
-    const isRageCrit = this.alkoneRageStacks >= 6;
-    const dmg = isRageCrit ? Math.round(baseDmg * 1.38) : baseDmg; // Rebalanced: +38% DMG at 6+ stacks
-
-    // Lifesteal 5% -> 9% scaling smoothly with Rage stacks
-    const lifestealRate = 0.05 + Math.min(1, this.alkoneRageStacks / 6) * 0.04;
-    const heal = Math.max(1, Math.round(dmg * lifestealRate));
-    this.healFighter(attacker, heal);
-    this.vfx.spawnFloatingText(attacker.x, attacker.y - 102, `+${heal}`, 0x4ade80, 16);
-
-    if (this.alkoneRageStacks === 6) {
-      this.pushEvent('combo', '6 RAGE — +38% ST & HÚT MÁU 9%!');
-    }
-
-    return { dmg, isRageCrit };
+    return applyAlkoneBloodRageHitBonusAction(this.buildAlkoneHost(), attacker, baseDmg);
   }
 
   private grantBoeshokoCharge(f: Fighter): void {
@@ -17477,11 +16647,7 @@ export class StickmanGameEngine {
           ? this.stats.magicPenPct + this.relicMods.armorPenBonus * 0.5
           : this.stats.armorPenPct + this.relicMods.armorPenBonus) + takiiroShred;
       const relevantArmor = baseCharStats.damageType === 'magic' ? target.magicArmor : target.armor;
-      if (totalPen > 0 && relevantArmor > 0) {
-        const normalMit = 100 / (100 + relevantArmor);
-        const penMit = 100 / (100 + relevantArmor * Math.max(0, 1 - Math.min(0.85, totalPen)));
-        dmg = Math.round(dmg * (penMit / normalMit));
-      }
+      dmg = resolveArmorPenetrationDamage(dmg, relevantArmor, totalPen);
     }
     if (rolledCrit && attacker.isPlayer && !target.isPlayer) {
       this.vfx.spawnImpactFlareAsset(target.x, target.y - 52, isChindDirectBlossom ? 0xf472b6 : 0xfacc15, (isChindDirectBlossom ? 0.44 : 0.34) * this.stats.vfxScale);
@@ -17633,24 +16799,24 @@ export class StickmanGameEngine {
 
     // Player armor includes gear, relics and Takayo's robot form.
     const effArmor = this.getEffectivePlayerArmor();
-    if (target.isPlayer && effArmor > 0 && !spec.piercesArmor) {
-      dmg = Math.max(1, Math.round(dmg * (100 / (100 + effArmor))));
-    }
-
-    // Ronin 20% Damage Reduction (3s after Q slam!) & Kazetsu Q Slash 30% Damage Reduction!
-    if (target.isPlayer && this.roninDmgResistTimer > 0 && !spec.piercesArmor) {
-      dmg = Math.max(1, Math.round(dmg * 0.8));
-    }
-    if (target.isPlayer && this.characterId === 'alkone' && this.alkoneBloodRageTimer > 0 && !spec.piercesArmor) {
-      dmg = Math.max(1, Math.round(dmg * 0.7));
-      this.vfx.spawnFloatingText(target.x, target.y - 108, 'HUYẾT NỘ -30% ST', 0xfda4af, 16);
-    }
-    if (target.isPlayer && this.characterId === 'kazetsu' && this.kazetsu.isStormDamageReduced()) {
-      dmg = Math.max(1, Math.round(dmg * 0.7));
-    }
+    let tfuneonDmgMult = 1;
+    let tfuneonReflectedDmg = 0;
     if (target.isPlayer && this.characterId === 'tfuneon' && !spec.piercesArmor) {
+      const preSwatMit = resolvePlayerIncomingMitigation({
+        rawDamage: dmg,
+        effectiveArmor: effArmor,
+        piercesArmor: Boolean(spec.piercesArmor),
+        roninDmgResistActive: this.roninDmgResistTimer > 0,
+        alkoneBloodRageActive: false,
+        kazetsuStormReduced: false,
+        tfuneonDmgMult: 1,
+        playingPhase: false,
+        cursedIncomingMult: 1,
+        activeModifier: null,
+        currentShield: 0,
+      });
       const swatRes = this.tfuneon.processIncomingDamage(
-        dmg,
+        preSwatMit.mitigatedDamage,
         this.tfuneon.stance === 'melee',
         attacker.x,
         target.x,
@@ -17658,9 +16824,30 @@ export class StickmanGameEngine {
         (x, y, t, c, s) => this.vfx.spawnFloatingText(x, y, t, c, s),
         (ev) => this.pushEvent('tfuneon', ev)
       );
-      dmg = Math.max(1, Math.round(dmg * swatRes.dmgMult));
-      if (swatRes.reflectedDmg > 0 && !attacker.isPlayer) {
-        this.applyNewHeroDirectDamage(attacker.id, swatRes.reflectedDmg, (attacker.x >= target.x ? 1 : -1) * 140, -40, 0, false, {
+      tfuneonDmgMult = swatRes.dmgMult;
+      tfuneonReflectedDmg = swatRes.reflectedDmg;
+    }
+
+    if (target.isPlayer) {
+      const playerMit = resolvePlayerIncomingMitigation({
+        rawDamage: dmg,
+        effectiveArmor: effArmor,
+        piercesArmor: Boolean(spec.piercesArmor),
+        roninDmgResistActive: this.roninDmgResistTimer > 0,
+        alkoneBloodRageActive: this.characterId === 'alkone' && this.alkoneBloodRageTimer > 0,
+        kazetsuStormReduced: this.characterId === 'kazetsu' && this.kazetsu.isStormDamageReduced(),
+        tfuneonDmgMult,
+        playingPhase: false,
+        cursedIncomingMult: 1,
+        activeModifier: null,
+        currentShield: 0,
+      });
+      dmg = playerMit.mitigatedDamage;
+      if (playerMit.alkoneReduced) {
+        this.vfx.spawnFloatingText(target.x, target.y - 108, 'HUYẾT NỘ -30% ST', 0xfda4af, 16);
+      }
+      if (tfuneonReflectedDmg > 0 && !attacker.isPlayer) {
+        this.applyNewHeroDirectDamage(attacker.id, tfuneonReflectedDmg, (attacker.x >= target.x ? 1 : -1) * 140, -40, 0, false, {
           tag: 'PHẢN 15%!',
         });
       }
@@ -17670,12 +16857,19 @@ export class StickmanGameEngine {
     dmg = rageResult.dmg;
 
     if (target.isPlayer && this.phase === 'playing') {
-      let incomingMult = this.cursedMods.incomingDamageMult;
-      if (this.activeModifier === 'blood_moon') incomingMult *= 1.25;
-      if (this.activeModifier === 'sudden_impact') incomingMult *= 1.2;
-      if (incomingMult !== 1) {
-        dmg = Math.max(1, Math.round(dmg * incomingMult));
-      }
+      dmg = resolvePlayerIncomingMitigation({
+        rawDamage: dmg,
+        effectiveArmor: 0,
+        piercesArmor: true,
+        roninDmgResistActive: false,
+        alkoneBloodRageActive: false,
+        kazetsuStormReduced: false,
+        tfuneonDmgMult: 1,
+        playingPhase: true,
+        cursedIncomingMult: this.cursedMods.incomingDamageMult,
+        activeModifier: this.activeModifier,
+        currentShield: 0,
+      }).mitigatedDamage;
     }
 
     if (!target.isPlayer && this.mode !== 'pvp_local') {
@@ -17802,19 +16996,23 @@ export class StickmanGameEngine {
 
     // Enemy Poise (anti-stunlock): regular enemies resist flinching on light basic hits so players
     // must read enemy telegraphs, deflect, or break posture instead of stunlocking with basic spam.
-    const isLightBasicHit = !spec.heavy && !fromGuardBreak && !isCounterCrit;
     const rocketBoss = spec.state === 'takayoRocketPunchE' && target.isBoss;
-    const enemyResistsFlinch = rocketBoss || (
-      !target.isPlayer &&
-      !target.isDummy &&
-      target.hp > 0 &&
-      target.state !== 'stunned' &&
-      target.staggerTimer <= 0 &&
-      isLightBasicHit &&
-      target.consecutiveHitsTaken % 4 !== 0 &&
-      battleRandom() < (target.isBoss || target.archetype === 'shield' || target.archetype === 'berserker' ? 0.94 : 0.85)) ||
-      (this.isStageEnemy(target) && target.state !== 'stunned' && target.staggerTimer <= 0 &&
-        !fromGuardBreak && !isCounterCrit && battleRandom() >= PVE_BALANCE.stageFlinchScale);
+    const enemyResistsFlinch = evaluateEnemyPoiseResistance({
+      targetIsPlayer: target.isPlayer,
+      targetIsDummy: target.isDummy,
+      targetIsBoss: target.isBoss,
+      targetArchetype: target.archetype,
+      targetHp: target.hp,
+      targetState: target.state,
+      targetStaggerTimer: target.staggerTimer,
+      consecutiveHitsTaken: target.consecutiveHitsTaken,
+      isHeavy: spec.heavy,
+      fromGuardBreak,
+      isCounterCrit,
+      isRocketPunchOnBoss: rocketBoss,
+      isStageEnemy: this.isStageEnemy(target),
+      nextRandom: battleRandom,
+    });
 
     const robot = this.isTakayoRobot(target);
     const resistsJuraenChainHit = target.isPlayer && this.characterId === 'juraen' && target.hp > 0 &&
@@ -18752,80 +17950,52 @@ export class StickmanGameEngine {
     }
     if (lobby && this.enemies[0]) this.enemies[0].renderer.container.visible = !solo;
 
-    let focusX = this.player.x + this.player.facing * 50;
-    let focusY: number;
-
-    if (this.phase === 'lobby') {
-      if (solo) {
-        focusX = this.player.x;
-        focusY = this.arena.groundY - 94;
-      } else {
-        // Frame the live Lobby Preview stage slightly lower-center so top/bottom panels don't block the character!
-        focusX = LOBBY_CAM_X;
-        focusY = this.arena.groundY - 110;
-      }
-    } else if (this.styleFinisher.finisher.active) {
-      focusX = this.styleFinisher.finisher.targetX;
-      focusY = this.styleFinisher.finisher.targetY - 68;
-    } else {
-      const nearest = this.findNearestEnemy(this.player.x);
-      if (nearest && Math.abs(nearest.x - this.player.x) < 580) {
-        focusX = this.player.x * 0.68 + nearest.x * 0.32;
-      }
-      const airLift = Math.max(0, this.arena.groundY - this.player.y) * 0.34;
-      focusY = this.arena.groundY - 125 - airLift;
-      // Cinematic framing during the Long Pháo windup and release.
-      const cineFocus = this.cinematicMotion.cameraState.focusWeight;
-      if (cineFocus > 0.005) {
-        focusX = focusX + (this.player.x - focusX) * cineFocus;
-        focusY = focusY + (this.player.y - 78 - focusY) * cineFocus;
-      }
-    }
+    const nearest = !lobby && !this.styleFinisher.finisher.active ? this.findNearestEnemy(this.player.x) : null;
+    const { focusX, focusY } = resolveCameraFocus({
+      phase: this.phase,
+      soloLobby: solo,
+      lobbyCamX: LOBBY_CAM_X,
+      groundY: this.arena.groundY,
+      playerX: this.player.x,
+      playerY: this.player.y,
+      playerFacing: this.player.facing,
+      finisherActive: this.styleFinisher.finisher.active,
+      finisherTargetX: this.styleFinisher.finisher.targetX,
+      finisherTargetY: this.styleFinisher.finisher.targetY,
+      nearestEnemyX: nearest ? nearest.x : null,
+      cinematicFocusWeight: this.cinematicMotion.cameraState.focusWeight,
+    });
 
     const huyiyangWideView = this.characterId === 'huyiyang' && this.player.hp > 0 &&
       (this.huyiyang.chargeStanceActive || this.huyiyang.isUltActive());
     this.camX += (focusX - this.camX) * (1 - Math.exp(-7 * rawDt));
     this.camY += (focusY - this.camY) * (1 - Math.exp(-6.5 * rawDt));
     const baseScale = Math.max(0.66, Math.min(1.02, w / 1420));
-    let effectiveTargetZoom = this.targetZoom;
-    if (solo) {
-      effectiveTargetZoom = Math.min(h / (this.showcaseMode ? 540 : 345), w / 500) / baseScale;
-    } else if (this.phase === 'playing') {
-      if (this.styleFinisher.finisher.active) {
-        effectiveTargetZoom = 1.32;
-      } else {
-        if (this.player.state === 'aodawaSkillE' && this.player.aodawaLeap) {
-          effectiveTargetZoom /= AODAWA_E.vision;
-        }
-        if (this.characterId === 'juraen' && (this.juraen.aimingE || this.juraen.isLeaping())) {
-          effectiveTargetZoom /= JURAEN_E_VISION_MULT;
-        }
-        if (this.characterId === 'achiko' && (this.player.state === 'achikoAimQ' ||
-          this.player.state === 'achikoSkillQ' || this.sonLam.quickdraw)) {
-          effectiveTargetZoom = Math.min(effectiveTargetZoom, 1 / ACHIKO_Q.widerView);
-        }
-        if (this.characterId === 'ronin' && (this.roninAimingQTimer > 0 || this.roninQPostFireTimer > 0)) {
-          effectiveTargetZoom = Math.min(effectiveTargetZoom, 0.71); // +40% Wider Map Vision for Ronin Q!
-        }
-        if (huyiyangWideView) effectiveTargetZoom /= HUYIYANG_Q_VISION;
-        if (this.characterId === 'denrai') {
-          const vision = Math.max(
-            this.denraiFocusTimer > 0 ? 1.3 : 1,
-            this.denraiStealthTimer > 0 ? DENRAI_E.vision : 1,
-            this.player.state === 'denraiHighNoon' ? DENRAI_Q.vision : 1,
-          );
-          effectiveTargetZoom = Math.min(effectiveTargetZoom, 1 / vision);
-        }
-        if (this.characterId === 'takayo' && this.takayo.hasVisionBoost() && this.aetherStormTimer <= 0) {
-          effectiveTargetZoom = Math.min(effectiveTargetZoom, 0.82); // +20% Wider Vision!
-        }
-      }
-    }
-    if (this.phase !== 'lobby') effectiveTargetZoom = defaultGameplayZoom(effectiveTargetZoom);
-    if (this.characterId === 'aodawa' && this.phase === 'playing') effectiveTargetZoom /= AODAWA_BASIC.vision;
-    if (this.characterId === 'takiiro' && this.phase === 'playing' && !this.takiiro.isUltVisionActive()) {
-      effectiveTargetZoom /= TAKIIRO_CONFIG.defaultVisionMult;
-    }
+    const effectiveTargetZoom = resolveCameraTargetZoom({
+      phase: this.phase,
+      soloLobby: solo,
+      showcaseMode: this.showcaseMode,
+      screenWidth: w,
+      screenHeight: h,
+      baseScale,
+      targetZoom: this.targetZoom,
+      characterId: this.characterId,
+      playerState: this.player.state,
+      finisherActive: this.styleFinisher.finisher.active,
+      aodawaLeaping: Boolean(this.player.aodawaLeap),
+      juraenWideE: this.juraen.aimingE || this.juraen.isLeaping(),
+      achikoWideQ:
+        this.player.state === 'achikoAimQ' ||
+        this.player.state === 'achikoSkillQ' ||
+        Boolean(this.sonLam.quickdraw),
+      roninWideQ: this.roninAimingQTimer > 0 || this.roninQPostFireTimer > 0,
+      huyiyangWideView,
+      denraiFocusActive: this.denraiFocusTimer > 0,
+      denraiStealthActive: this.denraiStealthTimer > 0,
+      takayoVisionBoost: this.takayo.hasVisionBoost(),
+      aetherStormActive: this.aetherStormTimer > 0,
+      takiiroUltVisionActive: this.takiiro.isUltVisionActive(),
+    });
     this.camZoom += (effectiveTargetZoom - this.camZoom) * (1 - Math.exp(-6.5 * rawDt));
     this.camTilt += (this.targetCamTilt - this.camTilt) * (1 - Math.exp(-7.5 * rawDt));
 
@@ -18860,7 +18030,6 @@ export class StickmanGameEngine {
       this.shakeIntensity = 0;
     }
 
-    // Pivot at camera focus; in Solo Hero Showcase center hero inside the expanded Left 52% Radial Stage!
     const anchorX =
       this.phase === 'lobby' && this.showcaseMode ? (w >= 960 ? w * 0.26 : w * 0.5) : w * 0.5;
     const anchorY = lobby
@@ -18888,18 +18057,14 @@ export class StickmanGameEngine {
       return;
     }
 
-    // Clamp expanded Enader/Takii-ro +40% Vision viewport strictly inside the 5000px (100m) arena bounds
     if (this.phase === 'playing' && expandedVisionDivisor > 1.005) {
-      const arenaW = this.arena.arenaRight - this.arena.arenaLeft;
-      const halfViewW = (w * 0.5) / Math.max(0.1, zoom);
-      if (halfViewW * 2 >= arenaW) {
-        this.camX = (this.arena.arenaLeft + this.arena.arenaRight) * 0.5;
-      } else {
-        this.camX = Math.max(
-          this.arena.arenaLeft + halfViewW,
-          Math.min(this.arena.arenaRight - halfViewW, this.camX)
-        );
-      }
+      this.camX = clampCameraForExpandedVision(
+        this.camX,
+        w,
+        zoom,
+        this.arena.arenaLeft,
+        this.arena.arenaRight
+      );
     }
 
     this.world.pivot.set(this.camX, this.camY);
@@ -18914,105 +18079,49 @@ export class StickmanGameEngine {
   private renderScreenFlash(rawDt: number): void {
     const screen = this.app?.screen ?? this.sharedScreen;
     if (!screen) return;
-    const g = this.screenFlash;
-    g.clear();
-    const { width: w, height: h } = screen;
-
-    if (this.ultimateDimAlpha > 0.01) {
-      g.rect(0, 0, w, h).fill({ color: 0x05020a, alpha: this.ultimateDimAlpha });
-      this.ultimateDimAlpha = Math.max(0, this.ultimateDimAlpha - rawDt * 1.15);
-    }
-
-    if (this.cinematicMotion.cameraState.flashAlpha > 0.005) {
-      g.rect(0, 0, w, h).fill({
-        color: this.cinematicMotion.cameraState.flashColor,
-        alpha: this.cinematicMotion.cameraState.flashAlpha,
-      });
-    }
-
-    // Enader [E] City Illusion +40% Scoped Recon Corner Brackets (subtle HUD framing, never obscures arena)
-    const enaderDiv = this.cinematicMotion.cameraState.enaderVisionDivisor;
-    if (this.phase === 'playing' && this.characterId === 'enader' && enaderDiv > 1.01) {
-      const visionAlpha = Math.max(0, Math.min(1, (enaderDiv - 1) / (ENADER_CONFIG.cityVisionZoomDivisor - 1)));
-      drawEnaderCityHudOverlay(g, w, h, visionAlpha, this.clock);
-    }
-
-    // Takii-ro [Q] Weightless Meteor +40% Gravity Field Corner Framing
-    const takiiroDiv = this.cinematicMotion.cameraState.takiiroVisionDivisor;
-    if (this.phase === 'playing' && this.characterId === 'takiiro' && takiiroDiv > 1.01) {
-      const visionAlpha = Math.max(0, Math.min(1, (takiiroDiv - 1) / (TAKIIRO_CONFIG.qVisionZoomDivisor - 1)));
-      drawTakiiroUltHudOverlay(g, w, h, visionAlpha, this.clock);
-    }
-
-    // Mujinkafu Q VÔ HÌNH TRẢM — High-Contrast Monochrome Drawing Frame Overlay!
-    if (this.characterId === 'mujinkafu' && this.mujinkafu.drawingQ) {
-      g.rect(0, 0, w, h).fill({ color: 0x05060a, alpha: 0.52 });
-      g.rect(14, 14, w - 28, h - 28).stroke({ width: 3, color: 0xf8fafc, alpha: 0.85 });
-      // Real-time shrinking progress bar along top edge of monochrome frame (3.7s!)
-      const frac = Math.max(0, Math.min(1, this.mujinkafu.drawTimer / MUJINKAFU_Q_DRAW_DURATION));
-      g.rect(18, 18, (w - 36) * frac, 5).fill({ color: 0xffffff, alpha: 0.94 });
-    }
-
-    // Chronos Q ĐÓNG BĂNG THỜI GIAN — Serene Gold & Cyan Stasis Frame!
-    if (this.characterId === 'chronos' && this.chronos.isTimeStopped()) {
-      g.rect(0, 0, w, h).fill({ color: 0x081a2c, alpha: 0.32 });
-      g.rect(14, 14, w - 28, h - 28).stroke({ width: 3, color: 0xfbbf24, alpha: 0.72 });
-      const frac = Math.max(0, Math.min(1, this.chronos.timeStopTimer / CHRONOS_TIME_STOP_SECONDS));
-      g.rect(18, 18, (w - 36) * frac, 5).fill({ color: 0x38bdf8, alpha: 0.92 });
-    }
-
-    // ZhiMing Q LONG ĐẠO CỬU THIÊN — Phase 1 Vermilion-Gold Dragon Path Frame & Phase 2 Darkening!
-    if (this.characterId === 'zhiming' && this.zhiming.drawingQ) {
-      g.rect(0, 0, w, h).fill({ color: 0x1a0804, alpha: 0.42 });
-      g.rect(14, 14, w - 28, h - 28).stroke({ width: 3, color: 0xfacc15, alpha: 0.88 });
-      const frac = Math.max(0, Math.min(1, this.zhiming.drawTimer / ZHIMING_Q_DRAW_DURATION));
-      g.rect(18, 18, (w - 36) * frac, 5).fill({ color: 0xf97316, alpha: 0.95 });
-    } else if (this.characterId === 'zhiming' && this.zhiming.greatDragon.active) {
-      g.rect(0, 0, w, h).fill({ color: 0x0c0402, alpha: 0.3 });
-    }
-
-    // Denrai HIGH NOON Western Sunset Atmosphere + Cinematic Diagonal Screen Cut-In!
-    if (this.highNoonSunsetAlpha > 0.01) {
-      g.rect(0, 0, w, h).fill({ color: 0x451205, alpha: this.highNoonSunsetAlpha * 0.58 });
-      // Top & bottom cinematic widescreen bars
-      const barH = h * 0.1 * Math.min(1, this.highNoonSunsetAlpha * 2.2);
-      g.rect(0, 0, w, barH).fill({ color: 0x050308, alpha: 0.92 });
-      g.rect(0, h - barH, w, barH).fill({ color: 0x050308, alpha: 0.92 });
-      this.highNoonSunsetAlpha = Math.max(0, this.highNoonSunsetAlpha - rawDt * 0.52);
-    }
-
-    // Diagonal screen slash removed — Denrai Q uses true Dutch-angle camera rotation + backflip barrage!
+    const decay = renderScreenFlashOverlays(this.screenFlash, screen.width, screen.height, {
+      rawDt,
+      clock: this.clock,
+      phase: this.phase,
+      characterId: this.characterId,
+      secondary: this.secondary,
+      ultimateDimAlpha: this.ultimateDimAlpha,
+      cinematicFlashAlpha: this.cinematicMotion.cameraState.flashAlpha,
+      cinematicFlashColor: this.cinematicMotion.cameraState.flashColor,
+      enaderVisionDivisor: this.cinematicMotion.cameraState.enaderVisionDivisor,
+      takiiroVisionDivisor: this.cinematicMotion.cameraState.takiiroVisionDivisor,
+      mujinkafuDrawingQ: this.mujinkafu.drawingQ,
+      mujinkafuDrawTimer: this.mujinkafu.drawTimer,
+      chronosTimeStopped: this.chronos.isTimeStopped(),
+      chronosTimeStopTimer: this.chronos.timeStopTimer,
+      zhimingDrawingQ: this.zhiming.drawingQ,
+      zhimingDrawTimer: this.zhiming.drawTimer,
+      zhimingGreatDragonActive: this.zhiming.greatDragon.active,
+      highNoonSunsetAlpha: this.highNoonSunsetAlpha,
+      screenFlashAlpha: this.screenFlashAlpha,
+      screenFlashColor: this.screenFlashColor,
+      renderStyleFinisherOverlay: (g, w, h) => this.styleFinisher.renderScreenOverlay(g, w, h),
+      virtualAimReticle:
+        this.virtualAimActive && this.virtualAimWorld && this.player
+          ? {
+              playerPos: { x: this.player.x, y: this.player.y },
+              aimWorld: this.virtualAimWorld,
+              accentColor: CHARACTER_DEFINITIONS[this.characterId].palette.outline,
+              world: {
+                x: this.world.x,
+                y: this.world.y,
+                pivotX: this.world.pivot.x,
+                pivotY: this.world.pivot.y,
+                scaleX: this.world.scale.x,
+                rotation: this.world.rotation,
+              },
+            }
+          : null,
+    });
+    this.ultimateDimAlpha = decay.nextUltimateDimAlpha;
+    this.highNoonSunsetAlpha = decay.nextHighNoonSunsetAlpha;
     this.highNoonDiagonalSlash = 0;
-
-    if (this.screenFlashAlpha > 0.01) {
-      g.rect(0, 0, w, h).fill({ color: this.screenFlashColor, alpha: this.screenFlashAlpha });
-      this.screenFlashAlpha = Math.max(0, this.screenFlashAlpha - rawDt * 2.4);
-    }
-
-    // Sakuga Ink Impact Frames & Cinematic Finisher Letterbox / Screen Cleave
-    this.styleFinisher.renderScreenOverlay(g, w, h);
-
-    if (this.secondary) return;
-    // Programmatic aim vector and reticle indicator
-    if (this.phase === 'playing' && this.virtualAimActive && this.virtualAimWorld && this.player) {
-      const zoom = this.world.scale.x || 1;
-      const toScreen = (wx: number, wy: number) => {
-        const dx = wx - this.world.pivot.x;
-        const dy = wy - this.world.pivot.y;
-        const cos = Math.cos(this.world.rotation);
-        const sin = Math.sin(this.world.rotation);
-        return {
-          x: this.world.x + (dx * cos - dy * sin) * zoom,
-          y: this.world.y + (dx * sin + dy * cos) * zoom,
-        };
-      };
-      const from = toScreen(this.player.x, this.player.y - 52);
-      const to = toScreen(this.virtualAimWorld.x, this.virtualAimWorld.y);
-      const accent = CHARACTER_DEFINITIONS[this.characterId].palette.outline;
-      g.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width: 3, color: accent, alpha: 0.72 });
-      g.circle(to.x, to.y, 18).stroke({ width: 2.5, color: accent, alpha: 0.92 });
-      g.circle(to.x, to.y, 5).fill({ color: 0xffffff, alpha: 0.95 });
-    }
+    this.screenFlashAlpha = decay.nextScreenFlashAlpha;
   }
 
   private getComboStepNumber(): number {
@@ -20214,190 +19323,193 @@ export class StickmanGameEngine {
     };
   }
 
-  private emitHud(force: boolean): void {
-    if (this.secondary) return;
-    if (!this.player && !force) return;
-    const boss = this.enemies.find((e) => e.isBoss && e.state !== 'death') ?? null;
-    const alive = this.enemies.filter((e) => e.state !== 'death').length;
-    const maxDaggerTimer = this.triangleDaggers.reduce((m, d) => Math.max(m, d.life), 0);
-    const curCharDef = CHARACTER_DEFINITIONS[this.characterId];
-    const baseCdE =
-      this.characterId === 'takayo' && this.takayo.isRobotActive()
-        ? TAKAYO_ROBOT_E_CD
-        : curCharDef.stats.baseCdE;
-    const baseCdQ = curCharDef.stats.baseCdQ;
-
-    const energyVal = Math.floor(this.energy);
-    const attackCdVal = Number(this.attackCooldown.toFixed(2));
-    const comboStepVal = this.getComboStepNumber();
-    const isAirborneVal = this.player ? this.isAirborne(this.player) : false;
-    const skillQCdVal = Number(this.skillQCooldown.toFixed(1));
-    const coinInfo = this.tossedCoins.length > 0 ? this.getCoinAngleInfo(this.tossedCoins[0]) : null;
-
-    const heroHudState: HeroSkillHintSource = {
-      boeshokoCharge: this.player?.boeshokoCharge ?? 0,
-      centoneResonance: this.characterId === 'centone' && !!this.player && this.targetableEnemies().some(t =>
-        this.centone.isInResonance(this.player.x, t.x) &&
-        Math.abs(t.y - this.player.y) < 90),
-      centoneHarmonicStacks: this.centone.harmonicStacks,
-      centonePylonRemaining: this.centone.pylon ? Number(this.centone.pylon.timer.toFixed(1)) : 0,
-      centonePylonCooldown: Number(this.centone.pylonCooldown.toFixed(1)),
-      moutteLockRemaining: this.moutte.lockRemaining,
-      combatResolveTimer: this.player?.combatResolveTimer ?? 0,
-      combatResolveCooldown: this.player?.combatResolveCooldown ?? 0,
-      characterId: this.characterId,
-      achikoAimingQ: this.player?.state === 'achikoAimQ',
-      aodawaAimingQ: this.isAodawaPlacing(),
-      accentHex: curCharDef.accentHex,
-      comboStep: comboStepVal,
-      isAirborne: isAirborneVal,
-      attackCooldown: attackCdVal,
-      ultReady: this.characterId === 'kensei' || (energyVal >= this.maxEnergy && skillQCdVal <= 0),
-      roninDmgResistTimer: Number(this.roninDmgResistTimer.toFixed(1)),
-      roninSwordIntent: this.roninSwordIntent,
-      roninAimingQTimer: Number(this.roninAimingQTimer.toFixed(1)),
-      roninSpeedBoostTimer: Number(this.roninSpeedBoostTimer.toFixed(1)),
-      alkoneBloodRageTimer: Number(this.alkoneBloodRageTimer.toFixed(1)),
-      alkoneRageStacks: this.alkoneRageStacks,
-      alkoneActiveDaggers: this.triangleDaggers.length,
-      alkoneDaggersCollected: this.alkoneDaggersCollected,
-      alkoneDaggerTimer: Number(maxDaggerTimer.toFixed(1)),
-      alkoneEmpoweredStabReady: this.alkonePrimedStabTimer > 0,
-      alkoneBasicStrikes: this.alkoneBasicStrikes,
-      alkoneBlinkCooldown: Number(this.alkoneBlinkCooldown.toFixed(1)),
-      alkoneBloodEdgeTimer: Number(this.alkoneBloodEdgeTimer.toFixed(1)),
-      denraiAmmo: this.denraiAmmo,
-      denraiMaxAmmo: this.denraiMaxAmmo,
-      denraiReloading: this.denraiReloadTimer > 0,
-      denraiStealthTimer: Number(this.denraiStealthTimer.toFixed(1)),
-      denraiFocusTimer: Number(this.denraiFocusTimer.toFixed(1)),
-      denraiCoinActive: coinInfo !== null,
-      denraiCoinAngleDeg: coinInfo ? Math.round(coinInfo.deg) : 90,
-      denraiCoinZone: coinInfo ? coinInfo.zone : 'deflect',
-      chindAberrationActive: this.isChindAberration(),
-      chindAimingE: this.player?.state === 'chindAimE',
-      chindAimTimer: Number(this.chindAimTimer.toFixed(1)),
-      chindSubstituteTimer: Number(this.chindSubstituteTimer.toFixed(1)),
-      chindBlossomPetals: this.sakuraPetals.length,
-      chindNearbyPetals: this.countNearbySakuraPetals(),
-      chindPetalRecallActive: this.chindPetalRecallActive,
-      chindSwordMode: this.characterId === 'chind' && this.sakuraPetals.length > 0,
-      chindGrabCooldown: Number(this.chindGrabCooldown.toFixed(1)),
-      chindBleedMarksMax: this.chindMarks.getMaxMarks(),
-      chindWeakenedEnemies: this.enemies.filter((e) => e.state !== 'death' && e.combatWeakenTimer > 0).length,
-      aetherBeamTimer: Number(this.aetherBeamTimer.toFixed(1)),
-      aetherStormTimer: Number(this.aetherStormTimer.toFixed(1)),
-      aetherAltitudeMeters: this.player
-        ? Number((Math.max(0, this.arena.groundY - this.player.y) / PIXELS_PER_METER).toFixed(1))
-        : 0,
-      kazetsuWind: Math.round(this.kazetsu.wind),
-      kazetsuWindPrimedTimer: Number(this.kazetsu.primedTimer.toFixed(1)),
-      kazetsuStormActive: this.kazetsu.isStormActive(),
-      kazetsuPostQSpeedTimer: Number(this.kazetsu.postQSpeedTimer.toFixed(1)),
-      gnyxPuppetHp: Math.ceil(this.gnyx.puppetHp),
-      gnyxPuppetMaxHp: this.gnyx.puppetMaxHp,
-      gnyxPuppetRespawnTimer: Number(this.gnyx.puppetRespawnTimer.toFixed(1)),
-      gnyxPuppetMode: this.gnyx.mode,
-      gnyxChainPullTimer: Number(this.gnyx.chainPullTimer.toFixed(1)),
-      gnyxStageTimer: Number(this.gnyx.stageTimer.toFixed(1)),
-      gnyxLinkedCount: this.gnyx.linkedEnemyIds.size,
-      juraenForm: this.juraen.form,
-      juraenHasLance: this.juraen.hasLance,
-      juraenAimingE: this.juraen.aimingE,
-      juraenAimingQ: this.juraen.aimingQ,
-      juraenAimQTimer: Number(this.juraen.aimQTimer.toFixed(1)),
-      juraenAmmo: this.juraen.ammo,
-      juraenMaxAmmo: this.juraen.maxAmmo,
-      juraenHeat: Math.round(this.juraen.heat),
-      juraenOverheatTimer: Number(this.juraen.overheatTimer.toFixed(1)),
-      juraenLeapAttackSpeedTimer: Math.ceil(this.juraen.leapAttackSpeedTimer * 10) / 10,
-      juraenTransformCooldown: Number(this.juraen.transformCooldown.toFixed(1)),
-      juraenSprintTimer: Math.ceil(this.juraen.sprintTimer * 10) / 10,
-      juraenSprintCooldown: Math.ceil(this.juraen.sprintCooldown * 10) / 10,
-      mujinkafuMana: Math.round(this.mujinkafu.mana),
-      mujinkafuMaxMana: this.mujinkafu.maxMana,
-      mujinkafuTotalMarks: this.mujinkafu.getTotalMarks(),
-      mujinkafuPerfectSheatheReady: this.mujinkafu.isPerfectSheatheReady(),
-      mujinkafuAfterimageTimer: Number(this.mujinkafu.getAfterimageTimer().toFixed(1)),
-      mujinkafuDrawingQ: this.mujinkafu.drawingQ,
-      mujinkafuDrawTimer: Number(this.mujinkafu.drawTimer.toFixed(1)),
-      mujinkafuDrawStrokes: this.mujinkafu.strokes.length,
-      takayoRobotTimer: Number(this.takayo.robotTimer.toFixed(1)),
-      takayoVisionTimer: Number(this.takayo.visionTimer.toFixed(1)),
-      takayoDebuffedEnemies: this.enemies.filter((e) => e.state !== 'death' && e.atkDebuffTimer > 0).length,
-      oceanorSharkActive: this.oceanor.isSharkActive(),
-      oceanorSharkPhase: this.oceanor.getSharkPhase(),
-      oceanorSoakedCount: this.oceanor.getSoakedCount(),
-      huyiyangThrowCount: this.huyiyang.throwCount,
-      huyiyangPowderTargets: this.huyiyang.getPowderTargetsCount(),
-      huyiyangUltActive: this.huyiyang.isUltActive(),
-      huyiyangUltMode: this.huyiyang.getUltMode(),
-      huyiyangChargingQ: this.huyiyang.chargeStanceActive,
-      huyiyangChargePower: Math.round(this.huyiyang.chargePower * 100),
-      huyiyangChargeMode: this.huyiyang.getChargeMode(),
-      kenseiQiStacks: this.kensei.qiStacks,
-      kenseiParryActive: this.kensei.isParryActive(),
-      kenseiDomainTimer: Number(this.kensei.domainTimer.toFixed(1)),
-      chronosGhostReady: this.chronos.getPastSnapshot() !== null,
-      chronosRewindHealPreview: this.player ? this.chronos.getRewindHealPreview(this.player.hp) : 0,
-      chronosTimeStopTimer: Number(this.chronos.timeStopTimer.toFixed(1)),
-      chronosStoredDamageTotal: this.chronos.getTotalStoredDamage(),
-      nagozaeCloneCount: this.nagozae.getCloneCount(),
-      nagozaeSwapReady: this.nagozae.isSwapReady(),
-      nagozaeUltActive: this.nagozae.isUltActive(),
-      zhimingWineTargets: this.zhiming.getWineTargetCount(),
-      zhimingMaxFireStacks: this.zhiming.getMaxFireStacks(),
-      zhimingBreathActive: this.zhiming.breathTimer > 0,
-      zhimingBreathEmpowered: this.zhiming.breathEmpowered,
-      zhimingDrunkTimer: Number(this.zhiming.drunkTimer.toFixed(1)),
-      zhimingHangoverTimer: Number(this.zhiming.hangoverTimer.toFixed(1)),
-      zhimingDrawingQ: this.zhiming.drawingQ,
-      zhimingDrawTimer: Number(this.zhiming.drawTimer.toFixed(1)),
-      zhimingDrawBonusPct: Math.round(this.zhiming.drawStyleBonus * 100),
-      zhimingDragonActive: this.zhiming.greatDragon.active,
-      tfuneonStance: this.tfuneon.stance,
-      tfuneonAmmo: this.tfuneon.ammo,
-      tfuneonMaxAmmo: this.tfuneon.maxAmmo,
-      tfuneonReloading: this.tfuneon.reloadTimer > 0,
-      tfuneonFortifying: this.tfuneon.isFortifying(),
-      tfuneonRage: Math.round(this.tfuneon.rage),
-      tfuneonEmpoweredTimer: Number(this.tfuneon.empoweredTimer.toFixed(1)),
-      tfuneonArmorBuffTimer: Number(this.tfuneon.armorBuffTimer.toFixed(1)),
-      tfuneonSmgHeat: Math.round(this.tfuneon.smgHeat),
-      tfuneonSmgActive: this.tfuneon.smgActive,
-      veldrisShotCount: this.veldris.shotCount,
-      veldrisEmpowered: this.veldris.isNextShotPierce(),
-      veldrisMaxMarks: this.veldris.getMaxMarkStacks(),
-      veldrisMarkedCount: this.veldris.getMarkedCount(),
-      veldrisSatelliteActive: this.veldris.isOrbitalActive(),
-      kohanoEscapeReady: this.kohano.escapeWindowTimer > 0,
-      kohanoEscapeWindowTimer: Number(this.kohano.escapeWindowTimer.toFixed(1)),
-      kohanoBlinkCooldown: Number(this.kohano.blinkCooldown.toFixed(1)),
-      kohanoUltTimer: Number(this.kohano.ultTimer.toFixed(1)),
-      kohanoChoking: Boolean(this.kohano.choke && !this.kohano.choke.resolved),
-      kohanoChokeChargePct: this.kohano.choke ? Math.round(this.kohano.choke.chargeRatio * 100) : 0,
-      kohanoChokeResistPct: this.kohano.choke ? Math.round(this.kohano.choke.resistMeter) : 0,
-      kohanoSilenceRemaining: Number(this.kohano.lastSilencedTimer.toFixed(1)),
-      kohanoShadowCritTimer: Number(this.kohano.shadowCritTimer.toFixed(1)),
-      silencedByKohanoRemaining: Number(
-        Math.max(
-          this.duelPartner?.kohano.lastSilencedTimer ?? 0,
-          this.pvpSync?.opponentMeta?.kohanoSilenceRemaining ?? 0
-        ).toFixed(1)
-      ),
-      enaderAmmo: this.enader.ammo,
-      enaderMaxAmmo: ENADER_CONFIG.pistolMagSize,
-      enaderReloading: this.enader.reloadTimer > 0,
-      enaderReloadTimer: Number(this.enader.reloadTimer.toFixed(1)),
-      enaderCityActive: this.enader.cityActive,
-      enaderNpcAlive: this.enader.npcs.length,
-      enaderNpcTotal: ENADER_CONFIG.npcCount,
-      enaderStealthTimer: Number(this.enader.stealthTimer.toFixed(1)),
-      enaderSniperActive: this.enader.sniperActive,
-      enaderSniperUnlocked: this.enader.sniperUnlocked,
-      enaderSniperFireCd: Number(this.enader.sniperFireCooldown.toFixed(1)),
-      enaderNpcSpeedTimer: Number(this.enader.npcKillSpeedTimer.toFixed(1)),
-      ...(() => {
+  private buildLazyHeroHudReaders(): HeroHudLazyReaders {
+    return {
+      ronin: () => ({
+        roninDmgResistTimer: Number(this.roninDmgResistTimer.toFixed(1)),
+        roninSwordIntent: this.roninSwordIntent,
+        roninAimingQTimer: Number(this.roninAimingQTimer.toFixed(1)),
+        roninSpeedBoostTimer: Number(this.roninSpeedBoostTimer.toFixed(1)),
+      }),
+      alkone: () => {
+        const maxDaggerTimer = this.triangleDaggers.reduce((m, d) => Math.max(m, d.life), 0);
+        return {
+          alkoneBloodRageTimer: Number(this.alkoneBloodRageTimer.toFixed(1)),
+          alkoneRageStacks: this.alkoneRageStacks,
+          alkoneActiveDaggers: this.triangleDaggers.length,
+          alkoneDaggersCollected: this.alkoneDaggersCollected,
+          alkoneDaggerTimer: Number(maxDaggerTimer.toFixed(1)),
+          alkoneEmpoweredStabReady: this.alkonePrimedStabTimer > 0,
+          alkoneBasicStrikes: this.alkoneBasicStrikes,
+          alkoneBlinkCooldown: Number(this.alkoneBlinkCooldown.toFixed(1)),
+          alkoneBloodEdgeTimer: Number(this.alkoneBloodEdgeTimer.toFixed(1)),
+        };
+      },
+      denrai: () => {
+        const coinInfo = this.tossedCoins.length > 0 ? this.getCoinAngleInfo(this.tossedCoins[0]) : null;
+        return {
+          denraiAmmo: this.denraiAmmo,
+          denraiMaxAmmo: this.denraiMaxAmmo,
+          denraiReloading: this.denraiReloadTimer > 0,
+          denraiStealthTimer: Number(this.denraiStealthTimer.toFixed(1)),
+          denraiFocusTimer: Number(this.denraiFocusTimer.toFixed(1)),
+          denraiCoinActive: coinInfo !== null,
+          denraiCoinAngleDeg: coinInfo ? Math.round(coinInfo.deg) : 90,
+          denraiCoinZone: coinInfo ? coinInfo.zone : 'deflect',
+        };
+      },
+      chind: () => ({
+        chindAberrationActive: this.isChindAberration(),
+        chindAimingE: this.player?.state === 'chindAimE',
+        chindAimTimer: Number(this.chindAimTimer.toFixed(1)),
+        chindSubstituteTimer: Number(this.chindSubstituteTimer.toFixed(1)),
+        chindBlossomPetals: this.sakuraPetals.length,
+        chindNearbyPetals: this.countNearbySakuraPetals(),
+        chindPetalRecallActive: this.chindPetalRecallActive,
+        chindSwordMode: this.sakuraPetals.length > 0,
+        chindGrabCooldown: Number(this.chindGrabCooldown.toFixed(1)),
+        chindBleedMarksMax: this.chindMarks.getMaxMarks(),
+        chindWeakenedEnemies: this.enemies.filter((e) => e.state !== 'death' && e.combatWeakenTimer > 0).length,
+      }),
+      aether: () => ({
+        aetherBeamTimer: Number(this.aetherBeamTimer.toFixed(1)),
+        aetherStormTimer: Number(this.aetherStormTimer.toFixed(1)),
+        aetherAltitudeMeters: this.player
+          ? Number((Math.max(0, this.arena.groundY - this.player.y) / PIXELS_PER_METER).toFixed(1))
+          : 0,
+      }),
+      kazetsu: () => ({
+        kazetsuWind: Math.round(this.kazetsu.wind),
+        kazetsuWindPrimedTimer: Number(this.kazetsu.primedTimer.toFixed(1)),
+        kazetsuStormActive: this.kazetsu.isStormActive(),
+        kazetsuPostQSpeedTimer: Number(this.kazetsu.postQSpeedTimer.toFixed(1)),
+      }),
+      gnyx: () => ({
+        gnyxPuppetHp: Math.ceil(this.gnyx.puppetHp),
+        gnyxPuppetMaxHp: this.gnyx.puppetMaxHp,
+        gnyxPuppetRespawnTimer: Number(this.gnyx.puppetRespawnTimer.toFixed(1)),
+        gnyxPuppetMode: this.gnyx.mode,
+        gnyxChainPullTimer: Number(this.gnyx.chainPullTimer.toFixed(1)),
+        gnyxStageTimer: Number(this.gnyx.stageTimer.toFixed(1)),
+        gnyxLinkedCount: this.gnyx.linkedEnemyIds.size,
+      }),
+      juraen: () => ({
+        juraenForm: this.juraen.form,
+        juraenHasLance: this.juraen.hasLance,
+        juraenAimingE: this.juraen.aimingE,
+        juraenAimingQ: this.juraen.aimingQ,
+        juraenAimQTimer: Number(this.juraen.aimQTimer.toFixed(1)),
+        juraenAmmo: this.juraen.ammo,
+        juraenMaxAmmo: this.juraen.maxAmmo,
+        juraenHeat: Math.round(this.juraen.heat),
+        juraenOverheatTimer: Number(this.juraen.overheatTimer.toFixed(1)),
+        juraenLeapAttackSpeedTimer: Math.ceil(this.juraen.leapAttackSpeedTimer * 10) / 10,
+        juraenTransformCooldown: Number(this.juraen.transformCooldown.toFixed(1)),
+        juraenSprintTimer: Math.ceil(this.juraen.sprintTimer * 10) / 10,
+        juraenSprintCooldown: Math.ceil(this.juraen.sprintCooldown * 10) / 10,
+      }),
+      mujinkafu: () => ({
+        mujinkafuMana: Math.round(this.mujinkafu.mana),
+        mujinkafuMaxMana: this.mujinkafu.maxMana,
+        mujinkafuTotalMarks: this.mujinkafu.getTotalMarks(),
+        mujinkafuPerfectSheatheReady: this.mujinkafu.isPerfectSheatheReady(),
+        mujinkafuAfterimageTimer: Number(this.mujinkafu.getAfterimageTimer().toFixed(1)),
+        mujinkafuDrawingQ: this.mujinkafu.drawingQ,
+        mujinkafuDrawTimer: Number(this.mujinkafu.drawTimer.toFixed(1)),
+        mujinkafuDrawStrokes: this.mujinkafu.strokes.length,
+      }),
+      takayo: () => ({
+        takayoRobotTimer: Number(this.takayo.robotTimer.toFixed(1)),
+        takayoVisionTimer: Number(this.takayo.visionTimer.toFixed(1)),
+        takayoDebuffedEnemies: this.enemies.filter((e) => e.state !== 'death' && e.atkDebuffTimer > 0).length,
+      }),
+      oceanor: () => ({
+        oceanorSharkActive: this.oceanor.isSharkActive(),
+        oceanorSharkPhase: this.oceanor.getSharkPhase(),
+        oceanorSoakedCount: this.oceanor.getSoakedCount(),
+      }),
+      huyiyang: () => ({
+        huyiyangThrowCount: this.huyiyang.throwCount,
+        huyiyangPowderTargets: this.huyiyang.getPowderTargetsCount(),
+        huyiyangUltActive: this.huyiyang.isUltActive(),
+        huyiyangUltMode: this.huyiyang.getUltMode(),
+        huyiyangChargingQ: this.huyiyang.chargeStanceActive,
+        huyiyangChargePower: Math.round(this.huyiyang.chargePower * 100),
+        huyiyangChargeMode: this.huyiyang.getChargeMode(),
+      }),
+      kensei: () => ({
+        kenseiQiStacks: this.kensei.qiStacks,
+        kenseiParryActive: this.kensei.isParryActive(),
+        kenseiDomainTimer: Number(this.kensei.domainTimer.toFixed(1)),
+      }),
+      chronos: () => ({
+        chronosGhostReady: this.chronos.getPastSnapshot() !== null,
+        chronosRewindHealPreview: this.player ? this.chronos.getRewindHealPreview(this.player.hp) : 0,
+        chronosTimeStopTimer: Number(this.chronos.timeStopTimer.toFixed(1)),
+        chronosStoredDamageTotal: this.chronos.getTotalStoredDamage(),
+      }),
+      nagozae: () => ({
+        nagozaeCloneCount: this.nagozae.getCloneCount(),
+        nagozaeSwapReady: this.nagozae.isSwapReady(),
+        nagozaeUltActive: this.nagozae.isUltActive(),
+      }),
+      zhiming: () => ({
+        zhimingWineTargets: this.zhiming.getWineTargetCount(),
+        zhimingMaxFireStacks: this.zhiming.getMaxFireStacks(),
+        zhimingBreathActive: this.zhiming.breathTimer > 0,
+        zhimingBreathEmpowered: this.zhiming.breathEmpowered,
+        zhimingDrunkTimer: Number(this.zhiming.drunkTimer.toFixed(1)),
+        zhimingHangoverTimer: Number(this.zhiming.hangoverTimer.toFixed(1)),
+        zhimingDrawingQ: this.zhiming.drawingQ,
+        zhimingDrawTimer: Number(this.zhiming.drawTimer.toFixed(1)),
+        zhimingDrawBonusPct: Math.round(this.zhiming.drawStyleBonus * 100),
+        zhimingDragonActive: this.zhiming.greatDragon.active,
+      }),
+      tfuneon: () => ({
+        tfuneonStance: this.tfuneon.stance,
+        tfuneonAmmo: this.tfuneon.ammo,
+        tfuneonMaxAmmo: this.tfuneon.maxAmmo,
+        tfuneonReloading: this.tfuneon.reloadTimer > 0,
+        tfuneonFortifying: this.tfuneon.isFortifying(),
+        tfuneonRage: Math.round(this.tfuneon.rage),
+        tfuneonEmpoweredTimer: Number(this.tfuneon.empoweredTimer.toFixed(1)),
+        tfuneonArmorBuffTimer: Number(this.tfuneon.armorBuffTimer.toFixed(1)),
+        tfuneonSmgHeat: Math.round(this.tfuneon.smgHeat),
+        tfuneonSmgActive: this.tfuneon.smgActive,
+      }),
+      veldris: () => ({
+        veldrisShotCount: this.veldris.shotCount,
+        veldrisEmpowered: this.veldris.isNextShotPierce(),
+        veldrisMaxMarks: this.veldris.getMaxMarkStacks(),
+        veldrisMarkedCount: this.veldris.getMarkedCount(),
+        veldrisSatelliteActive: this.veldris.isOrbitalActive(),
+      }),
+      kohano: () => ({
+        kohanoEscapeReady: this.kohano.escapeWindowTimer > 0,
+        kohanoEscapeWindowTimer: Number(this.kohano.escapeWindowTimer.toFixed(1)),
+        kohanoBlinkCooldown: Number(this.kohano.blinkCooldown.toFixed(1)),
+        kohanoUltTimer: Number(this.kohano.ultTimer.toFixed(1)),
+        kohanoChoking: Boolean(this.kohano.choke && !this.kohano.choke.resolved),
+        kohanoChokeChargePct: this.kohano.choke ? Math.round(this.kohano.choke.chargeRatio * 100) : 0,
+        kohanoChokeResistPct: this.kohano.choke ? Math.round(this.kohano.choke.resistMeter) : 0,
+        kohanoSilenceRemaining: Number(this.kohano.lastSilencedTimer.toFixed(1)),
+        kohanoShadowCritTimer: Number(this.kohano.shadowCritTimer.toFixed(1)),
+      }),
+      enader: () => ({
+        enaderAmmo: this.enader.ammo,
+        enaderMaxAmmo: ENADER_CONFIG.pistolMagSize,
+        enaderReloading: this.enader.reloadTimer > 0,
+        enaderReloadTimer: Number(this.enader.reloadTimer.toFixed(1)),
+        enaderCityActive: this.enader.cityActive,
+        enaderNpcAlive: this.enader.npcs.length,
+        enaderNpcTotal: ENADER_CONFIG.npcCount,
+        enaderStealthTimer: Number(this.enader.stealthTimer.toFixed(1)),
+        enaderSniperActive: this.enader.sniperActive,
+        enaderSniperUnlocked: this.enader.sniperUnlocked,
+        enaderSniperFireCd: Number(this.enader.sniperFireCooldown.toFixed(1)),
+        enaderNpcSpeedTimer: Number(this.enader.npcKillSpeedTimer.toFixed(1)),
+      }),
+      takiiro: () => {
         const top = this.takiiro.getTopPassiveHudState();
         return {
           takiiroPassiveStacks: top.stacks,
@@ -20415,8 +19527,97 @@ export class StickmanGameEngine {
             : 0,
           takiiroQShield: this.takiiro.meteorQ?.shieldActive ? Math.ceil(this.playerShield) : 0,
         };
-      })(),
+      },
+      centone: () => ({
+        centoneResonance:
+          !!this.player &&
+          this.targetableEnemies().some(
+            (t) => this.centone.isInResonance(this.player.x, t.x) && Math.abs(t.y - this.player.y) < 90
+          ),
+        centoneHarmonicStacks: this.centone.harmonicStacks,
+        centonePylonRemaining: this.centone.pylon ? Number(this.centone.pylon.timer.toFixed(1)) : 0,
+        centonePylonCooldown: Number(this.centone.pylonCooldown.toFixed(1)),
+      }),
+      boeshoko: () => ({
+        boeshokoCharge: this.player?.boeshokoCharge ?? 0,
+      }),
+      moutte: () => ({
+        aiming: this.moutte.aiming,
+        aimRemaining: this.moutte.aimRemaining,
+        lockRemaining: this.moutte.lockRemaining,
+      }),
+      futugo: () => ({ pill: this.sonLam.hud('futugo') }),
+      aodawa: () => ({ pill: this.sonLam.hud('aodawa'), aodawaAimingQ: this.isAodawaPlacing() }),
+      achiko: () => ({ pill: this.sonLam.hud('achiko'), achikoAimingQ: this.player?.state === 'achikoAimQ' }),
     };
+  }
+
+  private readMetaHudSlice() {
+    return this.hudMetaCache.getSnapshot(() => ({
+      heroLoadouts: this.heroLoadouts,
+      circuitLibrary: this.circuitLibrary,
+      heroCircuits: this.heroCircuits,
+      heroLevels: this.heroLevels,
+      heroCopies: this.heroCopies,
+      heroShards: this.heroShards,
+      heroGachaPity: this.heroGachaPity,
+      emeraldGachaPity: this.emeraldGachaPity,
+      inventory: this.inventory,
+      gachaPity: this.gachaPity,
+      shopRotation: this.shopRotation,
+      campaignProgress: this.campaignProgress,
+      expansionProgress: this.expansionProgress,
+      bestiaryProgress: this.bestiaryProgress,
+    }));
+  }
+
+  private emitHud(force: boolean): void {
+    if (this.secondary) return;
+    if (!this.player && !force) return;
+    if (force) this.hudMetaCache.markDirty();
+    let boss: Fighter | null = null;
+    let alive = 0;
+    for (const e of this.enemies) {
+      if (e.state === 'death') continue;
+      alive += 1;
+      if (!boss && e.isBoss) boss = e;
+    }
+    const curCharDef = CHARACTER_DEFINITIONS[this.characterId];
+    const baseCdE =
+      this.characterId === 'takayo' && this.takayo.isRobotActive()
+        ? TAKAYO_ROBOT_E_CD
+        : curCharDef.stats.baseCdE;
+    const baseCdQ = curCharDef.stats.baseCdQ;
+
+    const energyVal = Math.floor(this.energy);
+    const attackCdVal = Number(this.attackCooldown.toFixed(2));
+    const comboStepVal = this.getComboStepNumber();
+    const isAirborneVal = this.player ? this.isAirborne(this.player) : false;
+    const skillQCdVal = Number(this.skillQCooldown.toFixed(1));
+    const silencedByKohanoRemaining = Number(
+      Math.max(
+        this.duelPartner?.kohano.lastSilencedTimer ?? 0,
+        this.pvpSync?.opponentMeta?.kohanoSilenceRemaining ?? 0
+      ).toFixed(1)
+    );
+
+    const activeHeroHud = buildActiveHeroHud(
+      {
+        characterId: this.characterId,
+        accentHex: curCharDef.accentHex,
+        comboStep: comboStepVal,
+        isAirborne: isAirborneVal,
+        attackCooldown: attackCdVal,
+        ultReady: this.characterId === 'kensei' || (energyVal >= this.maxEnergy && skillQCdVal <= 0),
+        combatResolveTimer: this.player?.combatResolveTimer ?? 0,
+        combatResolveCooldown: this.player?.combatResolveCooldown ?? 0,
+        silencedByKohanoRemaining,
+      },
+      this.buildLazyHeroHudReaders()
+    );
+    const meta = this.readMetaHudSlice();
+    const skillLockState = this.enemyTraits.getSkillLockHudState();
+    const pillarCounts = this.terrain.getIntactPillarCounts();
 
     this.onHudUpdate({
       minimap: this.buildMinimap(),
@@ -20446,24 +19647,18 @@ export class StickmanGameEngine {
         ? cloneLoadout(this.pvpMatchPayload[this.pvpMatchPayload.mySlot].loadout ?? EMPTY_LOADOUT)
         : this.getHeroLoadout(this.characterId),
       playerHeroLevel: this.stats.heroLevel,
-      heroLoadouts: { ...this.heroLoadouts },
-      circuitLibrary: [...this.circuitLibrary],
-      heroCircuits: { ...this.heroCircuits },
-      heroLevels: { ...this.heroLevels },
-      heroCopies: { ...this.heroCopies },
-      heroShards: { ...this.heroShards },
-      heroGachaPity: { ...this.heroGachaPity },
-      emeraldGachaPity: { ...this.emeraldGachaPity },
-      inventory: {
-        gear: { ...this.inventory.gear },
-        runes: { ...this.inventory.runes },
-      },
-      gachaPity: { ...this.gachaPity },
-      shopRotation: {
-        gearIds: [...this.shopRotation.gearIds],
-        runeIds: [...this.shopRotation.runeIds],
-        refreshCount: this.shopRotation.refreshCount,
-      },
+      metaRevision: meta.metaRevision,
+      heroLoadouts: meta.heroLoadouts,
+      circuitLibrary: meta.circuitLibrary,
+      heroCircuits: meta.heroCircuits,
+      heroLevels: meta.heroLevels,
+      heroCopies: meta.heroCopies,
+      heroShards: meta.heroShards,
+      heroGachaPity: meta.heroGachaPity,
+      emeraldGachaPity: meta.emeraldGachaPity,
+      inventory: meta.inventory,
+      gachaPity: meta.gachaPity,
+      shopRotation: meta.shopRotation,
       opponentGear: this.opponentGear,
       playerPosMeters: Math.round(((this.player?.x ?? ARENA_CENTER_X) - this.arena.arenaLeft) / PIXELS_PER_METER),
       energy: energyVal,
@@ -20481,15 +19676,8 @@ export class StickmanGameEngine {
       deflectCooldown: Number(this.combatFeel.deflectCooldown.toFixed(2)),
       deflectActive: this.combatFeel.isDeflectActive(),
       counterCritTimer: Number(this.combatFeel.counterCritTimer.toFixed(1)),
-      statusPills: [
-        ...(this.characterId === 'moutte' && (this.moutte.aiming || this.moutte.lockRemaining > 0) ? [{
-          id: 'moutte.aim', characterId: 'moutte' as const, kind: 'text' as const, label: 'Sư Điểu Lôi Quang',
-          value: this.moutte.lockRemaining > 0 ? `Q / click để bắn · ${this.moutte.lockRemaining.toFixed(1)}s` : `Chọn địch · ${this.moutte.aimRemaining.toFixed(1)}s · Q hủy`, tone: 'buff' as const, icon: 'sparkle' as const, priority: 40,
-        }] : isSonLam(this.characterId) && this.characterId !== 'moutte' ? [this.sonLam.hud(this.characterId)] : []),
-        ...buildHeroStatusPills(heroHudState),
-        ...this.environmentStatusPills(),
-      ],
-      skillHint: buildHeroSkillHint(heroHudState),
+      statusPills: [...activeHeroHud.statusPills, ...this.environmentStatusPills()],
+      skillHint: activeHeroHud.skillHint,
       duelOpponentId: this.mode === 'pvp_local' ? this.pvpSync.opponentHeroId : this.duelOpponentId,
       duelPlayerRounds: this.mode === 'pvp_local' ? this.pvpSync.getMyRounds() : this.duelAi.playerRounds,
       duelAiRounds: this.mode === 'pvp_local' ? this.pvpSync.getOpponentRounds() : this.duelAi.aiRounds,
@@ -20570,18 +19758,20 @@ export class StickmanGameEngine {
       activeModifier: this.activeModifier,
       activeModifierLabel: this.activeModifier ? ARENA_MODIFIERS[this.activeModifier].name : null,
       activeModifierDesc: this.activeModifier ? ARENA_MODIFIERS[this.activeModifier].shortDesc : null,
-      terrainPillarsIntact: this.terrain.getIntactPillarCounts().intact,
-      terrainPillarsTotal: this.terrain.getIntactPillarCounts().total,
+      terrainPillarsIntact: pillarCounts.intact,
+      terrainPillarsTotal: pillarCounts.total,
       terrainSeed: this.terrain.currentSeed,
       voidLives: this.voidLives,
       voidMaxLives: this.voidMaxLives,
       expedition: this.expedition.getHudSnapshot(),
       campaignMapId: this.campaignMapId,
       campaignStage: this.campaignStage,
-      campaignProgress: this.campaignProgress,
+      campaignProgress: meta.campaignProgress,
       campaignVictory: this.campaignVictory,
       expansionVictory: this.expansionVictory,
-      expansionProgress: this.expansionProgress,
+      specializationMaterialsUnlocked: isSpecializationMaterialUnlocked(this.campaignProgress),
+      runMaterialDrop: { ...this.runMaterialDrop },
+      expansionProgress: meta.expansionProgress,
       selectedDifficultyMode: this.expansionProgress.selectedDifficultyMode,
       activeMapDebuffs: buildActiveMapDebuffHudItems(
         this.activeExpansionMap,
@@ -20591,11 +19781,11 @@ export class StickmanGameEngine {
         this.mode
       ),
       hazardAlert: this.lastHazardAlert,
-      skillLockActive: this.enemyTraits.getSkillLockHudState().active,
-      skillLockLabel: this.enemyTraits.getSkillLockHudState().label,
-      skillLockRemaining: this.enemyTraits.getSkillLockHudState().remainingSec,
-      lockedSkills: this.enemyTraits.getSkillLockHudState().lockedSkills,
-      bestiaryProgress: this.bestiaryProgress,
+      skillLockActive: skillLockState.active,
+      skillLockLabel: skillLockState.label,
+      skillLockRemaining: skillLockState.remainingSec,
+      lockedSkills: skillLockState.lockedSkills,
+      bestiaryProgress: meta.bestiaryProgress,
       matchSummary:
         this.phase === 'gameover' || this.campaignVictory || this.expansionVictory
           ? this.matchSummary.buildSnapshot(this.getMatchSummaryLabels())
@@ -20609,7 +19799,7 @@ export class StickmanGameEngine {
       bgmTrackCount: sound.getSceneTrackCount(
         this.phase === 'lobby'
           ? 'lobby'
-          : this.enemies.some((e) => e.isBoss && e.state !== 'death')
+          : boss !== null
           ? 'boss'
           : this.mode === 'duel' || this.mode === 'pvp_local'
           ? 'duel'

@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
   Swords,
@@ -13,7 +12,6 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
-  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -58,15 +56,11 @@ import {
   GACHA_TEN_COST,
   LEGENDARY_PITY_THRESHOLD,
   SHOP_REFRESH_COST,
-  getEquippedCountsAcrossLoadouts,
-  getGearSalvageValue,
-  getRuneSalvageValue,
 } from '../game/features/gearEngine';
 import {
   GEAR_SLOT_LABELS,
   GachaPityState,
   GachaPullResult,
-  HeroLoadout,
   InventoryState,
   RARITY_META,
   RUNE_COLOR_META,
@@ -91,7 +85,6 @@ interface ShopGachaOverlayProps {
   emeralds: number;
   muted: boolean;
   inventory: InventoryState;
-  heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
   heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
   heroShards: Partial<Record<CharacterId, number>>;
@@ -107,14 +100,11 @@ interface ShopGachaOverlayProps {
   onRollEmeraldGacha: (count: 1 | 10) => EmeraldGachaPullResult[] | null;
   onFuseHeroShards: (heroId: CharacterId) => { ok: boolean; isNew?: boolean; soulsOverflow?: number };
   onBuyHeroDirect: (heroId: CharacterId) => boolean;
-  onSalvageGear: (itemId: string, qty?: number) => number;
-  onSalvageRune: (runeId: string, qty?: number) => number;
-  onBulkSalvage: () => { soulsGained: number; itemsSalvaged: number };
   onOpenArmory: () => void;
   onClose: () => void;
 }
 
-type ShopTab = 'heroes' | 'shards' | 'emerald' | 'gacha' | 'fixed' | 'rotation' | 'salvage';
+type ShopTab = 'heroes' | 'shards' | 'emerald' | 'gacha' | 'fixed' | 'rotation';
 
 const SHOP_HEROES = CHARACTER_LIST
   .filter((hero) => hero.playable)
@@ -179,7 +169,6 @@ export function ShopGachaOverlay({
   emeralds,
   muted,
   inventory,
-  heroLoadouts,
   heroLevels,
   heroCopies,
   heroShards,
@@ -195,9 +184,6 @@ export function ShopGachaOverlay({
   onRollEmeraldGacha,
   onFuseHeroShards,
   onBuyHeroDirect,
-  onSalvageGear,
-  onSalvageRune,
-  onBulkSalvage,
   onOpenArmory,
   onClose,
 }: ShopGachaOverlayProps) {
@@ -271,11 +257,6 @@ export function ShopGachaOverlay({
     }
   };
 
-  const equippedCounts = useMemo(
-    () => getEquippedCountsAcrossLoadouts(heroLoadouts),
-    [heroLoadouts]
-  );
-
   const rotatingGear = useMemo(
     () => shopRotation.gearIds.map((id) => GEAR_BY_ID[id]).filter(Boolean),
     [shopRotation.gearIds]
@@ -284,22 +265,6 @@ export function ShopGachaOverlay({
     () => shopRotation.runeIds.map((id) => RUNE_BY_ID[id]).filter(Boolean),
     [shopRotation.runeIds]
   );
-
-  const salvageGearEntries = useMemo(() => {
-    return Object.entries(inventory.gear)
-      .filter(([, count]) => count > 0)
-      .map(([id, count]) => ({ item: GEAR_BY_ID[id], count }))
-      .filter(({ item }) => item && item.rarity !== 'rainbow')
-      .sort((a, b) => RARITY_META[a.item.rarity].rank - RARITY_META[b.item.rarity].rank);
-  }, [inventory.gear]);
-
-  const salvageRuneEntries = useMemo(() => {
-    return Object.entries(inventory.runes)
-      .filter(([, count]) => count > 0)
-      .map(([id, count]) => ({ rune: RUNE_BY_ID[id], count }))
-      .filter((e) => Boolean(e.rune))
-      .sort((a, b) => RARITY_META[a.rune.rarity].rank - RARITY_META[b.rune.rarity].rank);
-  }, [inventory.runes]);
 
   const handleRoll = (count: 1 | 10) => {
     const res = onRollGacha(count);
@@ -384,12 +349,6 @@ export function ShopGachaOverlay({
             aria-pressed={tab === 'rotation'} onClick={() => setTab('rotation')}
           >
             <Flame size={14} /> Kệ Hiếm (4)
-          </button>
-          <button
-            className={`shop-tab-btn ${tab === 'salvage' ? 'active' : ''}`}
-            aria-pressed={tab === 'salvage'} onClick={() => setTab('salvage')}
-          >
-            <Trash2 size={14} /> Phân Giải
           </button>
         </div>
 
@@ -1159,135 +1118,6 @@ export function ShopGachaOverlay({
                       }}
                     >
                       MUA — ✦ {rune.buyCost} SOULS
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ==================== TAB: SALVAGE (30% REFUND) ==================== */}
-        {tab === 'salvage' && (
-          <div className="shop-body-scroll">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 12,
-                gap: 10,
-              }}
-            >
-              <div style={{ fontSize: 12, color: '#cbd5e1' }}>
-                Hoàn <strong>30% Souls</strong> · Đồ đang mặc tự giữ lại 1 món.
-              </div>
-              <button
-                className="util-btn armory-highlight"
-                onClick={() => {
-                  const res = onBulkSalvage();
-                  if (res.itemsSalvaged > 0) {
-                    showToast(`Phân giải ${res.itemsSalvaged} món thừa → +${res.soulsGained} Souls`);
-                  } else {
-                    showToast('Không có đồ Thường/Hiếm thừa');
-                  }
-                }}
-              >
-                <Trash2 size={13} /> Phân Giải Nhanh Đồ Thừa
-              </button>
-            </div>
-
-            <div className="shop-cards-grid">
-              {salvageGearEntries.map(({ item, count }) => {
-                const rarity = RARITY_META[item.rarity];
-                const equipped = equippedCounts.gear.get(item.id) ?? 0;
-                const salvageable = Math.max(0, count - equipped);
-                const refund = getGearSalvageValue(item.id);
-                return (
-                  <div
-                    key={item.id}
-                    className="shop-item-card"
-                    style={{ borderColor: `${rarity.color}77`, background: rarity.bg }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span className="font-display" style={{ fontSize: 10, color: rarity.color, fontWeight: 700 }}>
-                          {rarity.labelVi.toUpperCase()} • x{count}
-                        </span>
-                        {equipped > 0 && (
-                          <span className="font-display" style={{ fontSize: 9.5, color: '#fde047' }}>
-                            ĐANG MẶC (GIỮ {equipped})
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5 }}>
-                        <GearGlyph icon={item.icon} size={15} color={rarity.color} />
-                        <span className="font-display" style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>
-                          {item.name}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 4 }}>
-                        Hoàn lại: <strong style={{ color: '#fde047' }}>✦ {refund} Souls</strong> / món
-                      </div>
-                    </div>
-                    <button
-                      className="util-btn"
-                      style={{ marginTop: 8, width: '100%', justifyContent: 'center', opacity: salvageable > 0 ? 1 : 0.4 }}
-                      disabled={salvageable <= 0}
-                      onClick={() => {
-                        const got = onSalvageGear(item.id, 1);
-                        if (got > 0) showToast(`Phân giải ${item.name} → +${got} Souls`);
-                      }}
-                    >
-                      <Trash2 size={12} /> {salvageable > 0 ? `Phân giải 1 (+${refund}✦)` : 'Đang trang bị'}
-                    </button>
-                  </div>
-                );
-              })}
-
-              {salvageRuneEntries.map(({ rune, count }) => {
-                const rarity = RARITY_META[rune.rarity];
-                const cMeta = RUNE_COLOR_META[rune.color];
-                const equipped = equippedCounts.runes.get(rune.id) ?? 0;
-                const salvageable = Math.max(0, count - equipped);
-                const refund = getRuneSalvageValue(rune.id);
-                return (
-                  <div
-                    key={rune.id}
-                    className="shop-item-card"
-                    style={{ borderColor: `${rarity.color}77`, background: rarity.bg }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span className="font-display" style={{ fontSize: 10, color: cMeta.color, fontWeight: 700 }}>
-                          NGỌC {cMeta.shortVi.toUpperCase()} • x{count}
-                        </span>
-                        {equipped > 0 && (
-                          <span className="font-display" style={{ fontSize: 9.5, color: '#fde047' }}>
-                            ĐANG MẶC (GIỮ {equipped})
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5 }}>
-                        <Gem size={14} color={cMeta.color} />
-                        <span className="font-display" style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>
-                          {rune.name}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 4 }}>
-                        Hoàn lại: <strong style={{ color: '#fde047' }}>✦ {refund} Souls</strong> / viên
-                      </div>
-                    </div>
-                    <button
-                      className="util-btn"
-                      style={{ marginTop: 8, width: '100%', justifyContent: 'center', opacity: salvageable > 0 ? 1 : 0.4 }}
-                      disabled={salvageable <= 0}
-                      onClick={() => {
-                        const got = onSalvageRune(rune.id, 1);
-                        if (got > 0) showToast(`Phân giải ${rune.name} → +${got} Souls`);
-                      }}
-                    >
-                      <Trash2 size={12} /> {salvageable > 0 ? `Phân giải 1 (+${refund}✦)` : 'Đang trang bị'}
                     </button>
                   </div>
                 );

@@ -760,6 +760,7 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     skillQIconActive,
     skillQHideOverlay,
     accentHex: s.accentHex,
+    hudThemeVariant: s.chindAberrationActive ? 'aberrant' : 'default',
     extraButtons: buildExtraButtons(s),
     ammoChamber,
     coinGauge,

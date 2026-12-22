@@ -1,0 +1,6 @@
+# Stickman Battle — Windsurf / Antigravity Rules (Thin Bridge)
+- Canonical rules, invariants, pushback policy, and Adaptive 3-Lane workflow live in `AGENTS.md`.
+- Start lookups from `docs/AI_CODE_INDEX.md` and `SYSTEM_MAP_FOR_AI.md` so large files are read only by targeted line range.
+- Load `.agents/skills/<name>/SKILL.md` strictly on demand (never bulk-read all skills).
+- Use `npm run test:quiet` / `npm run test:fast -- <file>` to keep test logs under 0.5 KB in context.
+- Use `npm run docs:sync-tables` to sync hero/bestiary stat tables automatically when stats change.

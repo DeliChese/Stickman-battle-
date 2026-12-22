@@ -1,0 +1,18 @@
+# Windsurf / Antigravity / Codeium ignore list (mirrors .aiignore)
+node_modules/
+dist/
+.git/
+.aistudio/
+bun.lock
+package-lock.json
+tsconfig.tsbuildinfo
+public/audio/
+plans/
+docs/BALANCE_UPDATE_2026-12.md
+*.png
+*.jpg
+*.webp
+*.mp3
+*.ogg
+*.wav
+*.sqlite

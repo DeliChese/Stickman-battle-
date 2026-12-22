@@ -6,6 +6,9 @@ import { playerAccountsPlugin } from './server/playerAccountsPlugin.mjs';
 
 export default defineConfig({
   plugins: [react(), pvpLocalRelayPlugin(), audioAssetPlugin(), playerAccountsPlugin()],
+  optimizeDeps: {
+    include: ['pixi.js', '@esotericsoftware/spine-pixi-v8', 'gsap', 'lucide-react', 'recharts'],
+  },
   server: {
     port: 3000,
     host: '0.0.0.0',

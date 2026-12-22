@@ -3,6 +3,7 @@ import { CharacterId } from '../types';
 import { EMPTY_LOADOUT, GEAR_BY_ID, RUNE_BY_ID, cloneLoadout } from './gearCatalog';
 import { ComputedPlayerStats, canEquipGearInLoadout, computeHeroStatsWithLoadout } from './gearEngine';
 import { GearItemDefinition, GearSlotType, HeroLoadout, InventoryState, RuneDefinition, RuneSlotColor } from './gearTypes';
+import type { HeroCircuitState } from './heroCircuitGrid';
 
 export interface SimplePillarStat {
   key: 'hp' | 'power' | 'defense' | 'tempo';
@@ -98,10 +99,12 @@ export function buildSimpleStatSummary(
   currentLoadout: HeroLoadout,
   previewLoadout: HeroLoadout,
   currentLevel = 1,
-  previewLevel = currentLevel
+  previewLevel = currentLevel,
+  currentCircuit?: HeroCircuitState | null,
+  previewCircuit: HeroCircuitState | null | undefined = currentCircuit
 ): SimpleStatSummary {
-  const before = computeHeroStatsWithLoadout(characterId, currentLoadout, currentLevel);
-  const after = computeHeroStatsWithLoadout(characterId, previewLoadout, previewLevel);
+  const before = computeHeroStatsWithLoadout(characterId, currentLoadout, currentLevel, currentCircuit);
+  const after = computeHeroStatsWithLoadout(characterId, previewLoadout, previewLevel, previewCircuit);
   const isMagic = CHARACTER_DEFINITIONS[characterId].stats.damageType === 'magic';
 
   const pillars: SimplePillarStat[] = [

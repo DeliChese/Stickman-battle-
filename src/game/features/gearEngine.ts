@@ -159,6 +159,121 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
   return agg;
 }
 
+export const ANTI_INFLATION_STAT_CAPS = Object.freeze({
+  critRate: 0.80,
+  critDamage: 2.80,
+  attackSpeedMult: 1.65,
+  cdrPct: 0.40,
+  lifestealPct: 0.25,
+  armorPenPct: 0.50,
+  magicPenPct: 0.50,
+  openingShieldPct: 0.45,
+  reflectPct: 0.20,
+  killHealPct: 0.35,
+  skillHpCostPct: 0.15,
+});
+
+export type StatCapKey = keyof typeof ANTI_INFLATION_STAT_CAPS;
+
+export interface StatCapAuditEntry {
+  key: StatCapKey;
+  label: string;
+  shortLabel: string;
+  unit: 'pct' | 'mult';
+  raw: number;
+  effective: number;
+  cap: number;
+  overcap: number;
+  status: 'normal' | 'capped' | 'overcapped';
+  effectiveText: string;
+  capText: string;
+  overcapText: string;
+  fillRatio: number;
+}
+
+function formatCapMetric(val: number, unit: 'pct' | 'mult'): string {
+  if (unit === 'mult') return `${val.toFixed(2)}×`;
+  return `${Math.round(val * 100)}%`;
+}
+
+export function computeHeroStatCapAudit(
+  characterId: CharacterId,
+  loadout?: HeroLoadout | null,
+  heroLevel = 1,
+  circuitState?: HeroCircuitState | null
+): StatCapAuditEntry[] {
+  const base = CHARACTER_DEFINITIONS[characterId].stats;
+  const lvBonus = getHeroLevelBonuses(characterId, heroLevel);
+  const cMods = computeCircuitModifiers(circuitState);
+  const safeLoadout = loadout ?? {
+    slots: { weapon: null, armor: null, mobility: null, core: null },
+    runes: { crimson: null, azure: null, amber: null },
+  };
+  const m = collectLoadoutModifiers(safeLoadout);
+
+  const rawValues: Record<StatCapKey, number> = {
+    critRate: Math.max(0, base.critRate + lvBonus.critRate + (m.critRate ?? 0) + cMods.critRate),
+    critDamage: Math.max(1.2, base.critDamage + lvBonus.critDamage + (m.critDamage ?? 0) + cMods.critDamage),
+    attackSpeedMult: Math.max(
+      0.55,
+      Number((base.attackSpeedMult * (1 + lvBonus.attackSpeedPct + (m.attackSpeedPct ?? 0) + cMods.attackSpeedPct)).toFixed(3))
+    ),
+    cdrPct: Math.max(0, lvBonus.cdrPct + (m.cdrPct ?? 0) + cMods.cdrPct),
+    lifestealPct: Math.max(0, lvBonus.lifestealBonus + (m.lifestealPct ?? 0) + cMods.lifestealPct),
+    armorPenPct: Math.max(0, (m.armorPenPct ?? 0) + cMods.armorPenPct),
+    magicPenPct: Math.max(0, (m.magicPenPct ?? 0) + cMods.magicPenPct),
+    openingShieldPct: Math.max(0, (m.openingShieldPct ?? 0) + cMods.openingShieldPct),
+    reflectPct: Math.max(0, (m.reflectPct ?? 0) + cMods.reflectPct),
+    killHealPct: Math.max(0, (m.killHealPct ?? 0) + cMods.killHealPct),
+    skillHpCostPct: Math.max(0, (m.skillHpCostPct ?? 0) + cMods.skillHpCostPct),
+  };
+
+  const defs: Array<{ key: StatCapKey; label: string; shortLabel: string; unit: 'pct' | 'mult' }> = [
+    { key: 'cdrPct', label: 'Giảm Hồi Chiêu', shortLabel: 'CDR', unit: 'pct' },
+    { key: 'critRate', label: 'Tỉ Lệ Chí Mạng', shortLabel: 'CRIT', unit: 'pct' },
+    { key: 'attackSpeedMult', label: 'Tốc Độ Đánh', shortLabel: 'Tốc Đánh', unit: 'mult' },
+    { key: 'critDamage', label: 'ST Chí Mạng', shortLabel: 'ST CRIT', unit: 'pct' },
+    { key: 'armorPenPct', label: 'Xuyên Giáp VL', shortLabel: 'Xuyên Giáp', unit: 'pct' },
+    { key: 'magicPenPct', label: 'Xuyên Giáp Phép', shortLabel: 'Xuyên GP', unit: 'pct' },
+    { key: 'lifestealPct', label: 'Hút Máu', shortLabel: 'Hút Máu', unit: 'pct' },
+    { key: 'openingShieldPct', label: 'Khiên Khởi Trận', shortLabel: 'Khiên ĐT', unit: 'pct' },
+    { key: 'reflectPct', label: 'Phản Sát Thương', shortLabel: 'Phản ST', unit: 'pct' },
+    { key: 'killHealPct', label: 'Hồi Máu Khi Hạ', shortLabel: 'Hồi Khi Hạ', unit: 'pct' },
+    { key: 'skillHpCostPct', label: 'HP Tiêu Hao Chiêu', shortLabel: 'HP Chiêu', unit: 'pct' },
+  ];
+
+  const eps = 0.0005;
+  return defs.map(({ key, label, shortLabel, unit }) => {
+    const cap = ANTI_INFLATION_STAT_CAPS[key];
+    const raw = rawValues[key];
+    const effective = Math.min(cap, raw);
+    const overcap = Math.max(0, raw - cap);
+    const isOver = overcap > eps;
+    const isAtCap = !isOver && Math.abs(raw - cap) <= eps;
+    const status: StatCapAuditEntry['status'] = isOver ? 'overcapped' : isAtCap ? 'capped' : 'normal';
+    const overcapText = isOver
+      ? unit === 'mult'
+        ? `+${overcap.toFixed(2)}×`
+        : `+${Math.round(overcap * 100)}%`
+      : '';
+    return {
+      key,
+      label,
+      shortLabel,
+      unit,
+      raw,
+      effective,
+      cap,
+      overcap: isOver ? Number(overcap.toFixed(4)) : 0,
+      status,
+      effectiveText: formatCapMetric(effective, unit),
+      capText: formatCapMetric(cap, unit),
+      overcapText,
+      fillRatio: Math.max(0, Math.min(1, cap > 0 ? effective / cap : 0)),
+    };
+  });
+}
+
 export function computeHeroStatsWithLoadout(
   characterId: CharacterId,
   loadout?: HeroLoadout | null,
@@ -185,8 +300,14 @@ export function computeHeroStatsWithLoadout(
   const magicArmor = Math.max(0, Math.round(base.magicArmor + lvBonus.magicArmor + (m.magicArmor ?? 0) + cMods.magicArmor));
 
   // Anti-inflation hard caps across Hero Level + Gear/Runes + Circuit Grid
-  const critRate = Math.max(0, Math.min(0.80, base.critRate + lvBonus.critRate + (m.critRate ?? 0) + cMods.critRate));
-  const critDamage = Math.max(1.2, Math.min(2.80, base.critDamage + lvBonus.critDamage + (m.critDamage ?? 0) + cMods.critDamage));
+  const critRate = Math.max(
+    0,
+    Math.min(ANTI_INFLATION_STAT_CAPS.critRate, base.critRate + lvBonus.critRate + (m.critRate ?? 0) + cMods.critRate)
+  );
+  const critDamage = Math.max(
+    1.2,
+    Math.min(ANTI_INFLATION_STAT_CAPS.critDamage, base.critDamage + lvBonus.critDamage + (m.critDamage ?? 0) + cMods.critDamage)
+  );
 
   const moveSpeed = Math.max(
     200,
@@ -198,10 +319,16 @@ export function computeHeroStatsWithLoadout(
 
   const attackSpeedMult = Math.max(
     0.55,
-    Math.min(1.65, Number((base.attackSpeedMult * (1 + lvBonus.attackSpeedPct + (m.attackSpeedPct ?? 0) + cMods.attackSpeedPct)).toFixed(3)))
+    Math.min(
+      ANTI_INFLATION_STAT_CAPS.attackSpeedMult,
+      Number((base.attackSpeedMult * (1 + lvBonus.attackSpeedPct + (m.attackSpeedPct ?? 0) + cMods.attackSpeedPct)).toFixed(3))
+    )
   );
 
-  const clampedCdr = Math.max(0, Math.min(0.40, lvBonus.cdrPct + (m.cdrPct ?? 0) + cMods.cdrPct));
+  const clampedCdr = Math.max(
+    0,
+    Math.min(ANTI_INFLATION_STAT_CAPS.cdrPct, lvBonus.cdrPct + (m.cdrPct ?? 0) + cMods.cdrPct)
+  );
   const cooldownMult = Math.max(0.48, Number((base.cooldownMult * (1 - clampedCdr)).toFixed(3)));
 
   const energyGainMult = Math.max(
@@ -242,16 +369,16 @@ export function computeHeroStatsWithLoadout(
     vfxScale: base.vfxScale,
     dodgeSpeedMult,
     energyGainMult,
-    lifestealPct: Math.max(0, Math.min(0.25, lvBonus.lifestealBonus + (m.lifestealPct ?? 0) + cMods.lifestealPct)),
-    armorPenPct: Math.max(0, Math.min(0.50, (m.armorPenPct ?? 0) + cMods.armorPenPct)),
-    magicPenPct: Math.max(0, Math.min(0.50, (m.magicPenPct ?? 0) + cMods.magicPenPct)),
-    skillHpCostPct: Math.max(0, Math.min(0.15, (m.skillHpCostPct ?? 0) + cMods.skillHpCostPct)),
-    killHealPct: Math.max(0, Math.min(0.35, (m.killHealPct ?? 0) + cMods.killHealPct)),
-    openingShieldPct: Math.max(0, Math.min(0.45, (m.openingShieldPct ?? 0) + cMods.openingShieldPct)),
+    lifestealPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.lifestealPct, lvBonus.lifestealBonus + (m.lifestealPct ?? 0) + cMods.lifestealPct)),
+    armorPenPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.armorPenPct, (m.armorPenPct ?? 0) + cMods.armorPenPct)),
+    magicPenPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.magicPenPct, (m.magicPenPct ?? 0) + cMods.magicPenPct)),
+    skillHpCostPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.skillHpCostPct, (m.skillHpCostPct ?? 0) + cMods.skillHpCostPct)),
+    killHealPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.killHealPct, (m.killHealPct ?? 0) + cMods.killHealPct)),
+    openingShieldPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.openingShieldPct, (m.openingShieldPct ?? 0) + cMods.openingShieldPct)),
     onHitBurnDps: Math.max(0, m.onHitBurnDps ?? 0),
     onHitSlowSec: Math.max(0, m.onHitSlowSec ?? 0),
     lowHpDmgBonus: Math.max(0, m.lowHpDmgBonus ?? 0),
-    reflectPct: Math.max(0, Math.min(0.2, (m.reflectPct ?? 0) + cMods.reflectPct)),
+    reflectPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.reflectPct, (m.reflectPct ?? 0) + cMods.reflectPct)),
     heroLevel: lvBonus.level,
     skillDmgMult: Number((lvBonus.skillDmgMult + cMods.skillDmgPct).toFixed(3)),
     guardBreakMult: Number((lvBonus.guardBreakMult + cMods.guardBreakPct).toFixed(3)),

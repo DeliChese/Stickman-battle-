@@ -42,9 +42,13 @@ import {
 } from '../game/features/gearCatalog';
 import {
   canEquipGearInLoadout,
+  computeHeroStatCapAudit,
   computeLoadoutStatDiffs,
   countMythicGearInLoadout,
+  getEquippedCountsAcrossLoadouts,
   getEquippedHoldersForItem,
+  getGearSalvageValue,
+  getRuneSalvageValue,
   loadoutsEqual,
 } from '../game/features/gearEngine';
 import {
@@ -86,9 +90,12 @@ import {
   CIRCUIT_MAX_POINTS,
   CircuitNodeId,
   HeroCircuitState,
+  SPECIALIZATION_MATERIAL_ASSETS,
   createEmptyHeroCircuitState,
   getCircuitSpentPoints,
+  getHeroOwnedCircuitNodes,
 } from '../game/features/heroCircuitGrid';
+import type { SellItemSelection } from '../game/features/progressionEconomyService';
 
 interface ArmoryOverlayProps {
   characterId: CharacterId;
@@ -101,6 +108,7 @@ interface ArmoryOverlayProps {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  specializationMaterialsUnlocked?: boolean;
   circuitLibrary: CircuitNodeId[];
   heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
   inventory: InventoryState;
@@ -115,6 +123,7 @@ interface ArmoryOverlayProps {
   onUnlockCircuitNode: (id: CharacterId, nodeId: CircuitNodeId) => { ok: boolean; reason?: string };
   onEditCircuit: (id: CharacterId, action: CircuitNodeId | number | 'clear') => { ok: boolean; reason?: string };
   onForgeCircuitCore: () => { ok: boolean; cost: number; reason?: string };
+  onSellSelectedItems?: (selections: readonly SellItemSelection[]) => { soulsGained: number; itemsSold: number; skippedLocked: number };
   onPreviewSkill: (kind: 'basic' | 'skillE' | 'skillQ') => void;
   onOpenShop: () => void;
   onClose: () => void;
@@ -153,7 +162,8 @@ export function ArmoryOverlay({
   circuitCores,
   crimsonRubies,
   circuitForges,
-  circuitLibrary,
+  specializationMaterialsUnlocked = false,
+  circuitLibrary: _circuitLibrary,
   heroCircuits,
   inventory,
   fullInventory,
@@ -166,6 +176,7 @@ export function ArmoryOverlay({
   onUnlockCircuitNode,
   onEditCircuit,
   onForgeCircuitCore,
+  onSellSelectedItems,
   onPreviewSkill,
   onOpenShop,
   onClose,
@@ -193,10 +204,14 @@ export function ArmoryOverlay({
     conflictingSlot?: GearSlotType;
   } | null>(null);
 
-  // Inventory filters
+  // Inventory filters + Direct Sell Mode (replaces Shop Salvage)
   const [invFilter, setInvFilter] = useState<InvTabFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | ItemRarity>('all');
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
+  const [sellMode, setSellMode] = useState(false);
+  const [sellSelections, setSellSelections] = useState<Record<string, number>>({});
+  const [sellConfirmRare, setSellConfirmRare] = useState(false);
+  const [sellNotice, setSellNotice] = useState<string | null>(null);
 
   const activeLoadoutKey = [
     characterId,
@@ -310,9 +325,24 @@ export function ArmoryOverlay({
         activeLoadout,
         draftLoadout,
         currentHeroLevel,
-        effectivePreviewLevel
+        effectivePreviewLevel,
+        activeCircuitState
       ),
-    [characterId, activeLoadout, draftLoadout, currentHeroLevel, effectivePreviewLevel]
+    [characterId, activeLoadout, draftLoadout, currentHeroLevel, effectivePreviewLevel, activeCircuitState]
+  );
+  const statCapAudit = useMemo(
+    () => computeHeroStatCapAudit(characterId, draftLoadout, effectivePreviewLevel, activeCircuitState),
+    [characterId, draftLoadout, effectivePreviewLevel, activeCircuitState]
+  );
+  const visibleCapAudit = useMemo(() => {
+    const alwaysShow = new Set(['cdrPct', 'critRate', 'attackSpeedMult']);
+    return statCapAudit.filter(
+      (entry) => alwaysShow.has(entry.key) || entry.raw > 0.005 || entry.status !== 'normal'
+    );
+  }, [statCapAudit]);
+  const overcappedCount = useMemo(
+    () => statCapAudit.filter((entry) => entry.status === 'overcapped').length,
+    [statCapAudit]
   );
   const mythicCount = useMemo(() => countMythicGearInLoadout(draftLoadout), [draftLoadout]);
 
@@ -365,7 +395,7 @@ export function ArmoryOverlay({
   const portraits = useHeroPortraits(portraitIds);
 
   const effectiveFullInv = fullInventory ?? inventory;
-  const effectiveLoadouts = heroLoadouts ?? {};
+  const effectiveLoadouts = useMemo(() => heroLoadouts ?? {}, [heroLoadouts]);
 
   const ownedGearList = useMemo(() => {
     const list: { item: GearItemDefinition; count: number; availableCount: number; holders: CharacterId[] }[] = [];
@@ -400,6 +430,93 @@ export function ArmoryOverlay({
     }
     return list.sort((a, b) => RARITY_META[b.rune.rarity].rank - RARITY_META[a.rune.rarity].rank);
   }, [effectiveFullInv.runes, inventory.runes, effectiveLoadouts, characterId, invFilter, focusedRuneColor, rarityFilter, groupFilter]);
+
+  const globalEquippedCounts = useMemo(
+    () => getEquippedCountsAcrossLoadouts(effectiveLoadouts),
+    [effectiveLoadouts]
+  );
+
+  const getLockedCopyCount = (kind: 'gear' | 'rune', id: string): number => {
+    const savedEquipped =
+      kind === 'gear'
+        ? globalEquippedCounts.gear.get(id) ?? 0
+        : globalEquippedCounts.runes.get(id) ?? 0;
+    const savedOnCurrent =
+      kind === 'gear'
+        ? SLOTS_ORDER.some((s) => activeLoadout.slots[s] === id)
+        : RUNES_ORDER.some((c) => activeLoadout.runes[c] === id);
+    const draftedOnCurrent =
+      kind === 'gear'
+        ? SLOTS_ORDER.some((s) => draftLoadout.slots[s] === id)
+        : RUNES_ORDER.some((c) => draftLoadout.runes[c] === id);
+    return savedEquipped + (draftedOnCurrent && !savedOnCurrent ? 1 : 0);
+  };
+
+  const toggleSellSelection = (kind: 'gear' | 'rune', id: string, maxSellable: number) => {
+    if (maxSellable <= 0) return;
+    const key = `${kind}:${id}`;
+    setSellConfirmRare(false);
+    setSellNotice(null);
+    setSellSelections((prev) => {
+      if (prev[key]) {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      return { ...prev, [key]: 1 };
+    });
+  };
+
+  const adjustSellQty = (kind: 'gear' | 'rune', id: string, delta: number, maxSellable: number) => {
+    const key = `${kind}:${id}`;
+    setSellConfirmRare(false);
+    setSellSelections((prev) => {
+      const nextVal = (prev[key] ?? 0) + delta;
+      if (nextVal <= 0) {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      return { ...prev, [key]: Math.min(maxSellable, nextVal) };
+    });
+  };
+
+  const sellSummary = useMemo(() => {
+    let totalItems = 0;
+    let totalSouls = 0;
+    let hasHighRarity = false;
+    const selections: SellItemSelection[] = [];
+    for (const [key, qty] of Object.entries(sellSelections)) {
+      if (qty <= 0) continue;
+      const [kind, id] = key.split(':') as ['gear' | 'rune', string];
+      const unitRefund = kind === 'gear' ? getGearSalvageValue(id) : getRuneSalvageValue(id);
+      if (!unitRefund) continue;
+      const rarity = kind === 'gear' ? GEAR_BY_ID[id]?.rarity : RUNE_BY_ID[id]?.rarity;
+      if (rarity === 'epic' || rarity === 'legendary' || rarity === 'mythic') {
+        hasHighRarity = true;
+      }
+      totalItems += qty;
+      totalSouls += qty * unitRefund;
+      selections.push({ kind, id, qty });
+    }
+    return { totalItems, totalSouls, hasHighRarity, selections };
+  }, [sellSelections]);
+
+  const handleConfirmSell = () => {
+    if (!onSellSelectedItems || sellSummary.selections.length === 0) return;
+    if (sellSummary.hasHighRarity && !sellConfirmRare) {
+      setSellConfirmRare(true);
+      return;
+    }
+    const res = onSellSelectedItems(sellSummary.selections);
+    setSellSelections({});
+    setSellConfirmRare(false);
+    if (res.itemsSold > 0) {
+      setSellNotice(`Đã bán ${res.itemsSold} vật phẩm · +${res.soulsGained.toLocaleString('en-US')} Linh Hồn`);
+    } else {
+      setSellNotice('Không có vật phẩm nào hợp lệ để bán (đồ đang áp dụng đã được khóa).');
+    }
+  };
 
   const openInventoryForSlot = (slot: GearSlotType) => {
     setHeroPickerOpen(false);
@@ -528,9 +645,12 @@ export function ArmoryOverlay({
             circuitCores={circuitCores}
             crimsonRubies={crimsonRubies}
             circuitForges={circuitForges}
+            materialsUnlocked={specializationMaterialsUnlocked}
+            heroLevel={currentHeroLevel}
+            activeLoadout={activeLoadout}
             circuitState={activeCircuitState}
             onUnlockNode={onUnlockCircuitNode}
-            library={circuitLibrary}
+            library={getHeroOwnedCircuitNodes(activeCircuitState)}
             onEditCircuit={onEditCircuit}
             onForgeCore={onForgeCircuitCore}
             onClose={() => setCircuitOpen(false)}
@@ -563,25 +683,24 @@ export function ArmoryOverlay({
             <div className="arm-stage-top-right font-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <button
                 type="button"
+                className="arm-circuit-launch-btn"
                 onClick={() => setCircuitOpen(true)}
                 style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px 10px',
-                  borderRadius: '8px',
-                  border: `1px solid ${activeChar.accentHex}88`,
-                  background: `${activeChar.accentHex}1f`,
-                  color: '#f8fafc',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  letterSpacing: '0.04em',
+                  borderColor: `${activeChar.accentHex}99`,
+                  background: `linear-gradient(110deg, ${activeChar.accentHex}26, rgba(15, 23, 42, 0.88))`,
                 }}
-                title="Mở Sơ Đồ Chuyên Môn Hóa (Mở chung cho mọi tướng · 3 bộ mỗi tướng · 10 điểm nền tảng + 5 điểm PvE)"
+                title="Mở Bảng Chuyên Môn Hóa 4 nhánh xuyên tâm (12 điểm Nền Tảng + 5 điểm PvE)"
               >
                 <Cpu size={13} color={activeChar.accentHex} />
-                CHUYÊN MÔN {activeCircuitPoints}/{CIRCUIT_MAX_POINTS} · {circuitCores}◆ {crimsonRubies}●
+                <span>CHUYÊN MÔN {activeCircuitPoints}/{CIRCUIT_MAX_POINTS}</span>
+                <span className="arm-mat-pair">
+                  <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="Thạch Anh" />
+                  {circuitCores}
+                </span>
+                <span className="arm-mat-pair">
+                  <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc" />
+                  {crimsonRubies}
+                </span>
               </button>
               <span className="arm-mythic-readout">
                 Thần Thoại / Cầu Vồng{' '}
@@ -910,18 +1029,25 @@ export function ArmoryOverlay({
       ) : (
         /* ==================== LEFT 52% SWAPPED: COMPACT GRID INVENTORY (RIGHT STATS STAY LIVE!) ==================== */
         <section className="arm-left-inv" aria-label="Kho Trang Bị & Ngọc Dạng Lưới Gọn">
-          {/* Top Navigation Bar */}
+          {/* Top Navigation Bar + Direct Sell Mode (Trash) Toggle */}
           <div className="arm-inv-topbar">
             <button
               type="button"
               className="arm-back-diagram-btn font-display"
-              onClick={() => setInventoryOpen(false)}
+              onClick={() => {
+                setSellMode(false);
+                setSellSelections({});
+                setSellConfirmRare(false);
+                setInventoryOpen(false);
+              }}
             >
               <ArrowLeft size={15} /> Về Sơ Đồ
             </button>
             <div className="arm-inv-top-meta font-display">
-              <span style={{ color: activeChar.accentHex }}>
-                {invFilter === 'all'
+              <span style={{ color: sellMode ? '#fb7185' : activeChar.accentHex }}>
+                {sellMode
+                  ? 'CHẾ ĐỘ BÁN ĐỒ'
+                  : invFilter === 'all'
                   ? 'KHO ĐỒ'
                   : invFilter === 'runes'
                   ? focusedRuneColor
@@ -934,7 +1060,37 @@ export function ArmoryOverlay({
                 Thần Thoại / Cầu Vồng <strong style={{ color: mythicCount > 0 ? '#f43f5e' : '#e2e8f0' }}>{mythicCount}/1</strong>
               </span>
             </div>
+            {onSellSelectedItems && (
+              <button
+                type="button"
+                className={`arm-sell-toggle-btn font-display ${sellMode ? 'active' : ''}`}
+                aria-pressed={sellMode}
+                title="Bật chế độ chọn vật phẩm muốn bán lấy Linh Hồn (khóa toàn bộ đồ đang áp dụng)"
+                onClick={() => {
+                  setSellMode((v) => !v);
+                  setSellSelections({});
+                  setSellConfirmRare(false);
+                  setSellNotice(null);
+                  setExpandedDetailKey(null);
+                }}
+              >
+                <Trash2 size={14} />
+                <span>{sellMode ? 'Thoát Bán' : 'Bán Đồ'}</span>
+              </button>
+            )}
           </div>
+
+          {sellMode && (
+            <div className="arm-sell-banner">
+              <div className="arm-sell-banner-text">
+                <Lock size={13} color="#fbbf24" />
+                <span>
+                  Chọn Trang bị / Ngọc muốn bán (hoàn <strong>30% Linh Hồn</strong>). Mọi đồ đã và đang áp dụng trên 27 tướng được <strong>khóa an toàn</strong>.
+                </span>
+              </div>
+              {sellNotice && <div className="arm-sell-notice font-display">{sellNotice}</div>}
+            </div>
+          )}
 
           {/* Mini Equipped Strip (4 Gear + 3 Runes) for Fast Slot Switching */}
           <div className="arm-mini-loadout-bar">
@@ -1131,7 +1287,80 @@ export function ArmoryOverlay({
               const isLockedByOther = availableCount <= 0 && !equippedInDraft && holders.length > 0;
               const holderHero = holders.length > 0 ? CHARACTER_DEFINITIONS[holders[0]] : null;
               const detailKey = `gear:${item.id}`;
-              const isExpanded = expandedDetailKey === detailKey;
+              const isExpanded = !sellMode && expandedDetailKey === detailKey;
+
+              if (sellMode) {
+                const lockedCopies = getLockedCopyCount('gear', item.id);
+                const sellableCount = item.rarity === 'rainbow' ? 0 : Math.max(0, count - lockedCopies);
+                const isLockedFromSell = sellableCount <= 0;
+                const selectedQty = sellSelections[detailKey] ?? 0;
+                const unitRefund = getGearSalvageValue(item.id);
+                return (
+                  <div
+                    key={detailKey}
+                    className={`arm-grid-tile arm-sell-tile ${selectedQty > 0 ? 'sell-selected' : ''} ${isLockedFromSell ? 'sell-locked' : ''} ${item.rarity === 'rainbow' ? 'rainbow-gear' : ''}`}
+                    style={{
+                      borderColor:
+                        selectedQty > 0
+                          ? '#f43f5e'
+                          : isLockedFromSell
+                          ? 'rgba(245, 158, 11, 0.5)'
+                          : `${rarity.color}55`,
+                      background: selectedQty > 0 ? 'rgba(244, 63, 94, 0.14)' : rarity.bg,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="arm-tile-main"
+                      disabled={isLockedFromSell}
+                      title={
+                        item.rarity === 'rainbow'
+                          ? 'Trang bị Cầu Vồng không thể bán'
+                          : isLockedFromSell
+                          ? 'Đang được áp dụng — đã khóa an toàn, không thể bán'
+                          : `Chọn bán ${item.name} (+${unitRefund} Linh Hồn / món)`
+                      }
+                      onClick={() => toggleSellSelection('gear', item.id, sellableCount)}
+                    >
+                      <div className="arm-tile-icon-row">
+                        <GearGlyph icon={item.icon} size={22} color={rarity.color} />
+                        {isLockedFromSell ? (
+                          <span className="arm-sell-lock-badge" title="Đang áp dụng">
+                            <Lock size={11} /> Đang lắp
+                          </span>
+                        ) : selectedQty > 0 ? (
+                          <span className="arm-sell-check-badge">
+                            <Check size={12} /> ×{selectedQty}
+                          </span>
+                        ) : (
+                          <span className="arm-sell-price-badge">+{unitRefund}✦</span>
+                        )}
+                      </div>
+                      <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
+                        {item.name}
+                      </div>
+                      <div className="arm-tile-sub font-display">
+                        <span>
+                          {isLockedFromSell
+                            ? item.rarity === 'rainbow'
+                              ? 'Vĩnh viễn'
+                              : `Khóa ${lockedCopies}/${count}`
+                            : lockedCopies > 0
+                            ? `Bán tối đa ${sellableCount} (Khóa ${lockedCopies})`
+                            : `Có ${count} · +${unitRefund}✦`}
+                        </span>
+                      </div>
+                    </button>
+                    {selectedQty > 0 && sellableCount > 1 && (
+                      <div className="arm-sell-stepper">
+                        <button type="button" onClick={() => adjustSellQty('gear', item.id, -1, sellableCount)}>-</button>
+                        <span>{selectedQty}/{sellableCount}</span>
+                        <button type="button" onClick={() => adjustSellQty('gear', item.id, 1, sellableCount)}>+</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
               if (isExpanded) {
                 return (
@@ -1254,7 +1483,7 @@ export function ArmoryOverlay({
                             fontSize: '9px',
                             fontWeight: 800,
                             padding: '1px 5px',
-                            borderRadius: '999px',
+                            borderRadius: '4px',
                             background: 'rgba(245,158,11,0.22)',
                             border: '1px solid rgba(245,158,11,0.6)',
                             color: '#fde68a',
@@ -1296,7 +1525,76 @@ export function ArmoryOverlay({
               const isLockedByOther = availableCount <= 0 && !equippedInDraft && holders.length > 0;
               const holderHero = holders.length > 0 ? CHARACTER_DEFINITIONS[holders[0]] : null;
               const detailKey = `rune:${rune.id}`;
-              const isExpanded = expandedDetailKey === detailKey;
+              const isExpanded = !sellMode && expandedDetailKey === detailKey;
+
+              if (sellMode) {
+                const lockedCopies = getLockedCopyCount('rune', rune.id);
+                const sellableCount = Math.max(0, count - lockedCopies);
+                const isLockedFromSell = sellableCount <= 0;
+                const selectedQty = sellSelections[detailKey] ?? 0;
+                const unitRefund = getRuneSalvageValue(rune.id);
+                return (
+                  <div
+                    key={detailKey}
+                    className={`arm-grid-tile arm-sell-tile ${selectedQty > 0 ? 'sell-selected' : ''} ${isLockedFromSell ? 'sell-locked' : ''}`}
+                    style={{
+                      borderColor:
+                        selectedQty > 0
+                          ? '#f43f5e'
+                          : isLockedFromSell
+                          ? 'rgba(245, 158, 11, 0.5)'
+                          : `${colorMeta.color}55`,
+                      background: selectedQty > 0 ? 'rgba(244, 63, 94, 0.14)' : rarity.bg,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="arm-tile-main"
+                      disabled={isLockedFromSell}
+                      title={
+                        isLockedFromSell
+                          ? 'Ngọc đang được khảm — đã khóa an toàn, không thể bán'
+                          : `Chọn bán ${rune.name} (+${unitRefund} Linh Hồn / viên)`
+                      }
+                      onClick={() => toggleSellSelection('rune', rune.id, sellableCount)}
+                    >
+                      <div className="arm-tile-icon-row">
+                        <Gem size={20} color={colorMeta.color} />
+                        {isLockedFromSell ? (
+                          <span className="arm-sell-lock-badge" title="Đang áp dụng">
+                            <Lock size={11} /> Đang khảm
+                          </span>
+                        ) : selectedQty > 0 ? (
+                          <span className="arm-sell-check-badge">
+                            <Check size={12} /> ×{selectedQty}
+                          </span>
+                        ) : (
+                          <span className="arm-sell-price-badge">+{unitRefund}✦</span>
+                        )}
+                      </div>
+                      <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
+                        {rune.name}
+                      </div>
+                      <div className="arm-tile-sub font-display">
+                        <span>
+                          {isLockedFromSell
+                            ? `Khóa ${lockedCopies}/${count}`
+                            : lockedCopies > 0
+                            ? `Bán tối đa ${sellableCount} (Khóa ${lockedCopies})`
+                            : `Có ${count} · +${unitRefund}✦`}
+                        </span>
+                      </div>
+                    </button>
+                    {selectedQty > 0 && sellableCount > 1 && (
+                      <div className="arm-sell-stepper">
+                        <button type="button" onClick={() => adjustSellQty('rune', rune.id, -1, sellableCount)}>-</button>
+                        <span>{selectedQty}/{sellableCount}</span>
+                        <button type="button" onClick={() => adjustSellQty('rune', rune.id, 1, sellableCount)}>+</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
               if (isExpanded) {
                 return (
@@ -1412,7 +1710,7 @@ export function ArmoryOverlay({
                             fontSize: '9px',
                             fontWeight: 800,
                             padding: '1px 5px',
-                            borderRadius: '999px',
+                            borderRadius: '4px',
                             background: 'rgba(245,158,11,0.22)',
                             border: '1px solid rgba(245,158,11,0.6)',
                             color: '#fde68a',
@@ -1459,32 +1757,70 @@ export function ArmoryOverlay({
             )}
           </div>
 
-          {/* Sticky Bottom Apply / Discard / Clear Footer */}
-          <div className="arm-inv-footer">
-            <button
-              type="button"
-              className={`arm-apply-btn font-display ${hasDraftChanges ? 'ready' : ''}`}
-              disabled={!hasDraftChanges}
-              style={
-                hasDraftChanges
-                  ? {
-                      background: `linear-gradient(135deg, ${activeChar.accentHex}, #ea580c)`,
-                    }
-                  : undefined
-              }
-              onClick={handleApply}
-            >
-              <Check size={16} /> {hasDraftChanges ? 'ÁP DỤNG' : 'ĐÃ LƯU'}
-            </button>
-            {hasDraftChanges && (
-              <button type="button" className="arm-sec-btn font-display" onClick={handleDiscardDraft}>
-                <RotateCcw size={14} /> Hủy Thử
+          {/* Sticky Bottom Footer: Sell Confirmation Bar (Sell Mode) OR Apply/Discard/Clear (Equip Mode) */}
+          {sellMode ? (
+            <div className="arm-inv-footer arm-sell-footer">
+              <div className="arm-sell-summary font-display">
+                <span>
+                  Đã chọn <strong>{sellSummary.totalItems}</strong> món
+                </span>
+                <span className="arm-sell-refund">
+                  +{sellSummary.totalSouls.toLocaleString('en-US')} ✦ Linh Hồn
+                </span>
+              </div>
+              <div className="arm-sell-footer-btns">
+                {sellSummary.totalItems > 0 && (
+                  <button
+                    type="button"
+                    className="arm-sec-btn font-display"
+                    onClick={() => {
+                      setSellSelections({});
+                      setSellConfirmRare(false);
+                    }}
+                  >
+                    Bỏ chọn
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`arm-sell-confirm-btn font-display ${sellConfirmRare ? 'warn' : ''}`}
+                  disabled={sellSummary.totalItems <= 0}
+                  onClick={handleConfirmSell}
+                >
+                  <Trash2 size={14} />
+                  {sellConfirmRare
+                    ? `XÁC NHẬN BÁN ĐỒ HIẾM (+${sellSummary.totalSouls.toLocaleString('en-US')}✦)`
+                    : `BÁN ${sellSummary.totalItems} MÓN (+${sellSummary.totalSouls.toLocaleString('en-US')}✦)`}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="arm-inv-footer">
+              <button
+                type="button"
+                className={`arm-apply-btn font-display ${hasDraftChanges ? 'ready' : ''}`}
+                disabled={!hasDraftChanges}
+                style={
+                  hasDraftChanges
+                    ? {
+                        background: `linear-gradient(135deg, ${activeChar.accentHex}, #ea580c)`,
+                      }
+                    : undefined
+                }
+                onClick={handleApply}
+              >
+                <Check size={16} /> {hasDraftChanges ? 'ÁP DỤNG' : 'ĐÃ LƯU'}
               </button>
-            )}
-            <button type="button" className="arm-sec-btn font-display" onClick={handleUnequipAll}>
-              <Trash2 size={14} /> Tháo Hết
-            </button>
-          </div>
+              {hasDraftChanges && (
+                <button type="button" className="arm-sec-btn font-display" onClick={handleDiscardDraft}>
+                  <RotateCcw size={14} /> Hủy Thử
+                </button>
+              )}
+              <button type="button" className="arm-sec-btn font-display" onClick={handleUnequipAll}>
+                <Trash2 size={14} /> Tháo Hết
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -1880,6 +2216,45 @@ export function ArmoryOverlay({
                 ))}
               </div>
             )}
+
+            {/* Anti-Inflation Stat Cap & Overcap Audit */}
+            <div className="arm-cap-audit">
+              <div className="arm-cap-audit-head font-display">
+                <span>TRẦN CHỈ SỐ (ĐỒ + NGỌC + CHUYÊN MÔN)</span>
+                {overcappedCount > 0 ? (
+                  <span className="arm-cap-alert-count">
+                    <AlertTriangle size={12} /> {overcappedCount} chỉ số bị dư
+                  </span>
+                ) : (
+                  <span style={{ color: '#6ee7b7' }}>Tối ưu · Không dư trần</span>
+                )}
+              </div>
+              <div className="arm-cap-grid">
+                {visibleCapAudit.map((entry) => (
+                  <div key={entry.key} className={`arm-cap-item status-${entry.status}`}>
+                    <div className="arm-cap-item-top font-display">
+                      <span className="arm-cap-label">{entry.shortLabel}</span>
+                      <span className="arm-cap-nums">
+                        <strong>{entry.effectiveText}</strong>
+                        <small>/{entry.capText}</small>
+                        {entry.status === 'overcapped' && (
+                          <em className="arm-cap-over">Dư {entry.overcapText}</em>
+                        )}
+                        {entry.status === 'capped' && (
+                          <em className="arm-cap-exact">Trần</em>
+                        )}
+                      </span>
+                    </div>
+                    <div className="arm-cap-track">
+                      <div
+                        className="arm-cap-fill"
+                        style={{ width: `${Math.round(entry.fillRatio * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
 
             <button
               type="button"

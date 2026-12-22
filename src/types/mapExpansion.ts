@@ -218,6 +218,7 @@ export interface ExpansionVictorySummary {
   gearDrop: NormalStageGearDrop | null;
   milestoneReward: HardcoreMilestoneRewardResult | null;
   duplicateMessageVi: string | null;
+  materialDrop?: { cores: number; rubies: number };
 }
 
 /**

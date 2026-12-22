@@ -1,5 +1,6 @@
 # KẾ HOẠCH REFACTOR: HudSnapshot phẳng → HeroStatusPill đa hình
 
+> **Trạng thái (ĐÃ HOÀN TẤT):** Toàn bộ kênh `HeroStatusPill[]`, `SkillHintSnapshot.hudThemeVariant`, bộ nhớ đệm `HudMetaSliceCache` (`metaRevision`), bảng 27 adapter lazy tại `src/game/features/heroHudRegistry.ts`, và việc gỡ 5 field phẳng chết (`resolveActiveTimer`, `resolveCooldown`, `mouttePinned`, `mouttePinTimeLeft`, `moutteSkin`) khỏi `HudSnapshot` đã được triển khai và khóa bằng kiểm thử tự động trong `tests/architectureRefactor.test.mjs`.
 > **Dự án:** Stickman Battle (PixiJS v8 + React 19 + TypeScript + Vite)
 > **Mục tiêu:** Xoá ~120 field per-hero phẳng trong `HudSnapshot`, thay bằng một kênh đa hình `HeroStatusPill[]`; đồng thời làm nền cho game feel, chiều sâu cơ chế và chống "đại trà" về sau.
 > **Nguyên tắc an toàn:** mỗi bước chỉ sửa 1 file (hoặc 1 vùng đỏ bằng bản vá), chạy `npm run build` sau mỗi bước, playtest đủ 3 mode trước khi sang bước mới.

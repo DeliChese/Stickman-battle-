@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
-  BookOpen,
   Crosshair,
   Eye,
   Flame,
@@ -10,35 +9,25 @@ import {
   Heart,
   Home,
   Lock,
-  Maximize2,
   Music,
   Pause,
   Play,
   RotateCcw,
-  Settings,
   Shield,
-  ShoppingBag,
   SkipForward,
   Sparkles,
-  Star,
   Swords,
   Trophy,
-  UserRound,
-  UserRoundPlus,
   Users,
   Volume2,
   VolumeX,
-  X,
   Zap,
 } from 'lucide-react';
 import {
   ARENA_THEMES,
 } from './game/arena';
 import { EXPANSION_MAP_BY_ID } from './config/balanceRules';
-import {
-  CHARACTER_DEFINITIONS,
-  MAX_DIFFICULTY_STARS,
-} from './game/classes';
+import { CHARACTER_DEFINITIONS } from './game/classes';
 import { StickmanGameEngine } from './game/engine';
 import { RELIC_CATALOG } from './game/features/relicsAndSave';
 import { INITIAL_HUD } from './game/features/hudDefaults';
@@ -47,22 +36,20 @@ import { PostMatchSummaryChart } from './components/PostMatchSummaryChart';
 import { computeHeroStatsWithLoadout, getInventoryForHero } from './game/features/gearEngine';
 import { RARITY_META } from './game/features/gearTypes';
 import {
-  MAX_HERO_LEVEL,
   computeHeroPowerRating,
   getHeroLevel,
 } from './game/features/heroProgression';
-import { BattleMark } from './components/BattleMark';
 import { ArmoryOverlay } from './components/ArmoryOverlay';
 import { ShopGachaOverlay } from './components/ShopGachaOverlay';
 import { HudGearStrip, MatchGearCompareModal } from './components/MatchGearInspector';
 import { NewHeroStatusPills } from './components/NewHeroStatusPills';
+import { LobbyStageView } from './components/LobbyStageView';
 import { PvpLocalModal } from './components/PvpLocalModal';
 import { BattleHubOverlay, LobbyRoute } from './components/BattleHubOverlay';
 import { CampaignMapPage } from './components/CampaignMapPage';
 import { ExpeditionOverlay } from './components/ExpeditionOverlay';
 import { StyleRankHud } from './components/StyleRankHud';
 import { BestiaryOverlay } from './components/BestiaryOverlay';
-import { BESTIARY_LIST } from './game/features/bestiaryCatalog';
 import { localPvpClient } from './game/features/localPvpClient';
 import { CoopLanClient } from './game/features/coopLanClient';
 import type {
@@ -72,15 +59,13 @@ import type {
   CoopPartyView,
 } from './game/features/coopLanTypes';
 import { CoopLanLobbyModal } from './components/CoopLanLobbyModal';
-import { getCircuitSpentPoints } from './game/features/heroCircuitGrid';
+import { CIRCUIT_MAX_POINTS, SPECIALIZATION_MATERIAL_ASSETS, getCircuitSpentPoints } from './game/features/heroCircuitGrid';
 import { PVP_SLOT_COLORS, type PvpRoomView, type PvpTransportKind } from './game/features/localPvpTypes';
 import { STAGES_PER_MAP } from './game/features/campaignMode';
 import { HudSnapshot, SkillExtraIcon } from './game/types';
-import { TierBadge } from './components/TierBadge';
 import { Minimap } from './components/Minimap';
 import { AccountSaveNotice, ProfileDialog, SettingsDialog } from './components/LobbyDialogs';
 import type { AccountProgress } from './game/features/playerAccounts';
-import emeraldIcon from './assets/images/emerald.webp';
 
 const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
   shield: Shield,
@@ -92,34 +77,6 @@ const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
   sparkle: Sparkles,
   hand: Hand,
 };
-
-function DifficultyStars({
-  stars,
-  size = 11,
-  showScore = true,
-}: {
-  stars: number;
-  size?: number;
-  showScore?: boolean;
-}) {
-  const isExtreme = stars >= 6;
-  return (
-    <span className="diff-stars" title={`Độ khó ${stars}/${MAX_DIFFICULTY_STARS} sao`}>
-      {Array.from({ length: MAX_DIFFICULTY_STARS }).map((_, i) => (
-        <Star
-          key={i}
-          size={size}
-          className={`diff-star ${i < stars ? 'filled' : ''} ${isExtreme ? 'extreme' : ''}`}
-        />
-      ))}
-      {showScore && (
-        <span className={`diff-score font-display ${isExtreme ? 'extreme' : ''}`}>
-          {stars}/{MAX_DIFFICULTY_STARS}
-        </span>
-      )}
-    </span>
-  );
-}
 
 export default function App({ progress, onAccountExit }: {
   progress: AccountProgress | null;
@@ -159,7 +116,7 @@ export default function App({ progress, onAccountExit }: {
     return 'home';
   });
 
-  const navigateLobby = (next: LobbyRoute) => {
+  const navigateLobby = useCallback((next: LobbyRoute) => {
     setLobbyRoute(next);
     try {
       const nextHash =
@@ -170,7 +127,7 @@ export default function App({ progress, onAccountExit }: {
     } catch {
       // Ignore history API restrictions inside sandboxed iframes
     }
-  };
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -196,15 +153,6 @@ export default function App({ progress, onAccountExit }: {
   const [pvpTransport, setPvpTransport] = useState<PvpTransportKind>('disconnected');
   const [pvpPingMs, setPvpPingMs] = useState(0);
   const [pvpError, setPvpError] = useState<string | null>(null);
-
-  const toggleFullscreen = () => {
-    const doc = document;
-    if (!doc.fullscreenElement) {
-      doc.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      doc.exitFullscreen?.().catch(() => {});
-    }
-  };
 
   // Wire Co-op LAN Lobby Presence, Invite & 2-Player Party Router
   useEffect(() => {
@@ -364,7 +312,7 @@ export default function App({ progress, onAccountExit }: {
     };
     window.addEventListener('keydown', onGlobalKey);
     return () => window.removeEventListener('keydown', onGlobalKey);
-  }, [hud.phase, armoryOpen, shopOpen, bestiaryOpen, matchInspectorOpen, lobbyRoute, lobbyDialog]);
+  }, [hud.phase, armoryOpen, shopOpen, bestiaryOpen, matchInspectorOpen, lobbyRoute, lobbyDialog, navigateLobby]);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -374,6 +322,21 @@ export default function App({ progress, onAccountExit }: {
     let active = true;
     setInitError(null);
     void engine.init().catch((err) => {
+      const msg = err instanceof Error ? err.message : String(err ?? '');
+      const isStaleDynamicChunk =
+        /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
+          msg
+        );
+      if (isStaleDynamicChunk && typeof window !== 'undefined') {
+        const key = 'stickman_stale_chunk_reload_ts';
+        const last = Number(window.sessionStorage.getItem(key) ?? '0');
+        const now = Date.now();
+        if (!Number.isFinite(last) || now - last > 15_000) {
+          window.sessionStorage.setItem(key, String(now));
+          window.location.reload();
+          return;
+        }
+      }
       console.error('StickmanGameEngine init failed:', err);
       if (active) {
         setInitError(err instanceof Error ? err.message : 'Không thể khởi tạo đồ họa trò chơi.');
@@ -436,10 +399,28 @@ export default function App({ progress, onAccountExit }: {
   const isDenrai = hud.characterId === 'denrai' || hud.characterId === 'veldris';
   const isAether = hud.characterId === 'aether';
   const { skillHint } = hud;
-  const chindAberrant = hud.statusPills.some((p) => p.id === 'chind.aberrant');
+  const isAberrantTheme = skillHint.hudThemeVariant === 'aberrant';
   const hpPct = Math.max(0, Math.min(100, (hud.playerHp / hud.playerMaxHp) * 100));
   const energyPct = Math.max(0, Math.min(100, (hud.energy / hud.maxEnergy) * 100));
   const ultReady = skillHint.ultReady;
+  const handleOpenProfile = useCallback(() => setLobbyDialog('profile'), []);
+  const handleOpenSettings = useCallback(() => setLobbyDialog('settings'), []);
+  const handleOpenArmory = useCallback(() => setArmoryOpen(true), []);
+  const handleOpenRecruit = useCallback(() => setShopTab('heroes'), []);
+  const handleOpenShop = useCallback(() => setShopTab('fixed'), []);
+  const handleOpenBestiary = useCallback(() => setBestiaryOpen(true), []);
+  const handleOpenCoop = useCallback(() => setCoopModalOpen(true), []);
+  const handlePreviewSkill = useCallback(
+    (kind: 'basic' | 'skillE' | 'skillQ') => engineRef.current?.previewSkill(kind),
+    []
+  );
+  const handleEnterBattleHub = useCallback(() => {
+    navigateLobby('battle_modes');
+  }, [navigateLobby]);
+  const bestiaryDiscoveredCount = useMemo(
+    () => Object.keys(hud.bestiaryProgress).length,
+    [hud.bestiaryProgress]
+  );
   const atkCdPct =
     hud.attackCooldown > 0 && hud.attackMaxCooldown > 0
       ? Math.min(100, (hud.attackCooldown / hud.attackMaxCooldown) * 100)
@@ -499,82 +480,31 @@ export default function App({ progress, onAccountExit }: {
       {progress && <AccountSaveNotice progress={progress} />}
 
       {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && (
-        <main className="home-stage" style={{ '--hero': activeChar.accentHex } as React.CSSProperties}>
-          <header className="home-bar">
-            <BattleMark />
-            <div className="home-record">
-              <Trophy size={16} /> Đợt {hud.bestWave} <i /> Chương {hud.bestExpeditionAct} <i /> Hạng {hud.highestStyleRank}
-            </div>
-            <div className="home-money" title="Souls">✦ {hud.souls.toLocaleString('vi-VN')}</div>
-            <div className="home-money" title="Ngọc Lục Bảo"><img src={emeraldIcon} alt="Ngọc" />{hud.emeralds.toLocaleString('vi-VN')}</div>
-            <button type="button" title="Hồ sơ" onClick={() => setLobbyDialog('profile')}>
-              <UserRound size={18} /><span>{progress?.profile.username ?? 'Khách'}</span>
-            </button>
-            <button type="button" aria-label="Cài đặt" onClick={() => setLobbyDialog('settings')}><Settings size={21} /></button>
-          </header>
-
-          <section className="home-hero">
-            <div className="hero-class">
-              <TierBadge tier={activeChar.tier} size="sm" /> {activeChar.roleLabelVi}
-              <DifficultyStars stars={activeChar.difficultyStars} size={12} showScore={false} />
-            </div>
-            <h1 className={activeChar.name.length > 8 ? 'long-name' : undefined}>{activeChar.name}</h1>
-            <p>{activeChar.titleVi}</p>
-            <div className="hero-power">
-              <b>Cấp {activeHeroLevel}/{MAX_HERO_LEVEL}</b>
-              <span>Lực Chiến <strong>{activeHeroPower.current}</strong> / {activeHeroPower.maxCap}</span>
-            </div>
-            <div className="hero-stats">
-              <span>HP <b>{computedLobbyStats.maxHp}</b></span>
-              <span>ATK <b>{computedLobbyStats.effectiveAtk}</b></span>
-              <span>CRIT <b>{Math.round(computedLobbyStats.critRate * 100)}%</b></span>
-              <span>SPD <b>{computedLobbyStats.attackSpeedMult.toFixed(2)}×</b></span>
-            </div>
-              <HudGearStrip
-                ownerLabel={activeChar.name}
-                gearIds={[
-                  hud.activeLoadout.slots.weapon,
-                  hud.activeLoadout.slots.armor,
-                  hud.activeLoadout.slots.mobility,
-                  hud.activeLoadout.slots.core,
-                ]}
-                runeIds={[
-                  hud.activeLoadout.runes.crimson,
-                  hud.activeLoadout.runes.azure,
-                  hud.activeLoadout.runes.amber,
-                ]}
-              />
-
-
-            <button className="home-armory" onClick={() => setArmoryOpen(true)}>
-              <Users size={20} /> Tướng &amp; Trang Bị <kbd>U</kbd>
-            </button>
-          </section>
-
-          <nav className="home-links" aria-label="Tiện ích">
-            <button onClick={() => setShopTab('heroes')}><UserRoundPlus /> Chiêu Mộ</button>
-            <button onClick={() => setShopTab('fixed')}><ShoppingBag /> Cửa Hàng</button>
-            <button title={`Sổ Tay Kẻ Địch · ${Object.keys(hud.bestiaryProgress).length}/${BESTIARY_LIST.length}`}
-              onClick={() => setBestiaryOpen(true)}><BookOpen /> Sổ Tay Địch <kbd>B</kbd></button>
-            <button onClick={() => setCoopModalOpen(true)} title="Lập tổ đội Co-op LAN 2 người">
-              <Users /> Tổ Đội LAN <small>{coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}</small>
-            </button>
-          </nav>
-
-          <footer className="home-floor">
-            <div className="home-preview">
-              <span>Thử chiêu</span>
-              <button title={activeChar.skills.basic} onClick={() => engineRef.current?.previewSkill('basic')}>
-                <Swords /> Đánh
-              </button>
-              <button title={activeChar.skills.skillE} onClick={() => engineRef.current?.previewSkill('skillE')}><Zap /> Chiêu E</button>
-              <button title={activeChar.skills.skillQ} onClick={() => engineRef.current?.previewSkill('skillQ')}><Flame /> Chiêu Q</button>
-            </div>
-            <button className="battle-entry-cta" onClick={() => navigateLobby('battle_modes')}>
-              Chiến Đấu <Play size={24} fill="currentColor" />
-            </button>
-          </footer>
-        </main>
+        <LobbyStageView
+          activeChar={activeChar}
+          activeHeroLevel={activeHeroLevel}
+          activeHeroPowerCurrent={activeHeroPower.current}
+          activeHeroPowerCap={activeHeroPower.maxCap}
+          computedLobbyStats={computedLobbyStats}
+          activeLoadout={hud.activeLoadout}
+          bestWave={hud.bestWave}
+          bestExpeditionAct={hud.bestExpeditionAct}
+          highestStyleRank={hud.highestStyleRank}
+          souls={hud.souls}
+          emeralds={hud.emeralds}
+          username={progress?.profile.username ?? 'Khách'}
+          bestiaryDiscoveredCount={bestiaryDiscoveredCount}
+          coopBadgeText={coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}
+          onOpenProfile={handleOpenProfile}
+          onOpenSettings={handleOpenSettings}
+          onOpenArmory={handleOpenArmory}
+          onOpenRecruit={handleOpenRecruit}
+          onOpenShop={handleOpenShop}
+          onOpenBestiary={handleOpenBestiary}
+          onOpenCoop={handleOpenCoop}
+          onPreviewSkill={handlePreviewSkill}
+          onEnterBattleHub={handleEnterBattleHub}
+        />
       )}
 
       {lobbyDialog === 'profile' && <ProfileDialog progress={progress} onExit={onAccountExit} onClose={() => setLobbyDialog(null)} />}
@@ -604,7 +534,7 @@ export default function App({ progress, onAccountExit }: {
             Lời mời Tổ Đội LAN từ {coopPendingInvite.fromName}
           </div>
           <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>
-            {CHARACTER_DEFINITIONS[coopPendingInvite.fromHeroId]?.name ?? coopPendingInvite.fromHeroId} · {coopPendingInvite.fromCircuitPoints}/15đ
+            {CHARACTER_DEFINITIONS[coopPendingInvite.fromHeroId]?.name ?? coopPendingInvite.fromHeroId} · {coopPendingInvite.fromCircuitPoints}/{CIRCUIT_MAX_POINTS}đ
           </div>
           <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
             <button
@@ -708,6 +638,7 @@ export default function App({ progress, onAccountExit }: {
           circuitCores={hud.circuitCores}
           crimsonRubies={hud.crimsonRubies}
           circuitForges={hud.circuitForges}
+          specializationMaterialsUnlocked={hud.specializationMaterialsUnlocked}
           circuitLibrary={hud.circuitLibrary}
           heroCircuits={hud.heroCircuits}
 
@@ -721,6 +652,9 @@ export default function App({ progress, onAccountExit }: {
           onEditCircuit={(id, action) => engineRef.current?.editCircuit(id, action) ?? { ok: false }}
           onForgeCircuitCore={() =>
             engineRef.current?.forgeCircuitCore() ?? { ok: false, cost: 0 }
+          }
+          onSellSelectedItems={(selections) =>
+            engineRef.current?.sellSelectedItems(selections) ?? { soulsGained: 0, itemsSold: 0, skippedLocked: 0 }
           }
           onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
           onOpenShop={() => {
@@ -739,7 +673,6 @@ export default function App({ progress, onAccountExit }: {
           emeralds={hud.emeralds}
           muted={hud.muted}
           inventory={hud.inventory}
-          heroLoadouts={hud.heroLoadouts}
           heroLevels={hud.heroLevels}
           heroCopies={hud.heroCopies}
           heroShards={hud.heroShards}
@@ -755,11 +688,6 @@ export default function App({ progress, onAccountExit }: {
           onRollEmeraldGacha={(count) => engineRef.current?.rollEmeraldGacha(count) ?? null}
           onFuseHeroShards={(id) => engineRef.current?.fuseHeroShards(id) ?? { ok: false }}
           onBuyHeroDirect={(id) => engineRef.current?.buyHeroDirect(id) ?? false}
-          onSalvageGear={(id, qty) => engineRef.current?.salvageGear(id, qty) ?? 0}
-          onSalvageRune={(id, qty) => engineRef.current?.salvageRune(id, qty) ?? 0}
-          onBulkSalvage={() =>
-            engineRef.current?.bulkSalvageExtras() ?? { soulsGained: 0, itemsSalvaged: 0 }
-          }
           onOpenArmory={() => {
             setShopTab(null);
             setArmoryOpen(true);
@@ -1170,8 +1098,8 @@ export default function App({ progress, onAccountExit }: {
                   style={{
                     padding: '4px 9px',
                     fontSize: 11,
-                    borderColor: chindAberrant ? '#38bdf8' : 'rgba(192,132,252,0.55)',
-                    color: chindAberrant ? '#e0f2fe' : '#e9d5ff',
+                    borderColor: isAberrantTheme ? '#38bdf8' : 'rgba(192,132,252,0.55)',
+                    color: isAberrantTheme ? '#e0f2fe' : '#e9d5ff',
                   }}
                   onClick={() => engineRef.current?.toggleLowHpTest()}
                   title="Bật/tắt máu dưới 20% để test Dị Thể (Nón Kasa + Mắt Xanh của ChinD)"
@@ -1770,6 +1698,28 @@ export default function App({ progress, onAccountExit }: {
                 </div>
               </div>
 
+              {cv.materialDrop && (cv.materialDrop.cores > 0 || cv.materialDrop.rubies > 0) && (
+                <div className="mat-drop-banner font-display" aria-label="Nguyên liệu Chuyên Môn nhận được">
+                  <span className="mat-drop-label">NGUYÊN LIỆU CHUYÊN MÔN</span>
+                  <div className="mat-drop-items">
+                    {cv.materialDrop.cores > 0 && (
+                      <div className="mat-drop-chip cores">
+                        <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="Thạch Anh Hư Không" />
+                        <strong>+{cv.materialDrop.cores}</strong>
+                        <span>Thạch Anh Hư Không</span>
+                      </div>
+                    )}
+                    {cv.materialDrop.rubies > 0 && (
+                      <div className="mat-drop-chip rubies">
+                        <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc Chiến Trận" />
+                        <strong>+{cv.materialDrop.rubies}</strong>
+                        <span>Hồng Ngọc Chiến Trận</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <PostMatchSummaryChart
                 summary={hud.matchSummary}
                 heroName={CHARACTER_DEFINITIONS[hud.characterId].name}
@@ -1923,6 +1873,28 @@ export default function App({ progress, onAccountExit }: {
                   </>
                 )}
               </div>
+
+              {ev.materialDrop && (ev.materialDrop.cores > 0 || ev.materialDrop.rubies > 0) && (
+                <div className="mat-drop-banner font-display" aria-label="Nguyên liệu Chuyên Môn nhận được">
+                  <span className="mat-drop-label">NGUYÊN LIỆU CHUYÊN MÔN</span>
+                  <div className="mat-drop-items">
+                    {ev.materialDrop.cores > 0 && (
+                      <div className="mat-drop-chip cores">
+                        <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="Thạch Anh Hư Không" />
+                        <strong>+{ev.materialDrop.cores}</strong>
+                        <span>Thạch Anh Hư Không</span>
+                      </div>
+                    )}
+                    {ev.materialDrop.rubies > 0 && (
+                      <div className="mat-drop-chip rubies">
+                        <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc Chiến Trận" />
+                        <strong>+{ev.materialDrop.rubies}</strong>
+                        <span>Hồng Ngọc Chiến Trận</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <PostMatchSummaryChart
                 summary={hud.matchSummary}
@@ -2129,6 +2101,27 @@ export default function App({ progress, onAccountExit }: {
               </>
             )}
           </div>
+          {hud.mode !== 'duel' && hud.mode !== 'pvp_local' && (hud.runMaterialDrop.cores > 0 || hud.runMaterialDrop.rubies > 0) && (
+            <div className="mat-drop-banner mat-drop-banner--gameover font-display" aria-label="Nguyên liệu Chuyên Môn nhận được trong trận">
+              <span className="mat-drop-label">NGUYÊN LIỆU CHUYÊN MÔN ĐÃ NHẬN</span>
+              <div className="mat-drop-items">
+                {hud.runMaterialDrop.cores > 0 && (
+                  <div className="mat-drop-chip cores">
+                    <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="Thạch Anh Hư Không" />
+                    <strong>+{hud.runMaterialDrop.cores}</strong>
+                    <span>Thạch Anh Hư Không</span>
+                  </div>
+                )}
+                {hud.runMaterialDrop.rubies > 0 && (
+                  <div className="mat-drop-chip rubies">
+                    <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc Chiến Trận" />
+                    <strong>+{hud.runMaterialDrop.rubies}</strong>
+                    <span>Hồng Ngọc Chiến Trận</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {hud.mode === 'pvp_local' && pvpReward && pvpRewardGear && (
             <div className="stats-row font-display" aria-label="Thưởng thắng PvP" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
               <div className="stat-card">

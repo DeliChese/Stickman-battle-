@@ -47,7 +47,8 @@ Toàn bộ skill nằm trong [`.agents/skills/`](.agents/skills).
 
 ---
 
-## Quy Tắc Phối Hợp Studio
-1. **Nhiệm vụ lớn / ý tưởng mới:** Luôn khởi động bằng `game-director` để thẩm định hợp lý & chốt scope → kéo theo các trưởng bộ phận liên quan (`balance-and-audit`, `visual-art`, `narrative-and-voice`) → triển khai (`add-hero` / `add-enemy-boss` / `add-feature`) → kiểm chứng bắt buộc bằng `qa-tester` + `lore-and-docs`.
-2. **Sửa cục bộ (bug nhỏ, chỉnh số liệu, đổi text):** Đi thẳng vào module sở hữu + skill chuyên môn tương ứng, nhưng **luôn** chạy cổng hoàn tất (`npm run check:docs`, `npm test`, `npm run build`).
-3. **Văn hóa phản biện thẳng thắn:** Khi thấy bất hợp lý (phá Power Budget, trùng bản sắc, rối hình ảnh, phạm luật Boss, quá tải scope, lệch văn phong, hoặc thiếu kiểm chứng), **phải nói rõ ngay**: *Vấn đề là gì → Tại sao ảnh hưởng game (kèm số liệu/quy tắc) → Đề xuất 1–2 phương án thay thế khả thi*.
+## Quy Tắc Phối Hợp Studio (3 Làn Linh Hoạt)
+1. **Làn 1 — Nhanh (sửa cục bộ nhỏ, CSS, câu chữ UI):** Không cần nạp skill phòng ban; đi thẳng tới module sở hữu (tra `docs/AI_CODE_INDEX.md`), chạy `npm run test:fast -- <file>` (nếu liên quan) và `npm run build`.
+2. **Làn 2 — Chuẩn (cân bằng chỉ số, tính năng vừa, refactor):** Chỉ mở 1–2 skill đúng chuyên môn (lazy loading); chạy `npm run docs:sync-tables` nếu sửa chỉ số tướng/quái, rồi kiểm chứng bằng `npm run check:docs`, `npm run test:quiet`, `npm run build`.
+3. **Làn 3 — Đầy đủ (tướng mới, quái/Boss mới, chế độ chơi, save migration):** Khởi động bằng `game-director` → kéo các trưởng bộ phận liên quan (`balance-and-audit`, `visual-art`, `narrative-and-voice`) → triển khai (`add-hero` / `add-enemy-boss` / `add-feature`) → kiểm chứng bắt buộc bằng `qa-tester` + `lore-and-docs`.
+4. **Văn hóa phản biện thẳng thắn:** Khi thấy bất hợp lý (phá Power Budget, trùng bản sắc, rối hình ảnh, phạm luật Boss, quá tải scope, lệch văn phong, hoặc thiếu kiểm chứng), **phải nói rõ ngay**: *Vấn đề là gì → Tại sao ảnh hưởng game (kèm số liệu/quy tắc) → Đề xuất 1–2 phương án thay thế khả thi*.

@@ -63,7 +63,7 @@
 
 ## 3. Bản Đồ Module Code Của Từng Nhóm Tướng
 
-- **5 Tướng Khởi Nguyên (`ronin`, `alkone`, `denrai`, `chind`, `aether`):** Logic chính trong `src/game/engine.ts` + phụ trợ `chindMarks.ts`, `denrai.ts`, VFX trong `src/game/vfx.ts`.
+- **5 Tướng Khởi Nguyên (`ronin`, `alkone`, `denrai`, `chind`, `aether`):** Tách module riêng tại `src/game/heroes/ronin.ts`, `alkone.ts`, `denrai.ts`, `chind.ts` (kèm `chindMarks.ts`) và `aether.ts`; nối host adapter mỏng trong `src/game/engine.ts`, VFX trong `src/game/vfx.ts`, kiểm chứng bởi `tests/wave0Heroes.test.mjs`.
 - **Đợt 1 (`kazetsu`, `gnyx`, `juraen`, `mujinkafu`):** Tách riêng tại `src/game/heroes/kazetsu.ts`, `gnyx.ts`, `juraen.ts`, `mujinkafu.ts`.
 - **Đợt 2 (`takayo`, `oceanor`, `huyiyang`, `kensei`, `chronos`, `nagozae`, `zhiming`, `tfuneon`, `veldris`):** Tách riêng tại `src/game/heroes/<id>.ts` (kèm `kenseiQ.ts`, `sharedSkills.ts`), HUD pill đa hình qua `src/game/features/heroStatusPills.ts` + `src/components/NewHeroStatusPills.tsx`, AI Duelist tại `src/game/features/duelAiNewHeroes.ts` & `duelAiWave2Heroes.ts`.
 - **Phe Sơn Lâm (`futugo`, `aodawa`, `moutte`, `achiko`):** Dữ liệu theo vai trò trong `src/data/heroes/`. Logic kỹ năng nằm tại `src/game/heroes/sonLam.ts`, `sonLamAttacks.ts`, `futugoBalance.ts`, `aodawa.ts`, `moutte.ts`, `achiko.ts`; đồ họa riêng tại `src/game/render/sonLamVisuals.ts`, `sonLamEffects.ts`, `aodawaVisuals.ts`, `moutteVisuals.ts`.

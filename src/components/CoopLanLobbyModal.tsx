@@ -3,6 +3,7 @@ import { Check, Copy, Play, ShieldCheck, UserPlus, Users, Wifi, X } from 'lucide
 import { ARENA_THEMES } from '../game/arena';
 import { EXPANSION_MAP_CONFIGS } from '../config/balanceRules';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
+import { CIRCUIT_MAX_POINTS } from '../game/features/heroCircuitGrid';
 import { fetchCoopNetworkInfo } from '../game/features/coopLanClient';
 import {
   CoopInviteView,
@@ -255,7 +256,7 @@ export function CoopLanLobbyModal({
                 </div>
                 <div style={{ fontSize: '11px', color: '#e2e8f0', marginTop: '2px' }}>
                   {CHARACTER_DEFINITIONS[pendingInvite.fromHeroId]?.name ?? pendingInvite.fromHeroId} · Chuyên môn{' '}
-                  {pendingInvite.fromCircuitPoints}/15đ
+                  {pendingInvite.fromCircuitPoints}/{CIRCUIT_MAX_POINTS}đ
                 </div>
                 <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
                   <button
@@ -320,7 +321,7 @@ export function CoopLanLobbyModal({
                     <div>
                       <div style={{ fontSize: '12.5px', fontWeight: 800 }}>{p.name}</div>
                       <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                        {heroName} · Lv.{p.heroLevel} · {p.circuitPoints}/15đ
+                        {heroName} · Lv.{p.heroLevel} · {p.circuitPoints}/{CIRCUIT_MAX_POINTS}đ
                       </div>
                     </div>
                     <button
@@ -389,7 +390,7 @@ export function CoopLanLobbyModal({
                         <>
                           <div style={{ fontSize: '13px', fontWeight: 800, marginTop: '2px' }}>{m.name}</div>
                           <div style={{ fontSize: '11px', color: '#cbd5e1' }}>
-                            {CHARACTER_DEFINITIONS[m.heroId]?.name ?? m.heroId} · Lv.{m.heroLevel} · {m.circuitPoints}/15đ
+                            {CHARACTER_DEFINITIONS[m.heroId]?.name ?? m.heroId} · Lv.{m.heroLevel} · {m.circuitPoints}/{CIRCUIT_MAX_POINTS}đ
                           </div>
                           <div
                             style={{

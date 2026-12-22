@@ -1,25 +1,60 @@
-import { useState, type CSSProperties } from 'react';
-import { ArrowLeft, Swords, Shield, Wind, Flame, Zap, Sparkles, Heart, Sword, Crown,
-  ShieldCheck, Gem, Hammer, Crosshair, Anchor, Footprints, Target, Link2, Activity,
-  HeartPulse, ChevronsRight, Sun, Check, Orbit, RotateCcw, Droplets, Snowflake, Skull } from 'lucide-react';
+import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  Anchor,
+  ArrowLeft,
+  Check,
+  ChevronsRight,
+  Crosshair,
+  Crown,
+  Droplets,
+  Flame,
+  Footprints,
+  Gem,
+  Hammer,
+  Heart,
+  HeartPulse,
+  Lock,
+  Maximize2,
+  Orbit,
+  RotateCcw,
+  Shield,
+  ShieldCheck,
+  Skull,
+  Snowflake,
+  Sparkles,
+  Sun,
+  Sword,
+  Swords,
+  Target,
+  Wind,
+  Zap,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import './circuitGrid.css';
 import {
   CIRCUIT_AXIS_META,
-  CIRCUIT_AXIS_ORDER,
+  CIRCUIT_CORE_LIMIT,
   CIRCUIT_MAX_POINTS,
   CIRCUIT_NODES,
   CIRCUIT_NODE_BY_ID,
+  CIRCUIT_TACTIC_LIMIT,
   CircuitNodeDefinition,
   CircuitNodeId,
   HeroCircuitState,
+  SPECIALIZATION_MATERIAL_ASSETS,
   canUnlockCircuitNode,
+  circuitBudget,
   computeCircuitModifiers,
   getCircuitForgeCost,
-  circuitBudget,
-  sanitizeHeroCircuitState,
   getCircuitSpentPoints,
+  sanitizeHeroCircuitState,
 } from '../game/features/heroCircuitGrid';
-import { CharacterId } from '../game/types';
+import { computeHeroStatCapAudit } from '../game/features/gearEngine';
+import type { HeroLoadout } from '../game/features/gearTypes';
+import type { CharacterId } from '../game/types';
 
 interface CircuitGridPanelProps {
   characterId: CharacterId;
@@ -29,6 +64,9 @@ interface CircuitGridPanelProps {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  materialsUnlocked?: boolean;
+  heroLevel?: number;
+  activeLoadout?: HeroLoadout | null;
   circuitState: HeroCircuitState;
   onUnlockNode: (heroId: CharacterId, nodeId: CircuitNodeId) => { ok: boolean; reason?: string };
   library: CircuitNodeId[];
@@ -37,7 +75,132 @@ interface CircuitGridPanelProps {
   onClose: () => void;
 }
 
+const BOARD_W = 1360;
+const BOARD_H = 980;
+const CENTER = { x: 680, y: 490 };
 
+/** Symmetric 4-branch radial constellation coordinates modeled on the 4-cardinal hex layout */
+const CORE_NODE_POS: Partial<Record<CircuitNodeId, { x: number; y: number }>> = {
+  // NORTH — CHIẾN Ý (Crimson)
+  v_1: { x: 680, y: 325 },
+  v_2a: { x: 455, y: 225 },
+  v_2b: { x: 595, y: 200 },
+  v_2c: { x: 765, y: 200 },
+  v_2d: { x: 905, y: 225 },
+  v_3a: { x: 350, y: 118 },
+  v_3b: { x: 555, y: 92 },
+  v_3c: { x: 805, y: 92 },
+  v_3d: { x: 1010, y: 118 },
+  v_4: { x: 680, y: 46 },
+
+  // EAST — HUYỀN THUẬT (Azure)
+  o_1: { x: 875, y: 490 },
+  o_2a: { x: 1025, y: 315 },
+  o_2b: { x: 1055, y: 430 },
+  o_2c: { x: 1055, y: 550 },
+  o_2d: { x: 1025, y: 665 },
+  o_3a: { x: 1170, y: 240 },
+  o_3b: { x: 1210, y: 405 },
+  o_3c: { x: 1210, y: 575 },
+  o_3d: { x: 1170, y: 740 },
+  o_4: { x: 1305, y: 490 },
+
+  // SOUTH — BẤT KHUẤT (Emerald)
+  b_1: { x: 680, y: 655 },
+  b_2a: { x: 455, y: 755 },
+  b_2b: { x: 595, y: 780 },
+  b_2c: { x: 765, y: 780 },
+  b_2d: { x: 905, y: 755 },
+  b_3b: { x: 350, y: 862 },
+  b_3a: { x: 555, y: 888 },
+  b_3c: { x: 805, y: 888 },
+  b_3d: { x: 1010, y: 862 },
+  b_4: { x: 680, y: 934 },
+
+  // WEST — THÂN PHÁP (Gold)
+  g_1: { x: 485, y: 490 },
+  g_2a: { x: 335, y: 315 },
+  g_2b: { x: 305, y: 430 },
+  g_2c: { x: 305, y: 550 },
+  g_2d: { x: 335, y: 665 },
+  g_3a: { x: 190, y: 240 },
+  g_3b: { x: 150, y: 405 },
+  g_3c: { x: 150, y: 575 },
+  g_3d: { x: 190, y: 740 },
+  g_4: { x: 55, y: 490 },
+};
+
+const TACTICAL_NODE_POS: Partial<Record<CircuitNodeId, { x: number; y: number }>> = {
+  // Thích Ứng (Top)
+  a_1: { x: 680, y: 280 },
+  a_2a: { x: 470, y: 155 },
+  a_2b: { x: 890, y: 155 },
+  // Phản Kích (Bottom-Left)
+  c_1: { x: 455, y: 625 },
+  c_2a: { x: 245, y: 540 },
+  c_2b: { x: 315, y: 790 },
+  // Chinh Phạt (Bottom-Right)
+  p_1: { x: 905, y: 625 },
+  p_2a: { x: 1115, y: 540 },
+  p_2b: { x: 1045, y: 790 },
+};
+
+const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
+  // North: Chiến Ý
+  v_1: Swords,
+  v_2a: Sword,
+  v_2b: Hammer,
+  v_2c: Crosshair,
+  v_2d: Flame,
+  v_3a: Target,
+  v_3b: Hammer,
+  v_3c: Skull,
+  v_3d: Flame,
+  v_4: Crown,
+  // East: Huyền Thuật
+  o_1: Sparkles,
+  o_2a: Zap,
+  o_2b: Activity,
+  o_2c: Orbit,
+  o_2d: Droplets,
+  o_3a: Zap,
+  o_3b: Sparkles,
+  o_3c: Orbit,
+  o_3d: HeartPulse,
+  o_4: Crown,
+  // South: Bất Khuất
+  b_1: Shield,
+  b_2a: Gem,
+  b_2b: Anchor,
+  b_2c: ShieldCheck,
+  b_2d: Heart,
+  b_3a: Sun,
+  b_3b: Shield,
+  b_3c: ShieldCheck,
+  b_3d: HeartPulse,
+  b_4: Crown,
+  // West: Thân Pháp
+  g_1: Wind,
+  g_2a: ChevronsRight,
+  g_2b: Footprints,
+  g_2c: Droplets,
+  g_2d: Crosshair,
+  g_3a: ChevronsRight,
+  g_3b: Wind,
+  g_3c: Droplets,
+  g_3d: Target,
+  g_4: Crown,
+  // PvE Tactical
+  a_1: Wind,
+  a_2a: Snowflake,
+  a_2b: HeartPulse,
+  c_1: Activity,
+  c_2a: Footprints,
+  c_2b: Sword,
+  p_1: Target,
+  p_2a: Crosshair,
+  p_2b: Skull,
+};
 
 function summarizeCircuitMods(state: HeroCircuitState): { label: string; value: string; negative?: boolean }[] {
   const m = computeCircuitModifiers(state);
@@ -83,154 +246,657 @@ function getShortNodeLabel(node: CircuitNodeDefinition): string {
     .replace(/^Đỉnh Chiến Ý:\s*/, '')
     .replace(/^Đỉnh Bất Khuất:\s*/, '')
     .replace(/^Đỉnh Huyền Thuật:\s*/, '')
-    .replace(/^Cầu\s*/, 'Cầu ');
+    .replace(/^Đỉnh Thân Pháp:\s*/, '');
 }
 
-
-const glyphs = {
-  v_1: Swords, v_2a: ChevronsRight, v_2b: Flame, v_3a: Crosshair, v_3b: Hammer, v_4: Crown,
-  b_1: Shield, b_2a: Gem, b_2b: Anchor, b_3a: Sun, b_3b: Heart, b_4: ShieldCheck,
-  o_1: Sparkles, o_2a: Zap, o_2b: Footprints, o_3a: Activity, o_3b: Droplets, o_4: Orbit,
-  h_vb: Link2, h_bo: Link2, h_ov: Link2,
-  a_1: Wind, a_2a: Snowflake, a_2b: HeartPulse, c_1: Activity, c_2a: Footprints,
-  c_2b: Sword, p_1: Target, p_2a: Crosshair, p_2b: Skull,
-};
-
-function position(n: CircuitNodeDefinition) {
-  const upper = n.tier === 3 ? n.requires?.endsWith('a') : n.id.endsWith('a');
-  return {
-    x: n.tactical ? n.tier === 1 ? 22 : 71 : [0, 10, 36, 63, 89][n.tier],
-    y: n.tier === 1 || n.tier === 4 ? 50 : upper ? 25 : 75,
-  };
+function parentsOf(n: CircuitNodeDefinition): CircuitNodeId[] {
+  return [...(n.requiresAll ?? n.requiresAny ?? (n.requires ? [n.requires] : []))];
 }
 
-function parents(n: CircuitNodeDefinition) {
-  return n.requiresAll ?? n.requiresAny ?? (n.requires ? [n.requires] : []);
+function buildCircuitPath(ax: number, ay: number, bx: number, by: number): string {
+  const dx = bx - ax;
+  const dy = by - ay;
+  if (Math.abs(dx) < 8 || Math.abs(dy) < 8) {
+    return `M ${ax} ${ay} L ${bx} ${by}`;
+  }
+  const midX = ax + dx * 0.45;
+  const midY = ay + dy * 0.45;
+  return `M ${ax} ${ay} L ${Math.round(midX)} ${Math.round(midY)} L ${bx} ${by}`;
 }
 
 export function CircuitGridPanel({
-  characterId, heroName, accentHex, souls, circuitCores, crimsonRubies, circuitForges,
-  circuitState: state, library, onUnlockNode, onEditCircuit, onForgeCore, onClose,
+  characterId,
+  heroName,
+  accentHex,
+  souls,
+  circuitCores,
+  crimsonRubies,
+  circuitForges,
+  materialsUnlocked = false,
+  heroLevel = 1,
+  activeLoadout = null,
+  circuitState: state,
+  library,
+  onUnlockNode,
+  onEditCircuit,
+  onForgeCore,
+  onClose,
 }: CircuitGridPanelProps) {
+  const [layer, setLayer] = useState<'core' | 'tactical'>('core');
   const [selection, select] = useState<CircuitNodeId>('v_1');
   const [summary, showSummary] = useState(false);
   const [notice, notify] = useState('');
   const [clearing, confirmClear] = useState(false);
-  const node = CIRCUIT_NODE_BY_ID[selection];
-  const tactical = !!node.tactical;
+
+  // Interactive pan & zoom state for the large 4-branch radial canvas
+  const [zoom, setZoom] = useState(0.84);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    origX: 0,
+    origY: 0,
+  });
+
+  const node = CIRCUIT_NODE_BY_ID[selection] ?? CIRCUIT_NODE_BY_ID.v_1;
   const active = state.unlockedNodes;
-  const equipped = active.includes(selection);
-  const paid = library.includes(selection);
-  const allowed = canUnlockCircuitNode(state, selection, circuitCores, crimsonRubies, souls, library);
+  const activeSet = useMemo(() => new Set(active), [active]);
+  const librarySet = useMemo(() => new Set(library), [library]);
+  const equipped = activeSet.has(node.id);
+  const paid = librarySet.has(node.id);
+  const allowed = canUnlockCircuitNode(state, node.id, circuitCores, crimsonRubies, souls, library);
   const budget = circuitBudget(state);
   const forge = getCircuitForgeCost(circuitForges);
-  const removed = equipped ? active.length - sanitizeHeroCircuitState({
-    unlockedNodes: active.filter(id => id !== selection),
-  }).unlockedNodes.length : 0;
-  const focus = (id: CircuitNodeId) => {
+
+  const removed = equipped
+    ? active.length -
+      sanitizeHeroCircuitState({
+        unlockedNodes: active.filter((id) => id !== node.id),
+      }).unlockedNodes.length
+    : 0;
+
+  // Live Stat Cap Audit (current + preview when selecting an unequipped core node)
+  const currentCapAudit = useMemo(
+    () => computeHeroStatCapAudit(characterId, activeLoadout, heroLevel, state),
+    [characterId, activeLoadout, heroLevel, state]
+  );
+
+  const previewCapWarnings = useMemo(() => {
+    if (node.tactical || equipped) return [];
+    const previewState: HeroCircuitState = {
+      ...state,
+      unlockedNodes: [...active, node.id],
+    };
+    const nextAudit = computeHeroStatCapAudit(characterId, activeLoadout, heroLevel, previewState);
+    const prevByKey = new Map(currentCapAudit.map((e) => [e.key, e]));
+    return nextAudit.filter((entry) => {
+      const prev = prevByKey.get(entry.key);
+      const rawIncreased = prev ? entry.raw > prev.raw + 0.0005 : false;
+      return rawIncreased && (entry.status === 'overcapped' || entry.status === 'capped');
+    });
+  }, [node, equipped, state, active, characterId, activeLoadout, heroLevel, currentCapAudit]);
+
+  const overcappedNow = useMemo(
+    () => currentCapAudit.filter((e) => e.status === 'overcapped' || e.status === 'capped'),
+    [currentCapAudit]
+  );
+
+  const visibleNodes = useMemo(
+    () => CIRCUIT_NODES.filter((n) => (layer === 'tactical' ? Boolean(n.tactical) : !n.tactical)),
+    [layer]
+  );
+  const posMap = layer === 'tactical' ? TACTICAL_NODE_POS : CORE_NODE_POS;
+
+  const focusNode = (id: CircuitNodeId) => {
     select(id);
     showSummary(false);
     notify('');
     confirmClear(false);
   };
+
+  const switchLayer = (next: 'core' | 'tactical') => {
+    setLayer(next);
+    setPan({ x: 0, y: 0 });
+    setZoom(next === 'core' ? 0.84 : 0.92);
+    select(next === 'core' ? 'v_1' : 'c_1');
+    showSummary(false);
+    notify('');
+    confirmClear(false);
+  };
+
   const report = (result: { ok: boolean; reason?: string }, success = '') => {
     notify(result.ok ? success : result.reason ?? 'Không thể thực hiện.');
     confirmClear(false);
   };
-  function button(n: CircuitNodeDefinition) {
-    const Icon = glyphs[n.id];
-    const { x, y } = position(n);
-    const on = active.includes(n.id);
-    const owned = library.includes(n.id);
-    return <button key={n.id} type="button" aria-pressed={on} title={n.name + ' · ' + n.effectLines.join(' · ')}
-      data-node={n.id} onClick={() => focus(n.id)}
-      className={['cg-node', on ? 'active' : owned ? 'owned' : '', n.id === selection && !summary ? 'selected' : '', n.isBridge ? 'bridge' : ''].join(' ')}
-      style={{ left: x + '%', top: y + '%', '--ink': CIRCUIT_AXIS_META[n.axis].accentHex } as CSSProperties}>
-      <span><Icon strokeWidth={1.65}/><b>{on ? <Check size={12}/> : n.pointCost}</b></span>
-      <small>{getShortNodeLabel(n)}</small>
-    </button>;
-  }
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: pan.x,
+      origY: pan.y,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    setPan({
+      x: Math.max(-420, Math.min(420, dragRef.current.origX + dx)),
+      y: Math.max(-340, Math.min(340, dragRef.current.origY + dy)),
+    });
+  };
+
+  const handlePointerUp = () => {
+    dragRef.current.active = false;
+  };
+
+  const handleWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.08 : -0.08;
+    setZoom((z) => Math.max(0.6, Math.min(1.42, Number((z + delta).toFixed(2)))));
+  };
+
   const detail = CIRCUIT_AXIS_META[node.axis];
-  return <section className="cg" style={{ '--tint': accentHex, '--ink': detail.accentHex } as CSSProperties}>
-    <header>
-      <button onClick={onClose} aria-label="Về kho tướng"><ArrowLeft/></button>
-      <strong className="font-display">CHUYÊN MÔN</strong>
-      <b>{getCircuitSpentPoints(state)} / {CIRCUIT_MAX_POINTS}</b>
-      <div className="cg-wallet">
-        <span title="Thạch Anh Hư Không">◆ {circuitCores}</span>
-        <span title="Hồng Ngọc Chiến Trận">♦ {crimsonRubies}</span>
-        <span>{souls.toLocaleString('en-US')} Souls</span>
-        <button disabled={souls < forge} onClick={() => report(onForgeCore(), 'Đã luyện 1 Thạch Anh.')}>
-          <Hammer size={15}/> Luyện 1 ◆ · {forge} Souls
+  const rootIds: CircuitNodeId[] = layer === 'core' ? ['v_1', 'o_1', 'b_1', 'g_1'] : ['a_1', 'c_1', 'p_1'];
+
+  return (
+    <section
+      className="cg"
+      style={{ '--tint': accentHex, '--ink': detail.accentHex } as CSSProperties}
+    >
+      {/* ── TOP HEADER BAR ── */}
+      <header className="cg-header">
+        <button type="button" className="cg-back-btn" onClick={onClose} aria-label="Về kho tướng">
+          <ArrowLeft size={18} />
+          <span>KHO TƯỚNG</span>
         </button>
-      </div>
-    </header>
-    <main>
-      <nav>
-        <button aria-pressed={!tactical} onClick={() => focus('v_1')}>NỀN TẢNG {budget.core}/10</button>
-        <button aria-pressed={tactical} onClick={() => focus('c_1')}>CHIẾN THUẬT PvE {budget.tactical}/5</button>
-        <small>{library.length}/{CIRCUIT_NODES.length} nút dùng chung</small>
-      </nav>
-      {CIRCUIT_AXIS_ORDER.slice(tactical ? 3 : 0, tactical ? 6 : 3).map((key, i) => {
-        const axis = CIRCUIT_AXIS_META[key];
-        const nodes = CIRCUIT_NODES.filter(n => n.axis === key && !n.isBridge);
-        return <div key={key} className="cg-row" style={{ '--ink': axis.accentHex } as CSSProperties}>
-          <div className="cg-axis"><small>0{i + 1}</small><strong>{axis.shortLabel}</strong>
-            {tactical && <small>{axis.desc}</small>}
+
+        <div className="cg-title-cluster">
+          <strong className="font-display">BẢNG CHUYÊN MÔN HÓA</strong>
+          <span className="cg-points-readout">
+            {getCircuitSpentPoints(state)} / {CIRCUIT_MAX_POINTS} ĐIỂM
+          </span>
+        </div>
+
+        <div className="cg-gate-status" data-unlocked={materialsUnlocked ? 'true' : 'false'}>
+          {materialsUnlocked ? (
+            <>
+              <Check size={13} />
+              <span>Đã mở rơi nguyên liệu</span>
+            </>
+          ) : (
+            <>
+              <Lock size={13} />
+              <span>Mở rơi tại Map 5 Thường hoặc Hardcore Map 3+</span>
+            </>
+          )}
+        </div>
+
+        <div className="cg-wallet">
+          <span className="cg-currency" title="Thạch Anh Hư Không">
+            <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="Thạch Anh" className="cg-mat-icon" />
+            <strong>{circuitCores}</strong>
+          </span>
+          <span className="cg-currency" title="Hồng Ngọc Chiến Trận">
+            <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc" className="cg-mat-icon" />
+            <strong>{crimsonRubies}</strong>
+          </span>
+          <span className="cg-souls-text">{souls.toLocaleString('en-US')} ✦</span>
+          <button
+            type="button"
+            className="cg-forge-btn"
+            disabled={!materialsUnlocked || souls < forge}
+            title={
+              materialsUnlocked
+                ? `Tinh luyện 1 Thạch Anh Hư Không bằng ${forge.toLocaleString('en-US')} Linh Hồn`
+                : 'Cần mở Map 5 Thường hoặc Hardcore Map 3+ trước khi tinh luyện'
+            }
+            onClick={() => report(onForgeCore(), 'Đã tinh luyện +1 Thạch Anh Hư Không.')}
+          >
+            <Hammer size={14} />
+            <span>Luyện +1</span>
+            <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="" className="cg-mat-icon-xs" />
+            <span>· {forge.toLocaleString('en-US')}✦</span>
+          </button>
+        </div>
+      </header>
+
+      {/* ── MAIN INTERACTIVE RADIAL HEX CANVAS ── */}
+      <main className="cg-stage-wrap">
+        <nav className="cg-subnav">
+          <div className="cg-layer-tabs">
+            <button
+              type="button"
+              aria-pressed={layer === 'core'}
+              onClick={() => switchLayer('core')}
+            >
+              NỀN TẢNG 4 NHÁNH · {budget.core}/{CIRCUIT_CORE_LIMIT}
+            </button>
+            <button
+              type="button"
+              aria-pressed={layer === 'tactical'}
+              onClick={() => switchLayer('tactical')}
+            >
+              CHIẾN THUẬT PvE · {budget.tactical}/{CIRCUIT_TACTIC_LIMIT}
+            </button>
           </div>
-          <div className="cg-tree">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-              {nodes.flatMap(n => parents(n).map(id => {
-                const a = position(CIRCUIT_NODE_BY_ID[id]), b = position(n);
-                const mid = (a.x + b.x) / 2;
-                return <path key={id + n.id} d={`M${a.x} ${a.y} C${mid} ${a.y} ${mid} ${b.y} ${b.x} ${b.y}`}
-                  vectorEffect="non-scaling-stroke" strokeWidth={active.includes(id) ? 2 : 1}
-                  opacity={active.includes(id) ? 1 : 0.38} stroke="currentColor" fill="none"/>;
-              }))}
+
+          <div className="cg-canvas-controls">
+            <span className="cg-lib-count">
+              Tiến độ {heroName}: <b>{library.length}/{CIRCUIT_NODES.length}</b> nút
+            </span>
+            <button
+              type="button"
+              className="cg-zoom-btn"
+              title="Thu nhỏ"
+              onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.12).toFixed(2))))}
+            >
+              <ZoomOut size={15} />
+            </button>
+            <span className="cg-zoom-val">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="cg-zoom-btn"
+              title="Phóng to"
+              onClick={() => setZoom((z) => Math.min(1.42, Number((z + 0.12).toFixed(2))))}
+            >
+              <ZoomIn size={15} />
+            </button>
+            <button
+              type="button"
+              className="cg-zoom-btn"
+              title="Căn giữa bản đồ"
+              onClick={() => {
+                setPan({ x: 0, y: 0 });
+                setZoom(layer === 'core' ? 0.84 : 0.92);
+              }}
+            >
+              <Maximize2 size={14} />
+            </button>
+          </div>
+        </nav>
+
+        <div
+          className="cg-viewport"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onWheel={handleWheel}
+        >
+          <div
+            className="cg-board"
+            style={{
+              width: BOARD_W,
+              height: BOARD_H,
+              transform: `translate(-50%, -50%) translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            }}
+          >
+            {/* SVG Circuit Conduits & Radial Rings */}
+            <svg
+              className="cg-svg"
+              viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
+              width={BOARD_W}
+              height={BOARD_H}
+              aria-hidden="true"
+            >
+              <defs>
+                <filter id="cgGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              {/* Subtle geometric constellation rings */}
+              <circle cx={CENTER.x} cy={CENTER.y} r="175" className="cg-ring" />
+              <circle cx={CENTER.x} cy={CENTER.y} r="320" className="cg-ring cg-ring--dashed" />
+              <circle cx={CENTER.x} cy={CENTER.y} r="445" className="cg-ring" />
+
+              {/* Center → Cardinal Branch Root Trunks */}
+              {rootIds.map((rid) => {
+                const pos = posMap[rid];
+                if (!pos) return null;
+                const def = CIRCUIT_NODE_BY_ID[rid];
+                const color = CIRCUIT_AXIS_META[def.axis].accentHex;
+                const lit = activeSet.has(rid);
+                return (
+                  <g key={`root-${rid}`}>
+                    <line
+                      x1={CENTER.x}
+                      y1={CENTER.y}
+                      x2={pos.x}
+                      y2={pos.y}
+                      stroke={color}
+                      strokeWidth={lit ? 5 : 2.5}
+                      strokeOpacity={lit ? 0.92 : 0.34}
+                      filter={lit ? 'url(#cgGlow)' : undefined}
+                    />
+                  </g>
+                );
+              })}
+
+              {/* Parent → Child Branch Circuit Conduits */}
+              {visibleNodes.flatMap((n) => {
+                const childPos = posMap[n.id];
+                if (!childPos) return [];
+                const color = CIRCUIT_AXIS_META[n.axis].accentHex;
+                return parentsOf(n).map((pid) => {
+                  const parentPos = posMap[pid];
+                  if (!parentPos) return null;
+                  const bothActive = activeSet.has(pid) && activeSet.has(n.id);
+                  const parentActive = activeSet.has(pid);
+                  const d = buildCircuitPath(parentPos.x, parentPos.y, childPos.x, childPos.y);
+                  return (
+                    <path
+                      key={`${pid}-${n.id}`}
+                      d={d}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={bothActive ? 4 : parentActive ? 2.4 : 1.5}
+                      strokeOpacity={bothActive ? 0.95 : parentActive ? 0.55 : 0.24}
+                      strokeDasharray={bothActive ? undefined : parentActive ? '8 4' : '4 5'}
+                      filter={bothActive ? 'url(#cgGlow)' : undefined}
+                    />
+                  );
+                });
+              })}
             </svg>
-            {nodes.map(button)}
+
+            {/* Cardinal Axis Watermark Labels */}
+            {layer === 'core' ? (
+              <>
+                <div className="cg-axis-tag cg-axis-tag--north" style={{ left: 680, top: 382 }}>
+                  <span style={{ color: '#f43f5e' }}>CHIẾN Ý</span>
+                  <small>CÔNG PHÁ</small>
+                </div>
+                <div className="cg-axis-tag cg-axis-tag--east" style={{ left: 875, top: 552 }}>
+                  <span style={{ color: '#38bdf8' }}>HUYỀN THUẬT</span>
+                  <small>KỸ NĂNG & PHÉP</small>
+                </div>
+                <div className="cg-axis-tag cg-axis-tag--south" style={{ left: 680, top: 598 }}>
+                  <span style={{ color: '#10b981' }}>BẤT KHUẤT</span>
+                  <small>SINH TỒN</small>
+                </div>
+                <div className="cg-axis-tag cg-axis-tag--west" style={{ left: 485, top: 552 }}>
+                  <span style={{ color: '#f59e0b' }}>THÂN PHÁP</span>
+                  <small>TỐC ĐỘ & CƠ ĐỘNG</small>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="cg-axis-tag" style={{ left: 680, top: 356 }}>
+                  <span style={{ color: '#38bdf8' }}>THÍCH ỨNG</span>
+                  <small>KHÁNG THIÊN TAI</small>
+                </div>
+                <div className="cg-axis-tag" style={{ left: 455, top: 700 }}>
+                  <span style={{ color: '#facc15' }}>PHẢN KÍCH</span>
+                  <small>NÉ & ĐỠ HOÀN HẢO</small>
+                </div>
+                <div className="cg-axis-tag" style={{ left: 905, top: 700 }}>
+                  <span style={{ color: '#fb7185' }}>CHINH PHẠT</span>
+                  <small>TINH ANH & BOSS</small>
+                </div>
+              </>
+            )}
+
+            {/* Central Hex Core Emblem */}
+            <div className="cg-core-hub" style={{ left: CENTER.x, top: CENTER.y }}>
+              <div className="cg-core-hex">
+                <span className="cg-core-kicker">TRUNG TÂM</span>
+                <strong className="font-display">LÕI MẠCH</strong>
+                <em className="cg-core-pts">
+                  {layer === 'core' ? `${budget.core}/${CIRCUIT_CORE_LIMIT}` : `${budget.tactical}/${CIRCUIT_TACTIC_LIMIT}`}
+                </em>
+              </div>
+            </div>
+
+            {/* Interactive Hex Nodes */}
+            {visibleNodes.map((n) => {
+              const pos = posMap[n.id];
+              if (!pos) return null;
+              const Icon = GLYPHS[n.id] ?? Sparkles;
+              const on = activeSet.has(n.id);
+              const owned = librarySet.has(n.id);
+              const canPick = !on && canUnlockCircuitNode(state, n.id, circuitCores, crimsonRubies, souls, library).allowed;
+              const axisColor = CIRCUIT_AXIS_META[n.axis].accentHex;
+              const isSelected = n.id === node.id && !summary;
+              const tierClass = n.tier === 1 ? 'tier-root' : n.tier === 4 ? 'tier-apex' : `tier-${n.tier}`;
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  data-node={n.id}
+                  aria-pressed={on}
+                  title={`${n.name} · ${n.effectLines.join(' · ')}`}
+                  onClick={() => focusNode(n.id)}
+                  className={[
+                    'cg-hex-node',
+                    tierClass,
+                    on ? 'is-active' : owned ? 'is-owned' : canPick ? 'is-ready' : 'is-locked',
+                    isSelected ? 'is-selected' : '',
+                  ].join(' ')}
+                  style={{ left: pos.x, top: pos.y, '--ink': axisColor } as CSSProperties}
+                >
+                  <span className="cg-hex-shell">
+                    <Icon strokeWidth={1.75} />
+                    <b className="cg-hex-badge">{on ? <Check size={11} /> : n.pointCost}</b>
+                  </span>
+                  <small className="cg-hex-label">{getShortNodeLabel(n)}</small>
+                  {n.subBranchLabel && n.tier === 2 && (
+                    <span className="cg-hex-sub">{n.subBranchLabel}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        </div>;
-      })}
-      <footer>{tactical ? 'Chỉ hiệu lực trong PvE. Thích Ứng giảm sát thương thiên tai và hiểm họa bản đồ 6–8. Sét Tháp Hư Không giữ nguyên.'
-        : CIRCUIT_NODES.filter(n => n.isBridge).map(button)}</footer>
-    </main>
-    <aside>
-      <div className="cg-hero" style={{ backgroundImage: `linear-gradient(90deg,#0b111c 16%,transparent 95%),url(/assets/pvp-portraits/${characterId}.png)` }}>
-        <small>BỘ CHUYÊN MÔN</small><strong className="font-display">{heroName}</strong>
-      </div>
-      <div className="cg-slots">
-        {[0, 1, 2].map(i => <button key={i} aria-pressed={(state.slot ?? 0) === i}
-          onClick={() => report(onEditCircuit(characterId, i), 'Đã chọn bộ ' + (i + 1))}>Bộ {i + 1}</button>)}
-        <button onClick={() => { showSummary(!summary); confirmClear(false); notify(''); }}>{summary ? 'Chi tiết' : 'Tổng hợp'}</button>
-      </div>
-      <div className="cg-inspect">
-        {summary ? <>
-          <h3>Hiệu ứng đang dùng</h3>
-          {!active.length && <p>Bộ này chưa gắn nút nào.</p>}
-          {summarizeCircuitMods(state).map(r => <p key={r.label} className={r.negative ? 'negative' : ''}>{r.label} {r.value}</p>)}
-          {active.filter(id => CIRCUIT_NODE_BY_ID[id].tactical).map(id => <p key={id}>PvE · {CIRCUIT_NODE_BY_ID[id].effectLines}</p>)}
-        </> : <>
-          <small>{detail.shortLabel} / {node.pointCost} điểm / {equipped ? 'Đang gắn' : paid ? 'Đã mở' : 'Chưa mở'}</small>
-          <h3>{getShortNodeLabel(node)}</h3>
-          {node.effectLines.map(line => <p key={line}>{line}</p>)}
-          {node.tradeoffLine && <p className="negative">{node.tradeoffLine}</p>}
-          {parents(node).length > 0 && <p className="hint">Cần {parents(node).map(id => getShortNodeLabel(CIRCUIT_NODE_BY_ID[id])).join(node.requiresAny ? ' hoặc ' : ' + ')}</p>}
-          {removed > 1 && <p className="negative">Gỡ kèm {removed - 1} nút phụ thuộc.</p>}
-          {!paid && <><p className="price"><span title="Thạch Anh Hư Không">◆ {node.cost.cores}</span> <span title="Hồng Ngọc Chiến Trận">♦ {node.cost.rubies}</span> {node.cost.souls} Souls</p>
-            <small>Mở một lần cho mọi tướng. Kiếm nguyên liệu từ bản đồ 5 trở đi hoặc Hardcore.</small></>}
-          {!equipped && !allowed.allowed && <p className="hint">{allowed.reason}</p>}
-        </>}
-        <p role="status">{notice}</p>
-      </div>
-      {!summary && <button className="cg-apply" disabled={!equipped && !allowed.allowed}
-        onClick={() => report(equipped ? onEditCircuit(characterId, selection) : onUnlockNode(characterId, selection))}>
-        {equipped ? 'GỠ KHỎI BỘ' : paid ? 'GẮN VÀO BỘ' : 'MỞ VÀ GẮN'}
-      </button>}
-      <button className="cg-clear" disabled={!active.length}
-        onClick={() => clearing ? report(onEditCircuit(characterId, 'clear'), 'Đã gỡ toàn bộ. Các nút vẫn thuộc về bạn.') : confirmClear(true)}>
-        <RotateCcw size={14}/>{clearing ? 'Xác nhận gỡ hết khỏi bộ này' : 'Gỡ tất cả khỏi bộ này'}
-      </button>
-    </aside>
-  </section>;
+
+          <div className="cg-map-hint">
+            Kéo nền để di chuyển · Lăn chuột để thu phóng ·{' '}
+            {layer === 'core'
+              ? '4 nhánh Nền Tảng áp dụng cả PvE & PvP'
+              : 'Nhánh Chiến Thuật chỉ kích hoạt trong PvE (sét Tháp Hư Không giữ nguyên)'}
+          </div>
+        </div>
+      </main>
+
+      {/* ── RIGHT INSPECTOR & CAP AUDIT DRAWER ── */}
+      <aside className="cg-sidebar">
+        <div
+          className="cg-hero-banner"
+          style={{
+            backgroundImage: `linear-gradient(90deg,#0b111c 18%,rgba(11,17,28,0.45) 75%),url(/assets/pvp-portraits/${characterId}.png)`,
+          }}
+        >
+          <small>BỘ CHUYÊN MÔN</small>
+          <strong className="font-display">{heroName}</strong>
+        </div>
+
+        <div className="cg-slots">
+          {[0, 1, 2].map((i) => (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={(state.slot ?? 0) === i}
+              onClick={() => report(onEditCircuit(characterId, i), `Đã chuyển sang Bộ ${i + 1}.`)}
+            >
+              Bộ {i + 1}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={summary}
+            onClick={() => {
+              showSummary(!summary);
+              confirmClear(false);
+              notify('');
+            }}
+          >
+            {summary ? 'Chi tiết' : 'Tổng hợp'}
+          </button>
+        </div>
+
+        <div className="cg-inspect">
+          {summary ? (
+            <>
+              <h3>Tổng chỉ số Chuyên Môn</h3>
+              {!active.length && <p className="cg-muted">Bộ này chưa kích hoạt nút nào.</p>}
+              <div className="cg-mod-list">
+                {summarizeCircuitMods(state).map((r) => (
+                  <div key={r.label} className={`cg-mod-row ${r.negative ? 'negative' : ''}`}>
+                    <span>{r.label}</span>
+                    <strong>{r.value}</strong>
+                  </div>
+                ))}
+                {active
+                  .filter((id) => CIRCUIT_NODE_BY_ID[id]?.tactical)
+                  .map((id) => (
+                    <div key={id} className="cg-mod-row cg-mod-row--pve">
+                      <span>PvE · {CIRCUIT_NODE_BY_ID[id].name}</span>
+                      <small>{CIRCUIT_NODE_BY_ID[id].effectLines[0]}</small>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="cg-cap-section">
+                <h4>Kiểm toán trần chỉ số (Tướng + Đồ + Mạch)</h4>
+                {overcappedNow.length === 0 ? (
+                  <p className="cg-cap-clean">Chưa có chỉ số nào chạm trần hoặc bị dư.</p>
+                ) : (
+                  <div className="cg-cap-list">
+                    {overcappedNow.map((entry) => (
+                      <div key={entry.key} className={`cg-cap-row status-${entry.status}`}>
+                        <span>{entry.label}</span>
+                        <strong>
+                          {entry.effectiveText} / {entry.capText}
+                          {entry.status === 'overcapped' ? ` · Dư ${entry.overcapText}` : ' · Đạt trần'}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="cg-node-meta">
+                <span style={{ color: detail.accentHex }}>{detail.shortLabel}</span>
+                <span>Bậc {node.tier}</span>
+                <span>{node.pointCost} điểm</span>
+                <span>{equipped ? 'Đang gắn' : paid ? 'Đã sở hữu' : 'Chưa mở'}</span>
+              </div>
+              <h3>{getShortNodeLabel(node)}</h3>
+              <div className="cg-effect-box">
+                {node.effectLines.map((line) => (
+                  <p key={line} className="cg-effect-pos">
+                    {line}
+                  </p>
+                ))}
+                {node.tradeoffLine && <p className="cg-effect-neg">{node.tradeoffLine}</p>}
+              </div>
+
+              {parentsOf(node).length > 0 && (
+                <p className="cg-hint">
+                  Yêu cầu:{' '}
+                  {parentsOf(node)
+                    .map((id) => getShortNodeLabel(CIRCUIT_NODE_BY_ID[id]))
+                    .join(node.requiresAny ? ' hoặc ' : ' + ')}
+                </p>
+              )}
+
+              {removed > 1 && (
+                <p className="cg-effect-neg">Gỡ nút này sẽ tự gỡ kèm {removed - 1} nút phụ thuộc phía sau.</p>
+              )}
+
+              {/* Live Cap/Overcap Preview Warning */}
+              {previewCapWarnings.length > 0 && (
+                <div className="cg-cap-warn-box">
+                  <div className="cg-cap-warn-title">
+                    <AlertTriangle size={14} />
+                    <span>Cảnh báo chạm trần chỉ số</span>
+                  </div>
+                  {previewCapWarnings.map((w) => (
+                    <p key={w.key}>
+                      {w.label}: <strong>{w.effectiveText} / {w.capText}</strong>
+                      {w.status === 'overcapped' ? (
+                        <span className="cg-overcap-tag"> (Dư {w.overcapText})</span>
+                      ) : (
+                        <span className="cg-atcap-tag"> (Đạt trần)</span>
+                      )}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              {!paid && (
+                <div className="cg-price-card">
+                  <div className="cg-price-row">
+                    <span title="Thạch Anh Hư Không">
+                      <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="Thạch Anh" className="cg-mat-icon-sm" />
+                      <b>{node.cost.cores}</b>
+                    </span>
+                    <span title="Hồng Ngọc Chiến Trận">
+                      <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc" className="cg-mat-icon-sm" />
+                      <b>{node.cost.rubies}</b>
+                    </span>
+                    <span className="cg-price-souls">{node.cost.souls.toLocaleString('en-US')} ✦</span>
+                  </div>
+                  <small>
+                    Mở khóa riêng cho {heroName} (đổi/gắn lại miễn phí giữa 3 bộ của tướng này). Kiếm tài nguyên sau khi mở Map 5 Thường hoặc Hardcore Map 3+.
+                  </small>
+                </div>
+              )}
+
+              {!equipped && !allowed.allowed && <p className="cg-block-reason">{allowed.reason}</p>}
+            </>
+          )}
+
+          {notice && (
+            <p className="cg-status-msg" role="status">
+              {notice}
+            </p>
+          )}
+        </div>
+
+        <div className="cg-actions">
+          {!summary && (
+            <button
+              type="button"
+              className="cg-apply"
+              disabled={!equipped && !allowed.allowed}
+              onClick={() =>
+                report(
+                  equipped ? onEditCircuit(characterId, node.id) : onUnlockNode(characterId, node.id),
+                  equipped ? `Đã gỡ ${getShortNodeLabel(node)}.` : `Đã gắn ${getShortNodeLabel(node)}.`
+                )
+              }
+            >
+              {equipped ? 'GỠ KHỎI BỘ' : paid ? 'GẮN VÀO BỘ' : 'MỞ KHÓA & GẮN'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="cg-clear"
+            disabled={!active.length}
+            onClick={() =>
+              clearing
+                ? report(onEditCircuit(characterId, 'clear'), 'Đã gỡ toàn bộ nút khỏi bộ hiện tại.')
+                : confirmClear(true)
+            }
+          >
+            <RotateCcw size={14} />
+            <span>{clearing ? 'Xác nhận gỡ toàn bộ bộ này' : 'Đặt lại bộ hiện tại'}</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+  );
 }
