@@ -42,6 +42,7 @@ export const INITIAL_HUD: HudSnapshot = {
     runes: { ...STARTER_LOADOUT.runes },
   },
   heroLoadouts: {},
+  circuitLibrary: [],
   heroCircuits: {},
   heroLevels: { kazetsu: 1 },
   heroCopies: {},

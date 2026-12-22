@@ -101,6 +101,7 @@ interface ArmoryOverlayProps {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  circuitLibrary: CircuitNodeId[];
   heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
   inventory: InventoryState;
   fullInventory?: InventoryState;
@@ -112,7 +113,7 @@ interface ArmoryOverlayProps {
   onUpgradeHeroLevel: (id: CharacterId) => boolean;
   onFuseHeroShards: (id: CharacterId) => boolean;
   onUnlockCircuitNode: (id: CharacterId, nodeId: CircuitNodeId) => { ok: boolean; reason?: string };
-  onResetHeroCircuit: (id: CharacterId) => { ok: boolean; reason?: string };
+  onEditCircuit: (id: CharacterId, action: CircuitNodeId | number | 'clear') => { ok: boolean; reason?: string };
   onForgeCircuitCore: () => { ok: boolean; cost: number; reason?: string };
   onPreviewSkill: (kind: 'basic' | 'skillE' | 'skillQ') => void;
   onOpenShop: () => void;
@@ -152,6 +153,7 @@ export function ArmoryOverlay({
   circuitCores,
   crimsonRubies,
   circuitForges,
+  circuitLibrary,
   heroCircuits,
   inventory,
   fullInventory,
@@ -162,7 +164,7 @@ export function ArmoryOverlay({
   onUpgradeHeroLevel,
   onFuseHeroShards,
   onUnlockCircuitNode,
-  onResetHeroCircuit,
+  onEditCircuit,
   onForgeCircuitCore,
   onPreviewSkill,
   onOpenShop,
@@ -517,21 +519,7 @@ export function ArmoryOverlay({
       style={{ ['--hero-accent' as string]: activeChar.accentHex }}
     >
       {circuitOpen ? (
-        <div
-          style={{
-            gridColumn: '1 / -1',
-            width: '100%',
-            height: '100%',
-            minHeight: 0,
-            pointerEvents: 'auto',
-            position: 'relative',
-            zIndex: 25,
-            background: 'rgba(6, 10, 18, 0.94)',
-            backdropFilter: 'blur(10px)',
-            borderRadius: '16px',
-            overflow: 'hidden',
-          }}
-        >
+        <div style={{ gridColumn: "1 / -1", pointerEvents: "auto", minHeight: 0 }}>
           <CircuitGridPanel
             characterId={characterId}
             heroName={activeChar.name}
@@ -542,7 +530,8 @@ export function ArmoryOverlay({
             circuitForges={circuitForges}
             circuitState={activeCircuitState}
             onUnlockNode={onUnlockCircuitNode}
-            onResetCircuit={onResetHeroCircuit}
+            library={circuitLibrary}
+            onEditCircuit={onEditCircuit}
             onForgeCore={onForgeCircuitCore}
             onClose={() => setCircuitOpen(false)}
           />
@@ -589,7 +578,7 @@ export function ArmoryOverlay({
                   cursor: 'pointer',
                   letterSpacing: '0.04em',
                 }}
-                title="Mở Sơ Đồ Chuyên Môn Hóa (Dùng chung 25 tướng · Mỗi tướng nâng riêng từ 0/10)"
+                title="Mở Sơ Đồ Chuyên Môn Hóa (Mở chung cho 25 tướng · 3 bộ mỗi tướng · 10 điểm nền tảng + 5 điểm PvE)"
               >
                 <Cpu size={13} color={activeChar.accentHex} />
                 CHUYÊN MÔN {activeCircuitPoints}/{CIRCUIT_MAX_POINTS} · {circuitCores}◆ {crimsonRubies}●

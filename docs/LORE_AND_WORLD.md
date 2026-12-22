@@ -76,3 +76,7 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 2. **Gắn kẻ địch vào đúng vùng đất:** Mọi quái/Boss mới phải chỉ rõ vùng lãnh địa xuất thân (`firstSeenHint`) và liên kết với 1 trong 5 Map kinh điển hoặc Map 6–8 mở rộng.
 3. **Không tiết lộ cốt truyện kẻ địch chưa gặp:** Trong game, toàn bộ Lore kẻ địch chỉ mở trong **Sổ Tay Kẻ Địch (`BestiaryOverlay`)** sau khi người chơi thực sự chạm trán.
 4. **Chuẩn văn phong chi tiết:** Tuân thủ skill [narrative-and-voice](../.agents/skills/narrative-and-voice/SKILL.md) khi đặt tên, viết mô tả kỹ năng HUD hoặc mở rộng thế giới quan.
+
+### Nhịp kiếm của Ronin
+
+Lãng khách hạ trọng tâm khi tiếp đất, khép tay thủ khi đỡ kiếm rồi xoay vai phản kích. Một nhát kiếm trúng đích cho phép chàng lướt tiếp hoặc né ngay khi lưỡi kiếm đi hết đường chém. Nếu chém hụt, chàng phải thu kiếm trước.

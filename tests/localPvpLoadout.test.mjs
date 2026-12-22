@@ -33,6 +33,10 @@ test('PvE, Armory inventory and PvP reserve each gear and rune copy to one hero'
   engine.inventory.runes[crimson] = 2;
   assert.equal(available('achiko').gear[weapon], 1);
   engine.applyHeroLoadout('achiko', gear);
+  assert.deepEqual(engine.getHeroLoadout('achiko'), EMPTY_LOADOUT, 'cannot swap gear during combat');
+  assert.equal(engine.stats.effectiveAtk, computeHeroStatsWithLoadout('achiko', EMPTY_LOADOUT, 1).effectiveAtk);
+  engine.returnToLobby();
+  engine.applyHeroLoadout('achiko', gear);
   assert.deepEqual(engine.getPvpLoadout('achiko'), { ...gear, heroLevel: 1 });
   assert.equal(engine.stats.effectiveAtk, computeHeroStatsWithLoadout('achiko', gear, 1).effectiveAtk);
   assert.equal(engine.salvageGear(weapon), 0);

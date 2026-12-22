@@ -547,7 +547,7 @@ export default function App({ progress, onAccountExit }: {
             Lời mời Tổ Đội LAN từ {coopPendingInvite.fromName}
           </div>
           <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>
-            {CHARACTER_DEFINITIONS[coopPendingInvite.fromHeroId]?.name ?? coopPendingInvite.fromHeroId} · {coopPendingInvite.fromCircuitPoints}/10đ
+            {CHARACTER_DEFINITIONS[coopPendingInvite.fromHeroId]?.name ?? coopPendingInvite.fromHeroId} · {coopPendingInvite.fromCircuitPoints}/15đ
           </div>
           <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
             <button
@@ -651,6 +651,7 @@ export default function App({ progress, onAccountExit }: {
           circuitCores={hud.circuitCores}
           crimsonRubies={hud.crimsonRubies}
           circuitForges={hud.circuitForges}
+          circuitLibrary={hud.circuitLibrary}
           heroCircuits={hud.heroCircuits}
 
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
@@ -660,7 +661,7 @@ export default function App({ progress, onAccountExit }: {
           onUnlockCircuitNode={(id, nodeId) =>
             engineRef.current?.unlockHeroCircuitNode(id, nodeId) ?? { ok: false }
           }
-          onResetHeroCircuit={(id) => engineRef.current?.resetHeroCircuit(id) ?? { ok: false }}
+          onEditCircuit={(id, action) => engineRef.current?.editCircuit(id, action) ?? { ok: false }}
           onForgeCircuitCore={() =>
             engineRef.current?.forgeCircuitCore() ?? { ok: false, cost: 0 }
           }

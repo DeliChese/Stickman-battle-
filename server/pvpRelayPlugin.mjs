@@ -620,7 +620,7 @@ function sanitizeCoopProfile(raw, fallbackName) {
     name: sanitizeName(raw?.name, fallbackName),
     heroId: String(raw?.heroId ?? 'kazetsu').slice(0, 32) || 'kazetsu',
     heroLevel: Math.max(1, Math.min(5, Math.floor(Number(raw?.heroLevel) || 1))),
-    circuitPoints: Math.max(0, Math.min(10, Math.floor(Number(raw?.circuitPoints) || 0))),
+    circuitPoints: Math.max(0, Math.min(15, Math.floor(Number(raw?.circuitPoints) || 0))),
     loadoutSummary: raw?.loadoutSummary ? String(raw.loadoutSummary).slice(0, 80) : undefined,
   };
 }

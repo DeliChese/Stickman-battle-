@@ -1,6 +1,6 @@
 import type { CharacterId } from '../types';
 
-export type CircuitAxisId = 'vanguard' | 'bastion' | 'overclock';
+export type CircuitAxisId = 'vanguard' | 'bastion' | 'overclock' | 'adapt' | 'counter' | 'hunt';
 
 export type CircuitNodeId =
   // Axis 1: Chiến Ý (Vanguard)
@@ -27,7 +27,10 @@ export type CircuitNodeId =
   // Cross-Axis Hybrid Bridges
   | 'h_vb'
   | 'h_bo'
-  | 'h_ov';
+  | 'h_ov'
+  | 'a_1' | 'a_2a' | 'a_2b'
+  | 'c_1' | 'c_2a' | 'c_2b'
+  | 'p_1' | 'p_2a' | 'p_2b';
 
 export interface CircuitNodeCost {
   /** Thạch Anh Hư Không (saved in persistent field `circuitCores` for compatibility). */
@@ -69,6 +72,7 @@ export interface CircuitNodeDefinition {
   tier: 1 | 2 | 3 | 4;
   branch?: 'a' | 'b';
   isBridge?: boolean;
+  tactical?: boolean;
   name: string;
   pointCost: number;
   cost: CircuitNodeCost;
@@ -79,8 +83,6 @@ export interface CircuitNodeDefinition {
   effectLines: string[];
   tradeoffLine?: string;
   effects: CircuitNodeEffect;
-  /** SVG coordinates on a 760×560 radial specialization board centered at (380, 280). */
-  svgPos: { x: number; y: number };
 }
 
 export interface CircuitAxisMeta {
@@ -95,6 +97,8 @@ export interface CircuitAxisMeta {
 export interface HeroCircuitState {
   unlockedNodes: CircuitNodeId[];
   resetCount: number;
+  slot?: number;
+  presets?: CircuitNodeId[][];
 }
 
 export interface CircuitComputedMods {
@@ -140,8 +144,9 @@ export interface SpecializationMaterialDrop {
   rubies: number;
 }
 
-/** Hard anti-inflation point cap per hero (total board = 36 pts, max spendable = 10 pts). */
-export const CIRCUIT_MAX_POINTS = 10;
+export const CIRCUIT_CORE_LIMIT = 10;
+export const CIRCUIT_TACTIC_LIMIT = 5;
+export const CIRCUIT_MAX_POINTS = CIRCUIT_CORE_LIMIT + CIRCUIT_TACTIC_LIMIT;
 /** Starters are strictly 0 — players must earn materials from Map 5+ or Hardcore. */
 export const STARTER_CIRCUIT_CORES = 0;
 export const STARTER_CRIMSON_RUBIES = 0;
@@ -151,15 +156,10 @@ export const CIRCUIT_FORGE_BASE_SOULS = 720;
 export const CIRCUIT_FORGE_STEP_SOULS = 180;
 export const CIRCUIT_FORGE_MAX_SOULS = 3600;
 
-/** Escalating non-refundable reset cost (increases with each reset). */
-export const CIRCUIT_RESET_BASE_CORES = 5;
-export const CIRCUIT_RESET_STEP_CORES = 2;
-export const CIRCUIT_RESET_BASE_RUBIES = 4;
-export const CIRCUIT_RESET_STEP_RUBIES = 2;
-export const CIRCUIT_RESET_BASE_SOULS = 1800;
-export const CIRCUIT_RESET_STEP_SOULS = 900;
-
 export const CIRCUIT_AXIS_META: Record<CircuitAxisId, CircuitAxisMeta> = {
+  adapt: { id: 'adapt', label: 'THÍCH ỨNG', shortLabel: 'Thích Ứng', accentHex: '#38bdf8', angleDeg: 0, desc: 'Giảm tổn thất trong vùng thiên tai.' },
+  counter: { id: 'counter', label: 'PHẢN KÍCH', shortLabel: 'Phản Kích', accentHex: '#facc15', angleDeg: 0, desc: 'Tận dụng né và đỡ hoàn hảo.' },
+  hunt: { id: 'hunt', label: 'CHINH PHẠT', shortLabel: 'Chinh Phạt', accentHex: '#fb7185', angleDeg: 0, desc: 'Đối phó quái tinh anh và Boss.' },
   vanguard: {
     id: 'vanguard',
     label: 'NHÁNH CHIẾN Ý',
@@ -186,7 +186,7 @@ export const CIRCUIT_AXIS_META: Record<CircuitAxisId, CircuitAxisMeta> = {
   },
 };
 
-export const CIRCUIT_AXIS_ORDER: CircuitAxisId[] = ['vanguard', 'bastion', 'overclock'];
+export const CIRCUIT_AXIS_ORDER: CircuitAxisId[] = ['vanguard', 'bastion', 'overclock', 'adapt', 'counter', 'hunt'];
 
 /** Legacy Phase-1 node ID migration map so old v2 saves carry over cleanly. */
 const LEGACY_NODE_ID_MAP: Record<string, CircuitNodeId> = {
@@ -200,10 +200,15 @@ const COST_T2: CircuitNodeCost = Object.freeze({ cores: 4, rubies: 3, souls: 950
 const COST_T3: CircuitNodeCost = Object.freeze({ cores: 6, rubies: 5, souls: 1750 });
 const COST_T4: CircuitNodeCost = Object.freeze({ cores: 10, rubies: 9, souls: 3000 });
 
-/**
- * Universal 3-axis radial Specialization Grid shared across all 25 heroes (each hero builds independently from 0/10).
- * SVG viewBox = 760×560, center = (380, 280).
- */
+function tactic(id: CircuitNodeId, axis: CircuitAxisId, name: string, line: string,
+  root?: CircuitNodeId): CircuitNodeDefinition {
+  return {
+    id, axis, name, tactical: true, effectLines: [line], effects: {},
+    tier: root ? 2 : 1, pointCost: root ? 2 : 1, cost: root ? COST_T3 : COST_T2,
+    requires: root,
+  };
+}
+
 export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
   // ── Axis 1: Chiến Ý (Up: -90°) ──
   Object.freeze({
@@ -215,7 +220,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T1,
     effectLines: ['+5% ATK', '+6% Phá Giáp Thế'],
     effects: { atkPct: 0.05, guardBreakPct: 0.06 },
-    svgPos: { x: 380, y: 204 },
   }),
   Object.freeze({
     id: 'v_2a',
@@ -228,7 +232,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T2,
     effectLines: ['+5% Tốc Đánh', '+6% Xuyên Giáp'],
     effects: { attackSpeedPct: 0.05, armorPenPct: 0.06 },
-    svgPos: { x: 320, y: 150 },
   }),
   Object.freeze({
     id: 'v_2b',
@@ -241,7 +244,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T2,
     effectLines: ['+6% ST Kỹ Năng', '+6% Xuyên GP'],
     effects: { skillDmgPct: 0.06, magicPenPct: 0.06 },
-    svgPos: { x: 440, y: 150 },
   }),
   Object.freeze({
     id: 'v_3a',
@@ -256,7 +258,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effectLines: ['+8% CRIT', '+18% ST CRIT'],
     tradeoffLine: 'Đánh đổi: -5% Max HP',
     effects: { critRate: 0.08, critDamage: 0.18, hpPct: -0.05 },
-    svgPos: { x: 274, y: 90 },
   }),
   Object.freeze({
     id: 'v_3b',
@@ -277,7 +278,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
       skillDmgPct: 0.07,
       moveSpeedPct: -0.04,
     },
-    svgPos: { x: 486, y: 90 },
   }),
   Object.freeze({
     id: 'v_4',
@@ -290,7 +290,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effectLines: ['+10% ATK', '+6% CRIT', '+10% ST Kỹ Năng'],
     tradeoffLine: 'Đánh đổi: -6 Giáp & -7% Max HP',
     effects: { atkPct: 0.1, critRate: 0.06, skillDmgPct: 0.1, armor: -6, hpPct: -0.07 },
-    svgPos: { x: 380, y: 46 },
   }),
 
   // ── Axis 2: Bất Khuất (Down-Right: 30°) ──
@@ -303,7 +302,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T1,
     effectLines: ['+7% Max HP', '+5 Giáp'],
     effects: { hpPct: 0.07, armor: 5 },
-    svgPos: { x: 448, y: 318 },
   }),
   Object.freeze({
     id: 'b_2a',
@@ -316,7 +314,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T2,
     effectLines: ['+6 Giáp Phép', '+8% Khiên Khởi Trận'],
     effects: { magicArmor: 6, openingShieldPct: 0.08 },
-    svgPos: { x: 482, y: 382 },
   }),
   Object.freeze({
     id: 'b_2b',
@@ -329,7 +326,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T2,
     effectLines: ['+5 Giáp', '+12% Phá Giáp Phản Đòn', '+4% Phản ST'],
     effects: { armor: 5, deflectPostureBonusPct: 0.12, reflectPct: 0.04 },
-    svgPos: { x: 522, y: 310 },
   }),
   Object.freeze({
     id: 'b_3a',
@@ -349,7 +345,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
       reflectPct: 0.08,
       atkPct: -0.04,
     },
-    svgPos: { x: 602, y: 326 },
   }),
   Object.freeze({
     id: 'b_3b',
@@ -369,7 +364,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
       openingShieldPct: 0.1,
       attackSpeedPct: -0.06,
     },
-    svgPos: { x: 526, y: 454 },
   }),
   Object.freeze({
     id: 'b_4',
@@ -389,7 +383,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
       moveSpeedPct: -0.06,
       attackSpeedPct: -0.05,
     },
-    svgPos: { x: 632, y: 422 },
   }),
 
   // ── Axis 3: Huyền Thuật (Down-Left: 150°) ──
@@ -402,7 +395,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T1,
     effectLines: ['+4% Giảm Hồi Chiêu', '+7% Tích NL'],
     effects: { cdrPct: 0.04, energyGainPct: 0.07 },
-    svgPos: { x: 312, y: 318 },
   }),
   Object.freeze({
     id: 'o_2a',
@@ -415,7 +407,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T2,
     effectLines: ['+5% Giảm Hồi Chiêu', '+9% Tích NL'],
     effects: { cdrPct: 0.05, energyGainPct: 0.09 },
-    svgPos: { x: 278, y: 382 },
   }),
   Object.freeze({
     id: 'o_2b',
@@ -428,7 +419,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     cost: COST_T2,
     effectLines: ['+16 Tốc Chạy', '+8% Tốc Né'],
     effects: { moveSpeedFlat: 16, dodgeSpeedPct: 0.08 },
-    svgPos: { x: 238, y: 310 },
   }),
   Object.freeze({
     id: 'o_3a',
@@ -448,7 +438,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
       skillDmgPct: 0.06,
       skillHpCostPct: 0.025,
     },
-    svgPos: { x: 234, y: 454 },
   }),
   Object.freeze({
     id: 'o_3b',
@@ -469,7 +458,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
       armor: -6,
       magicArmor: -4,
     },
-    svgPos: { x: 158, y: 326 },
   }),
   Object.freeze({
     id: 'o_4',
@@ -488,7 +476,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
       hpPct: -0.08,
       skillHpCostPct: 0.015,
     },
-    svgPos: { x: 128, y: 422 },
   }),
 
   // ── 3 Cross-Axis Hybrid Bridge Nodes (unlock diverse cross-builds) ──
@@ -504,7 +491,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effectLines: ['+6% ATK', '+6% Max HP', '+4% Hút Máu'],
     tradeoffLine: 'Đánh đổi: -5% Tốc Né',
     effects: { atkPct: 0.06, hpPct: 0.06, lifestealPct: 0.04, dodgeSpeedPct: -0.05 },
-    svgPos: { x: 526, y: 216 },
   }),
   Object.freeze({
     id: 'h_bo',
@@ -518,7 +504,6 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effectLines: ['+10% Khiên Khởi Trận', '+6% Giảm Hồi Chiêu', '+6 Giáp Phép'],
     tradeoffLine: 'Đánh đổi: -4% CRIT',
     effects: { openingShieldPct: 0.1, cdrPct: 0.06, magicArmor: 6, critRate: -0.04 },
-    svgPos: { x: 380, y: 438 },
   }),
   Object.freeze({
     id: 'h_ov',
@@ -532,8 +517,16 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effectLines: ['+6% CRIT', '+7% Tốc Đánh', '+14 Tốc Chạy'],
     tradeoffLine: 'Đánh đổi: -6% Max HP',
     effects: { critRate: 0.06, attackSpeedPct: 0.07, moveSpeedFlat: 14, hpPct: -0.06 },
-    svgPos: { x: 234, y: 216 },
   }),
+  tactic('a_1', 'adapt', 'Hộ Thể', 'Giảm 10% sát thương thiên tai và hiểm họa bản đồ 6–8.'),
+  tactic('a_2a', 'adapt', 'Tĩnh Khí', 'Giảm 30% năng lượng hoặc mana mất do thiên tai.', 'a_1'),
+  tactic('a_2b', 'adapt', 'Sinh Tồn', 'Dưới 40% máu, Hộ Thể giảm tổng cộng 25% sát thương.', 'a_1'),
+  tactic('c_1', 'counter', 'Hồi Khí', 'Né hoàn hảo nhận thêm 3 năng lượng, một lần mỗi lượt né.'),
+  tactic('c_2a', 'counter', 'Chuyển Thế', 'Né hoàn hảo giảm 0,3 giây hồi E, một lần mỗi lượt né.', 'c_1'),
+  tactic('c_2b', 'counter', 'Chấn Kình', 'Đỡ hoàn hảo gây thêm 12% sát thương thế.', 'c_1'),
+  tactic('p_1', 'hunt', 'Truy Kích', 'Hạ quái nhận 2 năng lượng.'),
+  tactic('p_2a', 'hunt', 'Diệt Tinh', 'Tăng 12% sát thương thế lên quái tinh anh.', 'p_1'),
+  tactic('p_2b', 'hunt', 'Phá Trận', 'Tăng 8% sát thương thế lên Boss.', 'p_1'),
 ]);
 
 export const CIRCUIT_NODE_BY_ID: Record<CircuitNodeId, CircuitNodeDefinition> = CIRCUIT_NODES.reduce(
@@ -560,15 +553,6 @@ export function getCircuitSpentPoints(state?: HeroCircuitState | null): number {
 export function getCircuitForgeCost(forgesCount: number): number {
   const safeCount = Math.max(0, Math.floor(Number.isFinite(forgesCount) ? forgesCount : 0));
   return Math.min(CIRCUIT_FORGE_MAX_SOULS, CIRCUIT_FORGE_BASE_SOULS + safeCount * CIRCUIT_FORGE_STEP_SOULS);
-}
-
-export function getCircuitResetCost(resetCount: number): CircuitNodeCost {
-  const safeCount = Math.max(0, Math.floor(Number.isFinite(resetCount) ? resetCount : 0));
-  return {
-    cores: CIRCUIT_RESET_BASE_CORES + safeCount * CIRCUIT_RESET_STEP_CORES,
-    rubies: CIRCUIT_RESET_BASE_RUBIES + safeCount * CIRCUIT_RESET_STEP_RUBIES,
-    souls: CIRCUIT_RESET_BASE_SOULS + safeCount * CIRCUIT_RESET_STEP_SOULS,
-  };
 }
 
 /**
@@ -636,7 +620,7 @@ function areNodePrerequisitesMet(def: CircuitNodeDefinition, owned: Set<CircuitN
   return true;
 }
 
-export function sanitizeHeroCircuitState(raw: unknown): HeroCircuitState {
+function cleanBoard(raw: unknown): HeroCircuitState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return createEmptyHeroCircuitState();
   }
@@ -651,7 +635,7 @@ export function sanitizeHeroCircuitState(raw: unknown): HeroCircuitState {
   for (const rawId of candidateIds) {
     if (typeof rawId !== 'string') continue;
     const migrated = LEGACY_NODE_ID_MAP[rawId] ?? rawId;
-    if (migrated in CIRCUIT_NODE_BY_ID) {
+    if (Object.prototype.hasOwnProperty.call(CIRCUIT_NODE_BY_ID, migrated)) {
       mapped.push(migrated as CircuitNodeId);
     }
   }
@@ -659,20 +643,49 @@ export function sanitizeHeroCircuitState(raw: unknown): HeroCircuitState {
   const ordered = mapped.sort((a, b) => CIRCUIT_NODE_BY_ID[a].tier - CIRCUIT_NODE_BY_ID[b].tier);
   const accepted: CircuitNodeId[] = [];
   const seen = new Set<CircuitNodeId>();
-  let spent = 0;
+  let core = 0, tactical = 0;
 
   for (const id of ordered) {
     if (seen.has(id)) continue;
     const def = CIRCUIT_NODE_BY_ID[id];
     if (!areNodePrerequisitesMet(def, seen)) continue;
     if (def.exclusiveWith && seen.has(def.exclusiveWith)) continue;
-    if (spent + def.pointCost > CIRCUIT_MAX_POINTS) continue;
+    if (def.tactical ? tactical + def.pointCost > CIRCUIT_TACTIC_LIMIT : core + def.pointCost > CIRCUIT_CORE_LIMIT) continue;
     seen.add(id);
     accepted.push(id);
-    spent += def.pointCost;
+    if (def.tactical) tactical += def.pointCost;
+    else core += def.pointCost;
   }
 
   return { unlockedNodes: accepted, resetCount };
+}
+
+export function sanitizeHeroCircuitState(raw: unknown): HeroCircuitState {
+  const clean = cleanBoard(raw);
+  const data = raw as Partial<HeroCircuitState> | null;
+  if (!Array.isArray(data?.presets)) return clean;
+  const slot = data.slot === 1 || data.slot === 2 ? data.slot : 0;
+  const presets = [0, 1, 2].map(i => i === slot ? clean.unlockedNodes
+    : cleanBoard({ unlockedNodes: data.presets?.[i] }).unlockedNodes);
+  return { ...clean, slot, presets };
+}
+
+export function circuitLibraryFromSave(raw: unknown, heroes: Partial<Record<CharacterId, HeroCircuitState>>): CircuitNodeId[] {
+  const owned = new Set(Array.isArray(raw) ? raw : []);
+  for (const state of Object.values(heroes)) {
+    for (const list of state.presets ?? [state.unlockedNodes]) for (const id of list) owned.add(id);
+  }
+  return CIRCUIT_NODES.filter(n => owned.has(n.id)).map(n => n.id);
+}
+
+export function circuitBudget(state: HeroCircuitState) {
+  let core = 0, tactical = 0;
+  for (const id of state.unlockedNodes) {
+    const def = CIRCUIT_NODE_BY_ID[id];
+    if (def.tactical) tactical += def.pointCost;
+    else core += def.pointCost;
+  }
+  return { core, tactical };
 }
 
 export function sanitizeHeroCircuitsMap(
@@ -682,7 +695,7 @@ export function sanitizeHeroCircuitsMap(
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [heroId, state] of Object.entries(raw as Record<string, unknown>)) {
     const clean = sanitizeHeroCircuitState(state);
-    if (clean.unlockedNodes.length > 0 || clean.resetCount > 0) {
+    if (clean.unlockedNodes.length > 0 || clean.resetCount > 0 || clean.presets) {
       out[heroId as CharacterId] = clean;
     }
   }
@@ -694,10 +707,11 @@ export function canUnlockCircuitNode(
   nodeId: CircuitNodeId,
   cores: number,
   rubies: number,
-  souls: number
+  souls: number,
+  library: readonly CircuitNodeId[] = []
 ): { allowed: boolean; reason?: string } {
   const def = CIRCUIT_NODE_BY_ID[nodeId];
-  if (!def) return { allowed: false, reason: 'Nút chuyên môn không tồn tại.' };
+  if (!def || def.id !== nodeId) return { allowed: false, reason: 'Nút chuyên môn không tồn tại.' };
 
   const safeState = state ?? createEmptyHeroCircuitState();
   const owned = new Set(safeState.unlockedNodes);
@@ -733,13 +747,11 @@ export function canUnlockCircuitNode(
       reason: `Đã chọn nhánh đối lập (${CIRCUIT_NODE_BY_ID[def.exclusiveWith].name}).`,
     };
   }
-  const spent = getCircuitSpentPoints(safeState);
-  if (spent + def.pointCost > CIRCUIT_MAX_POINTS) {
-    return {
-      allowed: false,
-      reason: `Vượt trần ${CIRCUIT_MAX_POINTS} điểm chuyên môn của tướng này (đang dùng ${spent}/${CIRCUIT_MAX_POINTS}).`,
-    };
+  const { core, tactical } = circuitBudget(safeState);
+  if (def.tactical ? tactical + def.pointCost > CIRCUIT_TACTIC_LIMIT : core + def.pointCost > CIRCUIT_CORE_LIMIT) {
+    return { allowed: false, reason: def.tactical ? 'Vượt trần 5 điểm chiến thuật.' : 'Vượt trần 10 điểm nền tảng.' };
   }
+  if (library.includes(nodeId)) return { allowed: true };
   if (cores < def.cost.cores) {
     return {
       allowed: false,

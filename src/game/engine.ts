@@ -1,3 +1,4 @@
+import { roninArcTime, roninMotion, roninStroke, type RoninEntry } from './rig/roninPoses';
 import { MOUTTE, MoutteController } from './heroes/moutte';
 import { COMBAT_RESOLVE, hasCombatResolve } from './features/combatResolve';
 import { battleRandom } from './features/duelRandom';
@@ -59,7 +60,7 @@ import {
   canUnlockCircuitNode,
   computeSpecializationMaterialDrop,
   getCircuitForgeCost,
-  getCircuitResetCost,
+  circuitLibraryFromSave,
   sanitizeHeroCircuitState,
   sanitizeHeroCircuitsMap,
 } from './features/heroCircuitGrid';
@@ -416,6 +417,8 @@ export class StickmanGameEngine {
   private characterId: CharacterId = STARTER_HERO_ID;
   private inventory: InventoryState = createStarterInventory();
   private heroLoadouts: Partial<Record<CharacterId, HeroLoadout>> = {};
+  private circuitLibrary: CircuitNodeId[] = [];
+  private tacticDodgeUsed = false;
   private heroCircuits: Partial<Record<CharacterId, HeroCircuitState>> = {};
   private heroLevels: Partial<Record<CharacterId, number>> = { [STARTER_HERO_ID]: 1 };
   private heroCopies: Partial<Record<CharacterId, number>> = {};
@@ -580,6 +583,8 @@ export class StickmanGameEngine {
   private showcaseMode = false;
 
   // Character-specific active buff states
+  private roninConnected = false;
+  private roninEntry: RoninEntry = 'ready';
   private roninDmgResistTimer = 0; // 3.0s 20% Damage Reduction after Q ground slam
   private roninSwordIntent = 0; // 0..5 stacks -> 5th triggers Twin Fire Wave + heal 12 HP + Speed!
   private roninAimingQTimer = 0; // 0..7.0s manual aerial aim window (cancel -> 90% Q CD refund!)
@@ -708,6 +713,7 @@ export class StickmanGameEngine {
     };
     this.heroLoadouts = { ...saved.heroLoadouts };
     this.heroCircuits = sanitizeHeroCircuitsMap(saved.heroCircuits);
+    this.circuitLibrary = circuitLibraryFromSave(saved.circuitLibrary, this.heroCircuits);
     this.heroLevels = { ...saved.heroLevels };
     this.heroCopies = { ...saved.heroCopies };
     this.heroShards = { ...saved.heroShards };
@@ -922,72 +928,52 @@ export class StickmanGameEngine {
     return sanitizeHeroCircuitState(this.heroCircuits[id]);
   }
 
-  public unlockHeroCircuitNode(
-    id: CharacterId,
-    nodeId: CircuitNodeId
-  ): { ok: boolean; reason?: string } {
-    const cur = this.getHeroCircuit(id);
-    const check = canUnlockCircuitNode(cur, nodeId, this.circuitCores, this.crimsonRubies, this.souls);
-    if (!check.allowed) {
-      return { ok: false, reason: check.reason };
-    }
-    const def = CIRCUIT_NODE_BY_ID[nodeId];
-    const nextState = sanitizeHeroCircuitState({
-      unlockedNodes: [...cur.unlockedNodes, nodeId],
-      resetCount: cur.resetCount,
-    });
-    this.circuitCores -= def.cost.cores;
-    this.crimsonRubies -= def.cost.rubies;
-    this.souls -= def.cost.souls;
-    this.heroCircuits = { ...this.heroCircuits, [id]: nextState };
-    if (id === this.characterId) {
-      this.recomputePlayerStats(false);
-    }
+  private hasTactic(id: CircuitNodeId): boolean {
+    return this.mode !== 'pvp_local' && this.mode !== 'duel' &&
+      !!this.heroCircuits?.[this.characterId]?.unlockedNodes.includes(id);
+  }
+
+  private saveCircuit(id: CharacterId, state: HeroCircuitState) {
+    this.heroCircuits = { ...this.heroCircuits, [id]: sanitizeHeroCircuitState(state) };
+    if (id === this.characterId) this.recomputePlayerStats(false);
     sound.playUiClick();
     this.persistSave();
     this.emitHud(true);
     return { ok: true };
   }
 
-  public resetHeroCircuit(id: CharacterId): { ok: boolean; reason?: string } {
+  public unlockHeroCircuitNode(id: CharacterId, nodeId: CircuitNodeId): { ok: boolean; reason?: string } {
+    if (this.phase === 'playing') return { ok: false, reason: 'Đã khóa chuyên môn trong trận.' };
     const cur = this.getHeroCircuit(id);
-    if (cur.unlockedNodes.length === 0) {
-      return { ok: false, reason: 'Sơ đồ chưa có nút nào để tái thiết lập.' };
+    const library = this.circuitLibrary ?? [];
+    const check = canUnlockCircuitNode(cur, nodeId, this.circuitCores, this.crimsonRubies, this.souls, library);
+    if (!check.allowed) return { ok: false, reason: check.reason };
+    if (!library.includes(nodeId)) {
+      const { cost } = CIRCUIT_NODE_BY_ID[nodeId];
+      this.circuitCores -= cost.cores;
+      this.crimsonRubies -= cost.rubies;
+      this.souls -= cost.souls;
+      this.circuitLibrary = [...library, nodeId];
     }
-    const cost = getCircuitResetCost(cur.resetCount);
-    if (this.circuitCores < cost.cores) {
-      return {
-        ok: false,
-        reason: `Thiếu Thạch Anh Hư Không để reset (cần ${cost.cores}, hiện có ${this.circuitCores}).`,
-      };
+    return this.saveCircuit(id, { ...cur, unlockedNodes: [...cur.unlockedNodes, nodeId] });
+  }
+
+  public editCircuit(id: CharacterId, action: CircuitNodeId | number | 'clear'): { ok: boolean; reason?: string } {
+    if (this.phase === 'playing') return { ok: false, reason: 'Đã khóa chuyên môn trong trận.' };
+    const cur = this.getHeroCircuit(id);
+    if (typeof action === 'number') {
+      if (![0, 1, 2].includes(action)) return { ok: false };
+      const presets = cur.presets ?? [cur.unlockedNodes, [], []];
+      return this.saveCircuit(id, { ...cur, presets, slot: action, unlockedNodes: presets[action] });
     }
-    if (this.crimsonRubies < cost.rubies) {
-      return {
-        ok: false,
-        reason: `Thiếu Hồng Ngọc Chiến Trận để reset (cần ${cost.rubies}, hiện có ${this.crimsonRubies}).`,
-      };
-    }
-    if (this.souls < cost.souls) {
-      return {
-        ok: false,
-        reason: `Thiếu Souls để reset (cần ${cost.souls.toLocaleString('en-US')}).`,
-      };
-    }
-    // Non-refundable: previous investments are permanently consumed to curb inflation
-    this.circuitCores -= cost.cores;
-    this.crimsonRubies -= cost.rubies;
-    this.souls -= cost.souls;
-    this.heroCircuits = {
-      ...this.heroCircuits,
-      [id]: { unlockedNodes: [], resetCount: cur.resetCount + 1 },
-    };
-    if (id === this.characterId) {
-      this.recomputePlayerStats(false);
-    }
-    sound.playUiClick();
-    this.persistSave();
-    this.emitHud(true);
-    return { ok: true };
+    if (action === 'clear') return this.saveCircuit(id, { ...cur, unlockedNodes: [] });
+    if (!cur.unlockedNodes.includes(action)) return { ok: false };
+    // Sanitizing the remainder removes descendants whose last prerequisite was detached.
+    return this.saveCircuit(id, { ...cur, unlockedNodes: cur.unlockedNodes.filter(n => n !== action) });
+  }
+
+  public resetHeroCircuit(id: CharacterId) {
+    return this.editCircuit(id, 'clear');
   }
 
   public forgeCircuitCore(): { ok: boolean; cost: number; reason?: string } {
@@ -1016,7 +1002,7 @@ export class StickmanGameEngine {
       heroLevel: getHeroLevel(id, this.heroLevels),
     };
     if (circuit.unlockedNodes.length > 0) {
-      base.circuitNodes = [...circuit.unlockedNodes];
+      base.circuitNodes = circuit.unlockedNodes.filter(node => !CIRCUIT_NODE_BY_ID[node].tactical);
     }
     return base;
   }
@@ -1494,6 +1480,7 @@ export class StickmanGameEngine {
       runes: { ...fresh.inventory.runes },
     };
     this.heroLoadouts = { ...fresh.heroLoadouts };
+    this.circuitLibrary = [];
     this.heroCircuits = {};
     this.heroLevels = { ...fresh.heroLevels };
     this.heroCopies = { ...fresh.heroCopies };
@@ -1545,6 +1532,7 @@ export class StickmanGameEngine {
         runes: { ...this.inventory.runes },
       },
       heroLoadouts: { ...this.heroLoadouts },
+      circuitLibrary: [...this.circuitLibrary],
       heroCircuits: { ...this.heroCircuits },
       heroLevels: { ...this.heroLevels },
       heroCopies: { ...this.heroCopies },
@@ -3885,6 +3873,7 @@ export class StickmanGameEngine {
   }
 
   public applyHeroLoadout(characterId: CharacterId, nextLoadout: HeroLoadout): void {
+    if (this.phase === 'playing') return;
     const available = getInventoryForHero(this.inventory, this.heroLoadouts, characterId);
     const clean = sanitizeLoadoutForInventory(nextLoadout, available);
     this.heroLoadouts = {
@@ -4404,6 +4393,7 @@ export class StickmanGameEngine {
     this.alkoneBasicStrikes = 0;
     this.alkoneOverheatPending = false;
     this.alkoneBlinkCooldown = 0;
+    this.roninConnected = false;
     this.roninDmgResistTimer = 0;
     this.roninSwordIntent = 0;
     this.roninAimingQTimer = 0;
@@ -4477,6 +4467,12 @@ export class StickmanGameEngine {
     return pills;
   }
 
+  // Natural debuffs and expansion hazards only. Void Tower strikes use their own damage path.
+  private hazardDamageMultiplier(): number {
+    if (!this.hasTactic('a_1')) return 1;
+    return this.player.hp < this.player.maxHp * 0.4 && this.hasTactic('a_2b') ? 0.75 : 0.9;
+  }
+
   private updateNaturalHazards(dt: number): void {
     if (this.mode === 'training' || this.mode === 'duel' || this.mode === 'pvp_local') return;
     if (this.player.hp <= 0 || this.player.state === 'death') return;
@@ -4503,11 +4499,12 @@ export class StickmanGameEngine {
       }
     }
     if (this.isDenraiStealthed(this.player)) return;
-    this.energy = Math.max(0, this.energy - tick.energy);
-    if (this.characterId === 'mujinkafu') this.mujinkafu.mana = Math.max(0, this.mujinkafu.mana - tick.energy);
+    const drain = tick.energy * (this.hasTactic('a_2a') ? 0.7 : 1);
+    this.energy = Math.max(0, this.energy - drain);
+    if (this.characterId === 'mujinkafu') this.mujinkafu.mana = Math.max(0, this.mujinkafu.mana - drain);
     if (tick.hpRatio <= 0) return;
     this.clearChindPetalsOnHit();
-    const damage = this.player.maxHp * tick.hpRatio *
+    const damage = this.player.maxHp * tick.hpRatio * this.hazardDamageMultiplier() *
       ((this.player.combatResolveTimer ?? 0) > 0 ? COMBAT_RESOLVE.damageMultiplier : 1);
     this.player.hp = Math.max(0, this.player.hp - damage);
     if (this.player.hp <= 0) {
@@ -6921,7 +6918,7 @@ export class StickmanGameEngine {
       if (this.hitstopTimer > 0) this.combatFeel.queueInput('deflect');
       else this.tryDeflect();
     } else if (code === 'ShiftLeft' || code === 'ShiftRight') {
-      if (this.hitstopTimer > 0) this.combatFeel.queueInput('dodge');
+      if (this.hitstopTimer > 0 && !(this.characterId === 'ronin' && this.player.currentAttack && roninStroke(this.player.currentAttack.state))) this.combatFeel.queueInput('dodge');
       else this.tryDodge();
     } else if (code === 'KeyE') {
       if (this.characterId === 'gnyx') {
@@ -7522,6 +7519,32 @@ export class StickmanGameEngine {
     else if (consumed === 'skillQ') this.trySkillQ();
   }
 
+  private holdingRoninFollowup(): boolean {
+    const action = this.combatFeel.peekBuffered();
+    const spec = this.player?.currentAttack;
+    return this.characterId === 'ronin' && !!spec && !!roninStroke(spec.state) && this.roninConnected &&
+      (action === 'skillE' || action === 'dodge');
+  }
+
+  private waitForRoninRecovery(action: 'dodge' | 'skillE'): boolean {
+    const p = this.player;
+    const spec = p.currentAttack;
+    if (this.characterId !== 'ronin' || this.phase !== 'playing' || !spec || !roninStroke(spec.state)) return false;
+    // A real contact can cut only the recovery tail. A whiff must play to completion.
+    if (!this.roninConnected || this.hitstopTimer > 0 || p.stateTime * p.attackSpeedScale < spec.activeEnd) {
+      p.bufferedAttack = false;
+      this.combatFeel.queueInput(action);
+      return true;
+    }
+    this.combatFeel.clearBuffer();
+    this.stopEndedAttackAudio(p, spec);
+    p.bufferedAttack = false;
+    const recovery = spec.recoveryCooldown * this.getEffectiveCooldownMult();
+    this.attackCooldown = Math.max(this.attackCooldown, recovery);
+    this.attackMaxCooldown = recovery;
+    return false;
+  }
+
   private tryDodge(): void {
     if (this.isPlayerTimeFrozen()) return;
     const p = this.player;
@@ -7543,7 +7566,7 @@ export class StickmanGameEngine {
     ) {
       return;
     }
-    if (this.dodgeCooldown > 0) return;
+    if (this.dodgeCooldown > 0 || this.waitForRoninRecovery('dodge')) return;
     if (this.characterId === 'juraen' && this.juraen.aimingE) {
       this.juraen.cancelELeapAim();
     }
@@ -7579,6 +7602,7 @@ export class StickmanGameEngine {
     this.combatFeel.cancelDeflect();
     p.currentAttack = null;
     p.bufferedAttack = false;
+    this.tacticDodgeUsed = false;
     p.state = 'dodge';
     p.dodgeDir = dodgeDir;
     p.dodgeStyle = p.dodgeStyle === 'roll' ? 'slide' : p.dodgeStyle === 'slide' ? 'hop' : 'roll';
@@ -8262,6 +8286,7 @@ export class StickmanGameEngine {
     }
 
     if (this.isPlayerActionLocked(p)) return;
+    if (this.characterId === 'ronin' && p.currentAttack?.nextCombo) this.combatFeel.clearBuffer();
 
     // --- MUJINKAFU INVISIBLE BLADE ASSASSIN (7★) KIT ---
     if (this.characterId === 'mujinkafu') {
@@ -8987,6 +9012,7 @@ export class StickmanGameEngine {
       return;
     }
 
+    if (this.characterId === 'ronin' && p.currentAttack) return;
     if (this.attackCooldown > 0) return;
     if (p.state === 'dodge' && p.stateTime < 0.14) return;
 
@@ -9070,6 +9096,7 @@ export class StickmanGameEngine {
     }
 
     if (this.skillECooldown > 0 && this.phase === 'playing') return;
+    if (this.waitForRoninRecovery('skillE')) return;
 
     if (this.characterId === 'takayo' && this.takayo.isRobotActive()) {
       if (p.currentAttack) return;
@@ -9969,6 +9996,12 @@ export class StickmanGameEngine {
           (this.terrain.natural.active('fatigue') ? NATURAL_HAZARDS.attackSpeedMultiplier : 1)
         : (isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * this.mapPhysics.getEnemyAttackSpeedMult(f.id, f.isBoss)) *
       juraenSpeed * archerySpeed * kenseiBasicSpeed) * tacticalAtkAnimMult * traitAtkAnimMult;
+    if (f.isPlayer && this.characterId === 'ronin') {
+      this.roninConnected = false;
+      this.roninEntry = this.combatFeel.counterCritTimer > 0 ? 'riposte'
+        : f.state === 'dodge' ? 'turn' : f.currentAttack ? 'chain'
+        : f.state === 'run' || f.state === 'walk' ? 'stride' : 'ready';
+    }
     f.attackSpeedScale = speedScale;
     f.state = spec.state;
     f.stateTime = 0;
@@ -10648,7 +10681,7 @@ export class StickmanGameEngine {
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= rawDt;
       this.shakeIntensity = Math.max(0, this.shakeIntensity - rawDt * 22);
-      this.lastFeelOffsets = this.combatFeel.update(rawDt, 0);
+      this.lastFeelOffsets = this.combatFeel.update(rawDt, 0, this.holdingRoninFollowup());
       this.updateCamera(rawDt);
       this.renderScreenFlash(rawDt);
       return;
@@ -10691,8 +10724,14 @@ export class StickmanGameEngine {
 
     const dt = rawDt * timeScale;
     this.clock += dt;
-    this.lastFeelOffsets = this.combatFeel.update(rawDt, dt);
-    if (this.combatFeel.peekBuffered() && this.player && !this.player.currentAttack) {
+    this.lastFeelOffsets = this.combatFeel.update(rawDt, dt, this.holdingRoninFollowup());
+    const queued = this.combatFeel.peekBuffered();
+    const current = this.player?.currentAttack;
+    const roninReady = current && this.characterId === 'ronin' && roninStroke(current.state) &&
+      ((queued === 'attack' && current.nextCombo) ||
+       ((queued === 'dodge' || queued === 'skillE') && this.roninConnected &&
+        this.player.stateTime * this.player.attackSpeedScale >= current.activeEnd));
+    if (queued && this.player && (!current || roninReady)) {
       this.flushBufferedCombatAction();
     }
 
@@ -10901,7 +10940,7 @@ export class StickmanGameEngine {
           onDamagePlayer: (dmg, kbX, label) => {
             if (!this.player || this.player.state === 'death' || this.player.invincibleTimer > 0) return;
             if (this.tryChindSubstitute()) return;
-            const actual = this.absorbPlayerDamageWithShield(Math.max(1, Math.round(dmg)));
+            const actual = this.absorbPlayerDamageWithShield(Math.max(1, Math.round(dmg * this.hazardDamageMultiplier())));
             this.subtractFighterHp(this.player, actual);
             this.player.flashTimer = 0.12;
             if (Math.abs(kbX) > 1 && !this.resistsHitReaction(this.player)) this.player.vx = kbX;
@@ -14777,6 +14816,10 @@ export class StickmanGameEngine {
         if (showMovementVfx) this.vfx.spawnAfterimage(f.joints, f.isPlayer ? f.palette.outline : f.palette.slashMid, f.scale);
       }
       if (f.stateTime >= f.stateDuration) {
+        if (f.isPlayer && this.characterId === 'ronin' && !this.getMoveInput()) {
+          const near = this.findNearestEnemy(f.x);
+          if (near && Math.abs(near.x - f.x) < 260) f.facing = near.x >= f.x ? 1 : -1;
+        }
         f.state = onGround ? 'idle' : 'fall';
         f.landSquash = Math.max(f.landSquash, 0.28);
       }
@@ -15050,9 +15093,13 @@ export class StickmanGameEngine {
     const moutteKit = f.isPlayer ? this.moutte : this.duelMoutte;
     const mouttePose = f.hp > 0 ? this.mouttePoseOverride(f, moutteKit.aiming, moutteKit.releaseProgress) : null;
     const renderState = mouttePose?.state ?? (huyiyangChargingPose ? 'huyiyangChargeQ' : f.state);
+    const ronin = f.isPlayer && f.stance === 'ronin';
+    const progress = f.stateDuration > 0 ? Math.min(1, f.stateTime / f.stateDuration) : 0;
+    const poseTime = ronin && f.currentAttack && roninStroke(renderState)
+      ? roninArcTime(f.currentAttack, progress) * f.stateDuration : f.stateTime;
     let rawTargetPose = evaluateTargetPose(
       renderState,
-      mouttePose?.time ?? f.stateTime,
+      mouttePose?.time ?? poseTime,
       mouttePose ? 1 : f.stateDuration,
       f.animClock,
       f.vy,
@@ -15063,6 +15110,10 @@ export class StickmanGameEngine {
       f.dodgeDir,
       f.dodgeStyle
     );
+    if (ronin) {
+      rawTargetPose = roninMotion(rawTargetPose, renderState, progress, f.currentAttack,
+        this.roninEntry, f.landSquash, this.combatFeel.counterCritTimer > 0);
+    }
     this.aimTakayoRocketPose(f, rawTargetPose, f.takayoRocketAngle);
     // Blend subtle walking leg stride while Huyiyang moves slowly in Q charge stance
     if (huyiyangChargingPose && Math.abs(f.vx) > 22 && onGround) {
@@ -16457,7 +16508,9 @@ export class StickmanGameEngine {
   /** Applies Posture (Giáp Thế) damage and triggers PHÁ THẾ (Stagger +35% Damage Taken) when empty! */
   private applyEnemyPostureDamage(target: Fighter, postureDmg: number, dir: 1 | -1): void {
     if (target.isPlayer || target.state === 'death' || target.killed || postureDmg <= 0 || this.isTakayoRobot(target)) return;
-    target.guardHp = Math.max(0, target.guardHp - postureDmg);
+    const bonus = target.isBoss ? (this.hasTactic('p_2b') ? 0.08 : 0)
+      : this.hasTactic('p_2a') && this.squadAi?.isElite(target.id) ? 0.12 : 0;
+    target.guardHp = Math.max(0, target.guardHp - (bonus ? Math.round(postureDmg * (1 + bonus)) : postureDmg));
     target.guardRegenDelay = target.isBoss ? 2.6 : 3.0;
     if (target.guardHp <= 0 && target.staggerTimer <= 0) {
       target.staggerTimer = target.isBoss ? STAGGER_DURATION_BOSS : STAGGER_DURATION_NORMAL;
@@ -16507,6 +16560,11 @@ export class StickmanGameEngine {
     if (!undodgeable && target.invincibleTimer > 0) {
       if (target.state === 'dodge' && !attacker.perfectDodgedThisAttack) {
         attacker.perfectDodgedThisAttack = true;
+        if (!this.tacticDodgeUsed && target.isPlayer) {
+          this.tacticDodgeUsed = true;
+          if (this.hasTactic('c_1')) this.energy = Math.min(this.maxEnergy, this.energy + 3);
+          if (this.hasTactic('c_2a')) this.skillECooldown = Math.max(0, this.skillECooldown - 0.3);
+        }
         this.slowMoTimer = 0.28;
         this.energy = Math.min(this.maxEnergy, this.energy + 25 * this.stats.energyGainMult);
         this.vfx.spawnAuraRing(target.x, target.y - 46, 0x38bdf8, 145);
@@ -16590,7 +16648,7 @@ export class StickmanGameEngine {
           attacker,
           Math.round(
             defRes.postureDamageToAttacker *
-              (1 + this.stats.deflectPostureBonusPct) *
+              (1 + this.stats.deflectPostureBonusPct + (this.hasTactic('c_2b') ? 0.12 : 0)) *
               (bloodMoonBonus ? MAP_PHYSICS_CONFIG.bloodMoonDeflectPostureMult : 1)
           ),
           clashDir
@@ -17382,6 +17440,15 @@ export class StickmanGameEngine {
       this.coopCombat?.isHostActive() && !attacker.isPlayer && target.isPlayer
         ? scaleCoopEnemyDamage(finalDmg)
         : finalDmg;
+    if (attacker.isPlayer && this.characterId === 'ronin' && attacker.currentAttack === spec &&
+        roninStroke(spec.state) && coopScaledDmg > 0 && !this.roninConnected) {
+      this.roninConnected = true;
+      const tip = attacker.joints.bladeTipR;
+      this.vfx.spawnEmber(tip.x, tip.y, 0xffdb83);
+      if (this.roninEntry === 'riposte' || spec.state === 'attack5') {
+        this.vfx.spawnAuraRing(tip.x, tip.y, 0xffcf72, spec.state === 'attack5' ? 48 : 32);
+      }
+    }
     this.subtractFighterHp(target, coopScaledDmg);
     if (this.coopCombat?.isHostActive() && attacker.isPlayer && !target.isPlayer && !target.isDummy) {
       this.coopCombat.markEnemyHitBySlot(target.id, 'host', spec.heavy);
@@ -17665,6 +17732,7 @@ export class StickmanGameEngine {
     }
 
     this.defeated++;
+    if (this.hasTactic('p_1')) this.energy = Math.min(this.maxEnergy, this.energy + 2);
     if (!target.isDummy) {
       this.recordBestiaryKill(target.archetype);
     }
@@ -20051,6 +20119,7 @@ export class StickmanGameEngine {
         : this.getHeroLoadout(this.characterId),
       playerHeroLevel: this.stats.heroLevel,
       heroLoadouts: { ...this.heroLoadouts },
+      circuitLibrary: [...this.circuitLibrary],
       heroCircuits: { ...this.heroCircuits },
       heroLevels: { ...this.heroLevels },
       heroCopies: { ...this.heroCopies },

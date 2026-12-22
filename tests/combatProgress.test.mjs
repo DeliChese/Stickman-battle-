@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sound } from '../src/game/audio.ts';
 import { StickmanGameEngine } from '../src/game/engine.ts';
-import { ENEMY_ATTACKS } from '../src/game/attacks.ts';
+import { PLAYER_ATTACKS, ENEMY_ATTACKS } from '../src/game/attacks.ts';
 import { localPvpClient } from '../src/game/features/localPvpClient.ts';
 import { withDuelSeed } from '../src/game/features/duelRandom.ts';
 import { AODAWA_Q } from '../src/game/heroes/aodawa.ts';
@@ -326,4 +326,141 @@ test('Takayo Robot preserves actions against damaging heavy attacks throughout t
   assert.ok(game.player.hp < hp);
   assert.notEqual(game.player.state, 'knockback');
   assert.equal(game.player.stunTimer, 0);
+});
+
+test('Ronin hit-confirm respects active frames, keeps recovery cooldown and discards stale contact', t => {
+  const game = training(t, 'ronin');
+  const p = game.player, target = game.enemies[0];
+  for (const action of ['dodge', 'skillE']) {
+    p.state = 'idle';
+    game.skillECooldown = game.dodgeCooldown = game.attackCooldown = game.hitstopTimer = 0;
+    game.combatFeel.clearBuffer();
+    game.beginAttack(p, PLAYER_ATTACKS.attack1);
+    const attack = p.currentAttack;
+    const cancel = () => action === 'dodge' ? game.tryDodge() : game.trySkillE();
+    p.stateTime = attack.activeEnd / p.attackSpeedScale + 0.01;
+    cancel();
+    assert.equal(p.state, 'attack1', 'miss stays in recovery');
+    assert.equal(game.skillECooldown + game.dodgeCooldown, 0);
+    game.combatFeel.clearBuffer();
+    p.stateTime = attack.activeStart / p.attackSpeedScale;
+    game.applyHit(p, target, attack, false);
+    assert.equal(game.roninConnected, true);
+    cancel();
+    assert.equal(p.state, 'attack1');
+    assert.equal(game.combatFeel.peekBuffered(), action);
+    game.hitstopTimer = 0;
+    p.stateTime = attack.activeEnd / p.attackSpeedScale + 0.01;
+    game.step(1 / 60, false);
+    assert.equal(p.state, action);
+    assert.ok(game.attackCooldown > 0);
+    if (action === 'skillE') assert.equal(game.roninEntry, 'chain');
+  }
+});
+
+test('Ronin can chain all five ground attacks, with a real recovery on the last swing', t => {
+  const game = training(t, 'ronin');
+  const p = game.player;
+  game.beginAttack(p, PLAYER_ATTACKS.attack1);
+  for (let n = 1; n <= 5; n++) {
+    assert.equal(p.state, 'attack' + n);
+    const attack = p.currentAttack;
+    for (const frame of [0, attack.activeStart, attack.activeEnd]) {
+      p.stateTime = frame / p.attackSpeedScale;
+      game.updateFighter(p, 0.001, false);
+      assert.ok(Object.values(p.pose).every(Number.isFinite));
+    }
+    p.stateTime = attack.cancelAfter / p.attackSpeedScale + 0.001;
+    game.tryPlayerAttack();
+  }
+  assert.equal(p.state, 'attack5');
+});
+
+test('PvE tactical rewards do not stack on repeated contacts or carry over into duels', t => {
+  const game = training(t, 'aether');
+  game.heroCircuits.aether = { unlockedNodes: ['c_1','c_2a','p_1'], resetCount: 0 };
+  const p = game.player, enemy = game.enemies[0];
+  game.energy = 0;
+  game.skillECooldown = 2;
+  game.tryDodge();
+  for (let i = 0; i < 2; i++) {
+    enemy.perfectDodgedThisAttack = false;
+    assert.ok(game.checkPlayerDefenseNegation(enemy,p));
+  }
+  assert.equal(game.skillECooldown, 1.7);
+  assert.equal(game.energy, 50 * game.stats.energyGainMult + 3);
+  for (const mode of ['duel','pvp_local']) {
+    game.mode = mode;
+    assert.equal(game.hasTactic('p_1'), false);
+  }
+});
+
+test('Natural hazard mitigation is conditional, and boss tactics affect posture only', t => {
+  const game = training(t, 'denrai');
+  game.mode = 'campaign';
+  const p = game.player;
+  game.heroCircuits.denrai = { unlockedNodes: ['a_1','a_2a','a_2b'], resetCount: 0 };
+  p.maxHp = 1000;
+  p.hp = 300;
+  game.energy = 50;
+  t.mock.method(game.terrain.natural,'update', () => ({ hpRatio: 0.1, energy: 10 }));
+  game.updateNaturalHazards(0.1);
+  assert.equal(p.hp, 225);
+  assert.equal(game.energy, 43);
+  const boss = game.enemies[0];
+  Object.assign(boss, { isBoss: true, guardHp: 200 });
+  const hp = boss.hp;
+  game.heroCircuits.denrai.unlockedNodes = ['p_1','p_2b'];
+  game.applyEnemyPostureDamage(boss, 100, 1);
+  assert.equal(boss.guardHp, 92);
+  assert.equal(boss.hp, hp);
+});
+
+test('Ronin keeps an E pressed during hitstop through the longest swing, but never grants it on a guard', t => {
+  const game = training(t, 'ronin');
+  const p = game.player, target = game.enemies[0];
+  target.x = p.x + 90;
+  game.beginAttack(p, PLAYER_ATTACKS.attack5);
+  const spec = p.currentAttack;
+  p.stateTime = spec.activeStart / p.attackSpeedScale;
+  target.state = 'block';
+  target.facing = -1;
+  target.guardHp = 999;
+  game.resolveIncomingHit(p, target, spec);
+  assert.equal(game.roninConnected, false);
+  target.state = 'idle';
+  game.applyHit(p, target, spec, false);
+  game.hitstopTimer = spec.hitstop;
+  game.trySkillE();
+  for (let i = 0; i < 30 && p.state === 'attack5'; i++) game.step(1 / 60, false);
+  assert.equal(p.state, 'skillE');
+  assert.equal(game.combatFeel.peekBuffered(), null);
+});
+
+test('Ronin counter and dodge transitions pick different entry poses', t => {
+  const game = training(t, 'ronin');
+  const p = game.player;
+  p.state = 'block';
+  game.combatFeel.counterCritTimer = 1;
+  game.beginAttack(p, PLAYER_ATTACKS.attack1);
+  assert.equal(game.roninEntry, 'riposte');
+  game.combatFeel.counterCritTimer = 0;
+  p.state = 'dodge';
+  game.beginAttack(p, PLAYER_ATTACKS.attack1);
+  assert.equal(game.roninEntry, 'turn');
+});
+
+test('Expansion hazard callbacks apply Thích Ứng before shield absorption', t => {
+  const game = training(t, 'ronin');
+  game.campaignProgress.clearedStages.astral_void_spire = STAGES_PER_MAP;
+  game.activateExpansionStage('map6', 1, 'NORMAL');
+  assert.equal(game.activeExpansionMap.id, 'map6');
+  game.heroCircuits.ronin = { unlockedNodes: ['a_1', 'a_2b'], resetCount: 0 };
+  game.player.invincibleTimer = 0;
+  game.player.hp = game.player.maxHp * 0.3;
+  t.mock.method(game.hazardManager, 'isActive', () => true);
+  t.mock.method(game.hazardManager, 'update', (_, ctx) => ctx.onDamagePlayer(40, 0, 'TRỤ SẬP'));
+  const shield = t.mock.method(game, 'absorbPlayerDamageWithShield', () => 0);
+  game.step(1 / 60, false);
+  assert.equal(shield.mock.calls[0].arguments[0], 30);
 });

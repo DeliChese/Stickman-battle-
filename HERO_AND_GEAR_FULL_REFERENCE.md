@@ -8,7 +8,7 @@
 - **Acquisition Split:** 7 Gacha-Only (SS, S+) · 18 Direct-Buy (S, A+, A, B)
 - **Hero Gacha Cost:** 220 Souls / 1 roll · 1980 Souls / 10 rolls · Shards per unlock/upgrade: 40
 - **Pity Thresholds:** Guaranteed ≥ S Hero at 25 rolls · Guaranteed ≥ S+ Hero at 70 rolls
-- **Universal Specialization Grid (`heroCircuitGrid.ts`):** Shared **21-node** radial web across all 25 heroes (3 main axes × 4 tiers + 3 cross-axis hybrid bridges; **every hero starts fresh at `0/10`**), hard cap **`10` points**. Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Souls**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Souls refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. **Non-refundable escalating Reset** costs `5+2×n` Thạch Anh, `4+2×n` Hồng Ngọc, and `1,800+900×n` Souls.
+- **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 25 heroes share 30 permanent unlocks and keep three independent presets each. Each preset has a **15-point cap** with 10 core points (three branches and three bridges) and 5 PvE tactical points (natural and expansion hazards, counters, elite and boss encounters). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Souls**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Souls refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
 
 | Tier | Count | Direct Buy | Cinematic Slot | Lv.5 Power Target | Lv.1→Lv.5 Emeralds | Full Hero Gacha % | Shards (1–5) Gacha % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -160,6 +160,7 @@
 - **Lv.5 — Thức Tỉnh · Dạ Ảnh Tuyệt Sát:** Nội tại Phân Thân +26% ST · Kỹ năng +20% ST.
 
 ### RONIN (`ronin` · S · fighter)
+- Sau khi đòn thường mặt đất gây sát thương, Ronin có thể nối E hoặc né ngay khi hết khung đánh. Đòn hụt hoặc bị chặn phải thu kiếm hết nhịp trước khi dùng E hoặc né. Hồi đánh thường vẫn được tính.
 - **Lv.5 Scaling Bonus:** +45% HP · +46% ATK · +18 Armor · +12 MR · Power Rating 531 → **981**
 - **Lv.2 — Thiết Kiếm Cố Thủ:** Đòn chém & Phản công phá Giáp Thế +15%.
 - **Lv.3 — Hỏa Xuyên Kiếm Ý:** Kỹ năng E/Q tăng +10% sát thương thiêu đốt.

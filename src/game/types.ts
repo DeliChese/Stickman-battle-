@@ -746,6 +746,7 @@ export interface HudSnapshot {
   activeLoadout: HeroLoadout;
   playerHeroLevel: number;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  circuitLibrary: import('./features/heroCircuitGrid').CircuitNodeId[];
   heroCircuits: Partial<Record<CharacterId, import('./features/heroCircuitGrid').HeroCircuitState>>;
   heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;

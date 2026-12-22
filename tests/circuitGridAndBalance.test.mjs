@@ -8,19 +8,12 @@ import {
   CIRCUIT_FORGE_STEP_SOULS,
   CIRCUIT_MAX_POINTS,
   CIRCUIT_NODES,
-  CIRCUIT_RESET_BASE_CORES,
-  CIRCUIT_RESET_BASE_RUBIES,
-  CIRCUIT_RESET_BASE_SOULS,
-  CIRCUIT_RESET_STEP_CORES,
-  CIRCUIT_RESET_STEP_RUBIES,
-  CIRCUIT_RESET_STEP_SOULS,
   STARTER_CIRCUIT_CORES,
   STARTER_CRIMSON_RUBIES,
   canUnlockCircuitNode,
   computeCircuitModifiers,
   computeSpecializationMaterialDrop,
   getCircuitForgeCost,
-  getCircuitResetCost,
   getCircuitSpentPoints,
   sanitizeHeroCircuitState,
 } from '../src/game/features/heroCircuitGrid.ts';
@@ -115,11 +108,11 @@ test('Alkone, Futugo, Moutte, and ChinD rebalance targets match runtime constant
   assert.equal(CHIND_WEAKEN_DURATION, 9);
 });
 
-test('Specialization Grid enforces 10-pt cap, 21 nodes, dual materials, legacy migration, and Map 5+/Hardcore drop gating', (t) => {
+test('Specialization Grid enforces 15-pt cap, 30 nodes, dual materials, legacy migration, and Map 5+/Hardcore drop gating', (t) => {
   t.mock.method(sound, 'playUiClick', () => {});
 
-  assert.equal(CIRCUIT_MAX_POINTS, 10);
-  assert.equal(CIRCUIT_NODES.length, 21);
+  assert.equal(CIRCUIT_MAX_POINTS, 15);
+  assert.equal(CIRCUIT_NODES.length, 30);
   assert.equal(STARTER_CIRCUIT_CORES, 0);
   assert.equal(STARTER_CRIMSON_RUBIES, 0);
 
@@ -175,21 +168,10 @@ test('Specialization Grid enforces 10-pt cap, 21 nodes, dual materials, legacy m
   assert.deepEqual(computeSpecializationMaterialDrop({ source: 'survival', wave: 3 }), { cores: 0, rubies: 0 });
   assert.ok(computeSpecializationMaterialDrop({ source: 'survival', wave: 6 }).rubies > 0);
 
-  // Escalating forge cost & dual-material reset cost
+  // Escalating forge cost
   assert.equal(getCircuitForgeCost(0), CIRCUIT_FORGE_BASE_SOULS);
   assert.equal(getCircuitForgeCost(1), CIRCUIT_FORGE_BASE_SOULS + CIRCUIT_FORGE_STEP_SOULS);
   assert.equal(getCircuitForgeCost(99), CIRCUIT_FORGE_MAX_SOULS);
-  assert.deepEqual(getCircuitResetCost(0), {
-    cores: CIRCUIT_RESET_BASE_CORES,
-    rubies: CIRCUIT_RESET_BASE_RUBIES,
-    souls: CIRCUIT_RESET_BASE_SOULS,
-  });
-  assert.deepEqual(getCircuitResetCost(2), {
-    cores: CIRCUIT_RESET_BASE_CORES + 2 * CIRCUIT_RESET_STEP_CORES,
-    rubies: CIRCUIT_RESET_BASE_RUBIES + 2 * CIRCUIT_RESET_STEP_RUBIES,
-    souls: CIRCUIT_RESET_BASE_SOULS + 2 * CIRCUIT_RESET_STEP_SOULS,
-  });
-
   // Modifiers aggregate tradeoffs cleanly
   const mods = computeCircuitModifiers({ unlockedNodes: ['v_1', 'v_2a', 'v_3a', 'v_4'], resetCount: 0 });
   assert.ok(Math.abs(mods.atkPct - 0.15) < 1e-6);
@@ -203,7 +185,7 @@ test('Specialization Grid enforces 10-pt cap, 21 nodes, dual materials, legacy m
   assert.equal(migrated.circuitForges, 0);
   assert.deepEqual(migrated.heroCircuits, {});
 
-  // Engine forge, unlock (per-hero fresh!), 10-pt cap, and non-refundable reset
+  // Library purchases are permanent. Only the equipped nodes count toward the split cap.
   const engine = Object.create(StickmanGameEngine.prototype);
   Object.assign(engine, {
     secondary: true,
@@ -236,18 +218,62 @@ test('Specialization Grid enforces 10-pt cap, 21 nodes, dual materials, legacy m
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'v_4').ok, true); // 7
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'b_1').ok, true); // 8
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'h_vb').ok, true); // 10
-  assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('kazetsu')), CIRCUIT_MAX_POINTS);
+  assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('kazetsu')), 10);
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_1').ok, false); // capped at 10
 
-  // Per-hero independence: alkone starts fresh at 0/10!
+  for (const id of ['p_1','p_2a','p_2b']) assert.equal(engine.unlockHeroCircuitNode('kazetsu', id).ok, true);
+  assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('kazetsu')), 15);
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu','c_1').ok, false);
+  // Empty loadout on another hero, same library.
   assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('alkone')), 0);
 
   const coresBeforeReset = engine.circuitCores;
   const rubiesBeforeReset = engine.crimsonRubies;
   const soulsBeforeReset = engine.souls;
+  assert.equal(engine.unlockHeroCircuitNode('alkone', 'v_1').ok, true);
+  assert.equal(engine.editCircuit('kazetsu', 1).ok, true);
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'p_1').ok, true);
+  const saved = normalizeSaveData({ version: 2, heroCircuits: engine.heroCircuits, circuitLibrary: engine.circuitLibrary });
+  assert.equal(saved.heroCircuits.kazetsu.slot, 1);
+  assert.equal(getCircuitSpentPoints({ unlockedNodes: saved.heroCircuits.kazetsu.presets[0] }), 15);
+  engine.heroCircuits = saved.heroCircuits;
+  assert.equal(engine.editCircuit('kazetsu', 0).ok, true);
+  assert.equal(engine.editCircuit('kazetsu', 'v_1').ok, true);
+  assert.deepEqual(engine.getHeroCircuit('kazetsu').unlockedNodes.sort(), ['b_1','p_1','p_2a','p_2b']);
   assert.equal(engine.resetHeroCircuit('kazetsu').ok, true);
-  assert.equal(engine.circuitCores, coresBeforeReset - CIRCUIT_RESET_BASE_CORES);
-  assert.equal(engine.crimsonRubies, rubiesBeforeReset - CIRCUIT_RESET_BASE_RUBIES);
-  assert.equal(engine.souls, soulsBeforeReset - CIRCUIT_RESET_BASE_SOULS);
-  assert.deepEqual(engine.getHeroCircuit('kazetsu'), { unlockedNodes: [], resetCount: 1 });
+  assert.equal(engine.circuitCores, coresBeforeReset);
+  assert.equal(engine.crimsonRubies, rubiesBeforeReset);
+  assert.equal(engine.souls, soulsBeforeReset);
+  assert.ok(engine.circuitLibrary.includes('v_4'));
+  engine.phase = 'playing';
+  assert.equal(engine.editCircuit('kazetsu', 1).ok, false);
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu','v_1').ok, false);
+  assert.equal(engine.resetHeroCircuit('alkone').ok, false);
+  assert.deepEqual(engine.getHeroCircuit('alkone').unlockedNodes, ['v_1']);
+});
+
+test('v2 purchases merge across heroes and every hero can run the same 15-point build', () => {
+  const save = normalizeSaveData({ version: 2, heroCircuits: {
+    ronin: { unlockedNodes: ['v_1','v_2'] },
+    aether: { unlockedNodes: ['v_1','b_1','h_vb'] },
+  } });
+  assert.deepEqual(save.circuitLibrary.sort(), ['b_1', 'h_vb', 'v_1', 'v_2a']);
+  assert.deepEqual(save.heroCircuits.ronin.unlockedNodes, ['v_1','v_2a']);
+  const core = ['v_1','v_2a','v_3a','v_4','b_1','h_vb'];
+  const tactical = ['c_1','c_2a','c_2b'];
+  const full = sanitizeHeroCircuitState({ unlockedNodes: [...core, ...tactical, 'constructor', '__proto__'] });
+  assert.equal(getCircuitSpentPoints(full), 15);
+  for (const hero of Object.keys(CHARACTER_DEFINITIONS)) {
+    const base = computeHeroStatsWithLoadout(hero, null, 1, { unlockedNodes: core, resetCount: 0 });
+    assert.deepEqual(computeHeroStatsWithLoadout(hero, null, 1, full), base, hero);
+  }
+  const tactics = CIRCUIT_NODES.filter(n => n.tactical);
+  for (let i = 0; i < 2 ** tactics.length; i++) {
+    const picked = tactics.filter((_, j) => i & (1 << j)).map(n => n.id);
+    const clean = sanitizeHeroCircuitState({ unlockedNodes: [...core, ...picked, ...picked] });
+    assert.ok(getCircuitSpentPoints(clean) <= 15);
+    assert.deepEqual(sanitizeHeroCircuitState(clean), clean);
+    for (const n of tactics) if (n.requires && clean.unlockedNodes.includes(n.id))
+      assert.ok(clean.unlockedNodes.includes(n.requires));
+  }
 });

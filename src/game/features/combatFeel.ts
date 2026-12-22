@@ -276,13 +276,13 @@ export class CombatFeelController {
     }
   }
 
-  public update(rawDt: number, combatDt: number): { shakeX: number; shakeY: number; punchX: number; punchY: number } {
+  public update(rawDt: number, combatDt: number, holdInput = false): { shakeX: number; shakeY: number; punchX: number; punchY: number } {
     this.deflectWindowTimer = Math.max(0, this.deflectWindowTimer - combatDt);
     this.guardHoldTimer = Math.max(0, this.guardHoldTimer - combatDt);
     this.deflectCooldown = Math.max(0, this.deflectCooldown - combatDt);
     this.counterCritTimer = Math.max(0, this.counterCritTimer - combatDt);
 
-    if (this.bufferTimer > 0) {
+    if (!holdInput && this.bufferTimer > 0) {
       this.bufferTimer = Math.max(0, this.bufferTimer - rawDt);
       if (this.bufferTimer <= 0) {
         this.bufferedAction = null;

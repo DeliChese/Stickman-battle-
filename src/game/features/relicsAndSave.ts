@@ -53,6 +53,7 @@ import {
   STARTER_CIRCUIT_CORES,
   STARTER_CRIMSON_RUBIES,
   sanitizeHeroCircuitsMap,
+  circuitLibraryFromSave,
 } from './heroCircuitGrid';
 
 export const RELIC_CATALOG: Record<RelicId, RelicDefinition> = {
@@ -191,6 +192,7 @@ export interface PersistentSaveData {
   circuitForges: number;
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
+  circuitLibrary: import('./heroCircuitGrid').CircuitNodeId[];
   heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
   heroLevels: Partial<Record<CharacterId, number>>;
   heroCopies: Partial<Record<CharacterId, number>>;
@@ -228,6 +230,7 @@ export function createDefaultSave(): PersistentSaveData {
     heroLoadouts: {
       kazetsu: cloneLoadout(null),
     },
+    circuitLibrary: [],
     heroCircuits: {},
     heroLevels: {
       kazetsu: 1,
@@ -443,6 +446,7 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
       circuitForges,
       inventory,
       heroLoadouts,
+      circuitLibrary: circuitLibraryFromSave(parsed.circuitLibrary, heroCircuits),
       heroCircuits,
       heroLevels,
       heroCopies,
