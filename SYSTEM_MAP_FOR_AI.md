@@ -40,6 +40,10 @@ Tra dòng liên quan khi chưa biết điểm bắt đầu. [`AGENTS.md`](AGENTS
 - Định hướng đồ họa → [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md)
 - Lịch sử delta cân bằng 2026-12 → [`docs/BALANCE_UPDATE_2026-12.md`](docs/BALANCE_UPDATE_2026-12.md)
 
+### Kế hoạch chưa triển khai
+
+- Hành trình truy tìm, giải cứu/kết giao và thông thạo riêng từng tướng → [`docs/ADVENTURE_AND_HERO_MASTERY_PLAN.md`](docs/ADVENTURE_AND_HERO_MASTERY_PLAN.md). Đây là kế hoạch thiết kế và nghiệm thu; không mô tả tính năng đang chạy.
+
 ## Tìm theo từ khóa
 
 ```powershell

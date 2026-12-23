@@ -15,7 +15,7 @@ import {
 } from '../game/features/playerAccounts';
 import {
   getCachedOfflineCloudUser,
-  requestCloudPasswordReset,
+  recoverCloudAccount,
   restoreCloudSession,
   resumeOfflineCloudProfile,
   signInCloud,
@@ -25,7 +25,7 @@ import { PasswordField, RecoverySlip } from './AccountFields';
 import './playerAccount.css';
 
 type LocalAccountMode = 'login' | 'register' | 'recover';
-type CloudAccountMode = 'login' | 'register' | 'reset';
+type CloudAccountMode = 'login' | 'register' | 'recover';
 type AuthTab = 'cloud' | 'local';
 
 const LOCAL_TITLES: Record<LocalAccountMode, string> = {
@@ -35,9 +35,9 @@ const LOCAL_TITLES: Record<LocalAccountMode, string> = {
 };
 
 const CLOUD_TITLES: Record<CloudAccountMode, string> = {
-  login: 'Đăng nhập Đám mây',
-  register: 'Tạo tài khoản Đám mây',
-  reset: 'Quên mật khẩu',
+  login: 'Đăng nhập',
+  register: 'Tạo tài khoản',
+  recover: 'Đặt lại mật khẩu',
 };
 
 function CloudAccountForm({
@@ -49,10 +49,14 @@ function CloudAccountForm({
 }) {
   const [mode, setMode] = useState<CloudAccountMode>('login');
   const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [recoveryCode, setRecoveryCode] = useState('');
   const [importSave, setImportSave] = useState(hasLocalSave);
-  const [notice, setNotice] = useState('');
+  const [pendingEntry, setPendingEntry] = useState<{
+    account: SyncAccountProgress;
+    grantSummaries: string[];
+    recoveryCode: string;
+  } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -62,33 +66,29 @@ function CloudAccountForm({
     event.preventDefault();
     if (busy) return;
     setError('');
-    setNotice('');
     setBusy(true);
     try {
       if (mode === 'login') {
-        const res = await signInCloud(email, password);
+        const res = await signInCloud(username, password);
         setPassword('');
         onReady(res.account, res.grantSummaries);
       } else if (mode === 'register') {
         const res = await signUpCloud({
-          email,
-          password,
           username,
+          password,
           importProgress: importSave ? loadSaveData() : null,
         });
         setPassword('');
-        if (res.needsEmailConfirmation) {
-          setNotice(
-            `Đã tạo tài khoản! Hãy mở email ${res.email} bấm link xác nhận, sau đó quay lại đăng nhập để vào game.`
-          );
-          setMode('login');
-        } else {
-          onReady(res.account, res.grantSummaries);
-        }
+        setPendingEntry(res);
       } else {
-        await requestCloudPasswordReset(email);
-        setNotice(`Đã gửi email đặt lại mật khẩu tới ${email.trim()}.`);
-        setMode('login');
+        const res = await recoverCloudAccount({
+          username,
+          recoveryCode,
+          password,
+        });
+        setPassword('');
+        setRecoveryCode('');
+        setPendingEntry(res);
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể kết nối tới Supabase.');
@@ -100,8 +100,8 @@ function CloudAccountForm({
   function changeMode(next: CloudAccountMode) {
     setMode(next);
     setPassword('');
+    setRecoveryCode('');
     setError('');
-    setNotice('');
   }
 
   function continueOffline() {
@@ -110,11 +110,23 @@ function CloudAccountForm({
     else setError('Chưa có dữ liệu lưu tạm trên máy này để chơi Offline.');
   }
 
+  if (pendingEntry) {
+    return (
+      <>
+        <h1>{pendingEntry.account.profile.username}</h1>
+        <RecoverySlip
+          code={pendingEntry.recoveryCode}
+          onDone={() => onReady(pendingEntry.account, pendingEntry.grantSummaries)}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <h1>{CLOUD_TITLES[mode]}</h1>
       <p className="account-subtitle">
-        Đồng bộ tiến trình giữa bản Web &amp; App Windows trên Supabase.
+        Không cần Gmail — tạo bằng Tên đăng nhập, vào chơi ngay &amp; đồng bộ mọi thiết bị.
       </p>
 
       {cachedOfflineUser && (
@@ -129,43 +141,44 @@ function CloudAccountForm({
         </button>
       )}
 
-      {notice && <p className="account-notice-ok" role="status">{notice}</p>}
-
       <form className="account-form" onSubmit={submit}>
-        {mode === 'register' && (
+        <div className="account-field">
+          <label htmlFor="cloud-username">Tên đăng nhập</label>
+          <input
+            id="cloud-username"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            minLength={3}
+            maxLength={mode === 'login' ? 64 : 24}
+            required
+            pattern={mode === 'register' ? '[A-Za-z0-9_\\-]{3,24}' : undefined}
+            placeholder="VD: EclipseRonin"
+          />
+          {mode === 'register' && (
+            <p>3–24 ký tự gồm chữ không dấu, số, dấu gạch dưới (_) hoặc gạch ngang (-).</p>
+          )}
+        </div>
+        {mode === 'recover' && (
           <div className="account-field">
-            <label htmlFor="cloud-username">Tên trong game</label>
+            <label htmlFor="cloud-recovery">Mã khôi phục đã ghi</label>
             <input
-              id="cloud-username"
-              autoComplete="nickname"
+              id="cloud-recovery"
+              autoComplete="off"
               spellCheck={false}
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              minLength={3}
-              maxLength={24}
               required
-              placeholder="VD: EclipseRonin"
+              maxLength={64}
+              value={recoveryCode}
+              onChange={(event) => setRecoveryCode(event.target.value)}
+              placeholder="XXXX-XXXX-XXXX-XXXX-..."
             />
           </div>
         )}
-        <div className="account-field">
-          <label htmlFor="cloud-email">Email</label>
-          <input
-            id="cloud-email"
-            type="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            placeholder="ban@email.com"
-          />
-        </div>
-        {mode !== 'reset' && (
-          <PasswordField key={mode} value={password} onChange={setPassword} creating={mode === 'register'} />
-        )}
-        {mode === 'register' && <p>Mật khẩu tối thiểu 8 ký tự. Nếu bật xác nhận email, kiểm tra hộp thư sau khi đăng ký.</p>}
+        <PasswordField key={mode} value={password} onChange={setPassword} creating={mode !== 'login'} />
+        {mode !== 'login' && <p>Mật khẩu từ 8 đến 128 ký tự.</p>}
         {mode === 'register' && hasLocalSave() && (
           <label className="account-checkbox">
             <input
@@ -192,7 +205,7 @@ function CloudAccountForm({
             <button type="button" className="account-link" onClick={() => changeMode('register')} disabled={busy}>
               Tạo tài khoản
             </button>
-            <button type="button" className="account-link" onClick={() => changeMode('reset')} disabled={busy}>
+            <button type="button" className="account-link" onClick={() => changeMode('recover')} disabled={busy}>
               Quên mật khẩu?
             </button>
           </>

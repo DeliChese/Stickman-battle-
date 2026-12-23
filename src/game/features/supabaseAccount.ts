@@ -220,7 +220,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
     dirty?: boolean;
     offlineOnly?: boolean;
   }) {
-    this.email = options.email;
+    this.email = options.email.endsWith('@stickman.user') ? '' : options.email;
     this.offlineOnly = Boolean(options.offlineOnly);
     this.revision = options.revision;
     this.lastWriteId = options.lastWriteId;
@@ -551,6 +551,26 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
     }
   };
 
+  rotateRecoveryCode = async (currentPassword: string): Promise<string> => {
+    if (this.offlineOnly) {
+      throw new Error('Cần kết nối mạng để tạo mã khôi phục.');
+    }
+    if (!currentPassword) {
+      throw new Error('Hãy nhập mật khẩu hiện tại.');
+    }
+    const supabase = getSupabaseClient();
+    const { data: sessData } = await supabase.auth.getSession();
+    const accessToken = sessData.session?.access_token;
+    if (!accessToken) {
+      throw new Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
+    }
+    const res = await invokeUsernameAuth<{ recoveryCode: string }>(
+      { action: 'rotate-recovery', password: currentPassword },
+      accessToken
+    );
+    return res.recoveryCode;
+  };
+
   signOut = async (): Promise<void> => {
     if (!this.offlineOnly) {
       await this.flush();
@@ -830,15 +850,56 @@ export async function restoreCloudSession(): Promise<{
   return hydrateCloudAccount(data.session.user);
 }
 
+async function invokeUsernameAuth<T>(
+  payload: Record<string, unknown>,
+  accessToken?: string
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), 15_000);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/username-auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    const body = (await res.json().catch(() => ({}))) as { error?: string } & T;
+    if (!res.ok) {
+      throw new Error(body.error || 'Không thể kết nối máy chủ xác thực.');
+    }
+    return body;
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Máy chủ xác thực phản hồi quá lâu. Hãy thử lại.');
+    }
+    if (err instanceof Error && err.message.toLowerCase().includes('failed to fetch')) {
+      throw new Error('Không kết nối được tới máy chủ đám mây. Hãy kiểm tra mạng.');
+    }
+    throw err;
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
+
 export async function signInCloud(
-  email: string,
+  identifier: string,
   password: string
 ): Promise<{ account: SupabaseAccountProgress; grantSummaries: string[] }> {
+  const cleanId = identifier.trim();
+  if (!cleanId || !password) {
+    throw new Error('Hãy nhập tên đăng nhập và mật khẩu.');
+  }
+  const reply = await invokeUsernameAuth<{
+    session: { access_token: string; refresh_token: string };
+  }>({ action: 'login', identifier: cleanId, password });
+
   const supabase = getSupabaseClient();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim(),
-    password,
-  });
+  const { data, error } = await supabase.auth.setSession(reply.session);
   if (error || !data.user) {
     throw new Error(translateAuthError(error?.message ?? 'Đăng nhập thất bại.', error?.code));
   }
@@ -846,61 +907,71 @@ export async function signInCloud(
 }
 
 export async function signUpCloud(options: {
-  email: string;
-  password: string;
   username: string;
+  password: string;
   importProgress: PersistentSaveData | null;
-}): Promise<
-  | { needsEmailConfirmation: true; email: string }
-  | { needsEmailConfirmation: false; account: SupabaseAccountProgress; grantSummaries: string[] }
-> {
-  const email = options.email.trim();
-  const rawName = options.username.trim().replace(/[^a-zA-Z0-9 _-]/g, '');
-  if (rawName.length < 3 || rawName.length > 24) {
-    throw new Error('Tên trong game cần 3–24 ký tự (chữ không dấu, số, khoảng trắng, _ hoặc -).');
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error('Địa chỉ email không hợp lệ.');
+}): Promise<{
+  account: SupabaseAccountProgress;
+  recoveryCode: string;
+  grantSummaries: string[];
+}> {
+  const username = options.username.trim();
+  if (!/^[A-Za-z0-9_-]{3,24}$/.test(username)) {
+    throw new Error('Tên đăng nhập cần 3–24 ký tự gồm chữ không dấu, số, _ hoặc -.');
   }
   if (options.password.length < 8 || options.password.length > 128) {
     throw new Error('Mật khẩu cần từ 8 đến 128 ký tự.');
   }
 
-  const supabase = getSupabaseClient();
-  const username = sanitizeUsername(rawName, email);
-  writeJson(`${PENDING_SIGNUP_PREFIX}${email.toLowerCase()}`, {
-    username,
-    importProgress: options.importProgress,
-  } satisfies PendingSignupMeta);
+  const reply = await invokeUsernameAuth<{
+    username: string;
+    recoveryCode: string;
+    session: { access_token: string; refresh_token: string };
+  }>({ action: 'register', username, password: options.password });
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password: options.password,
-    options: {
-      data: { username },
-      emailRedirectTo: typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined,
-    },
-  });
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.auth.setSession(reply.session);
   if (error || !data.user) {
-    throw new Error(translateAuthError(error?.message ?? 'Không thể tạo tài khoản.', error?.code));
+    throw new Error(translateAuthError(error?.message ?? 'Không mở được phiên đăng nhập mới.', error?.code));
   }
-  if (!data.session) {
-    return { needsEmailConfirmation: true, email };
-  }
-  const hydrated = await hydrateCloudAccount(data.user, username, options.importProgress);
-  return { needsEmailConfirmation: false, ...hydrated };
+  const hydrated = await hydrateCloudAccount(data.user, reply.username || username, options.importProgress);
+  return { ...hydrated, recoveryCode: reply.recoveryCode };
 }
 
-export async function requestCloudPasswordReset(email: string): Promise<void> {
-  const trimmed = email.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-    throw new Error('Địa chỉ email không hợp lệ.');
+export async function recoverCloudAccount(options: {
+  username: string;
+  recoveryCode: string;
+  password: string;
+}): Promise<{
+  account: SupabaseAccountProgress;
+  recoveryCode: string;
+  grantSummaries: string[];
+}> {
+  const username = options.username.trim();
+  if (!username) {
+    throw new Error('Hãy nhập tên đăng nhập.');
   }
-  const supabase = getSupabaseClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
-    redirectTo: typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined,
+  if (options.password.length < 8 || options.password.length > 128) {
+    throw new Error('Mật khẩu mới cần từ 8 đến 128 ký tự.');
+  }
+
+  const reply = await invokeUsernameAuth<{
+    recoveryCode: string;
+    session: { access_token: string; refresh_token: string };
+  }>({
+    action: 'recover',
+    username,
+    recoveryCode: options.recoveryCode.trim(),
+    password: options.password,
   });
-  if (error) throw new Error(translateAuthError(error.message, error.code));
+
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.auth.setSession(reply.session);
+  if (error || !data.user) {
+    throw new Error(translateAuthError(error?.message ?? 'Đã đặt lại mật khẩu nhưng chưa mở được phiên mới.', error?.code));
+  }
+  const hydrated = await hydrateCloudAccount(data.user);
+  return { ...hydrated, recoveryCode: reply.recoveryCode };
 }
 
 export function resumeOfflineCloudProfile(): SupabaseAccountProgress | null {

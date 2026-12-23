@@ -68,6 +68,7 @@ export interface SyncAccountProgress extends ProgressStorage {
   claimMailGrants?: (grants: readonly unknown[]) => Promise<{ appliedCount: number; summaries: string[]; nextSave?: PersistentSaveData }>;
   updateUsername?: (nextUsername: string) => Promise<string>;
   updatePassword?: (nextPassword: string) => Promise<void>;
+  rotateRecoveryCode?: (currentPassword: string) => Promise<string>;
   signOut?: () => Promise<void>;
 }
 

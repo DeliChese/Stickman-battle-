@@ -230,10 +230,31 @@ function CloudAccountProfile({ progress, onOpenMailbox, onUsernameUpdated, onExi
   useSyncExternalStore(progress.subscribe, progress.getStatus);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [rotatingRecovery, setRotatingRecovery] = useState(false);
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [newRecoveryCode, setNewRecoveryCode] = useState('');
   const [draftName, setDraftName] = useState(progress.profile.username);
   const [newPassword, setNewPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+
+  async function handleRotateRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !progress.rotateRecoveryCode) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const code = await progress.rotateRecoveryCode(recoveryPassword);
+      setRecoveryPassword('');
+      setRotatingRecovery(false);
+      setNewRecoveryCode(code);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Chưa thể tạo mã khôi phục mới.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveProfileChanges(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -322,14 +343,38 @@ function CloudAccountProfile({ progress, onOpenMailbox, onUsernameUpdated, onExi
   }
 
   return (
-    <LobbyDialog title="Hồ sơ Đám mây" icon={<Cloud size={21} />} onClose={onClose} busy={busy}>
+    <LobbyDialog title="Hồ sơ Đám mây" icon={<Cloud size={21} />} onClose={onClose} busy={busy || Boolean(newRecoveryCode)}>
       <div className="account-form">
         <h3>{progress.profile.username}</h3>
         {progress.email && <p>{progress.email}</p>}
         <p role="status">{progress.statusMessage}</p>
         {notice && <p className="account-notice-ok" role="status">{notice}</p>}
         {error && <p className="account-error" role="alert">{error}</p>}
-        {editing ? (
+        {newRecoveryCode ? (
+          <RecoverySlip code={newRecoveryCode} onDone={() => setNewRecoveryCode('')} />
+        ) : rotatingRecovery ? (
+          <form className="account-form" onSubmit={(e) => void handleRotateRecovery(e)}>
+            <p>Mã khôi phục mới dùng để đặt lại mật khẩu mà không cần Gmail.</p>
+            <PasswordField value={recoveryPassword} onChange={setRecoveryPassword} />
+            <div className="account-actions">
+              <button
+                type="button"
+                className="account-button"
+                disabled={busy}
+                onClick={() => {
+                  setRecoveryPassword('');
+                  setError('');
+                  setRotatingRecovery(false);
+                }}
+              >
+                Hủy
+              </button>
+              <button type="submit" className="account-button primary" disabled={busy}>
+                {busy ? 'Đang tạo…' : 'Tạo mã khôi phục mới'}
+              </button>
+            </div>
+          </form>
+        ) : editing ? (
           <form className="account-form" onSubmit={(e) => void saveProfileChanges(e)}>
             <div className="account-field">
               <label htmlFor="cloud-edit-username">Tên trong game (3–24 ký tự)</label>
@@ -406,6 +451,21 @@ function CloudAccountProfile({ progress, onOpenMailbox, onUsernameUpdated, onExi
             >
               <KeyRound size={17} /> Đổi tên / Mật khẩu
             </button>
+            {progress.rotateRecoveryCode && (
+              <button
+                type="button"
+                className="account-button"
+                disabled={busy || progress.offlineOnly}
+                onClick={() => {
+                  setRecoveryPassword('');
+                  setError('');
+                  setNotice('');
+                  setRotatingRecovery(true);
+                }}
+              >
+                <KeyRound size={17} /> Mã khôi phục
+              </button>
+            )}
             <button type="button" className="account-button" disabled={busy} onClick={exportSaveFile}>
               <Download size={17} /> Sao lưu (.json)
             </button>
