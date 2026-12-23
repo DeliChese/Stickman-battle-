@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownToLine, Cloud, Download, Gift, Globe, KeyRound, LogOut, Music, RefreshCw, Settings, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDownToLine, Cloud, Copy, Download, Gift, Globe, KeyRound, LogOut, Music, RefreshCw, Settings, ShieldCheck, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
 import { formatAppVersion, type UpdateCheckResult } from '../game/features/appUpdates';
 import { accountErrorMessage, accountRequest, AccountRequestError, type SyncAccountProgress } from '../game/features/playerAccounts';
 import { loadSaveData, normalizeSaveData, saveProgress } from '../game/features/relicsAndSave';
@@ -45,6 +45,8 @@ export function SettingsDialog({
   checkingUpdate,
   updatingStatus,
   updateError,
+  isCloudAdmin = false,
+  onOpenAdminConsole,
   onCheckUpdate,
   onApplyUpdate,
   onRefreshGame,
@@ -65,6 +67,8 @@ export function SettingsDialog({
   checkingUpdate: boolean;
   updatingStatus: string;
   updateError: string;
+  isCloudAdmin?: boolean;
+  onOpenAdminConsole?: () => void;
   onCheckUpdate: () => void;
   onApplyUpdate: () => void;
   onRefreshGame: () => void;
@@ -173,6 +177,19 @@ export function SettingsDialog({
               <RefreshCw size={16} /> {t('settings.reloadApp')}
             </button>
           </div>
+          {isCloudAdmin && onOpenAdminConsole && (
+            <button
+              type="button"
+              className="settings-admin-stealth"
+              disabled={busyUpdate}
+              onClick={() => {
+                onClose();
+                onOpenAdminConsole();
+              }}
+            >
+              <ShieldCheck size={14} /> Điều hành hệ thống
+            </button>
+          )}
         </div>
         <div className="settings-progress">
           <h3>{t('settings.progress')}</h3>
@@ -342,10 +359,29 @@ function CloudAccountProfile({ progress, onOpenMailbox, onUsernameUpdated, onExi
     }
   }
 
+  async function copyPlayerUid() {
+    if (!progress.profile.playerUid) return;
+    const text = `#${progress.profile.playerUid}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(`Đã sao chép ID ${text}`);
+    } catch {
+      setNotice(`ID người chơi: ${text}`);
+    }
+  }
+
   return (
     <LobbyDialog title="Hồ sơ Đám mây" icon={<Cloud size={21} />} onClose={onClose} busy={busy || Boolean(newRecoveryCode)}>
       <div className="account-form">
         <h3>{progress.profile.username}</h3>
+        {typeof progress.profile.playerUid === 'number' && progress.profile.playerUid > 0 && (
+          <div className="profile-uid-row">
+            <span className="profile-uid-pill">ID: #{progress.profile.playerUid}</span>
+            <button type="button" className="profile-uid-copy" onClick={() => void copyPlayerUid()}>
+              <Copy size={12} /> Copy
+            </button>
+          </div>
+        )}
         {progress.email && <p>{progress.email}</p>}
         <p role="status">{progress.statusMessage}</p>
         {notice && <p className="account-notice-ok" role="status">{notice}</p>}

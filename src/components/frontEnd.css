@@ -225,19 +225,56 @@ main.account-entry {
   text-align: center;
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
 }
-.home-stage button.home-admin-btn {
-  min-height: 30px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(250, 204, 21, 0.65);
-  background: linear-gradient(120deg, rgba(120, 53, 15, 0.85), rgba(127, 29, 29, 0.85));
-  color: #fef08a;
-  font: 800 11.5px system-ui, sans-serif;
-  gap: 5px;
+.settings-admin-stealth {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 4px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(148, 163, 184, 0.72);
+  font: 600 11.5px system-ui, sans-serif;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.settings-admin-stealth:hover {
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.36);
+  background: rgba(30, 41, 59, 0.45);
+}
+.profile-uid-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+}
+.profile-uid-pill {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #0b1120;
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #fde68a;
+  letter-spacing: 0.04em;
+}
+.profile-uid-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.65);
+  color: #cbd5e1;
+  font: 600 11px system-ui, sans-serif;
   cursor: pointer;
 }
-.home-stage button.home-admin-btn:hover {
-  filter: brightness(1.18);
+.profile-uid-copy:hover {
+  border-color: #fde047;
+  color: #fef08a;
 }
 .settings-version-meta {
   display: flex;

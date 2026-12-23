@@ -9,6 +9,15 @@ const CORS_HEADERS = {
 
 const USERNAME_RE = /^[A-Za-z0-9_-]{3,24}$/;
 const RECOVERY_HEX_RE = /^[a-f0-9]{32}$/;
+const EMAIL_PROVIDER_DISABLED_MSG =
+  "Supabase Auth đang tắt Email Provider. Admin hãy vào Supabase Dashboard → Authentication → Providers → Email → BẬT 'Enable Email provider' (và TẮT 'Confirm email') rồi Lưu.";
+
+function isEmailProviderDisabled(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const code = String(err.code ?? "").toLowerCase();
+  const msg = String(err.message ?? "").toLowerCase();
+  return code === "email_provider_disabled" || msg.includes("email logins are disabled");
+}
 
 function json(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), {
@@ -139,7 +148,11 @@ Deno.serve(async (req: Request) => {
         password,
       });
       if (signInErr || !signInData.session) {
-        return json(500, { error: "Tạo tài khoản thành công nhưng chưa mở được phiên đăng nhập." });
+        await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+        if (isEmailProviderDisabled(signInErr)) {
+          return json(503, { error: EMAIL_PROVIDER_DISABLED_MSG });
+        }
+        return json(500, { error: "Chưa mở được phiên đăng nhập cho tài khoản mới. Đã hoàn tác để bạn thử lại." });
       }
 
       return json(200, {
@@ -180,6 +193,9 @@ Deno.serve(async (req: Request) => {
         password,
       });
       if (signInErr || !signInData.session) {
+        if (isEmailProviderDisabled(signInErr)) {
+          return json(503, { error: EMAIL_PROVIDER_DISABLED_MSG });
+        }
         return json(401, { error: "Tên đăng nhập hoặc mật khẩu không đúng." });
       }
 
@@ -235,6 +251,9 @@ Deno.serve(async (req: Request) => {
         password,
       });
       if (signInErr || !signInData.session) {
+        if (isEmailProviderDisabled(signInErr)) {
+          return json(503, { error: EMAIL_PROVIDER_DISABLED_MSG });
+        }
         return json(500, { error: "Đã đặt lại mật khẩu nhưng chưa mở được phiên mới. Hãy đăng nhập lại." });
       }
 
@@ -270,6 +289,9 @@ Deno.serve(async (req: Request) => {
         password,
       });
       if (verifyErr) {
+        if (isEmailProviderDisabled(verifyErr)) {
+          return json(503, { error: EMAIL_PROVIDER_DISABLED_MSG });
+        }
         return json(401, { error: "Mật khẩu hiện tại không đúng." });
       }
 

@@ -6,7 +6,7 @@ import { CIRCUIT_MAX_POINTS } from './game/features/heroCircuitGrid';
 import { computeTeamCombatPower } from './game/features/partyPresets';
 import type { SyncAccountProgress } from './game/features/playerAccounts';
 import type { AdminGrantRow } from './game/features/cloudGrants';
-import { checkIsCloudAdmin, fetchCloudMailbox } from './game/features/supabaseAccount';
+import { fetchCloudMailbox, getCloudAdminRole, type CloudAdminRole } from './game/features/supabaseAccount';
 import { MailboxModal } from './components/MailboxModal';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
 import {
@@ -138,7 +138,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
   const [adminConsoleOpen, setAdminConsoleOpen] = useState(false);
   const [mailboxItems, setMailboxItems] = useState<AdminGrantRow[]>([]);
   const [mailboxLoading, setMailboxLoading] = useState(false);
-  const [isCloudAdmin, setIsCloudAdmin] = useState(false);
+  const [cloudAdminRole, setCloudAdminRole] = useState<CloudAdminRole>(null);
   const [profileNameOverride, setProfileNameOverride] = useState<string | null>(null);
 
   useEffect(() => {
@@ -162,13 +162,13 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
   useEffect(() => {
     let active = true;
     if (!progress || progress.backend !== 'supabase' || progress.offlineOnly) {
-      setIsCloudAdmin(false);
+      setCloudAdminRole(null);
       setMailboxItems([]);
       return;
     }
     void refreshMailbox();
-    void checkIsCloudAdmin(progress.profile.id).then((ok) => {
-      if (active) setIsCloudAdmin(ok);
+    void getCloudAdminRole(progress.profile.id).then((role) => {
+      if (active) setCloudAdminRole(role);
     });
     return () => {
       active = false;
@@ -492,7 +492,6 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           chronicleUnlockedCount={chronicleUnlockedCount}
           coopBadgeText={coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}
           unclaimedMailCount={unclaimedMailCount}
-          isCloudAdmin={isCloudAdmin}
           versionLabel={versionLabel}
           updateAvailable={Boolean(updateInfo?.updateAvailable)}
           checkingUpdate={checkingUpdate}
@@ -500,7 +499,6 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
             setMailboxOpen(true);
             void refreshMailbox();
           }}
-          onOpenAdminConsole={() => setAdminConsoleOpen(true)}
           onRefreshGame={handleRefreshGame}
           onCheckUpdate={handleOpenUpdateCheck}
           onToggleLanguage={handleToggleLanguage}
@@ -542,10 +540,11 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           onClose={() => setMailboxOpen(false)}
         />
       )}
-      {adminConsoleOpen && isCloudAdmin && progress?.backend === 'supabase' && (
+      {adminConsoleOpen && cloudAdminRole !== null && progress?.backend === 'supabase' && (
         <AdminConsoleModal
           adminUserId={progress.profile.id}
           adminName={progress.profile.username}
+          adminRole={cloudAdminRole}
           onRefreshOwnMailbox={refreshMailbox}
           onClose={() => setAdminConsoleOpen(false)}
         />
@@ -562,6 +561,8 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           checkingUpdate={checkingUpdate}
           updatingStatus={updatingStatus}
           updateError={updateError}
+          isCloudAdmin={cloudAdminRole !== null}
+          onOpenAdminConsole={() => setAdminConsoleOpen(true)}
           onCheckUpdate={() => void runUpdateCheck()}
           onApplyUpdate={() => void handleApplyUpdate()}
           onRefreshGame={handleRefreshGame}

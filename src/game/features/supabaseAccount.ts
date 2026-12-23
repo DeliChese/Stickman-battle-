@@ -33,6 +33,7 @@ const CLOUD_SAVE_LABEL: Record<AccountSaveStatus, string> = {
 
 interface CachedCloudRecord {
   userId: string;
+  playerUid?: number;
   username: string;
   email: string;
   revision: number;
@@ -55,14 +56,18 @@ interface PendingSignupMeta {
 
 interface PlayerSaveRow {
   user_id: string;
+  player_uid: number;
   username: string;
   progress: unknown;
   revision: number;
   last_write_id: string | null;
 }
 
+export type CloudAdminRole = 'owner' | 'admin' | null;
+
 export interface AdminPlayerRow {
   user_id: string;
+  player_uid: number;
   username: string;
   coins: number;
   emeralds: number;
@@ -212,6 +217,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
 
   constructor(options: {
     userId: string;
+    playerUid?: number;
     username: string;
     email: string;
     progress: PersistentSaveData;
@@ -227,6 +233,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
     this.latestSave = normalizeSaveData(options.progress);
     this.profile = {
       id: options.userId,
+      playerUid: options.playerUid,
       username: options.username,
       progress: this.latestSave,
       revision: options.revision,
@@ -243,6 +250,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
 
     saveLocalCache({
       userId: options.userId,
+      playerUid: options.playerUid,
       username: options.username,
       email: options.email,
       revision: this.revision,
@@ -274,6 +282,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
     };
     saveLocalCache({
       userId: this.profile.id,
+      playerUid: this.profile.playerUid,
       username: this.profile.username,
       email: this.email,
       revision: this.revision,
@@ -387,6 +396,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
 
         saveLocalCache({
           userId: this.profile.id,
+          playerUid: this.profile.playerUid,
           username: this.profile.username,
           email: this.email,
           revision: this.revision,
@@ -435,7 +445,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
     const supabase = getSupabaseClient();
     const { data: serverSave, error: saveErr } = await supabase
       .from('player_saves')
-      .select('user_id, username, progress, revision, last_write_id')
+      .select('user_id, player_uid, username, progress, revision, last_write_id')
       .eq('user_id', this.profile.id)
       .single();
     if (saveErr || !serverSave) throw new Error('Không đọc được hồ sơ đám mây.');
@@ -483,6 +493,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
 
     saveLocalCache({
       userId: this.profile.id,
+      playerUid: this.profile.playerUid,
       username: this.profile.username,
       email: this.email,
       revision: this.revision,
@@ -525,6 +536,7 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
     this.profile.username = updatedName;
     saveLocalCache({
       userId: this.profile.id,
+      playerUid: this.profile.playerUid,
       username: updatedName,
       email: this.email,
       revision: this.revision,
@@ -611,22 +623,66 @@ export async function redeemCloudGiftCode(code: string): Promise<AdminGrantRow> 
 
 // ─── Admin Console APIs (RLS enforced by public.admin_users) ────────────────
 
-export async function checkIsCloudAdmin(userId: string): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+export async function getCloudAdminRole(userId: string): Promise<CloudAdminRole> {
+  if (!isSupabaseConfigured()) return null;
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from('admin_users')
-    .select('user_id')
+    .select('role')
     .eq('user_id', userId)
     .maybeSingle();
-  return !error && Boolean(data);
+  if (error || !data) return null;
+  return data.role === 'owner' ? 'owner' : 'admin';
+}
+
+export async function checkIsCloudAdmin(userId: string): Promise<boolean> {
+  return (await getCloudAdminRole(userId)) !== null;
+}
+
+export async function adminListRoles(): Promise<Record<string, 'owner' | 'admin'>> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.rpc('admin_list_roles');
+  if (error) return {};
+  const map: Record<string, 'owner' | 'admin'> = {};
+  for (const row of (data ?? []) as Array<{ user_id: string; role: string }>) {
+    map[row.user_id] = row.role === 'owner' ? 'owner' : 'admin';
+  }
+  return map;
+}
+
+export async function adminSetUserRole(
+  targetUserId: string,
+  makeAdmin: boolean
+): Promise<'admin' | 'player'> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.rpc('admin_set_user_role', {
+    p_target_user_id: targetUserId,
+    p_make_admin: makeAdmin,
+  });
+  if (error) throw new Error(error.message || 'Không cập nhật được quyền Admin.');
+  return data === 'admin' ? 'admin' : 'player';
+}
+
+export async function adminSetRoleByUid(
+  playerUid: number,
+  makeAdmin: boolean
+): Promise<{ user_id: string; player_uid: number; username: string; role: string }> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.rpc('admin_set_role_by_uid', {
+    p_player_uid: playerUid,
+    p_make_admin: makeAdmin,
+  });
+  if (error) throw new Error(error.message || 'Không cập nhật được quyền Admin.');
+  const rows = Array.isArray(data) ? data : data ? [data] : [];
+  if (rows.length === 0) throw new Error('Không nhận được kết quả cập nhật quyền.');
+  return rows[0] as { user_id: string; player_uid: number; username: string; role: string };
 }
 
 export async function adminListPlayers(): Promise<AdminPlayerRow[]> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from('player_saves')
-    .select('user_id, username, coins, emeralds, circuit_cores, crimson_rubies, circuit_line_tickets, owned_heroes_count, best_wave, updated_at')
+    .select('user_id, player_uid, username, coins, emeralds, circuit_cores, crimson_rubies, circuit_line_tickets, owned_heroes_count, best_wave, updated_at')
     .order('updated_at', { ascending: false });
   if (error) throw new Error(error.message || 'Không tải được danh sách người chơi.');
   return (data ?? []) as AdminPlayerRow[];
@@ -749,7 +805,7 @@ async function ensurePlayerSaveRow(
   const supabase = getSupabaseClient();
   const { data: existing, error: readErr } = await supabase
     .from('player_saves')
-    .select('user_id, username, progress, revision, last_write_id')
+    .select('user_id, player_uid, username, progress, revision, last_write_id')
     .eq('user_id', user.id)
     .maybeSingle();
 
@@ -778,7 +834,7 @@ async function ensurePlayerSaveRow(
         last_write_id: null,
         ...summary,
       })
-      .select('user_id, username, progress, revision, last_write_id')
+      .select('user_id, player_uid, username, progress, revision, last_write_id')
       .single();
 
     if (!insertErr && created) {
@@ -788,7 +844,7 @@ async function ensurePlayerSaveRow(
     if ((insertErr as { code?: string })?.code === '23505') {
       const { data: retryExisting } = await supabase
         .from('player_saves')
-        .select('user_id, username, progress, revision, last_write_id')
+        .select('user_id, player_uid, username, progress, revision, last_write_id')
         .eq('user_id', user.id)
         .maybeSingle();
       if (retryExisting) return retryExisting as PlayerSaveRow;
@@ -812,6 +868,7 @@ async function hydrateCloudAccount(
     const shouldKeepLocalDirty = Boolean(cached?.dirty && cached.revision === Number(row.revision));
     const account = new SupabaseAccountProgress({
       userId: user.id,
+      playerUid: Number(row.player_uid) || undefined,
       username: row.username,
       email,
       progress: shouldKeepLocalDirty && cached ? cached.progress : normalizeSaveData(row.progress),
@@ -826,6 +883,7 @@ async function hydrateCloudAccount(
     if (cached?.progress) {
       const account = new SupabaseAccountProgress({
         userId: user.id,
+        playerUid: cached.playerUid,
         username: cached.username,
         email: cached.email || email,
         progress: cached.progress,
@@ -981,6 +1039,7 @@ export function resumeOfflineCloudProfile(): SupabaseAccountProgress | null {
   if (!cached?.progress) return null;
   return new SupabaseAccountProgress({
     userId: cached.userId,
+    playerUid: cached.playerUid,
     username: cached.username,
     email: cached.email,
     progress: cached.progress,

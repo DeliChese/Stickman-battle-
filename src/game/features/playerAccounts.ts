@@ -2,6 +2,7 @@ import { normalizeSaveData, type PersistentSaveData, type ProgressStorage } from
 
 export interface PlayerProfile {
   id: string;
+  playerUid?: number;
   username: string;
   progress: unknown;
   revision: number;

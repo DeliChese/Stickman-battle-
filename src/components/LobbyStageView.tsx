@@ -10,7 +10,6 @@ import {
   RefreshCw,
   ScrollText,
   Settings,
-  ShieldCheck,
   ShoppingBag,
   Star,
   Swords,
@@ -50,12 +49,10 @@ export interface LobbyStageViewProps {
   chronicleUnlockedCount: number;
   coopBadgeText: string | number;
   unclaimedMailCount: number;
-  isCloudAdmin: boolean;
   versionLabel: string;
   updateAvailable: boolean;
   checkingUpdate: boolean;
   onOpenMailbox: () => void;
-  onOpenAdminConsole: () => void;
   onRefreshGame: () => void;
   onCheckUpdate: () => void;
   onToggleLanguage: () => void;
@@ -95,12 +92,10 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
     chronicleUnlockedCount,
     coopBadgeText,
     unclaimedMailCount,
-    isCloudAdmin,
     versionLabel,
     updateAvailable,
     checkingUpdate,
     onOpenMailbox,
-    onOpenAdminConsole,
     onRefreshGame,
     onCheckUpdate,
     onToggleLanguage,
@@ -169,17 +164,6 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
             </span>
           )}
         </button>
-        {isCloudAdmin && (
-          <button
-            type="button"
-            className="home-admin-btn"
-            title="Bảng Điều Hành Admin (Gửi thư, Gift Code, Quản lý người chơi)"
-            onClick={onOpenAdminConsole}
-          >
-            <ShieldCheck size={16} />
-            <span>Admin</span>
-          </button>
-        )}
         <button
           type="button"
           className={`home-bar-action ${updateAvailable ? 'has-update' : ''}`}

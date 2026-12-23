@@ -19,7 +19,10 @@ import {
   adminDeleteGiftCode,
   adminListGiftCodes,
   adminListPlayers,
+  adminListRoles,
   adminSendMail,
+  adminSetRoleByUid,
+  adminSetUserRole,
   adminToggleGiftCode,
   type AdminPlayerRow,
   type GiftCodeRow,
@@ -31,6 +34,7 @@ import './cloudAdmin.css';
 interface AdminConsoleModalProps {
   adminUserId: string;
   adminName: string;
+  adminRole: 'owner' | 'admin';
   onRefreshOwnMailbox: () => Promise<void>;
   onClose: () => void;
 }
@@ -289,12 +293,16 @@ function RewardPackBuilder({
 export function AdminConsoleModal({
   adminUserId,
   adminName,
+  adminRole,
   onRefreshOwnMailbox,
   onClose,
 }: AdminConsoleModalProps) {
   const [tab, setTab] = useState<'mail' | 'gift' | 'players'>('mail');
   const [players, setPlayers] = useState<AdminPlayerRow[]>([]);
+  const [roleMap, setRoleMap] = useState<Record<string, 'owner' | 'admin'>>({});
   const [giftCodes, setGiftCodes] = useState<GiftCodeRow[]>([]);
+  const [playerQuery, setPlayerQuery] = useState('');
+  const [roleUidInput, setRoleUidInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -318,15 +326,88 @@ export function AdminConsoleModal({
     setLoading(true);
     setError('');
     try {
-      const [pList, gList] = await Promise.all([adminListPlayers(), adminListGiftCodes()]);
+      const [pList, gList, rMap] = await Promise.all([
+        adminListPlayers(),
+        adminListGiftCodes(),
+        adminListRoles(),
+      ]);
       setPlayers(pList);
       setGiftCodes(gList);
+      setRoleMap(rMap);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được dữ liệu điều hành.');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const filteredPlayers = useMemo(() => {
+    const q = playerQuery.trim().toLowerCase().replace(/^#/, '');
+    if (!q) return players;
+    return players.filter(
+      (p) =>
+        p.username.toLowerCase().includes(q) ||
+        String(p.player_uid ?? '').includes(q)
+    );
+  }, [players, playerQuery]);
+
+  async function handleTogglePlayerAdmin(player: AdminPlayerRow, makeAdmin: boolean) {
+    if (busy || adminRole !== 'owner') return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const nextRole = await adminSetUserRole(player.user_id, makeAdmin);
+      setRoleMap((prev) => {
+        const next = { ...prev };
+        if (nextRole === 'admin') next[player.user_id] = 'admin';
+        else delete next[player.user_id];
+        return next;
+      });
+      setNotice(
+        makeAdmin
+          ? `Đã cấp quyền Admin cho #${player.player_uid} · ${player.username}`
+          : `Đã gỡ quyền Admin của #${player.player_uid} · ${player.username}`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không cập nhật được quyền Admin.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleQuickRoleByUid(makeAdmin: boolean) {
+    if (busy || adminRole !== 'owner') return;
+    const cleaned = roleUidInput.trim().replace(/^#/, '');
+    if (!/^\d{1,9}$/.test(cleaned)) {
+      setError('Hãy nhập ID số hợp lệ (VD: 100002).');
+      return;
+    }
+    const uid = Number(cleaned);
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await adminSetRoleByUid(uid, makeAdmin);
+      setRoleMap((prev) => {
+        const next = { ...prev };
+        if (updated.role === 'admin') next[updated.user_id] = 'admin';
+        else if (updated.role === 'owner') next[updated.user_id] = 'owner';
+        else delete next[updated.user_id];
+        return next;
+      });
+      setRoleUidInput('');
+      setNotice(
+        makeAdmin
+          ? `Đã cấp quyền Admin cho #${updated.player_uid} · ${updated.username}`
+          : `Đã gỡ quyền Admin của #${updated.player_uid} · ${updated.username}`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không cập nhật được quyền Admin.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     void loadData();
@@ -457,7 +538,7 @@ export function AdminConsoleModal({
                     <option value="ALL">Gửi toàn bộ người chơi ({players.length})</option>
                     {players.map((p) => (
                       <option key={p.user_id} value={p.user_id}>
-                        {p.username} · {p.coins.toLocaleString('vi-VN')} Xu · {p.owned_heroes_count} tướng
+                        #{p.player_uid} · {p.username} · {p.coins.toLocaleString('vi-VN')} Xu · {p.owned_heroes_count} tướng
                       </option>
                     ))}
                   </select>
@@ -645,57 +726,118 @@ export function AdminConsoleModal({
           )}
 
           {tab === 'players' && (
-            <div className="ca-table-wrap">
-              <table className="ca-table">
-                <thead>
-                  <tr>
-                    <th>Tên</th>
-                    <th>Xu Vàng (Coins)</th>
-                    <th>Ngọc</th>
-                    <th>Thạch Anh</th>
-                    <th>Hồng Ngọc</th>
-                    <th>Thẻ Line</th>
-                    <th>Tướng</th>
-                    <th>Wave</th>
-                    <th>Hành động</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {players.map((p) => (
-                    <tr key={p.user_id}>
-                      <td>
-                        <strong>{p.username}</strong>
-                      </td>
-                      <td>{p.coins.toLocaleString('vi-VN')}</td>
-                      <td>{p.emeralds.toLocaleString('vi-VN')}</td>
-                      <td>{p.circuit_cores}</td>
-                      <td>{p.crimson_rubies}</td>
-                      <td>{p.circuit_line_tickets}</td>
-                      <td>{p.owned_heroes_count}/27</td>
-                      <td>{p.best_wave}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="ca-btn primary sm"
-                          onClick={() => {
-                            setTargetUserId(p.user_id);
-                            setTab('mail');
-                          }}
-                        >
-                          <Gift size={13} /> Gửi thư
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {players.length === 0 && (
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div className="ca-toolbar">
+                <input
+                  className="ca-input"
+                  style={{ maxWidth: 280 }}
+                  placeholder="Tìm theo ID #100001 hoặc tên…"
+                  value={playerQuery}
+                  onChange={(e) => setPlayerQuery(e.target.value)}
+                />
+                {adminRole === 'owner' && (
+                  <div className="ca-role-bar">
+                    <input
+                      className="ca-input"
+                      style={{ width: 140 }}
+                      placeholder="ID (VD: 100002)"
+                      value={roleUidInput}
+                      onChange={(e) => setRoleUidInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="ca-btn sm"
+                      disabled={busy}
+                      onClick={() => void handleQuickRoleByUid(true)}
+                    >
+                      Cấp Admin
+                    </button>
+                    <button
+                      type="button"
+                      className="ca-btn danger sm"
+                      disabled={busy}
+                      onClick={() => void handleQuickRoleByUid(false)}
+                    >
+                      Gỡ Admin
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="ca-table-wrap">
+                <table className="ca-table">
+                  <thead>
                     <tr>
-                      <td colSpan={9} style={{ textAlign: 'center', color: '#94a3b8' }}>
-                        {loading ? 'Đang tải…' : 'Chưa có người chơi nào đăng ký Cloud.'}
-                      </td>
+                      <th>ID</th>
+                      <th>Tên</th>
+                      <th>Xu Vàng (Coins)</th>
+                      <th>Ngọc</th>
+                      <th>Thạch Anh</th>
+                      <th>Hồng Ngọc</th>
+                      <th>Thẻ Line</th>
+                      <th>Tướng</th>
+                      <th>Wave</th>
+                      <th>Hành động</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {filteredPlayers.map((p) => {
+                      const pRole = roleMap[p.user_id] ?? null;
+                      return (
+                        <tr key={p.user_id}>
+                          <td>
+                            <span className="ca-uid-pill">#{p.player_uid}</span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                              <strong>{p.username}</strong>
+                              {pRole === 'owner' && <span className="ca-role-pill is-owner">Owner</span>}
+                              {pRole === 'admin' && <span className="ca-role-pill is-admin">Admin</span>}
+                            </div>
+                          </td>
+                          <td>{p.coins.toLocaleString('vi-VN')}</td>
+                          <td>{p.emeralds.toLocaleString('vi-VN')}</td>
+                          <td>{p.circuit_cores}</td>
+                          <td>{p.crimson_rubies}</td>
+                          <td>{p.circuit_line_tickets}</td>
+                          <td>{p.owned_heroes_count}/27</td>
+                          <td>{p.best_wave}</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button
+                                type="button"
+                                className="ca-btn primary sm"
+                                onClick={() => {
+                                  setTargetUserId(p.user_id);
+                                  setTab('mail');
+                                }}
+                              >
+                                <Gift size={13} /> Gửi thư
+                              </button>
+                              {adminRole === 'owner' && pRole !== 'owner' && (
+                                <button
+                                  type="button"
+                                  className={`ca-btn sm ${pRole === 'admin' ? 'danger' : ''}`}
+                                  disabled={busy}
+                                  onClick={() => void handleTogglePlayerAdmin(p, pRole !== 'admin')}
+                                >
+                                  {pRole === 'admin' ? 'Gỡ Admin' : 'Cấp Admin'}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {filteredPlayers.length === 0 && (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: 'center', color: '#94a3b8' }}>
+                          {loading ? 'Đang tải…' : playerQuery.trim() ? 'Không tìm thấy người chơi phù hợp.' : 'Chưa có người chơi nào đăng ký Cloud.'}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

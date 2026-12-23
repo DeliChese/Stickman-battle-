@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import { publicUrl } from '../src/utils/publicUrl.ts';
 import { AccountRequestError, isStaticWebModeError } from '../src/game/features/playerAccounts.ts';
@@ -38,4 +39,23 @@ test('isStaticWebModeError matches static hosting missing-backend errors only', 
   assert.equal(isStaticWebModeError(new AccountRequestError(401, 'Tên đăng nhập hoặc mật khẩu không đúng.')), false);
   assert.equal(isStaticWebModeError(new AccountRequestError(500, 'Máy chủ chưa thể đọc hoặc lưu hồ sơ.')), false);
   assert.equal(isStaticWebModeError(new TypeError('Failed to fetch')), false);
+});
+
+test('admin console entry is hidden in Settings, short playerUid is shown, and username-auth handles disabled email provider', () => {
+  const lobbySrc = fs.readFileSync(new URL('../src/components/LobbyStageView.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(lobbySrc, /home-admin-btn/);
+  assert.doesNotMatch(lobbySrc, /onOpenAdminConsole/);
+
+  const dialogsSrc = fs.readFileSync(new URL('../src/components/LobbyDialogs.tsx', import.meta.url), 'utf8');
+  assert.match(dialogsSrc, /settings-admin-stealth/);
+  assert.match(dialogsSrc, /progress\.profile\.playerUid/);
+
+  const adminSrc = fs.readFileSync(new URL('../src/components/AdminConsoleModal.tsx', import.meta.url), 'utf8');
+  assert.match(adminSrc, /player_uid/);
+  assert.match(adminSrc, /adminSetUserRole/);
+  assert.match(adminSrc, /adminSetRoleByUid/);
+
+  const fnSrc = fs.readFileSync(new URL('../supabase/functions/username-auth/index.ts', import.meta.url), 'utf8');
+  assert.match(fnSrc, /email_provider_disabled/);
+  assert.match(fnSrc, /deleteUser\(created\.user\.id\)/);
 });
