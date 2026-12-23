@@ -238,6 +238,7 @@ export interface Fighter {
   stunTimer: number;
   impaleTimer: number;
   slowTimer: number; // 40% movement slow (Aether E / Boss stun fallback)
+  attackSlowTimer?: number; // Gear: -15% attack speed, bosses -7.5%; no stacking
   electrifiedTimer: number; // Numb attack slowdown +0.3s/strike (Aether Q)
   // Takayo E debuffs (-20% ATK any type for 10s + +5% Physical Damage taken for 10s!)
   atkDebuffTimer: number;

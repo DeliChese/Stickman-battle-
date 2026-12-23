@@ -1,3 +1,4 @@
+import { gearAttackSpeedMultiplier } from './gearOnHitControl';
 import { Graphics } from 'pixi.js';
 import { AttackSpec, ENEMY_ATTACKS } from '../attacks';
 import { Fighter, MIN_AIR_Y } from '../engineTypes';
@@ -166,7 +167,7 @@ export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
   }
 
   // CHASE PHASE: soar smoothly in 2D tracking player at aerial hunting altitude
-  e.flyCooldown = Math.max(0, (e.flyCooldown ?? 1.0) - dt * PVE_BALANCE.attackSpeed);
+  e.flyCooldown = Math.max(0, (e.flyCooldown ?? 1.0) - dt * PVE_BALANCE.attackSpeed * gearAttackSpeedMultiplier(e));
 
   const desiredFlankDist = 215;
   const hoverBob = Math.sin(e.animClock * 4.2 + e.id) * 16;

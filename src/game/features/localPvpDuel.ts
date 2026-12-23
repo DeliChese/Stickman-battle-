@@ -30,6 +30,7 @@ export interface DuelCheckpoint {
   hp: number; maxHp: number; shield: number; energy: number;
   state: FighterState; stateTime: number; stateDuration: number;
   stunTimer: number; invincibleTimer: number; slowTimer: number;
+  attackSlowTimer?: number;
   e: number; q: number; dodge: number; attack: number;
   denraiStealthed: boolean;
   dodgeDir?: Fighter['dodgeDir'];

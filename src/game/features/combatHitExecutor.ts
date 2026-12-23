@@ -1,3 +1,4 @@
+import { applyGearAttackSlow } from './gearOnHitControl';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter } from '../engineTypes';
 import { AttackSpec } from '../attacks';
@@ -234,6 +235,7 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
 
   // Gear & Relic on-hit effects (Lifesteal, Slow, Burn, Plague Poison, Storm Conduit Chain Lightning!)
   if (attacker.isPlayer && !target.isPlayer) {
+    applyGearAttackSlow(target, eng.stats, eng.isFighterControlImmune(target));
     const isIsolated =
       eng.characterId === 'kohano' &&
       !eng.enemies.some(
@@ -568,6 +570,8 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
   }
   if (eng.coopCombat?.isGuestActive() && attacker.isPlayer && !target.isPlayer && !target.isDummy) {
     eng.coopCombat.queueGuestHit({
+      attackSlowSec: eng.stats.onHitAttackSlowSec,
+      gearSlowSec: eng.stats.onHitSlowSec,
       enemyId: target.id,
       dmg: coopScaledDmg,
       guardDmg: spec.heavy ? 24 : 10,

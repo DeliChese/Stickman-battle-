@@ -13,6 +13,8 @@ export function runStepPostSimAndPvpSyncPhase(eng: StickmanGameEngine, ctx: Step
       const dealtDmg = Math.max(0, Math.round(pvpRemoteBefore.hp - pvpRemote.hp));
       const newStun = pvpRemote.stunTimer > pvpRemoteBefore.stunTimer + 0.05 ? pvpRemote.stunTimer : 0;
       const newSlow = pvpRemote.slowTimer > pvpRemoteBefore.slowTimer + 0.05 ? pvpRemote.slowTimer : 0;
+      const newAttackSlow = (pvpRemote.attackSlowTimer ?? 0) > (pvpRemoteBefore.attackSlowTimer ?? 0) + 0.05
+        ? pvpRemote.attackSlowTimer : 0;
       const newBurn = pvpRemote.burnTimer > pvpRemoteBefore.burnTimer + 0.05 ? pvpRemote.burnTimer : 0;
       const newShock =
         (pvpRemote.shockTimer ?? 0) > pvpRemoteBefore.shockTimer + 0.05 ||
@@ -42,6 +44,7 @@ export function runStepPostSimAndPvpSyncPhase(eng: StickmanGameEngine, ctx: Step
           kbY,
           stunSec: newStun,
           slowSec: newSlow,
+          attackSlowSec: newAttackSlow,
           burnDps: newBurn > 0 ? pvpRemote.burnDps : 0,
           burnSec: newBurn,
           shockSec: newShock,

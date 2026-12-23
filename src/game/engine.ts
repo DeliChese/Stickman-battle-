@@ -1514,6 +1514,7 @@ export class StickmanGameEngine {
       enemy.staggerTimer = 0;
       enemy.stunTimer = 0;
       enemy.slowTimer = 0;
+      enemy.attackSlowTimer = 0;
     }
     this.emitHud(true);
   }
@@ -2428,6 +2429,7 @@ export class StickmanGameEngine {
   }
 
   /** @internal */ clearFighterControl(f: Fighter): void {
+    f.attackSlowTimer = 0;
     f.staggerTimer = f.slowTimer = f.electrifiedTimer = 0;
     f.aodawaSlamSlow = f.bossControlSlowTimer = 0;
     this.clearFighterHardControl(f);

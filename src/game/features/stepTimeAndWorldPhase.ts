@@ -27,6 +27,7 @@ export interface StepPhaseContext {
     vy: number;
     stunTimer: number;
     slowTimer: number;
+    attackSlowTimer?: number;
     burnTimer: number;
     shockTimer: number;
     shockDps: number;
@@ -376,6 +377,7 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
         hp: pvpRemote.hp,
         stunTimer: pvpRemote.stunTimer,
         slowTimer: pvpRemote.slowTimer,
+        attackSlowTimer: pvpRemote.attackSlowTimer ?? 0,
         burnTimer: pvpRemote.burnTimer,
         burnDps: pvpRemote.burnDps,
         shockTimer: pvpRemote.shockTimer ?? 0,

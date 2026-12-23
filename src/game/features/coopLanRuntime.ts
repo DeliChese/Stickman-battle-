@@ -1,3 +1,4 @@
+import { applyGearAttackSlow } from './gearOnHitControl';
 import { rescueParty } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import type { CoopLaunchPayload, CoopCombatEndPacket, CoopEnemyNetState, CoopHostSnapshotPacket, CoopGuestStatePacket } from './coopLanTypes';
@@ -199,6 +200,10 @@ export function coopRt_stepCoopSync(eng: StickmanGameEngine, dt: number, draw: b
         const enemy = eng.enemies.find((en) => en.id === hr.enemyId && !en.killed && en.state !== 'death');
         if (!enemy) continue;
         const dmg = Math.max(1, Math.round(hr.dmg));
+        if (!eng.isFighterControlImmune(enemy)) {
+          applyGearAttackSlow(enemy, { onHitAttackSlowSec: hr.attackSlowSec ?? 0 }, false);
+          enemy.slowTimer = Math.max(enemy.slowTimer, Math.min(0.7, Math.max(0, hr.gearSlowSec ?? 0)));
+        }
         eng.subtractFighterHp(enemy, dmg);
         enemy.guardHp = Math.max(0, enemy.guardHp - hr.guardDmg);
         enemy.flashTimer = 0.12;

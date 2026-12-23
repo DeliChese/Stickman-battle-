@@ -12,11 +12,11 @@ import { createDefaultSave, loadSaveData } from '../src/game/features/relicsAndS
 
 const emptyInventory = { gear: {}, runes: {} };
 
-test('the 26 standard additions have complete data and can each be drawn from their rarity', (t) => {
+test('the 34 standard additions have complete data and can each be drawn from their rarity', (t) => {
   const baseRolls = { epic: 0.2, legendary: 0.06, mythic: 0.01 };
-  assert.equal(new Set(GEAR_CATALOG_LIST.map(({ id }) => id)).size, 58);
-  assert.equal(RAINBOW_CARDS.length, 2);
-  for (const [tier, expected] of Object.entries({ epic: 7, legendary: 7, mythic: 12 })) {
+  assert.equal(new Set(GEAR_CATALOG_LIST.map(({ id }) => id)).size, 68);
+  assert.equal(RAINBOW_CARDS.length, 4);
+  for (const [tier, expected] of Object.entries({ epic: 10, legendary: 10, mythic: 14 })) {
     const additions = EXPANSION_GEAR.filter(({ rarity }) => rarity === tier);
     const pool = GEAR_CATALOG_LIST.filter(({ rarity }) => rarity === tier);
     assert.equal(additions.length, expected);
@@ -54,12 +54,12 @@ test('the 26 standard additions have complete data and can each be drawn from th
 
 test('rainbow rolls are exact, unique within x10 and preserve the standard guarantee', (t) => {
   assert.equal(RAINBOW_DROP_RATE, 1 / 10000);
-  const rolls = [0.00009, 0.8, 0.00009, 0.6];
+  const rolls = RAINBOW_CARDS.flatMap(() => [0.00009, 0.999]);
   t.mock.method(Math, 'random', () => rolls.shift() ?? 0.5);
   const pity = { pullsSinceEpic: 9, pullsSinceLegendary: 29, totalPulls: 29 };
   const batch = performGachaPulls(10, pity, emptyInventory);
-  assert.deepEqual(batch.results.slice(0, 2).map(({ id }) => id), [RAINBOW_CARDS[1].id, RAINBOW_CARDS[0].id]);
-  assert.equal(batch.results[2].pityTriggered, 'legendary');
+  assert.deepEqual(batch.results.slice(0, 4).map(({ id }) => id), RAINBOW_CARDS.map(({ id }) => id).reverse());
+  assert.equal(batch.results[4].pityTriggered, 'legendary');
   assert.equal(batch.nextPity.totalPulls, 39);
   for (const card of RAINBOW_CARDS) assert.equal(batch.nextInventory.gear[card.id], 1);
   assert.deepEqual(emptyInventory.gear, {});

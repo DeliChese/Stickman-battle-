@@ -1,6 +1,6 @@
 # STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 27 Nhân Vật (Hero Roster Reference)
 
-> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (28+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 58 Trang Bị / 15 Ngọc / 2 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
+> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (28+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 68 Trang Bị / 15 Ngọc / 4 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
 
 ---
 

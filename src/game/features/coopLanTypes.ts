@@ -73,6 +73,8 @@ export interface CoopNetworkInfo {
 }
 
 export interface CoopHitReport {
+  attackSlowSec?: number;
+  gearSlowSec?: number;
   enemyId: number;
   dmg: number;
   guardDmg: number;

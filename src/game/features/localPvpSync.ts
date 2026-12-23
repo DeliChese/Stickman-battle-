@@ -37,6 +37,7 @@ export interface RemoteFighterSnapshot {
   invincible: boolean;
   stunTimer: number;
   slowTimer: number;
+  attackSlowTimer?: number;
   flashTimer: number;
   meta: PvpHeroVisualMeta;
   receivedAt: number;
@@ -268,6 +269,7 @@ export class LocalPvpSyncController {
       invincible: player.invincibleTimer > 0 && (player.state === 'dodge' || player.invincibleTimer > 0.2),
       stunTimer: Math.round(player.stunTimer * 100) / 100,
       slowTimer: Math.round(player.slowTimer * 100) / 100,
+      attackSlowTimer: Math.round((player.attackSlowTimer ?? 0) * 100) / 100,
       flashTimer: Math.round(player.flashTimer * 100) / 100,
       meta,
       fx: fx && fx.length > 0 ? fx : undefined,
@@ -493,6 +495,7 @@ export class LocalPvpSyncController {
     remote.invincibleTimer = t.invincible ? 0.12 : 0;
     remote.stunTimer = t.stunTimer;
     remote.slowTimer = t.slowTimer;
+    remote.attackSlowTimer = t.attackSlowTimer ?? 0;
     if (t.flashTimer > remote.flashTimer) {
       remote.flashTimer = t.flashTimer;
     }

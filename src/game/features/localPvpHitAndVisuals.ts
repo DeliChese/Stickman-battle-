@@ -1,3 +1,4 @@
+import { applyGearAttackSlow } from './gearOnHitControl';
 import type { StickmanGameEngine } from '../engine';
 import { PvpHitPacket } from './localPvpTypes';
 import { sound } from '../audio';
@@ -165,6 +166,7 @@ export function pvpVis_applyPvpHitEffects(eng: StickmanGameEngine, p: Fighter, r
     p.vy = Math.min(p.vy, hit.kbY);
   }
   if (!controlImmune && hit.slowSec > 0) p.slowTimer = Math.max(p.slowTimer, hit.slowSec);
+  applyGearAttackSlow(p, { onHitAttackSlowSec: hit.attackSlowSec ?? 0 }, controlImmune);
   if (hit.burnSec > 0) {
     p.burnTimer = Math.max(p.burnTimer, hit.burnSec);
     p.burnDps = Math.max(p.burnDps, hit.burnDps);
@@ -366,7 +368,7 @@ export function pvpVis_updateRemotePvpVisuals(eng: StickmanGameEngine, f: Fighte
       hasMagicStaff: f.hasMagicStaff,
       hasMageHood: f.stance === 'aether',
       aetherShieldActive: Boolean(meta.aetherStorm),
-      isSlowed: Boolean(f.slowTimer || f.aodawaSlamSlow || f.bossControlSlowTimer || f.aodawaWeaken),
+      isSlowed: Boolean(f.slowTimer || f.attackSlowTimer || f.aodawaSlamSlow || f.bossControlSlowTimer || f.aodawaWeaken),
       isBurning: f.burnTimer > 0,
       isElectrified: f.electrifiedTimer > 0 || (f.shockTimer ?? 0) > 0,
       hasMechaGauntlets: f.stance === 'takayo',

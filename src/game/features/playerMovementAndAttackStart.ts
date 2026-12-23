@@ -1,3 +1,4 @@
+import { gearAttackSpeedMultiplier } from './gearOnHitControl';
 import { rescueParty } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter, ARENA_CENTER_X, JUMP_VELOCITY, DODGE_SPEED } from '../engineTypes';
@@ -538,7 +539,7 @@ export function movRt_beginAttack(eng: StickmanGameEngine, f: Fighter, spec: Att
         eng.mapPhysics.getPlayerAttackSpeedMult() *
         (eng.terrain.natural.active('fatigue') ? NATURAL_HAZARDS.attackSpeedMultiplier : 1)
       : (isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * eng.mapPhysics.getEnemyAttackSpeedMult(f.id, f.isBoss)) *
-    juraenSpeed * archerySpeed * kenseiBasicSpeed) * tacticalAtkAnimMult * traitAtkAnimMult;
+    juraenSpeed * archerySpeed * kenseiBasicSpeed * gearAttackSpeedMultiplier(f)) * tacticalAtkAnimMult * traitAtkAnimMult;
   if (f.isPlayer && eng.characterId === 'ronin') {
     eng.roninConnected = false;
     eng.roninEntry = eng.combatFeel.counterCritTimer > 0 ? 'riposte'

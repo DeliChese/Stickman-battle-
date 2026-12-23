@@ -1,3 +1,4 @@
+import { gearAttackSpeedMultiplier } from './gearOnHitControl';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter, JUMP_VELOCITY, GRAVITY } from '../engineTypes';
 import { isFlyingArchetype, updateFlyingEnemyAI } from './flyingEnemyAi';
@@ -363,7 +364,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     return;
   }
 
-  e.aiCooldown -= dt * (eng.isStageEnemy(e) ? PVE_BALANCE.stageRecoveryRate : 1) + (punishOpening ? dt * 0.35 : 0);
+  e.aiCooldown -= (dt * (eng.isStageEnemy(e) ? PVE_BALANCE.stageRecoveryRate : 1) + (punishOpening ? dt * 0.35 : 0)) * gearAttackSpeedMultiplier(e);
   e.aiStrafeTimer -= dt;
   if (e.aiStrafeTimer <= 0) {
     e.aiStrafeDir = battleRandom() < 0.5 ? 1 : -1;

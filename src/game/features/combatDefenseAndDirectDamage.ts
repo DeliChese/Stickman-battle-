@@ -1,3 +1,4 @@
+import { applyGearAttackSlow } from './gearOnHitControl';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter } from '../engineTypes';
 import { TAKAYO_ROBOT_BONUS_MAGIC_ARMOR } from '../heroes/takayo';
@@ -32,6 +33,7 @@ export function cmbDef_applyMagicDamage(eng: StickmanGameEngine, attacker: Fight
   }
   target.flashTimer = 0.1;
   if (attacker.isPlayer && !target.isPlayer) {
+    applyGearAttackSlow(target, eng.stats, eng.isFighterControlImmune(target));
     const takiiroLs =
       eng.characterId === 'takiiro' ? eng.takiiro.getSpatialLifestealBonus(eng.stats.heroLevel) : 0;
     const totalLifesteal = eng.stats.lifestealPct + eng.relicMods.lifestealPct + takiiroLs;

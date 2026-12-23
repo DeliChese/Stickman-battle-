@@ -76,7 +76,7 @@ export function isLimitedGearRarity(rarity?: ItemRarity): boolean {
 }
 
 export const GEAR_SLOT_LABELS: Record<GearSlotType, { labelVi: string; shortVi: string; desc: string }> = {
-  weapon: { labelVi: 'Vũ Khí (Công)', shortVi: 'Vũ Khí', desc: 'Tăng ATK, Xuyên, CRIT hoặc Hút Máu' },
+  weapon: { labelVi: 'Vũ Khí (Công)', shortVi: 'Vũ Khí', desc: 'Tăng ATK, Tốc Đánh, Xuyên, CRIT hoặc Làm Chậm' },
   armor: { labelVi: 'Giáp (Thủ/Sinh Tồn)', shortVi: 'Giáp', desc: 'Tăng HP, Giáp, Giáp Phép & Khiên' },
   mobility: { labelVi: 'Cơ Động (Hồi Chiêu)', shortVi: 'Cơ Động', desc: 'Tăng Tốc Chạy, Tốc Đánh & Giảm CD' },
   core: { labelVi: 'Lõi Cổ Vật', shortVi: 'Lõi', desc: 'Năng Lượng, CRIT, Hiệu ứng & Đột phá' },
@@ -129,6 +129,7 @@ export interface GearStatModifiers {
   openingShieldPct?: number; // e.g. 0.15 = shield equal to 15% Max HP at start of round/wave
   onHitBurnDps?: number; // burn damage per second for 2.5s
   onHitSlowSec?: number; // slow duration on hit
+  onHitAttackSlowSec?: number; // -15% attack speed on hit (-7.5% for bosses), refreshes without stacking
   lowHpDmgBonus?: number; // bonus damage mult when HP < 50%
   reflectPct?: number;
   burstMitigationPct?: number; // reduces single-hit excess damage above 20% Max HP

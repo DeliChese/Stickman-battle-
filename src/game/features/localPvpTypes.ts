@@ -149,6 +149,7 @@ export interface PvpStatePacket {
   invincible: boolean;
   stunTimer: number;
   slowTimer: number;
+  attackSlowTimer?: number;
   flashTimer: number;
   meta?: PvpHeroVisualMeta;
   fx?: PvpLiveFxItem[];
@@ -188,6 +189,7 @@ export interface PvpHitPacket {
   kbY: number;
   stunSec: number;
   slowSec: number;
+  attackSlowSec?: number;
   burnDps: number;
   burnSec: number;
   shockSec?: number;

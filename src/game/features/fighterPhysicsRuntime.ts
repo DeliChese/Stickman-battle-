@@ -93,6 +93,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   f.enemyDodgeCooldown = Math.max(0, f.enemyDodgeCooldown - dt);
   f.blockCooldown = Math.max(0, f.blockCooldown - dt);
   f.slowTimer = Math.max(0, f.slowTimer - controlDt);
+  f.attackSlowTimer = Math.max(0, (f.attackSlowTimer ?? 0) - controlDt);
   f.freezeTimer = Math.max(0, (f.freezeTimer ?? 0) - controlDt);
   f.freezeImmuneTimer = Math.max(0, (f.freezeImmuneTimer ?? 0) - dt);
   if ((f.frostStacks ?? 0) > 0) {

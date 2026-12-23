@@ -218,6 +218,17 @@ export function buildSimpleStatSummary(
     });
   }
 
+  if (after.onHitAttackSlowSec > 0) {
+    candidates.push({
+      weight: 33,
+      tag: {
+        key: 'attackSlow',
+        text: `Giảm 15% tốc đánh địch ${after.onHitAttackSlowSec.toFixed(1)}s (Boss: 7,5%)`,
+        accent: '#a5b4fc',
+      },
+    });
+  }
+
   candidates.sort((a, b) => b.weight - a.weight);
 
   return {

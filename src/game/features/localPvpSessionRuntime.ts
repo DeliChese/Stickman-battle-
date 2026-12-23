@@ -77,6 +77,7 @@ export function pvpSes_duelSide(eng: StickmanGameEngine) : DuelSide {
       const { x, y, vx, vy, facing, hp, maxHp, state, stateTime, stateDuration,
         stunTimer, invincibleTimer, slowTimer, dodgeDir, dodgeStyle, deathStyle } = eng.player;
       return { x, y, vx, vy, facing, hp, maxHp, state, stateTime, stateDuration,
+        attackSlowTimer: eng.player.attackSlowTimer ?? 0,
         stunTimer, invincibleTimer, slowTimer, shield: eng.playerShield, energy: eng.energy,
         e: eng.skillECooldown, q: eng.skillQCooldown, dodge: eng.dodgeCooldown, attack: eng.attackCooldown,
         dodgeDir, dodgeStyle, deathStyle, denraiStealthed: eng.characterId === 'denrai' && eng.denraiStealthTimer > 0 };

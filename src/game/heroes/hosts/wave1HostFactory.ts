@@ -1,3 +1,4 @@
+import { applyGearAttackSlow } from '../../features/gearOnHitControl';
 import type { StickmanGameEngine } from '../../engine';
 import type { AttackSpec } from '../../attacks';
 import { PLAYER_ATTACKS } from '../../attacks';
@@ -429,6 +430,7 @@ export function w1_applyNewHeroDirectDamage(eng: StickmanGameEngine, enemyId: nu
   if (eng.stats.onHitSlowSec > 0) {
     target.slowTimer = Math.max(target.slowTimer, eng.stats.onHitSlowSec);
   }
+  applyGearAttackSlow(target, eng.stats, eng.isFighterControlImmune(target));
   if (eng.stats.onHitBurnDps > 0) {
     target.burnTimer = Math.max(target.burnTimer, 2.5);
     if (eng.stats.onHitBurnDps >= target.burnDps) target.burnOwner = eng.characterId;

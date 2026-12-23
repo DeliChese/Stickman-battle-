@@ -140,7 +140,7 @@ export function rndRt_renderFighterFrame(
       aetherShieldActive:
         f.stance === 'aether' &&
         (f.isPlayer ? eng.aetherStormTimer > 0 : eng.duelAi.isBuffActive('aether')),
-      isSlowed: Boolean(f.slowTimer || f.aodawaSlamSlow || f.bossControlSlowTimer || f.aodawaWeaken),
+      isSlowed: Boolean(f.slowTimer || f.attackSlowTimer || f.aodawaSlamSlow || f.bossControlSlowTimer || f.aodawaWeaken),
       isFrozen: (f.freezeTimer ?? 0) > 0,
       frostStacks: f.frostStacks ?? 0,
       mutantForm: f.mutantForm,

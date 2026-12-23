@@ -3,7 +3,7 @@
 > Tài liệu thống nhất tầm nhìn, bản sắc gameplay, dàn 27 nhân vật, 21 thực thể Bestiary, chế độ chơi, hệ thống trang bị/ngọc/kinh tế, ngôn ngữ hình ảnh (VFX) và âm thanh (SFX) cho dự án **Stickman Battle (PixiJS v8 WebGPU/WebGL + React · Desktop Web)**.
 >
 > **Các tài liệu chi tiết đồng bộ cùng GDD:**
-> - Bảng chỉ số, tiến cấp Lv.1→Lv.5, Gacha & 58 Trang Bị / 15 Ngọc / 2 Thẻ Cầu Vồng: [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md)
+> - Bảng chỉ số, tiến cấp Lv.1→Lv.5, Gacha & 68 Trang Bị / 15 Ngọc / 4 Thẻ Cầu Vồng: [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md)
 > - Bảng tra cứu 27 tướng & phân bổ module: [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
 > - Bách khoa 16 quái & 5 Boss + 12 Traits: [`docs/ENEMY_AND_BOSS_CODEX.md`](docs/ENEMY_AND_BOSS_CODEX.md)
 > - Đặc tả kiến trúc, vòng lặp engine, LAN & lưu trữ: [`docs/GAME_ARCHITECTURE_SPEC.md`](docs/GAME_ARCHITECTURE_SPEC.md)
@@ -222,7 +222,7 @@
 
 ## 6. Trang Bị, Ngọc, Kinh Tế, Lưu Trữ & Âm Thanh
 
-- **Build Đồ (`4` Slot Trang Bị + `3` Ô Vòng Ngọc):** `weapon`, `armor`, `mobility`, `core` + `crimson`, `azure`, `amber`. Tổng cộng **`58` trang bị**, **`15` vòng ngọc** và **`2` thẻ Cầu Vồng** (*Lăng Kính Hồi Sinh* & *Ấn Phổ Quang*). Giới hạn tối đa **`1` món Thần Thoại hoặc Cầu Vồng** mỗi bộ đồ; mỗi bản sao trong kho chỉ lắp cho một tướng tại một thời điểm. Bổ sung 6 món chống sốc ST, chống CRIT và hồi năng lượng/mana tự động.
+- **Build Đồ (`4` Slot Trang Bị + `3` Ô Vòng Ngọc):** `weapon`, `armor`, `mobility`, `core` + `crimson`, `azure`, `amber`. Tổng cộng **`68` trang bị** (gồm **`4` thẻ Cầu Vồng**: *Lăng Kính Hồi Sinh*, *Ấn Phổ Quang*, *Song Nhận Thất Sắc*, *Hài Cực Quang*) và **`15` vòng ngọc**. Giới hạn tối đa **`1` món Thần Thoại hoặc Cầu Vồng** mỗi bộ đồ; mỗi bản sao trong kho chỉ lắp cho một tướng tại một thời điểm. Có các lựa chọn tốc đánh ở cả 4 ô, vũ khí nặng giảm tốc bản thân và trang bị làm chậm địch khi đánh trúng. Giảm tốc đánh từ trang bị: `15%`, Boss `7.5%`, tối đa `1.2s`, chỉ làm mới thời gian, không cộng dồn; không làm gián đoạn đòn đang thi triển. Giữ trần tốc đánh `1.65×` và chuyên môn `24+5`. Xem [bảng cân bằng trang bị tốc đánh](docs/GEAR_TEMPO_BALANCE_2026-12.md).
 - **Xu Vàng:** Tên tiền tệ hiển thị mới của Souls, tỷ lệ **1:1**. `GoldAmount.tsx` dùng chung hình đồng xu cho số dư, giá và phần thưởng trên UI; nhãn/toast combat dùng Xu Vàng. Dữ liệu vẫn lưu ở `souls` trong save v2 (`stickman_battle_save_v1`) và tài khoản LAN SQLite; giữ nguyên giá, tỷ lệ rơi, thưởng và tiến độ. Từ chỉ linh hồn trong cốt truyện/tên kỹ năng giữ nguyên.
 - **Khởi Đầu Tài Khoản Mới:** Mở khóa miễn phí **Kazetsu (Hạng `B`, Lv.1/5)**, **`180 Xu Vàng`** (`STARTER_SOULS`), `0 Ngọc Lục Bảo` và bộ đồ Thường khởi đầu.
 - **Chiêu Mộ Tướng (`280` ×1 / `2,520` ×10 · `3 SS · 5 S+ · 6 S · 6 A+ · 4 A · 3 B` — Phương án A giảm lạm phát):**

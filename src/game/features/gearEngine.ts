@@ -73,6 +73,7 @@ export interface ComputedPlayerStats {
   openingShieldPct: number;
   onHitBurnDps: number;
   onHitSlowSec: number;
+  onHitAttackSlowSec: number;
   lowHpDmgBonus: number;
   reflectPct: number;
   // Hero-specific 5-level passive progression multipliers
@@ -119,6 +120,7 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     openingShieldPct: 0,
     onHitBurnDps: 0,
     onHitSlowSec: 0,
+    onHitAttackSlowSec: 0,
     lowHpDmgBonus: 0,
     reflectPct: 0,
     burstMitigationPct: 0,
@@ -152,6 +154,7 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     if (m.openingShieldPct) agg.openingShieldPct += m.openingShieldPct;
     if (m.onHitBurnDps) agg.onHitBurnDps = Math.max(agg.onHitBurnDps, m.onHitBurnDps);
     if (m.onHitSlowSec) agg.onHitSlowSec = Math.max(agg.onHitSlowSec, m.onHitSlowSec);
+    if (m.onHitAttackSlowSec) agg.onHitAttackSlowSec = Math.max(agg.onHitAttackSlowSec, m.onHitAttackSlowSec);
     if (m.lowHpDmgBonus) agg.lowHpDmgBonus += m.lowHpDmgBonus;
     if (m.reflectPct) agg.reflectPct += m.reflectPct;
     if (m.burstMitigationPct) agg.burstMitigationPct += m.burstMitigationPct;
@@ -420,6 +423,7 @@ export function computeHeroStatsWithLoadout(
     openingShieldPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.openingShieldPct, (m.openingShieldPct ?? 0) + cMods.openingShieldPct)),
     onHitBurnDps: Math.max(0, m.onHitBurnDps ?? 0),
     onHitSlowSec: Math.max(0, m.onHitSlowSec ?? 0),
+    onHitAttackSlowSec: Math.min(1.2, Math.max(0, m.onHitAttackSlowSec ?? 0)),
     lowHpDmgBonus: Math.max(0, m.lowHpDmgBonus ?? 0),
     reflectPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.reflectPct, (m.reflectPct ?? 0) + cMods.reflectPct)),
     heroLevel: lvBonus.level,

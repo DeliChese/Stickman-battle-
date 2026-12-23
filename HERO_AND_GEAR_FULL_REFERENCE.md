@@ -248,19 +248,19 @@
 
 ## 4. Gear, Runes & Rainbow Cards Catalog
 
-- **Total Gear Items:** 58
+- **Total Gear Items:** 68
 - **Total Runes:** 15
-- **Rainbow Mythic Cards:** 2
+- **Rainbow Mythic Cards:** 4
 
 ### Gear Items
 
 | ID | Name | Slot | Rarity | Price | Stat Lines |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | `wpn_iron_edge` | Kiếm Thép Rèn | weapon | common | 165 | +3% ATK |
-| `wpn_azure_blade` | Lưỡi Lam Quang | weapon | rare | 360 | +4% ATK; +2,4% Tỉ lệ chí mạng |
+| `wpn_azure_blade` | Lưỡi Lam Quang | weapon | rare | 360 | +3% ATK; +2,4% Tỉ lệ chí mạng; +3% Tốc đánh |
 | `wpn_blood_dagger` | Dao Huyết Tế | weapon | rare | 390 | +4% ATK; +1,5% Hút máu; −5,6% Máu tối đa |
-| `wpn_siege_cleaver` | Đại Đao Phá Thành | weapon | epic | 720 | +6% ATK; +6,4% Xuyên giáp; +6,4% Xuyên giáp phép |
-| `wpn_obsidian_sunder` | Hắc Ấn Phá Giáp | weapon | epic | 750 | +6% ATK; +7% Xuyên giáp; +7% Xuyên giáp phép; −4,8% Tốc đánh |
+| `wpn_siege_cleaver` | Đại Đao Phá Thành | weapon | epic | 720 | +8% ATK; +6,4% Xuyên giáp; +6,4% Xuyên giáp phép; −2,5% Tốc đánh |
+| `wpn_obsidian_sunder` | Hắc Ấn Phá Giáp | weapon | epic | 750 | +10% ATK; +10% Xuyên giáp; +10% Xuyên giáp phép; −6% Tốc đánh; −3% Tốc chạy |
 | `wpn_astral_saber` | Tinh Thần Kiếm Phách | weapon | legendary | 1320 | +8% ATK; +5,5% Tỉ lệ chí mạng; +8,8% Sát thương chí mạng; +2,5% Máu tối đa hồi khi hạ địch |
 | `wpn_crimson_reaper` | Huyết Ma Đoạn Hồn | weapon | legendary | 1380 | +8% ATK; +3,5% Hút máu; −8,8% Máu tối đa; +6% Sát thương khi dưới nửa máu |
 | `wpn_mythic_godslayer` | Thiên Ma Sát Thần | weapon | mythic | 2475 | +10% ATK; +7% Tỉ lệ chí mạng; +12% Sát thương chí mạng; −7 Giáp; −7 Giáp phép; +4 Sát thương đốt mỗi giây trong 2,5 giây |
@@ -287,7 +287,9 @@
 | `cor_void_overdrive` | Quá Tải Hư Vô | core | legendary | 1395 | +8% ATK; +9% Xuyên giáp; +9% Xuyên giáp phép; +10% Tích năng lượng; −8% Máu tối đa |
 | `cor_mythic_elder_heart` | Trái Tim Cổ Thần | core | mythic | 2520 | +10% ATK; +20 HP; +7% Tỉ lệ chí mạng; +10% Sát thương chí mạng; +4% Hút máu; +10% Tích năng lượng; +0,4 giây Làm chậm khi đánh trúng; +3,2% Máu tối đa hồi khi hạ địch |
 | `wpn_eclipse_blade` | Kiếm Nhật Thực | weapon | mythic | 2475 | +9% ATK; +4% Tỉ lệ chí mạng |
-| `wpn_thunderheart` | Lưỡi Lôi Tâm | weapon | mythic | 2475 | +7% ATK; +7% Tốc đánh |
+| `wpn_thunderheart` | Lưỡi Lôi Tâm | weapon | mythic | 2475 | +6% ATK; +10% Tốc đánh |
+| `wpn_tempest_twins` | Song Đao Cuồng Phong | weapon | mythic | 2475 | +6% ATK; +13% Tốc đánh; −5 Giáp; −5 Giáp phép |
+| `arm_stormweave` | Áo Dệt Lôi Quang | armor | mythic | 2475 | +6% Máu tối đa; +8 Giáp phép; +8% Tốc đánh |
 | `wpn_bloodmoon` | Huyết Nguyệt Đao | weapon | mythic | 2475 | +7% ATK; +4% Hút máu; +6% Sát thương khi dưới nửa máu; −6% Máu tối đa |
 | `arm_dark_mirror` | Giáp Gương Đen | armor | mythic | 2475 | +8% Máu tối đa; +5 Giáp; +12% Sát thương trực tiếp phản lại |
 | `arm_ash_bastion` | Thành Lũy Tro | armor | mythic | 2475 | +9% Máu tối đa; +7% Máu tối đa làm khiên đầu đợt/hiệp |
@@ -295,25 +297,33 @@
 | `mob_meteor_treads` | Hài Sao Băng | mobility | mythic | 2475 | +9% Tốc chạy; +4% Tốc đánh |
 | `mob_void_steps` | Bước Chân Hư Không | mobility | mythic | 2475 | +6% Tốc chạy; +10% Tốc né |
 | `cor_spring_heart` | Tim Suối Nguồn | core | mythic | 2475 | +8% Máu tối đa; +3% Máu tối đa hồi khi hạ địch; +2% Hút máu |
-| `cor_lightning_coil` | Lõi Dẫn Sét | core | mythic | 2475 | +6% ATK; +13% Tích năng lượng |
+| `cor_lightning_coil` | Lõi Dẫn Sét | core | mythic | 2475 | +4% ATK; +6% Tốc đánh; +10% Tích năng lượng |
+| `arm_mythic_bastion_heart` | Thánh Khải Bất Xâm | armor | mythic | 2475 | +8% Máu tối đa; +8 Giáp; +8 Giáp phép; +22% Chống sốc sát thương; +22% Chống CRIT; +6% Máu tối đa làm khiên đầu đợt/hiệp |
+| `cor_mythic_eternal_font` | Lõi Vĩnh Tuyền | core | mythic | 2475 | +6% Máu tối đa; −6% Hồi chiêu; +10% Tích năng lượng; +4,5/s Hồi NL/Mana/giây; +10% Chống sốc sát thương; +12% Chống CRIT |
+| `wpn_glacial_maul` | Trọng Chùy Băng Ngục | weapon | legendary | 1350 | +12% ATK; +0,7 giây Làm chậm khi đánh trúng; +1,2 giây Giảm 15% tốc đánh địch khi trúng (Boss: 7,5%); −6% Tốc đánh; −3% Tốc chạy |
+| `arm_frostguard` | Giáp Hàn Vệ | armor | legendary | 1350 | +12 HP; +6 Giáp; +1 giây Giảm 15% tốc đánh địch khi trúng (Boss: 7,5%); −4% Tốc chạy |
+| `cor_tempo_heart` | Lõi Nhịp Chiến | core | legendary | 1350 | +8% Tốc đánh; +7% Tích năng lượng; −3% Hồi chiêu |
 | `wpn_cloudpiercer` | Thương Xuyên Vân | weapon | legendary | 1350 | +7% ATK; +6% Xuyên giáp |
 | `cor_tidal_charm` | Bùa Triều Hồi | core | legendary | 1350 | +6% Máu tối đa; +2,5% Hút máu |
 | `arm_stonescale` | Khiên Vảy Đá | armor | legendary | 1350 | +8 Giáp; +5% Máu tối đa |
 | `mob_headwind` | Hài Gió Ngược | mobility | legendary | 1350 | +7% Tốc chạy; +4% Tốc né |
 | `cor_amber_core` | Lõi Hổ Phách | core | legendary | 1350 | +6% Máu tối đa; +5 Giáp phép |
-| `wpn_serrated` | Kiếm Răng Cưa | weapon | epic | 735 | +5% ATK; +2% Tỉ lệ chí mạng |
+| `arm_ironveil_anti_crit` | Chiến Khải Phá Ám | armor | legendary | 1350 | +18 HP; +7 Giáp; +6 Giáp phép; +18% Chống CRIT; +12% Chống sốc sát thương |
+| `cor_astral_chalice` | Chén Thánh Tụ Nguyên | core | legendary | 1350 | +5% ATK; −5% Hồi chiêu; +8% Tích năng lượng; +3,4/s Hồi NL/Mana/giây |
+| `wpn_gale_fangs` | Nanh Gió Song Nhận | weapon | epic | 735 | +3% ATK; +6% Tốc đánh |
+| `wpn_frost_saber` | Kiếm Sương Hàn | weapon | epic | 735 | +4% ATK; +0,6 giây Làm chậm khi đánh trúng; +0,8 giây Giảm 15% tốc đánh địch khi trúng (Boss: 7,5%); −3% Tốc chạy |
+| `mob_duelist_treads` | Hài Đấu Sĩ | mobility | epic | 735 | +4% Tốc chạy; +7% Tốc đánh; −3 Giáp |
+| `wpn_serrated` | Kiếm Răng Cưa | weapon | epic | 735 | +4% ATK; +2% Tỉ lệ chí mạng; +4% Tốc đánh |
 | `arm_drakehide` | Giáp Da Rồng | armor | epic | 735 | +5% Máu tối đa; +3 Giáp |
 | `mob_wayfarer` | Ủng Đường Trường | mobility | epic | 735 | +6% Tốc chạy |
 | `cor_sapling_charm` | Bùa Lá Non | core | epic | 735 | +4% Máu tối đa; +1% Máu tối đa hồi khi hạ địch |
 | `cor_spark_core` | Lõi Tia Lửa | core | epic | 735 | +4% ATK; +3% Tốc đánh |
-| `arm_mythic_bastion_heart` | Thánh Khải Bất Xâm | armor | mythic | 2475 | +8% Máu tối đa; +8 Giáp; +8 Giáp phép; +22% Chống sốc sát thương; +22% Chống CRIT; +6% Máu tối đa làm khiên đầu đợt/hiệp |
-| `cor_mythic_eternal_font` | Lõi Vĩnh Tuyền | core | mythic | 2475 | +6% Máu tối đa; −6% Hồi chiêu; +10% Tích năng lượng; +4,5/s Hồi NL/Mana/giây; +10% Chống sốc sát thương; +12% Chống CRIT |
-| `arm_ironveil_anti_crit` | Chiến Khải Phá Ám | armor | legendary | 1350 | +18 HP; +7 Giáp; +6 Giáp phép; +18% Chống CRIT; +12% Chống sốc sát thương |
-| `cor_astral_chalice` | Chén Thánh Tụ Nguyên | core | legendary | 1350 | +5% ATK; −5% Hồi chiêu; +8% Tích năng lượng; +3,4/s Hồi NL/Mana/giây |
 | `arm_aegis_dampener` | Giáp Triệt Chấn | armor | epic | 735 | +12 HP; +5 Giáp; +14% Chống sốc sát thương |
 | `cor_mana_wellspring` | Suối Nguồn Linh Lực | core | epic | 735 | +8 HP; +6% Tích năng lượng; +2,2/s Hồi NL/Mana/giây |
 | `cor_rainbow_rebirth` | Lăng Kính Hồi Sinh | core | rainbow | 0 | +14% Máu tối đa; +6 Giáp; +6 Giáp phép |
 | `cor_rainbow_spectrum` | Ấn Phổ Quang | core | rainbow | 0 | +13% ATK; +8% Tích năng lượng |
+| `wpn_rainbow_prismatic_edge` | Song Nhận Thất Sắc | weapon | rainbow | 0 | +8% ATK; +12% Tốc đánh; −6% Máu tối đa |
+| `mob_rainbow_aurora` | Hài Cực Quang | mobility | rainbow | 0 | +9% Tốc chạy; +10% Tốc đánh |
 
 ### Runes
 
