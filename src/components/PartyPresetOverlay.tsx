@@ -23,6 +23,7 @@ import {
 } from '../game/features/partyPresets';
 import type { CharacterId, HeroRole } from '../game/types';
 import { TierBadge } from './TierBadge';
+import { publicUrl } from '../utils/publicUrl';
 
 interface PartyPresetOverlayProps {
   characterId: CharacterId;
@@ -208,13 +209,13 @@ export function PartyPresetOverlay({
                   <div className="ppo-preset-avatars">
                     <img
                       className="ppo-mini-avatar"
-                      src={`/assets/pvp-portraits/${slot.leader}.png`}
+                      src={publicUrl(`assets/pvp-portraits/${slot.leader}.png`)}
                       alt={CHARACTER_DEFINITIONS[slot.leader]?.name ?? slot.leader}
                     />
                     {slot.reserve ? (
                       <img
                         className="ppo-mini-avatar"
-                        src={`/assets/pvp-portraits/${slot.reserve}.png`}
+                        src={publicUrl(`assets/pvp-portraits/${slot.reserve}.png`)}
                         alt={CHARACTER_DEFINITIONS[slot.reserve]?.name ?? slot.reserve}
                       />
                     ) : (
@@ -314,7 +315,7 @@ export function PartyPresetOverlay({
 
                 <div
                   className="ppo-portrait-wrap"
-                  style={{ backgroundImage: `url(/assets/pvp-portraits/${leaderDef.id}.png)` }}
+                  style={{ backgroundImage: `url(${publicUrl(`assets/pvp-portraits/${leaderDef.id}.png`)})` }}
                 >
                   <div className="ppo-hero-name-row">
                     <strong className="font-display">{leaderDef.name}</strong>
@@ -399,7 +400,7 @@ export function PartyPresetOverlay({
                   <>
                     <div
                       className="ppo-portrait-wrap"
-                      style={{ backgroundImage: `url(/assets/pvp-portraits/${reserveDef.id}.png)` }}
+                      style={{ backgroundImage: `url(${publicUrl(`assets/pvp-portraits/${reserveDef.id}.png`)})` }}
                     >
                       <div className="ppo-hero-name-row">
                         <strong className="font-display">{reserveDef.name}</strong>
@@ -517,7 +518,7 @@ export function PartyPresetOverlay({
                     className={`ppo-roster-item ${inSlotLabel ? 'in-slot' : ''}`}
                     onClick={() => handlePickHero(def.id)}
                   >
-                    <img src={`/assets/pvp-portraits/${def.id}.png`} alt={def.name} />
+                    <img src={publicUrl(`assets/pvp-portraits/${def.id}.png`)} alt={def.name} />
                     <div className="ppo-roster-info">
                       <div className="ppo-roster-name">
                         <span>{def.name}</span>

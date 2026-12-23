@@ -55,7 +55,7 @@
 | :--- | ---: | ---: |
 | `src/game/engine.ts` | 2966 | 140.1 |
 | `src/data/attacks/coreHeroes.json` | 2064 | 46.8 |
-| `src/game/vfx.ts` | 2004 | 66.2 |
-| `src/game/features/heroCircuitGrid.ts` | 1931 | 62.6 |
+| `src/game/vfx.ts` | 2005 | 66.3 |
+| `src/game/features/heroCircuitGrid.ts` | 1933 | 62.7 |
 | `src/data/attacks/wave2Heroes.json` | 1706 | 37.9 |
 | `src/game/fighterRenderer.ts` | 1645 | 67.4 |

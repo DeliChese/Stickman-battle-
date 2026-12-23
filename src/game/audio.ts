@@ -1,4 +1,5 @@
 import bundledSfxUrls from 'virtual:public-sfx';
+import { publicUrl } from '../utils/publicUrl';
 import { CharacterId } from './types';
 import type { SonLamId } from './heroes/sonLamAttacks';
 import type { HeroSfxHost } from './audio/heroSfxTypes';
@@ -130,8 +131,9 @@ const BGM_SCENES: readonly BgmScene[] = ['lobby', 'battle', 'boss', 'duel'];
 
 function indexBundledSfx(): Map<SoundKey, string[]> {
   const files = new Map<SoundKey, string[]>();
-  for (const url of bundledSfxUrls) {
-    const key = url.slice('/audio/sfx/'.length).replace(/(?:_?[23])?\.(?:mp3|wav|ogg)$/i, '') as SoundKey;
+  for (const rawUrl of bundledSfxUrls) {
+    const key = rawUrl.slice('/audio/sfx/'.length).replace(/(?:_?[23])?\.(?:mp3|wav|ogg)$/i, '') as SoundKey;
+    const url = publicUrl(rawUrl);
     const variants = files.get(key) ?? [];
     variants.push(url);
     files.set(key, variants);
@@ -370,7 +372,7 @@ export class SoundEngine {
 
     this.bgmManifestPromise = (async () => {
       try {
-        const res = await fetch('/audio/bgm/tracks.json');
+        const res = await fetch(publicUrl('audio/bgm/tracks.json'));
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
           const manifest = (await res.json()) as BgmManifest;
@@ -380,7 +382,7 @@ export class SoundEngine {
               if (Array.isArray(list)) {
                 this.bgmPoolByScene[scene] = list
                   .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
-                  .map((file) => (file.startsWith('/') ? file : `/audio/bgm/${file}`));
+                  .map((file) => (file.startsWith('/') ? publicUrl(file) : publicUrl(`audio/bgm/${file}`)));
               }
             }
           }
@@ -389,7 +391,7 @@ export class SoundEngine {
               if (!Array.isArray(files)) continue;
               const urls = files
                 .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
-                .map((file) => (file.startsWith('/') ? file : `/audio/sfx/${file}`));
+                .map((file) => (file.startsWith('/') ? publicUrl(file) : publicUrl(`audio/sfx/${file}`)));
               if (urls.length > 0) {
                 const soundKey = key as SoundKey;
                 this.sfxVariantsByKey.set(soundKey, [...new Set([...(this.sfxVariantsByKey.get(soundKey) ?? []), ...urls])]);
@@ -413,14 +415,14 @@ export class SoundEngine {
 
     const existing = new Set(this.bgmPoolByScene[scene]);
     const candidates: string[] = [
-      `/audio/bgm/${scene}.mp3`,
-      `/audio/bgm/${scene} .mp3`,
-      `/audio/bgm/${scene}.ogg`,
-      `/audio/bgm/${scene}.wav`,
+      publicUrl(`audio/bgm/${scene}.mp3`),
+      publicUrl(`audio/bgm/${scene} .mp3`),
+      publicUrl(`audio/bgm/${scene}.ogg`),
+      publicUrl(`audio/bgm/${scene}.wav`),
     ];
     for (let i = 1; i <= 5; i++) {
-      candidates.push(`/audio/bgm/${scene}_${i}.mp3`);
-      candidates.push(`/audio/bgm/${scene}${i}.mp3`);
+      candidates.push(publicUrl(`audio/bgm/${scene}_${i}.mp3`));
+      candidates.push(publicUrl(`audio/bgm/${scene}${i}.mp3`));
     }
 
     const toCheck = candidates.filter((c) => !existing.has(c));
@@ -456,7 +458,7 @@ export class SoundEngine {
 
   private preloadKnownSfx(ctx: AudioContext): void {
     for (const [key, urls] of this.sfxVariantsByKey) {
-      const base = `/audio/sfx/${key}.mp3`;
+      const base = publicUrl(`audio/sfx/${key}.mp3`);
       for (const url of urls) {
         if (url === base) this.loadBaseSfx(key, ctx);
         else void this.loadSfxVariant(url, ctx);
@@ -634,7 +636,7 @@ export class SoundEngine {
 
   private getCustomCandidatesForKey(key: SoundKey): string[] {
     const registered = this.sfxVariantsByKey.get(key);
-    const base = `/audio/sfx/${key}.mp3`;
+    const base = publicUrl(`audio/sfx/${key}.mp3`);
     if (registered && registered.length > 0) {
       return registered.includes(base) ? registered : [base, ...registered];
     }
@@ -695,7 +697,7 @@ export class SoundEngine {
   }
 
   private loadBaseSfx(key: SoundKey, ctx: AudioContext): void {
-    const baseUrl = `/audio/sfx/${key}.mp3`;
+    const baseUrl = publicUrl(`audio/sfx/${key}.mp3`);
     if (this.customBuffers.has(baseUrl)) return;
     this.customBuffers.set(baseUrl, 'loading');
     void this.loadCustomBufferForKey(key, baseUrl, ctx);
@@ -703,7 +705,7 @@ export class SoundEngine {
 
   private async loadCustomBufferForKey(key: SoundKey, primaryUrl: string, ctx: AudioContext): Promise<void> {
     for (const ext of ['mp3', 'wav', 'ogg']) {
-      const buffer = await this.fetchAudioBuffer(`/audio/sfx/${key}.${ext}`, ctx);
+      const buffer = await this.fetchAudioBuffer(publicUrl(`audio/sfx/${key}.${ext}`), ctx);
       if (buffer) {
         this.customBuffers.set(primaryUrl, buffer);
         return;
@@ -720,7 +722,7 @@ export class SoundEngine {
 
   private async probeExtraSfxVariants(key: SoundKey, ctx: AudioContext): Promise<void> {
     const registered = this.sfxVariantsByKey.get(key) ?? [];
-    const urls = ['_2', '_3', '2', '3'].map((suffix) => `/audio/sfx/${key}${suffix}.mp3`);
+    const urls = ['_2', '_3', '2', '3'].map((suffix) => publicUrl(`audio/sfx/${key}${suffix}.mp3`));
     const found = await Promise.all(urls.filter((url) => !registered.includes(url)).map(async (url) => {
       if (!await this.checkAudioUrlExists(url)) return null;
       await this.loadSfxVariant(url, ctx);

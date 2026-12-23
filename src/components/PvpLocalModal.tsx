@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TierBadge } from './TierBadge';
+import { publicUrl } from '../utils/publicUrl';
 import {
   Check,
   Copy,
@@ -56,7 +57,7 @@ function RevealPortrait({ heroId, portrait }: { heroId: CharacterId; portrait?: 
   const noStaticPortrait =
     heroId === 'centone' || heroId === 'boeshoko' ||
     heroId === 'moutte' || heroId === 'kohano' || heroId === 'enader' || heroId === 'takiiro';
-  const src = portrait ?? (noStaticPortrait ? undefined : `/assets/pvp-portraits/${heroId}.png`);
+  const src = portrait ?? (noStaticPortrait ? undefined : publicUrl(`assets/pvp-portraits/${heroId}.png`));
   return (
     <div className="pvp-portrait" style={{ color: hero.accentHex }}>
       {src ? <img src={src} alt={hero.name} /> : <User size={48} aria-hidden="true" />}

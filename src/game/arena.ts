@@ -6,6 +6,7 @@ import astralVoidSpireBg from '../assets/images/astral_void_spire_arena_17974356
 import { ArenaParallaxBackdrop } from './render/arenaParallax';
 import { ArenaThemeId } from './types';
 import { aodawaGroundProfile, aodawaStoneHeight, type AodawaStoneStep } from './heroes/aodawa';
+import { publicUrl } from '../utils/publicUrl';
 
 export const PIXELS_PER_METER = 50;
 export const MAP_LENGTH_METERS = 100;
@@ -35,7 +36,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     name: 'ĐÊM TRĂNG ĐỎ',
     subtitle: 'Đền cổ trăng huyết',
     accentHex: '#f97316',
-    imageUrl: '/backgrounds/crimson_moon.jpg',
+    imageUrl: publicUrl('backgrounds/crimson_moon.jpg'),
     tint: 0xffffff,
     floorLineColor: 0xf97316,
     emberColors: [0xff6b2b, 0xfef08a],
@@ -53,7 +54,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     name: 'RỪNG ANH ĐÀO',
     subtitle: 'Chiều nắng ấm · Cánh hoa bay',
     accentHex: '#f472b6',
-    imageUrl: '/backgrounds/crimson_moon.jpg',
+    imageUrl: publicUrl('backgrounds/crimson_moon.jpg'),
     tint: 0xfbcfe8,
     floorLineColor: 0xf472b6,
     emberColors: [0xf472b6, 0x86efac],
@@ -71,7 +72,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     name: 'ĐỈNH LÔI ĐÀI CỔ',
     subtitle: 'Bão sét cổ đại',
     accentHex: '#38bdf8',
-    imageUrl: '/backgrounds/thunder_citadel.jpg',
+    imageUrl: publicUrl('backgrounds/thunder_citadel.jpg'),
     tint: 0xffffff,
     floorLineColor: 0x38bdf8,
     emberColors: [0x38bdf8, 0xe0f2fe],

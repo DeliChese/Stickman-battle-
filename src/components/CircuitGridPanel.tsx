@@ -1,4 +1,5 @@
 import { GoldAmount } from './GoldAmount';
+import { publicUrl } from '../utils/publicUrl';
 import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import {
   Activity,
@@ -963,7 +964,7 @@ export function CircuitGridPanel({
         <div
           className="cg-hero-banner"
           style={{
-            backgroundImage: `linear-gradient(90deg,#0b111c 18%,rgba(11,17,28,0.45) 75%),url(/assets/pvp-portraits/${characterId}.png)`,
+            backgroundImage: `linear-gradient(90deg,#0b111c 18%,rgba(11,17,28,0.45) 75%),url(${publicUrl(`assets/pvp-portraits/${characterId}.png`)})`,
           }}
         >
           <small>BỘ CHUYÊN MÔN</small>

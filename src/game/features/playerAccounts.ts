@@ -42,6 +42,13 @@ export async function accountRequest<T>(endpoint: string, data?: object, keepali
   }
 }
 
+export function isStaticWebModeError(error: unknown): boolean {
+  return (
+    error instanceof AccountRequestError &&
+    (error.status === 404 || error.status === 405 || error.message === 'Máy chủ này chưa có dịch vụ tài khoản.')
+  );
+}
+
 export function accountErrorMessage(error: unknown): string {
   return error instanceof AccountRequestError ? error.message : 'Không kết nối được với máy chủ game. Hãy thử lại.';
 }

@@ -2,7 +2,7 @@
 import { BattleMark } from './BattleMark';
 import App from '../App';
 import { hasLocalSave, loadSaveData } from '../game/features/relicsAndSave';
-import { accountErrorMessage, accountRequest, AccountProgress, type AccountReply, type PlayerProfile } from '../game/features/playerAccounts';
+import { accountErrorMessage, accountRequest, AccountProgress, isStaticWebModeError, type AccountReply, type PlayerProfile } from '../game/features/playerAccounts';
 import { PasswordField, RecoverySlip } from './AccountFields';
 import './playerAccount.css';
 
@@ -119,6 +119,7 @@ function AccountForm({ onReady, onGuest, serverError, onRetry }: {
 export default function PlayerAccountGate() {
   const [progress, setProgress] = useState<AccountProgress | null | undefined>(undefined);
   const [guest, setGuest] = useState(false);
+  const [staticWebMode, setStaticWebMode] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
@@ -136,6 +137,12 @@ export default function PlayerAccountGate() {
       else setProgress(null);
     }).catch((reason) => {
       if (!current) return;
+      if (isStaticWebModeError(reason)) {
+        setStaticWebMode(true);
+        setGuest(true);
+        setProgress(null);
+        return;
+      }
       setError(accountErrorMessage(reason));
       setProgress(null);
     });
@@ -143,7 +150,7 @@ export default function PlayerAccountGate() {
   }, [attempt]);
 
   if (progress || guest) {
-    return <App progress={progress ?? null} onAccountExit={() => {
+    return <App progress={progress ?? null} staticWebMode={staticWebMode} onAccountExit={() => {
       setProgress(null);
       setGuest(false);
     }} />;

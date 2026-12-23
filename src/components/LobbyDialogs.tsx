@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
-import { KeyRound, LogOut, Music, Settings, SkipForward, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { Download, KeyRound, LogOut, Music, Settings, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
 import { accountErrorMessage, accountRequest, AccountRequestError, type AccountProgress } from '../game/features/playerAccounts';
+import { loadSaveData, normalizeSaveData, saveProgress } from '../game/features/relicsAndSave';
 import { PasswordField, RecoverySlip } from './AccountFields';
 
 function LobbyDialog({ title, icon, onClose, busy = false, children }: {
@@ -78,18 +79,100 @@ export function SettingsDialog({ muted, bgmMuted, bgmLabel, trackCount, onMute, 
   );
 }
 
-export function ProfileDialog({ progress, onExit, onClose }: {
+export function ProfileDialog({ progress, staticWebMode = false, onExit, onClose }: {
   progress: AccountProgress | null;
+  staticWebMode?: boolean;
   onExit: () => void;
   onClose: () => void;
 }) {
   if (progress) return <AccountProfile progress={progress} onExit={onExit} onClose={onClose} />;
+  return <LocalBrowserProfile staticWebMode={staticWebMode} onExit={onExit} onClose={onClose} />;
+}
+
+function LocalBrowserProfile({ staticWebMode, onExit, onClose }: {
+  staticWebMode: boolean;
+  onExit: () => void;
+  onClose: () => void;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  function exportSaveFile() {
+    try {
+      const data = loadSaveData();
+      const date = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `stickman-battle-save-${date}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setError('');
+      setNotice('Đã tải file sao lưu tiến trình.');
+    } catch {
+      setError('Không thể xuất file sao lưu trên trình duyệt này.');
+    }
+  }
+
+  async function importSaveFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setError('');
+    setNotice('');
+    try {
+      const text = await file.text();
+      const parsed: unknown = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setError('File sao lưu không hợp lệ.');
+        return;
+      }
+      const record = parsed as Record<string, unknown>;
+      if (!('version' in record) && !('souls' in record) && !('campaignProgress' in record)) {
+        setError('File không chứa dữ liệu tiến trình Stickman Battle.');
+        return;
+      }
+      const normalized = normalizeSaveData(record);
+      saveProgress(normalized);
+      window.location.reload();
+    } catch {
+      setError('Không đọc được file sao lưu JSON. Hãy kiểm tra lại file.');
+    }
+  }
+
   return (
     <LobbyDialog title="Hồ sơ" icon={<UserRound size={21} />} onClose={onClose}>
       <div className="account-form">
-        <h3>Khách</h3>
-        <p>Tiến trình Khách được lưu trên trình duyệt này. Bạn có thể nhập tiến trình khi tạo tài khoản.</p>
-        <button type="button" className="account-button primary" onClick={onExit}>Đăng nhập hoặc tạo tài khoản</button>
+        <h3>{staticWebMode ? 'Bản Web (lưu trên trình duyệt)' : 'Khách'}</h3>
+        <p>
+          {staticWebMode
+            ? 'Tiến trình tự động lưu trên trình duyệt này và được giữ nguyên khi game cập nhật bản mới. Bạn có thể tải file sao lưu (.json) để giữ hoặc chuyển sang thiết bị khác.'
+            : 'Tiến trình Khách được lưu trên trình duyệt này. Bạn có thể nhập tiến trình khi tạo tài khoản hoặc sao lưu ra file (.json).'}
+        </p>
+        <div className="account-actions">
+          <button type="button" className="account-button" onClick={exportSaveFile}>
+            <Download size={18} /> Tải file sao lưu (.json)
+          </button>
+          <button type="button" className="account-button" onClick={() => fileInputRef.current?.click()}>
+            <Upload size={18} /> Khôi phục từ file (.json)
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(event) => void importSaveFile(event)}
+          />
+        </div>
+        {notice && <p role="status">{notice}</p>}
+        {error && <p className="account-error" role="alert">{error}</p>}
+        {!staticWebMode && (
+          <button type="button" className="account-button primary" onClick={onExit}>Đăng nhập hoặc tạo tài khoản</button>
+        )}
       </div>
     </LobbyDialog>
   );

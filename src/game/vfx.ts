@@ -2,12 +2,13 @@ import { battleRandom } from './features/duelRandom';
 import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { FighterPalette, SkeletonJoints, Vec2 } from './types';
 import { RIG_DIMS } from './rig';
+import { publicUrl } from '../utils/publicUrl';
 
 let impactFlare: Promise<Texture | null> | undefined;
 let loadedFlare: Texture | null = null;
 
 export function preloadImpactFlare(): Promise<Texture | null> {
-  impactFlare ??= Assets.load<Texture>('/vfx/impact_flare.jpg')
+  impactFlare ??= Assets.load<Texture>(publicUrl('vfx/impact_flare.jpg'))
     .then(texture => (loadedFlare = texture)).catch(() => null);
   return impactFlare;
 }

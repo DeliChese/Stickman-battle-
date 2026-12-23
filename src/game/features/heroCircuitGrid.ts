@@ -245,9 +245,11 @@ export interface SpecializationMaterialDrop {
   rubies: number;
 }
 
+import { publicUrl } from '../../utils/publicUrl';
+
 export const SPECIALIZATION_MATERIAL_ASSETS = Object.freeze({
-  cores: '/assets/materials/void_quartz.jpg',
-  rubies: '/assets/materials/crimson_ruby.jpg',
+  cores: publicUrl('assets/materials/void_quartz.jpg'),
+  rubies: publicUrl('assets/materials/crimson_ruby.jpg'),
 });
 
 export const CIRCUIT_CORE_LIMIT = 24;

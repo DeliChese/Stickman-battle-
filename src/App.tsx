@@ -21,8 +21,9 @@ import { AccountSaveNotice, ProfileDialog, SettingsDialog } from './components/L
 import { CombatHudOverlay } from './components/hud/CombatHudOverlay';
 import { PostMatchModals } from './components/hud/PostMatchModals';
 
-export default function App({ progress, onAccountExit }: {
+export default function App({ progress, staticWebMode = false, onAccountExit }: {
   progress: AccountProgress | null;
+  staticWebMode?: boolean;
   onAccountExit: () => void;
 }) {
   const shell = useGameEngineShell(progress);
@@ -200,7 +201,7 @@ export default function App({ progress, onAccountExit }: {
         />
       )}
 
-      {lobbyDialog === 'profile' && <ProfileDialog progress={progress} onExit={onAccountExit} onClose={() => setLobbyDialog(null)} />}
+      {lobbyDialog === 'profile' && <ProfileDialog progress={progress} staticWebMode={staticWebMode} onExit={onAccountExit} onClose={() => setLobbyDialog(null)} />}
       {lobbyDialog === 'settings' && (
         <SettingsDialog
           muted={hud.muted}
