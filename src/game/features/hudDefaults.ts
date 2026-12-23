@@ -33,6 +33,7 @@ export const INITIAL_HUD: HudSnapshot = {
   circuitCores: STARTER_CIRCUIT_CORES,
   crimsonRubies: STARTER_CRIMSON_RUBIES,
   circuitForges: 0,
+  circuitLineTickets: 0,
   mapPhysicsAlert: null,
   playerHp: 250,
   playerMaxHp: 250,

@@ -4,7 +4,19 @@ import { computeHeroStatsWithLoadout, getInventoryForHero } from './game/feature
 import { computeHeroPowerRating, getHeroLevel } from './game/features/heroProgression';
 import { CIRCUIT_MAX_POINTS } from './game/features/heroCircuitGrid';
 import { computeTeamCombatPower } from './game/features/partyPresets';
-import type { AccountProgress } from './game/features/playerAccounts';
+import type { SyncAccountProgress } from './game/features/playerAccounts';
+import type { AdminGrantRow } from './game/features/cloudGrants';
+import { checkIsCloudAdmin, fetchCloudMailbox } from './game/features/supabaseAccount';
+import { MailboxModal } from './components/MailboxModal';
+import { AdminConsoleModal } from './components/AdminConsoleModal';
+import {
+  APP_BUILD_INFO,
+  applyAppUpdate,
+  checkAppUpdate,
+  formatAppVersion,
+  safeReloadGame,
+  type UpdateCheckResult,
+} from './game/features/appUpdates';
 import { useGameEngineShell } from './hooks/useGameEngineShell';
 import { ArmoryOverlay } from './components/ArmoryOverlay';
 import { PartyPresetOverlay } from './components/PartyPresetOverlay';
@@ -41,9 +53,11 @@ import { AccountSaveNotice, ProfileDialog, SettingsDialog } from './components/L
 import { CombatHudOverlay } from './components/hud/CombatHudOverlay';
 import { PostMatchModals } from './components/hud/PostMatchModals';
 
-export default function App({ progress, staticWebMode = false, onAccountExit }: {
-  progress: AccountProgress | null;
+export default function App({ progress, staticWebMode = false, grantNotices = [], onDismissGrantNotices, onAccountExit }: {
+  progress: SyncAccountProgress | null;
   staticWebMode?: boolean;
+  grantNotices?: readonly string[];
+  onDismissGrantNotices?: () => void;
   onAccountExit: () => void;
 }) {
   const shell = useGameEngineShell(progress);
@@ -112,6 +126,95 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
     markSeen?: boolean;
   } | null>(null);
   const [lastPostSceneKey, setLastPostSceneKey] = useState<string | null>(null);
+  const versionLabel = useMemo(
+    () => formatAppVersion(APP_BUILD_INFO.version, APP_BUILD_INFO.commit),
+    []
+  );
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState('');
+  const [updateError, setUpdateError] = useState('');
+  const [mailboxOpen, setMailboxOpen] = useState(false);
+  const [adminConsoleOpen, setAdminConsoleOpen] = useState(false);
+  const [mailboxItems, setMailboxItems] = useState<AdminGrantRow[]>([]);
+  const [mailboxLoading, setMailboxLoading] = useState(false);
+  const [isCloudAdmin, setIsCloudAdmin] = useState(false);
+
+  const refreshMailbox = useCallback(async () => {
+    if (!progress || progress.backend !== 'supabase' || progress.offlineOnly) {
+      setMailboxItems([]);
+      return;
+    }
+    setMailboxLoading(true);
+    try {
+      const list = await fetchCloudMailbox(progress.profile.id);
+      setMailboxItems(list);
+    } finally {
+      setMailboxLoading(false);
+    }
+  }, [progress]);
+
+  useEffect(() => {
+    let active = true;
+    if (!progress || progress.backend !== 'supabase' || progress.offlineOnly) {
+      setIsCloudAdmin(false);
+      setMailboxItems([]);
+      return;
+    }
+    void refreshMailbox();
+    void checkIsCloudAdmin(progress.profile.id).then((ok) => {
+      if (active) setIsCloudAdmin(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, [progress, refreshMailbox]);
+
+  const unclaimedMailCount = useMemo(
+    () => mailboxItems.filter((m) => !m.claimed_at).length,
+    [mailboxItems]
+  );
+
+  const runUpdateCheck = useCallback(async () => {
+    setCheckingUpdate(true);
+    setUpdateError('');
+    try {
+      const result = await checkAppUpdate();
+      setUpdateInfo(result);
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    void runUpdateCheck();
+  }, [runUpdateCheck]);
+
+  const handleOpenUpdateCheck = useCallback(() => {
+    setLobbyDialog('settings');
+    void runUpdateCheck();
+  }, [setLobbyDialog, runUpdateCheck]);
+
+  const handleApplyUpdate = useCallback(async () => {
+    if (!updateInfo || !updateInfo.updateAvailable || !updateInfo.canApplyUpdate) return;
+    if (updateInfo.mode === 'local') return;
+    setUpdateError('');
+    try {
+      await applyAppUpdate(progress, updateInfo.mode, (msg) => setUpdatingStatus(msg));
+    } catch (err) {
+      setUpdatingStatus('');
+      setUpdateError(err instanceof Error ? err.message : 'Không thể cập nhật ngay lúc này.');
+    }
+  }, [updateInfo, progress]);
+
+  const handleRefreshGame = useCallback(() => {
+    setUpdateError('');
+    void safeReloadGame(progress).catch((err) => {
+      setLobbyDialog('settings');
+      setUpdateError(err instanceof Error ? err.message : 'Chưa lưu xong tài khoản để tải lại.');
+    });
+  }, [progress, setLobbyDialog]);
 
   const enqueueScenes = useCallback(
     (scenes: StorySceneDef[], afterAll: () => void) => {
@@ -315,6 +418,56 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
         <Minimap map={hud.minimap} onToggle={() => engineRef.current?.toggleMinimap()} />
       )}
       {progress && <AccountSaveNotice progress={progress} />}
+      {hud.phase === 'lobby' && grantNotices.length > 0 && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            top: '84px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 130,
+            maxWidth: 'min(92vw, 560px)',
+            padding: '12px 16px',
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, rgba(20, 83, 45, 0.96), rgba(15, 23, 42, 0.96))',
+            border: '1px solid rgba(74, 222, 128, 0.65)',
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.55)',
+            color: '#f0fdf4',
+            fontSize: '13px',
+            lineHeight: 1.45,
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '12px',
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <strong style={{ color: '#86efac', display: 'block', marginBottom: 4 }}>
+              Quà &amp; Mở khóa từ Admin
+            </strong>
+            {grantNotices.map((line, idx) => (
+              <div key={idx}>• {line}</div>
+            ))}
+          </div>
+          {onDismissGrantNotices && (
+            <button
+              type="button"
+              onClick={onDismissGrantNotices}
+              style={{
+                border: '1px solid rgba(134, 239, 172, 0.45)',
+                background: 'rgba(255,255,255,0.08)',
+                color: '#f0fdf4',
+                borderRadius: 6,
+                padding: '4px 10px',
+                cursor: 'pointer',
+                fontWeight: 700,
+              }}
+            >
+              OK
+            </button>
+          )}
+        </div>
+      )}
 
       {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && !chronicleOpen && lobbyRoute === 'home' && (
         <LobbyStageView
@@ -333,6 +486,18 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
           bestiaryDiscoveredCount={bestiaryDiscoveredCount}
           chronicleUnlockedCount={chronicleUnlockedCount}
           coopBadgeText={coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}
+          unclaimedMailCount={unclaimedMailCount}
+          isCloudAdmin={isCloudAdmin}
+          versionLabel={versionLabel}
+          updateAvailable={Boolean(updateInfo?.updateAvailable)}
+          checkingUpdate={checkingUpdate}
+          onOpenMailbox={() => {
+            setMailboxOpen(true);
+            void refreshMailbox();
+          }}
+          onOpenAdminConsole={() => setAdminConsoleOpen(true)}
+          onRefreshGame={handleRefreshGame}
+          onCheckUpdate={handleOpenUpdateCheck}
           onToggleLanguage={handleToggleLanguage}
           onOpenProfile={handleOpenProfile}
           onOpenSettings={handleOpenSettings}
@@ -347,7 +512,38 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
         />
       )}
 
-      {lobbyDialog === 'profile' && <ProfileDialog progress={progress} staticWebMode={staticWebMode} onExit={onAccountExit} onClose={() => setLobbyDialog(null)} />}
+      {lobbyDialog === 'profile' && (
+        <ProfileDialog
+          progress={progress}
+          staticWebMode={staticWebMode}
+          onOpenMailbox={() => {
+            setMailboxOpen(true);
+            void refreshMailbox();
+          }}
+          onExit={onAccountExit}
+          onClose={() => setLobbyDialog(null)}
+        />
+      )}
+      {mailboxOpen && (
+        <MailboxModal
+          progress={progress}
+          mails={mailboxItems}
+          loading={mailboxLoading}
+          onRefresh={refreshMailbox}
+          onAppliedSave={(nextSave) => {
+            engineRef.current?.applyExternalSave(nextSave);
+          }}
+          onClose={() => setMailboxOpen(false)}
+        />
+      )}
+      {adminConsoleOpen && isCloudAdmin && progress?.backend === 'supabase' && (
+        <AdminConsoleModal
+          adminUserId={progress.profile.id}
+          adminName={progress.profile.username}
+          onRefreshOwnMailbox={refreshMailbox}
+          onClose={() => setAdminConsoleOpen(false)}
+        />
+      )}
       {lobbyDialog === 'settings' && (
         <SettingsDialog
           muted={hud.muted}
@@ -355,6 +551,14 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
           bgmLabel={hud.bgmLabel}
           trackCount={hud.bgmTrackCount}
           language={hud.language}
+          versionLabel={versionLabel}
+          updateInfo={updateInfo}
+          checkingUpdate={checkingUpdate}
+          updatingStatus={updatingStatus}
+          updateError={updateError}
+          onCheckUpdate={() => void runUpdateCheck()}
+          onApplyUpdate={() => void handleApplyUpdate()}
+          onRefreshGame={handleRefreshGame}
           onChangeLanguage={(next) => {
             setLocale(next);
             engineRef.current?.setLanguage(next);
@@ -509,6 +713,7 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
           circuitCores={hud.circuitCores}
           crimsonRubies={hud.crimsonRubies}
           circuitForges={hud.circuitForges}
+          circuitLineTickets={hud.circuitLineTickets}
           specializationMaterialsUnlocked={hud.specializationMaterialsUnlocked}
           circuitLibrary={hud.circuitLibrary}
           heroCircuits={hud.heroCircuits}
@@ -524,6 +729,13 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
           onEditCircuit={(id, action) => engineRef.current?.editCircuit(id, action) ?? { ok: false }}
           onForgeCircuitCore={() =>
             engineRef.current?.forgeCircuitCore() ?? { ok: false, cost: 0 }
+          }
+          onUseCircuitLineTicket={(id, targetNodes) =>
+            engineRef.current?.useCircuitLineTicket(id, targetNodes) ?? {
+              ok: false,
+              unlockedCount: 0,
+              equippedCount: 0,
+            }
           }
           onConsultCircuitAdvisor={(id) =>
             engineRef.current?.consultHeroCircuitAdvisor(id) ?? { ok: false, cost: 1000 }

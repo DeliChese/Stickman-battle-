@@ -313,6 +313,7 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     circuitCores: eng.circuitCores,
     crimsonRubies: eng.crimsonRubies,
     circuitForges: eng.circuitForges,
+    circuitLineTickets: eng.circuitLineTickets,
     mapPhysicsAlert:
       eng.phase === 'playing'
         ? (eng.arenaEnv?.isQuakeWarning()

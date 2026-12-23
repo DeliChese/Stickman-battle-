@@ -53,9 +53,23 @@ export function accountErrorMessage(error: unknown): string {
   return error instanceof AccountRequestError ? error.message : 'Không kết nối được với máy chủ game. Hãy thử lại.';
 }
 
-type SaveStatus = 'saved' | 'saving' | 'retrying' | 'conflict' | 'signed-out' | 'rejected' | 'reloaded';
+export type AccountSaveStatus = 'saved' | 'saving' | 'retrying' | 'conflict' | 'signed-out' | 'rejected' | 'reloaded';
 
-const SAVE_LABEL: Record<SaveStatus, string> = {
+export interface SyncAccountProgress extends ProgressStorage {
+  readonly profile: PlayerProfile;
+  readonly backend: 'local' | 'supabase';
+  readonly email?: string;
+  readonly offlineOnly?: boolean;
+  readonly statusMessage: string;
+  subscribe: (listener: () => void) => () => void;
+  getStatus: () => AccountSaveStatus;
+  flush: () => Promise<boolean>;
+  claimGrants?: () => Promise<{ appliedCount: number; summaries: string[]; nextSave?: PersistentSaveData }>;
+  claimMailGrants?: (grants: readonly unknown[]) => Promise<{ appliedCount: number; summaries: string[]; nextSave?: PersistentSaveData }>;
+  signOut?: () => Promise<void>;
+}
+
+const SAVE_LABEL: Record<AccountSaveStatus, string> = {
   saved: 'Đã đồng bộ với máy chủ',
   saving: 'Đang lưu tiến trình…',
   retrying: 'Chưa lưu được. Đang thử lại…',
@@ -76,12 +90,13 @@ interface Outbox {
   latest: string | null;
 }
 
-export class AccountProgress implements ProgressStorage {
+export class AccountProgress implements SyncAccountProgress {
+  readonly backend = 'local' as const;
   private readonly storageKey: string;
   private readonly initialProgress: unknown;
   private outbox: Outbox = { write: null, latest: null };
   private revision: number;
-  private status: SaveStatus = 'saved';
+  private status: AccountSaveStatus = 'saved';
   private listeners = new Set<() => void>();
   private retryTimer?: number;
   private running?: Promise<boolean>;
@@ -125,13 +140,13 @@ export class AccountProgress implements ProgressStorage {
     return () => this.listeners.delete(listener);
   };
 
-  getStatus = (): SaveStatus => this.status;
+  getStatus = (): AccountSaveStatus => this.status;
 
   get statusMessage(): string {
     return SAVE_LABEL[this.status];
   }
 
-  private setStatus(status: SaveStatus) {
+  private setStatus(status: AccountSaveStatus) {
     if (this.status === status) return;
     this.status = status;
     for (const listener of this.listeners) listener();

@@ -1,26 +1,222 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react';
+import { Cloud, HardDrive, WifiOff } from 'lucide-react';
 import { BattleMark } from './BattleMark';
 import App from '../App';
+import { isSupabaseConfigured } from '../config/supabaseConfig';
 import { hasLocalSave, loadSaveData } from '../game/features/relicsAndSave';
-import { accountErrorMessage, accountRequest, AccountProgress, isStaticWebModeError, type AccountReply, type PlayerProfile } from '../game/features/playerAccounts';
+import {
+  accountErrorMessage,
+  accountRequest,
+  AccountProgress,
+  isStaticWebModeError,
+  type AccountReply,
+  type PlayerProfile,
+  type SyncAccountProgress,
+} from '../game/features/playerAccounts';
+import {
+  getCachedOfflineCloudUser,
+  requestCloudPasswordReset,
+  restoreCloudSession,
+  resumeOfflineCloudProfile,
+  signInCloud,
+  signUpCloud,
+} from '../game/features/supabaseAccount';
 import { PasswordField, RecoverySlip } from './AccountFields';
 import './playerAccount.css';
 
-type AccountMode = 'login' | 'register' | 'recover';
+type LocalAccountMode = 'login' | 'register' | 'recover';
+type CloudAccountMode = 'login' | 'register' | 'reset';
+type AuthTab = 'cloud' | 'local';
 
-const AUTH_TITLES: Record<AccountMode, string> = {
+const LOCAL_TITLES: Record<LocalAccountMode, string> = {
   login: 'Đăng nhập',
   register: 'Tạo tài khoản',
   recover: 'Đặt lại mật khẩu',
 };
 
-function AccountForm({ onReady, onGuest, serverError, onRetry }: {
+const CLOUD_TITLES: Record<CloudAccountMode, string> = {
+  login: 'Đăng nhập Đám mây',
+  register: 'Tạo tài khoản Đám mây',
+  reset: 'Quên mật khẩu',
+};
+
+function CloudAccountForm({
+  onReady,
+  onGuest,
+}: {
+  onReady: (account: SyncAccountProgress, grantSummaries: string[]) => void;
+  onGuest: () => void;
+}) {
+  const [mode, setMode] = useState<CloudAccountMode>('login');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [importSave, setImportSave] = useState(hasLocalSave);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const cachedOfflineUser = getCachedOfflineCloudUser();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      if (mode === 'login') {
+        const res = await signInCloud(email, password);
+        setPassword('');
+        onReady(res.account, res.grantSummaries);
+      } else if (mode === 'register') {
+        const res = await signUpCloud({
+          email,
+          password,
+          username,
+          importProgress: importSave ? loadSaveData() : null,
+        });
+        setPassword('');
+        if (res.needsEmailConfirmation) {
+          setNotice(
+            `Đã tạo tài khoản! Hãy mở email ${res.email} bấm link xác nhận, sau đó quay lại đăng nhập để vào game.`
+          );
+          setMode('login');
+        } else {
+          onReady(res.account, res.grantSummaries);
+        }
+      } else {
+        await requestCloudPasswordReset(email);
+        setNotice(`Đã gửi email đặt lại mật khẩu tới ${email.trim()}.`);
+        setMode('login');
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không thể kết nối tới Supabase.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function changeMode(next: CloudAccountMode) {
+    setMode(next);
+    setPassword('');
+    setError('');
+    setNotice('');
+  }
+
+  function continueOffline() {
+    const offlineAccount = resumeOfflineCloudProfile();
+    if (offlineAccount) onReady(offlineAccount, []);
+    else setError('Chưa có dữ liệu lưu tạm trên máy này để chơi Offline.');
+  }
+
+  return (
+    <>
+      <h1>{CLOUD_TITLES[mode]}</h1>
+      <p className="account-subtitle">
+        Đồng bộ tiến trình giữa bản Web &amp; App Windows trên Supabase.
+      </p>
+
+      {cachedOfflineUser && (
+        <button
+          type="button"
+          className="account-button account-offline-cta"
+          disabled={busy}
+          onClick={continueOffline}
+        >
+          <WifiOff size={16} />
+          Tiếp tục Offline: {cachedOfflineUser.username}
+        </button>
+      )}
+
+      {notice && <p className="account-notice-ok" role="status">{notice}</p>}
+
+      <form className="account-form" onSubmit={submit}>
+        {mode === 'register' && (
+          <div className="account-field">
+            <label htmlFor="cloud-username">Tên trong game</label>
+            <input
+              id="cloud-username"
+              autoComplete="nickname"
+              spellCheck={false}
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              minLength={3}
+              maxLength={24}
+              required
+              placeholder="VD: EclipseRonin"
+            />
+          </div>
+        )}
+        <div className="account-field">
+          <label htmlFor="cloud-email">Email</label>
+          <input
+            id="cloud-email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            placeholder="ban@email.com"
+          />
+        </div>
+        {mode !== 'reset' && (
+          <PasswordField key={mode} value={password} onChange={setPassword} creating={mode === 'register'} />
+        )}
+        {mode === 'register' && <p>Mật khẩu tối thiểu 8 ký tự. Nếu bật xác nhận email, kiểm tra hộp thư sau khi đăng ký.</p>}
+        {mode === 'register' && hasLocalSave() && (
+          <label className="account-checkbox">
+            <input
+              type="checkbox"
+              checked={importSave}
+              onChange={(event) => setImportSave(event.target.checked)}
+            />
+            Nhập tiến trình Khách từ trình duyệt này
+          </label>
+        )}
+        {error && <p className="account-error" role="alert">{error}</p>}
+        <button type="submit" className="account-button primary" disabled={busy}>
+          {busy ? 'Đang xử lý…' : CLOUD_TITLES[mode]}
+        </button>
+      </form>
+
+      <div className="account-entry-links">
+        {mode !== 'login' ? (
+          <button type="button" className="account-link" onClick={() => changeMode('login')} disabled={busy}>
+            Về đăng nhập
+          </button>
+        ) : (
+          <>
+            <button type="button" className="account-link" onClick={() => changeMode('register')} disabled={busy}>
+              Tạo tài khoản
+            </button>
+            <button type="button" className="account-link" onClick={() => changeMode('reset')} disabled={busy}>
+              Quên mật khẩu?
+            </button>
+          </>
+        )}
+        <button type="button" className="account-link guest" onClick={onGuest} disabled={busy}>
+          Chơi với tư cách Khách (lưu trên trình duyệt)
+        </button>
+      </div>
+    </>
+  );
+}
+
+function LocalAccountForm({
+  onReady,
+  onGuest,
+  serverError,
+  onRetry,
+}: {
   onReady: (profile: PlayerProfile) => void;
   onGuest: () => void;
   serverError: string;
   onRetry: () => void;
 }) {
-  const [mode, setMode] = useState<AccountMode>('login');
+  const [mode, setMode] = useState<LocalAccountMode>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
@@ -36,7 +232,8 @@ function AccountForm({ onReady, onGuest, serverError, onRetry }: {
     setBusy(true);
     try {
       const result = await accountRequest<AccountReply>(mode, {
-        username, password,
+        username,
+        password,
         recoveryCode: mode === 'recover' ? recoveryCode : undefined,
         progress: mode === 'register' && importSave ? loadSaveData() : undefined,
       });
@@ -51,11 +248,198 @@ function AccountForm({ onReady, onGuest, serverError, onRetry }: {
     }
   }
 
-  function changeMode(next: AccountMode) {
+  function changeMode(next: LocalAccountMode) {
     setMode(next);
     setPassword('');
     setRecoveryCode('');
     setError('');
+  }
+
+  return (
+    <>
+      <h1 id="account-title">{reply ? reply.profile.username : LOCAL_TITLES[mode]}</h1>
+      {reply?.recoveryCode ? (
+        <RecoverySlip code={reply.recoveryCode} onDone={() => onReady(reply.profile)} />
+      ) : (
+        <>
+          {serverError && (
+            <div className="account-server-error" role="alert">
+              <span>{serverError}</span>
+              <button type="button" className="account-link" onClick={onRetry} disabled={busy}>
+                Thử kết nối lại
+              </button>
+            </div>
+          )}
+          <form className="account-form" onSubmit={submit}>
+            <div className="account-field">
+              <label htmlFor="account-username">Tên đăng nhập</label>
+              <input
+                id="account-username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                maxLength={24}
+                required
+                pattern={'[A-Za-z0-9_\\-]{3,24}'}
+              />
+              {mode === 'register' && <p>3–24 ký tự gồm chữ không dấu, số, dấu gạch dưới hoặc gạch ngang.</p>}
+            </div>
+            {mode === 'recover' && (
+              <div className="account-field">
+                <label htmlFor="account-recovery">Mã khôi phục đã ghi</label>
+                <input
+                  id="account-recovery"
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                  maxLength={64}
+                  value={recoveryCode}
+                  onChange={(event) => setRecoveryCode(event.target.value)}
+                />
+              </div>
+            )}
+            <PasswordField key={mode} value={password} onChange={setPassword} creating={mode !== 'login'} />
+            {mode !== 'login' && <p>Mật khẩu gồm 8–128 ký tự.</p>}
+            {mode === 'register' && hasLocalSave() && (
+              <label className="account-checkbox">
+                <input
+                  type="checkbox"
+                  checked={importSave}
+                  onChange={(event) => setImportSave(event.target.checked)}
+                />
+                Nhập tiến trình Khách từ trình duyệt này
+              </label>
+            )}
+            {error && <p className="account-error" role="alert">{error}</p>}
+            <button type="submit" className="account-button primary" disabled={busy}>
+              {busy ? 'Đang xử lý…' : LOCAL_TITLES[mode]}
+            </button>
+          </form>
+          <div className="account-entry-links">
+            {mode !== 'login' ? (
+              <button type="button" className="account-link" onClick={() => changeMode('login')} disabled={busy}>
+                Về đăng nhập
+              </button>
+            ) : (
+              <>
+                <button type="button" className="account-link" onClick={() => changeMode('register')} disabled={busy}>
+                  Tạo tài khoản
+                </button>
+                <button type="button" className="account-link" onClick={() => changeMode('recover')} disabled={busy}>
+                  Quên mật khẩu?
+                </button>
+              </>
+            )}
+            <button type="button" className="account-link guest" onClick={onGuest} disabled={busy}>
+              Chơi với tư cách Khách
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+export default function PlayerAccountGate() {
+  const cloudEnabled = isSupabaseConfigured();
+  const [progress, setProgress] = useState<SyncAccountProgress | null | undefined>(undefined);
+  const [guest, setGuest] = useState(false);
+  const [staticWebMode, setStaticWebMode] = useState(false);
+  const [hasLocalBackend, setHasLocalBackend] = useState(false);
+  const [tab, setTab] = useState<AuthTab>(cloudEnabled ? 'cloud' : 'local');
+  const [grantNotices, setGrantNotices] = useState<string[]>([]);
+  const [localError, setLocalError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  function enterLocal(profile: PlayerProfile) {
+    const account = new AccountProgress(profile);
+    setGrantNotices([]);
+    setProgress(account);
+    void account.flush();
+  }
+
+  function enterCloud(account: SyncAccountProgress, grants: string[]) {
+    setGrantNotices(grants);
+    setProgress(account);
+    void account.flush();
+  }
+
+  useEffect(() => {
+    let current = true;
+
+    async function bootstrap() {
+      // 1. Restore Supabase Cloud session first when configured.
+      if (cloudEnabled) {
+        try {
+          const cloud = await restoreCloudSession();
+          if (!current) return;
+          if (cloud.account) {
+            enterCloud(cloud.account, cloud.grantSummaries);
+            return;
+          }
+        } catch {
+          // Proceed to check local backend & show login form (offline button will appear if cached).
+        }
+      }
+
+      // 2. Check if local LAN SQLite backend exists (desktop app / dev server).
+      try {
+        const { profile } = await accountRequest<{ profile: PlayerProfile | null }>('session');
+        if (!current) return;
+        setHasLocalBackend(true);
+        setStaticWebMode(false);
+        if (profile) {
+          enterLocal(profile);
+          return;
+        }
+        setProgress(null);
+      } catch (reason) {
+        if (!current) return;
+        if (isStaticWebModeError(reason)) {
+          setHasLocalBackend(false);
+          setStaticWebMode(true);
+          if (!cloudEnabled) {
+            setGuest(true);
+          }
+          setProgress(null);
+          return;
+        }
+        setHasLocalBackend(true);
+        setLocalError(accountErrorMessage(reason));
+        setProgress(null);
+      }
+    }
+
+    void bootstrap();
+    return () => {
+      current = false;
+    };
+  }, [attempt, cloudEnabled]);
+
+  if (progress || guest) {
+    return (
+      <App
+        progress={progress ?? null}
+        staticWebMode={staticWebMode}
+        grantNotices={grantNotices}
+        onDismissGrantNotices={() => setGrantNotices([])}
+        onAccountExit={() => {
+          setGrantNotices([]);
+          setProgress(null);
+          setGuest(false);
+        }}
+      />
+    );
+  }
+
+  if (progress === undefined) {
+    return (
+      <main className="account-entry">
+        <p role="status">Đang tải hồ sơ…</p>
+      </main>
+    );
   }
 
   return (
@@ -64,101 +448,45 @@ function AccountForm({ onReady, onGuest, serverError, onRetry }: {
         <BattleMark />
         <p>KỶ NGUYÊN NHẬT THỰC</p>
       </div>
-      <section className="account-panel" aria-labelledby="account-title">
-        <h1 id="account-title">{reply ? reply.profile.username : AUTH_TITLES[mode]}</h1>
-        {reply?.recoveryCode ? (
-          <RecoverySlip code={reply.recoveryCode} onDone={() => onReady(reply.profile)} />
+      <section className="account-panel" aria-label="Tài khoản Stickman Battle">
+        {cloudEnabled && hasLocalBackend && (
+          <div className="account-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'cloud'}
+              className={tab === 'cloud' ? 'is-active' : ''}
+              onClick={() => setTab('cloud')}
+            >
+              <Cloud size={15} /> Đám mây (Supabase)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'local'}
+              className={tab === 'local' ? 'is-active' : ''}
+              onClick={() => setTab('local')}
+            >
+              <HardDrive size={15} /> Cục bộ (LAN)
+            </button>
+          </div>
+        )}
+
+        {tab === 'cloud' && cloudEnabled ? (
+          <CloudAccountForm onReady={enterCloud} onGuest={() => setGuest(true)} />
         ) : (
-          <>
-            {serverError && <div className="account-server-error" role="alert">
-              <span>{serverError}</span>
-              <button type="button" className="account-link" onClick={onRetry} disabled={busy}>Thử kết nối lại</button>
-            </div>}
-            <form className="account-form" onSubmit={submit}>
-              <div className="account-field">
-                <label htmlFor="account-username">Tên đăng nhập</label>
-                <input id="account-username" autoComplete="username" autoCapitalize="none" spellCheck={false}
-                  value={username} onChange={(event) => setUsername(event.target.value)} maxLength={24}
-                  required pattern={'[A-Za-z0-9_\\-]{3,24}'} />
-                {mode === 'register' && <p>3–24 ký tự gồm chữ không dấu, số, dấu gạch dưới hoặc gạch ngang.</p>}
-              </div>
-              {mode === 'recover' && <div className="account-field">
-                <label htmlFor="account-recovery">Mã khôi phục đã ghi</label>
-                <input id="account-recovery" autoComplete="off" spellCheck={false} required maxLength={64}
-                  value={recoveryCode} onChange={(event) => setRecoveryCode(event.target.value)} />
-              </div>}
-              <PasswordField key={mode} value={password} onChange={setPassword} creating={mode !== 'login'} />
-              {mode !== 'login' && <p>Mật khẩu gồm 8–128 ký tự.</p>}
-              {mode === 'register' && hasLocalSave() && <label className="account-checkbox">
-                <input type="checkbox" checked={importSave} onChange={(event) => setImportSave(event.target.checked)} />
-                Nhập tiến trình Khách từ trình duyệt này
-              </label>}
-              {error && <p className="account-error" role="alert">{error}</p>}
-              <button type="submit" className="account-button primary" disabled={busy}>
-                {busy ? 'Đang xử lý…' : AUTH_TITLES[mode]}
-              </button>
-            </form>
-            <div className="account-entry-links">
-              {mode !== 'login' ? (
-                <button type="button" className="account-link" onClick={() => changeMode('login')} disabled={busy}>Về đăng nhập</button>
-              ) : (
-                <>
-                  <button type="button" className="account-link" onClick={() => changeMode('register')} disabled={busy}>Tạo tài khoản</button>
-                  <button type="button" className="account-link" onClick={() => changeMode('recover')} disabled={busy}>Quên mật khẩu?</button>
-                </>
-              )}
-              <button type="button" className="account-link guest" onClick={onGuest} disabled={busy}>Chơi với tư cách Khách</button>
-            </div>
-          </>
+          <LocalAccountForm
+            onReady={enterLocal}
+            onGuest={() => setGuest(true)}
+            serverError={localError}
+            onRetry={() => {
+              setLocalError('');
+              setProgress(undefined);
+              setAttempt(attempt + 1);
+            }}
+          />
         )}
       </section>
     </main>
   );
-}
-
-export default function PlayerAccountGate() {
-  const [progress, setProgress] = useState<AccountProgress | null | undefined>(undefined);
-  const [guest, setGuest] = useState(false);
-  const [staticWebMode, setStaticWebMode] = useState(false);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-
-  function enter(profile: PlayerProfile) {
-    const account = new AccountProgress(profile);
-    setProgress(account);
-    void account.flush();
-  }
-
-  useEffect(() => {
-    let current = true;
-    void accountRequest<{ profile: PlayerProfile | null }>('session').then(({ profile }) => {
-      if (!current) return;
-      if (profile) enter(profile);
-      else setProgress(null);
-    }).catch((reason) => {
-      if (!current) return;
-      if (isStaticWebModeError(reason)) {
-        setStaticWebMode(true);
-        setGuest(true);
-        setProgress(null);
-        return;
-      }
-      setError(accountErrorMessage(reason));
-      setProgress(null);
-    });
-    return () => { current = false; };
-  }, [attempt]);
-
-  if (progress || guest) {
-    return <App progress={progress ?? null} staticWebMode={staticWebMode} onAccountExit={() => {
-      setProgress(null);
-      setGuest(false);
-    }} />;
-  }
-  if (progress === undefined) return <main className="account-entry"><p role="status">Đang tải hồ sơ…</p></main>;
-  return <AccountForm onReady={enter} onGuest={() => setGuest(true)} serverError={error} onRetry={() => {
-    setError('');
-    setProgress(undefined);
-    setAttempt(attempt + 1);
-  }} />;
 }

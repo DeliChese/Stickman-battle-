@@ -33,6 +33,7 @@ import {
   CircuitAdvisorStyleId,
   CircuitNodeId,
   HeroCircuitAdvisorState,
+  resolveCircuitNodeLinePath,
   HeroCircuitState,
   canUnlockCircuitNode,
   getCircuitForgeCost,
@@ -76,6 +77,7 @@ export interface EconomyStateBag {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  circuitLineTickets?: number;
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
   circuitLibrary: CircuitNodeId[];
@@ -191,6 +193,67 @@ export function forgeCircuitCoreInEconomy(
   state.circuitCores += 1;
   state.circuitForges += 1;
   return { ok: true, cost };
+}
+
+export function useCircuitLineTicketInEconomy(
+  state: EconomyStateBag,
+  heroId: CharacterId,
+  targetNodes: readonly CircuitNodeId[],
+  inCombat: boolean
+): { ok: boolean; unlockedCount: number; equippedCount: number; reason?: string } {
+  if (inCombat) {
+    return { ok: false, unlockedCount: 0, equippedCount: 0, reason: 'Không thể dùng Thẻ Mở Line khi đang trong trận.' };
+  }
+  const available = Math.max(0, Math.floor(state.circuitLineTickets ?? 0));
+  if (available < 1) {
+    return { ok: false, unlockedCount: 0, equippedCount: 0, reason: 'Bạn không có Thẻ Mở Line Chuyên Môn Hóa.' };
+  }
+
+  const expandedSet = new Set<CircuitNodeId>();
+  for (const nid of targetNodes) {
+    for (const step of resolveCircuitNodeLinePath(nid)) {
+      expandedSet.add(step);
+    }
+  }
+  const expanded = [...expandedSet];
+  if (expanded.length === 0) {
+    return { ok: false, unlockedCount: 0, equippedCount: 0, reason: 'Không tìm thấy tuyến nút hợp lệ.' };
+  }
+
+  const cur = sanitizeHeroCircuitState(state.heroCircuits[heroId]);
+  const ownedBefore = new Set<CircuitNodeId>(getHeroOwnedCircuitNodes(cur));
+  const missing = expanded.filter((id) => !ownedBefore.has(id));
+  if (missing.length === 0) {
+    return { ok: false, unlockedCount: 0, equippedCount: 0, reason: 'Bạn đã sở hữu toàn bộ tuyến nút này rồi.' };
+  }
+
+  const nextOwned = [...new Set<CircuitNodeId>([...ownedBefore, ...missing])];
+  const nextUnlockedSet = new Set<CircuitNodeId>(cur.unlockedNodes);
+  // Equip in tier order up to budget / exclusivity constraints.
+  let equippedCount = 0;
+  for (const nid of missing) {
+    const candidate = sanitizeHeroCircuitState({
+      ...cur,
+      ownedNodes: nextOwned,
+      unlockedNodes: [...nextUnlockedSet, nid],
+    });
+    if (candidate.unlockedNodes.includes(nid)) {
+      nextUnlockedSet.add(nid);
+      equippedCount += 1;
+    }
+  }
+
+  state.circuitLineTickets = available - 1;
+  state.heroCircuits = {
+    ...state.heroCircuits,
+    [heroId]: sanitizeHeroCircuitState({
+      ...cur,
+      ownedNodes: nextOwned,
+      unlockedNodes: [...nextUnlockedSet],
+    }),
+  };
+
+  return { ok: true, unlockedCount: missing.length, equippedCount };
 }
 
 export function consultCircuitAdvisorInEconomy(

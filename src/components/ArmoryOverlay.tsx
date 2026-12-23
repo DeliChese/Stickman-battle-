@@ -93,6 +93,7 @@ interface ArmoryOverlayProps {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  circuitLineTickets?: number;
   specializationMaterialsUnlocked?: boolean;
   circuitLibrary: CircuitNodeId[];
   heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
@@ -110,6 +111,10 @@ interface ArmoryOverlayProps {
   onUnlockCircuitNode: (id: CharacterId, nodeId: CircuitNodeId) => { ok: boolean; reason?: string };
   onEditCircuit: (id: CharacterId, action: CircuitNodeId | number | 'clear') => { ok: boolean; reason?: string };
   onForgeCircuitCore: () => { ok: boolean; cost: number; reason?: string };
+  onUseCircuitLineTicket?: (
+    id: CharacterId,
+    targetNodes: readonly CircuitNodeId[]
+  ) => { ok: boolean; unlockedCount: number; equippedCount: number; reason?: string };
   onConsultCircuitAdvisor?: (id: CharacterId) => { ok: boolean; cost: number; reason?: string };
   onSaveCircuitBlueprint?: (id: CharacterId, styleId: CircuitAdvisorStyleId) => { ok: boolean; reason?: string };
   onApplyCircuitBlueprintOwned?: (
@@ -134,6 +139,7 @@ export function ArmoryOverlay({
   circuitCores,
   crimsonRubies,
   circuitForges,
+  circuitLineTickets = 0,
   specializationMaterialsUnlocked = false,
   circuitLibrary: _circuitLibrary,
   heroCircuits,
@@ -150,6 +156,7 @@ export function ArmoryOverlay({
   onUnlockCircuitNode,
   onEditCircuit,
   onForgeCircuitCore,
+  onUseCircuitLineTicket,
   onConsultCircuitAdvisor,
   onSaveCircuitBlueprint,
   onApplyCircuitBlueprintOwned,
@@ -530,6 +537,7 @@ export function ArmoryOverlay({
             circuitCores={circuitCores}
             crimsonRubies={crimsonRubies}
             circuitForges={circuitForges}
+            circuitLineTickets={circuitLineTickets}
             materialsUnlocked={specializationMaterialsUnlocked}
             heroLevel={currentHeroLevel}
             activeLoadout={activeLoadout}
@@ -538,6 +546,7 @@ export function ArmoryOverlay({
             library={getHeroOwnedCircuitNodes(activeCircuitState)}
             onEditCircuit={onEditCircuit}
             onForgeCore={onForgeCircuitCore}
+            onUseLineTicket={onUseCircuitLineTicket}
             onConsultAdvisor={onConsultCircuitAdvisor}
             onSaveBlueprint={onSaveCircuitBlueprint}
             onApplyBlueprintOwned={onApplyCircuitBlueprintOwned}

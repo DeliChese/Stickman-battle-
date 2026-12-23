@@ -156,8 +156,125 @@ main.account-entry {
 .home-bar {
   height: clamp(78px,10vh,126px);
   margin: 0 var(--gutter);
-  gap: 2vw;
+  gap: 1.5vw;
   border-bottom: 1px solid var(--rule);
+}
+.home-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.home-stage button.home-version-pill {
+  min-height: 20px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #ffffff24;
+  background: #0d1220b8;
+  color: #cbd5e1;
+  font: 700 10.5px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0.04em;
+  gap: 5px;
+  cursor: pointer;
+}
+.home-stage button.home-version-pill:hover {
+  border-color: #ffcc75aa;
+  color: var(--sun);
+}
+.home-stage button.home-version-pill.is-update-ready {
+  border-color: #facc15aa;
+  background: #422006cc;
+  color: #fef08a;
+}
+.home-bar-action {
+  position: relative;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.home-bar-action.has-update {
+  color: #fde047;
+}
+.home-bar-action:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.home-update-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #facc15;
+  box-shadow: 0 0 8px #facc15;
+}
+.home-bar-action .home-update-dot {
+  position: absolute;
+  top: 8px;
+  right: 0;
+}
+.home-mail-badge {
+  position: absolute;
+  top: 4px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font: 800 10px/17px system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+}
+.home-stage button.home-admin-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  background: linear-gradient(120deg, rgba(120, 53, 15, 0.85), rgba(127, 29, 29, 0.85));
+  color: #fef08a;
+  font: 800 11.5px system-ui, sans-serif;
+  gap: 5px;
+  cursor: pointer;
+}
+.home-stage button.home-admin-btn:hover {
+  filter: brightness(1.18);
+}
+.settings-version-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.settings-version-code {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #0b1120;
+  border: 1px solid #ffffff22;
+  font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #fde68a;
+}
+.settings-update-note {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+.settings-update-status {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+.settings-update-status.is-ready {
+  color: #fde047;
+}
+.settings-update-status.is-ok {
+  color: #86efac;
+}
+.settings-update-status.is-offline {
+  color: #fca5a5;
 }
 .home-bar button { min-height: 44px; }
 .home-bar button span { max-width: 12vw; overflow: hidden; text-overflow: ellipsis; }

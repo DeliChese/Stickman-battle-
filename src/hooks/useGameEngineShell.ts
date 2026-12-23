@@ -13,11 +13,11 @@ import type {
 import { getCircuitSpentPoints } from '../game/features/heroCircuitGrid';
 import { getHeroLevel } from '../game/features/heroProgression';
 import type { PvpRoomView, PvpTransportKind } from '../game/features/localPvpTypes';
-import type { AccountProgress } from '../game/features/playerAccounts';
+import type { SyncAccountProgress } from '../game/features/playerAccounts';
 import type { HudSnapshot } from '../game/types';
 import type { LobbyRoute } from '../components/BattleHubOverlay';
 
-export function useGameEngineShell(progress: AccountProgress | null) {
+export function useGameEngineShell(progress: SyncAccountProgress | null) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<StickmanGameEngine | null>(null);
   const comboRef = useRef<HTMLDivElement | null>(null);

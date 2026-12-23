@@ -208,6 +208,7 @@ export interface PersistentSaveData {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  circuitLineTickets?: number;
   inventory: InventoryState;
   heroLoadouts: Partial<Record<CharacterId, HeroLoadout>>;
   circuitLibrary: import('./heroCircuitGrid').CircuitNodeId[];
@@ -250,6 +251,7 @@ export function createDefaultSave(): PersistentSaveData {
     circuitCores: STARTER_CIRCUIT_CORES,
     crimsonRubies: STARTER_CRIMSON_RUBIES,
     circuitForges: 0,
+    circuitLineTickets: 0,
     inventory: createStarterInventory(),
     heroLoadouts: {
       kazetsu: cloneLoadout(null),
@@ -376,6 +378,11 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
         ? Math.max(0, Math.floor(parsed.circuitForges))
         : 0;
 
+    const circuitLineTickets =
+      typeof parsed.circuitLineTickets === 'number' && Number.isFinite(parsed.circuitLineTickets)
+        ? Math.max(0, Math.floor(parsed.circuitLineTickets))
+        : 0;
+
     const heroCircuits = sanitizeHeroCircuitsMap(parsed.heroCircuits);
 
     const hasExplicitLevels = Boolean(
@@ -474,6 +481,7 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
       circuitCores,
       crimsonRubies,
       circuitForges,
+      circuitLineTickets,
       inventory,
       heroLoadouts,
       circuitLibrary: circuitLibraryFromSave(parsed.circuitLibrary, heroCircuits),

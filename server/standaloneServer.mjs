@@ -8,6 +8,9 @@ import { pvpLocalRelayPlugin } from './pvpRelayPlugin.mjs';
 const DEFAULT_PORT = 47200;
 const DEFAULT_HOST = '0.0.0.0';
 const DEFAULT_APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DEFAULT_MANIFEST_URL =
+  'https://github.com/DeliChese/Stickman-battle-/releases/download/client-latest/release-manifest.json';
+export const UPDATE_RESTART_EXIT_CODE = 42;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -34,18 +37,49 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-function readAppVersion(appDir) {
+function readAppMetadata(appDir) {
+  const meta = { version: '0.1.0', commit: '', shortSha: '', builtAt: '' };
   for (const file of ['release-meta.json', 'package.json']) {
     const full = path.join(appDir, file);
     if (!existsSync(full)) continue;
     try {
       const parsed = JSON.parse(readFileSync(full, 'utf8'));
-      if (parsed?.version) return String(parsed.version);
+      if (parsed?.version) meta.version = String(parsed.version);
+      if (parsed?.commit) meta.commit = String(parsed.commit);
+      if (parsed?.shortSha) meta.shortSha = String(parsed.shortSha);
+      else if (meta.commit) meta.shortSha = meta.commit.slice(0, 7);
+      if (parsed?.builtAt) meta.builtAt = String(parsed.builtAt);
+      if (file === 'release-meta.json') break;
     } catch {
       // ignore invalid metadata
     }
   }
-  return '0.1.0';
+  return meta;
+}
+
+function readLocalVersionFile(versionFile) {
+  if (!versionFile || !existsSync(versionFile)) return null;
+  try {
+    return JSON.parse(readFileSync(versionFile, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function getRequestOrigin(req) {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase();
+  const proto = forwardedProto === 'https' || forwardedProto === 'http' ? forwardedProto : req.socket?.encrypted ? 'https' : 'http';
+  const forwardedHost = String(req.headers['x-forwarded-host'] ?? '').split(',')[0].trim();
+  const host = forwardedHost || req.headers.host;
+  return `${proto}://${host}`;
+}
+
+function sendJson(res, statusCode, payload, headOnly = false) {
+  res.statusCode = statusCode;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(headOnly ? undefined : JSON.stringify(payload));
 }
 
 function createMiddlewareRunner() {
@@ -227,7 +261,21 @@ export function createStandaloneServer(options = {}) {
   const distDir = path.resolve(options.distDir || path.join(appDir, 'dist'));
   const port = Number(options.port ?? process.env.STICKMAN_PORT ?? DEFAULT_PORT);
   const host = String(options.host ?? process.env.STICKMAN_HOST ?? DEFAULT_HOST);
-  const version = String(options.version || readAppVersion(appDir));
+  const appMeta = readAppMetadata(appDir);
+  const version = String(options.version || appMeta.version);
+  const commit = String(options.commit ?? appMeta.commit ?? '');
+  const shortSha = String(options.shortSha ?? (appMeta.shortSha || (commit ? commit.slice(0, 7) : '')));
+  const builtAt = String(options.builtAt ?? appMeta.builtAt ?? '');
+  const managed = Boolean(options.managed ?? process.env.STICKMAN_MANAGED_INSTALL === '1');
+  const versionFile = String(options.versionFile ?? process.env.STICKMAN_VERSION_FILE ?? '');
+  const manifestUrl = String(options.manifestUrl ?? process.env.STICKMAN_MANIFEST_URL ?? DEFAULT_MANIFEST_URL);
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const onRequestUpdateRestart =
+    typeof options.onRequestUpdateRestart === 'function'
+      ? options.onRequestUpdateRestart
+      : () => process.exit(UPDATE_RESTART_EXIT_CODE);
+  const startedAt = Date.now();
+  let updateRestartPending = false;
 
   const middlewares = createMiddlewareRunner();
   const server = createServer();
@@ -237,26 +285,113 @@ export function createStandaloneServer(options = {}) {
     middlewares,
   };
 
-  // Mount health endpoint first so launcher probes respond immediately.
-  middlewares.use((req, res, next) => {
+  // Mount health & update endpoints first so launcher and in-game buttons respond immediately.
+  middlewares.use(async (req, res, next) => {
     const pathname = (req.url || '/').split('?')[0];
     if (pathname === '/api/health' && (req.method === 'GET' || req.method === 'HEAD')) {
       const address = server.address();
       const activePort = typeof address === 'object' && address ? address.port : port;
-      res.statusCode = 200;
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      const body = JSON.stringify({
-        ok: true,
-        app: 'stickman-battle',
-        version,
-        port: activePort,
-        url: `http://stickman.localhost:${activePort}`,
-      });
-      res.end(req.method === 'HEAD' ? undefined : body);
+      sendJson(
+        res,
+        200,
+        {
+          ok: true,
+          app: 'stickman-battle',
+          version,
+          commit,
+          shortSha,
+          builtAt,
+          startedAt,
+          managed,
+          port: activePort,
+          url: `http://stickman.localhost:${activePort}`,
+        },
+        req.method === 'HEAD'
+      );
       return;
     }
+
+    if (pathname === '/api/update-check' && req.method === 'GET') {
+      const localVersion = readLocalVersionFile(versionFile);
+      const localSha256 = typeof localVersion?.sha256 === 'string' ? localVersion.sha256.toLowerCase() : '';
+      const localCommit = String(localVersion?.commit || commit || '');
+      const localShort = localCommit ? localCommit.slice(0, 7) : shortSha;
+      try {
+        const remoteRes = await fetchImpl(manifestUrl, {
+          signal: AbortSignal.timeout(8000),
+          headers: { 'User-Agent': 'StickmanBattleServer/1.0' },
+        });
+        if (!remoteRes || !remoteRes.ok) {
+          throw new Error(`HTTP ${remoteRes?.status ?? 'error'}`);
+        }
+        const remote = await remoteRes.json();
+        const remoteSha256 = typeof remote?.sha256 === 'string' ? remote.sha256.toLowerCase() : '';
+        const remoteCommit = typeof remote?.commit === 'string' ? remote.commit : '';
+        const remoteVersion = typeof remote?.version === 'string' ? remote.version : version;
+        let updateAvailable = false;
+        if (localSha256 && remoteSha256) {
+          updateAvailable = localSha256 !== remoteSha256;
+        } else if (localCommit && remoteCommit) {
+          updateAvailable = localCommit.toLowerCase() !== remoteCommit.toLowerCase();
+        } else if (remoteSha256 || remoteCommit) {
+          updateAvailable = remoteVersion !== version;
+        }
+        sendJson(res, 200, {
+          ok: true,
+          online: true,
+          managed,
+          updateAvailable,
+          currentVersion: version,
+          currentCommit: localShort,
+          latestVersion: remoteVersion,
+          latestCommit: remoteCommit ? remoteCommit.slice(0, 7) : '',
+          sizeBytes: typeof remote?.sizeBytes === 'number' ? remote.sizeBytes : undefined,
+          builtAt: typeof remote?.builtAt === 'string' ? remote.builtAt : undefined,
+        });
+      } catch {
+        sendJson(res, 200, {
+          ok: true,
+          online: false,
+          managed,
+          updateAvailable: false,
+          currentVersion: version,
+          currentCommit: localShort,
+          error: 'offline',
+        });
+      }
+      return;
+    }
+
+    if (pathname === '/api/update-apply' && req.method === 'POST') {
+      if (req.headers.origin !== getRequestOrigin(req)) {
+        sendJson(res, 403, { error: 'Yêu cầu phải đến từ trang của máy chủ game.' });
+        return;
+      }
+      if (!managed) {
+        sendJson(res, 400, {
+          error: 'Chỉ hỗ trợ tự cập nhật trực tiếp trong bản ứng dụng Windows cài qua Launcher.',
+        });
+        return;
+      }
+      if (updateRestartPending) {
+        sendJson(res, 200, { ok: true, restarting: true, startedAt });
+        return;
+      }
+      updateRestartPending = true;
+      res.once('finish', () => {
+        setTimeout(() => {
+          server.close(() => {
+            onRequestUpdateRestart();
+          });
+          setTimeout(() => {
+            onRequestUpdateRestart();
+          }, 2000).unref();
+        }, 120);
+      });
+      sendJson(res, 200, { ok: true, restarting: true, startedAt });
+      return;
+    }
+
     next();
   });
 

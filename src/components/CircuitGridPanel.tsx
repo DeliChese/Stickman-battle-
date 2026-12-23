@@ -58,6 +58,7 @@ import {
   computeCircuitModifiers,
   getCircuitForgeCost,
   getCircuitSpentPoints,
+  resolveCircuitNodeLinePath,
   sanitizeHeroCircuitState,
 } from '../game/features/heroCircuitGrid';
 import {
@@ -79,6 +80,7 @@ interface CircuitGridPanelProps {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  circuitLineTickets?: number;
   materialsUnlocked?: boolean;
   heroLevel?: number;
   activeLoadout?: HeroLoadout | null;
@@ -87,6 +89,10 @@ interface CircuitGridPanelProps {
   library: CircuitNodeId[];
   onEditCircuit: (heroId: CharacterId, action: CircuitNodeId | number | 'clear') => { ok: boolean; reason?: string };
   onForgeCore: () => { ok: boolean; cost: number; reason?: string };
+  onUseLineTicket?: (
+    heroId: CharacterId,
+    targetNodes: readonly CircuitNodeId[]
+  ) => { ok: boolean; unlockedCount: number; equippedCount: number; reason?: string };
   onConsultAdvisor?: (heroId: CharacterId) => { ok: boolean; cost: number; reason?: string };
   onSaveBlueprint?: (heroId: CharacterId, styleId: CircuitAdvisorStyleId) => { ok: boolean; reason?: string };
   onApplyBlueprintOwned?: (
@@ -359,6 +365,7 @@ export function CircuitGridPanel({
   circuitCores,
   crimsonRubies,
   circuitForges,
+  circuitLineTickets = 0,
   materialsUnlocked = false,
   heroLevel = 1,
   activeLoadout = null,
@@ -367,6 +374,7 @@ export function CircuitGridPanel({
   onUnlockNode,
   onEditCircuit,
   onForgeCore,
+  onUseLineTicket,
   onConsultAdvisor,
   onSaveBlueprint,
   onApplyBlueprintOwned,
@@ -653,6 +661,20 @@ export function CircuitGridPanel({
           <span className="cg-currency" title="Hồng Ngọc Chiến Trận">
             <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc" className="cg-mat-icon" />
             <strong>{crimsonRubies}</strong>
+          </span>
+          <span
+            className="cg-currency"
+            title="Thẻ Mở Line Chuyên Môn Hóa (mở miễn phí cả tuyến nút tới nút chọn hoặc toàn bộ lộ trình)"
+            style={{
+              border: circuitLineTickets > 0 ? '1px solid rgba(250, 204, 21, 0.55)' : undefined,
+              background: circuitLineTickets > 0 ? 'rgba(66, 32, 6, 0.55)' : undefined,
+              padding: '2px 8px',
+              borderRadius: '999px',
+              color: circuitLineTickets > 0 ? '#fde047' : undefined,
+            }}
+          >
+            <span>🎫</span>
+            <strong>{circuitLineTickets}</strong>
           </span>
           <span className="cg-souls-text"><GoldAmount>{souls.toLocaleString('en-US')}</GoldAmount></span>
           <button
@@ -1477,22 +1499,63 @@ export function CircuitGridPanel({
                   </span>
                 </button>
               )}
+              {advisorMissingCost.missingCount > 0 && circuitLineTickets > 0 && onUseLineTicket && (
+                <button
+                  type="button"
+                  className="cg-quick-apply"
+                  style={{ borderColor: '#facc15', color: '#fef08a', background: 'linear-gradient(90deg,#422006,#713f12)' }}
+                  onClick={() => {
+                    const res = onUseLineTicket(characterId, activePreviewLine.nodes);
+                    report(
+                      res,
+                      `Đã dùng 1 Thẻ Mở Line! Mở ${res.unlockedCount} nút mới (gắn ${res.equippedCount} nút vào Bộ ${(state.slot ?? 0) + 1}).`
+                    );
+                  }}
+                >
+                  <Sparkles size={14} />
+                  <span>Dùng 1 Thẻ Mở Line ({circuitLineTickets}) — Mở lộ trình</span>
+                </button>
+              )}
             </>
           )}
           {!summary && !advisorOpen && (
-            <button
-              type="button"
-              className="cg-apply"
-              disabled={!equipped && !allowed.allowed}
-              onClick={() =>
-                report(
-                  equipped ? onEditCircuit(characterId, node.id) : onUnlockNode(characterId, node.id),
-                  equipped ? `Đã gỡ ${getShortNodeLabel(node)}.` : `Đã gắn ${getShortNodeLabel(node)}.`
-                )
-              }
-            >
-              {equipped ? 'GỠ KHỎI BỘ' : paid ? 'GẮN VÀO BỘ' : 'MỞ KHÓA & GẮN'}
-            </button>
+            <>
+              <button
+                type="button"
+                className="cg-apply"
+                disabled={!equipped && !allowed.allowed}
+                onClick={() =>
+                  report(
+                    equipped ? onEditCircuit(characterId, node.id) : onUnlockNode(characterId, node.id),
+                    equipped ? `Đã gỡ ${getShortNodeLabel(node)}.` : `Đã gắn ${getShortNodeLabel(node)}.`
+                  )
+                }
+              >
+                {equipped ? 'GỠ KHỎI BỘ' : paid ? 'GẮN VÀO BỘ' : 'MỞ KHÓA & GẮN'}
+              </button>
+              {!paid && circuitLineTickets > 0 && onUseLineTicket && (() => {
+                const linePath = resolveCircuitNodeLinePath(node.id);
+                const missingOnLine = linePath.filter((nid) => !librarySet.has(nid));
+                if (missingOnLine.length === 0) return null;
+                return (
+                  <button
+                    type="button"
+                    className="cg-quick-apply"
+                    style={{ borderColor: '#facc15', color: '#fef08a', background: 'linear-gradient(90deg,#422006,#713f12)' }}
+                    onClick={() => {
+                      const res = onUseLineTicket(characterId, [node.id]);
+                      report(
+                        res,
+                        `Đã dùng 1 Thẻ Mở Line! Mở ${res.unlockedCount} nút tuyến tới ${getShortNodeLabel(node)}.`
+                      );
+                    }}
+                  >
+                    <Sparkles size={14} />
+                    <span>Dùng 1 Thẻ Mở Line ({missingOnLine.length} nút)</span>
+                  </button>
+                );
+              })()}
+            </>
           )}
           {!advisorOpen && (
             <button

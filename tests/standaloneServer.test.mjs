@@ -188,3 +188,120 @@ test('standalone server serves health, static assets, range requests, denies tra
   assert.equal(sessJson.profile.username, 'EclipseHero');
   assert.equal(sessJson.profile.progress.souls, 4200);
 });
+
+test('standalone server exposes update-check and guards update-apply safely', async (t) => {
+  const baseDir = await mkdtemp(path.join(tmpdir(), 'stickman-update-test-'));
+  const appDir = path.join(baseDir, 'app');
+  const distDir = path.join(appDir, 'dist');
+  const versionFile = path.join(baseDir, 'version.json');
+  await mkdir(distDir, { recursive: true });
+  await writeFile(path.join(distDir, 'index.html'), '<!doctype html><title>Stickman</title>', 'utf8');
+  await writeFile(
+    path.join(appDir, 'release-meta.json'),
+    JSON.stringify({ version: '0.1.0', commit: 'aaa111122223333', shortSha: 'aaa1111' }),
+    'utf8'
+  );
+  await writeFile(
+    versionFile,
+    JSON.stringify({ version: '0.1.0', commit: 'aaa111122223333', sha256: 'hash-old' }),
+    'utf8'
+  );
+
+  let restartCalled = 0;
+  let mockRemote = {
+    ok: true,
+    json: async () => ({ version: '0.1.0', commit: 'bbb999988887777', sha256: 'hash-new', sizeBytes: 22 * 1024 * 1024 }),
+  };
+  let instance;
+
+  async function start(managed) {
+    instance = createStandaloneServer({
+      appDir,
+      distDir,
+      port: 0,
+      host: '127.0.0.1',
+      managed,
+      versionFile,
+      fetchImpl: async () => {
+        if (mockRemote instanceof Error) throw mockRemote;
+        return mockRemote;
+      },
+      onRequestUpdateRestart: () => {
+        restartCalled += 1;
+      },
+    });
+    await new Promise((resolve, reject) => instance.server.listen(0, '127.0.0.1', resolve).once('error', reject));
+    return instance.server.address().port;
+  }
+
+  async function stop() {
+    if (!instance) return;
+    const srv = instance.server;
+    instance = undefined;
+    if (srv.listening) {
+      await new Promise((resolve, reject) => srv.close((err) => (err ? reject(err) : resolve())));
+    }
+  }
+
+  t.after(async () => {
+    await stop();
+    await rm(baseDir, { recursive: true, force: true });
+  });
+
+  // 1. Unmanaged server rejects update-apply with 400
+  let port = await start(false);
+  const h = JSON.parse((await rawRequest(port, 'GET', '/api/health')).body.toString('utf8'));
+  assert.equal(h.shortSha, 'aaa1111');
+  assert.equal(h.managed, false);
+  assert.equal(typeof h.startedAt, 'number');
+
+  const checkNew = JSON.parse((await rawRequest(port, 'GET', '/api/update-check')).body.toString('utf8'));
+  assert.equal(checkNew.online, true);
+  assert.equal(checkNew.updateAvailable, true);
+  assert.equal(checkNew.latestCommit, 'bbb9999');
+
+  mockRemote = {
+    ok: true,
+    json: async () => ({ version: '0.1.0', commit: 'aaa111122223333', sha256: 'hash-old' }),
+  };
+  const checkSame = JSON.parse((await rawRequest(port, 'GET', '/api/update-check')).body.toString('utf8'));
+  assert.equal(checkSame.online, true);
+  assert.equal(checkSame.updateAvailable, false);
+
+  mockRemote = new Error('network down');
+  const checkOffline = JSON.parse((await rawRequest(port, 'GET', '/api/update-check')).body.toString('utf8'));
+  assert.equal(checkOffline.online, false);
+  assert.equal(checkOffline.updateAvailable, false);
+
+  const rejectUnmanaged = await rawRequest(
+    port,
+    'POST',
+    '/api/update-apply',
+    { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'application/json' },
+    '{}'
+  );
+  assert.equal(rejectUnmanaged.status, 400);
+
+  // 2. Managed server enforces Origin check and triggers restart callback cleanly
+  await stop();
+  port = await start(true);
+  const rejectCsrf = await rawRequest(
+    port,
+    'POST',
+    '/api/update-apply',
+    { Host: `127.0.0.1:${port}`, Origin: 'http://evil.example', 'Content-Type': 'application/json' },
+    '{}'
+  );
+  assert.equal(rejectCsrf.status, 403);
+
+  const okApply = await rawRequest(
+    port,
+    'POST',
+    '/api/update-apply',
+    { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'application/json' },
+    '{}'
+  );
+  assert.equal(okApply.status, 200);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.ok(restartCalled >= 1);
+});

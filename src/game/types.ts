@@ -782,6 +782,7 @@ export interface HudSnapshot {
   circuitCores: number;
   crimsonRubies: number;
   circuitForges: number;
+  circuitLineTickets: number;
   specializationMaterialsUnlocked: boolean;
   runMaterialDrop: { cores: number; rubies: number };
   mapPhysicsAlert?: { label: string; color: string; countdownSec?: number } | null;

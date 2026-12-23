@@ -421,48 +421,74 @@ try {
 
     Write-Host "[3/3] Đang khởi động Stickman Battle..." -ForegroundColor Cyan
 
-    $env:STICKMAN_PORT    = "$Port"
-    $env:STICKMAN_HOST    = "0.0.0.0"
-    $env:STICKMAN_APP_DIR = $AppDir
+    $env:STICKMAN_PORT            = "$Port"
+    $env:STICKMAN_HOST            = "0.0.0.0"
+    $env:STICKMAN_APP_DIR         = $AppDir
+    $env:STICKMAN_MANAGED_INSTALL = "1"
+    $env:STICKMAN_VERSION_FILE    = $VersionFile
+    $env:STICKMAN_MANIFEST_URL    = $ManifestUrl
 
-    $serverScript = Join-Path $AppDir "server\standaloneServer.mjs"
-    $serverProc = Start-Process -FilePath $NodeExe -ArgumentList "--no-warnings", "`"$serverScript`"" -WorkingDirectory $AppDir -NoNewWindow -PassThru
+    $browserOpened = $false
+    while ($true) {
+        $serverScript = Join-Path $AppDir "server\standaloneServer.mjs"
+        $serverProc = Start-Process -FilePath $NodeExe -ArgumentList "--no-warnings", "`"$serverScript`"" -WorkingDirectory $AppDir -NoNewWindow -PassThru
 
-    $ready = $false
-    for ($i = 0; $i -lt 60; $i++) {
-        if ($serverProc.HasExited) {
-            throw "Máy chủ game đã tắt bất ngờ (mã thoát: $($serverProc.ExitCode))."
+        $ready = $false
+        for ($i = 0; $i -lt 60; $i++) {
+            if ($serverProc.HasExited) {
+                throw "Máy chủ game đã tắt bất ngờ (mã thoát: $($serverProc.ExitCode))."
+            }
+            if (Test-GameServerRunning) {
+                $ready = $true
+                break
+            }
+            Start-Sleep -Milliseconds 250
         }
-        if (Test-GameServerRunning) {
-            $ready = $true
-            break
-        }
-        Start-Sleep -Milliseconds 250
-    }
 
-    if (-not $ready) {
-        Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
-        throw "Hết thời gian chờ máy chủ game khởi động tại $GameUrl."
-    }
-
-    if ($TestExitAfterHealth) {
-        Write-Host "      [TEST] Máy chủ đã phản hồi /api/health OK tại $GameUrl — dừng sạch." -ForegroundColor Green
-        Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
-        exit 0
-    }
-
-    Open-GameWindow -Url $GameUrl
-    Write-Host ""
-    Write-Host "Sẵn sàng! Game đã mở tại: $GameUrl" -ForegroundColor Green
-    Write-Host "Đóng cửa sổ này (hoặc nhấn Ctrl+C) khi chơi xong để tắt server." -ForegroundColor Gray
-    Write-Host ""
-
-    try {
-        Wait-Process -Id $serverProc.Id
-    } finally {
-        if (-not $serverProc.HasExited) {
+        if (-not $ready) {
             Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+            throw "Hết thời gian chờ máy chủ game khởi động tại $GameUrl."
         }
+
+        if ($TestExitAfterHealth) {
+            Write-Host "      [TEST] Máy chủ đã phản hồi /api/health OK tại $GameUrl — dừng sạch." -ForegroundColor Green
+            Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+            exit 0
+        }
+
+        if (-not $browserOpened) {
+            Open-GameWindow -Url $GameUrl
+            $browserOpened = $true
+            Write-Host ""
+            Write-Host "Sẵn sàng! Game đã mở tại: $GameUrl" -ForegroundColor Green
+            Write-Host "Đóng cửa sổ này (hoặc nhấn Ctrl+C) khi chơi xong để tắt server." -ForegroundColor Gray
+            Write-Host ""
+        } else {
+            Write-Host "Đã khởi động lại máy chủ với bản cập nhật mới!" -ForegroundColor Green
+            Write-Host ""
+        }
+
+        try {
+            Wait-Process -Id $serverProc.Id
+        } finally {
+            if (-not $serverProc.HasExited) {
+                Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        if ($serverProc.ExitCode -eq 42) {
+            Write-Host ""
+            Write-Host "==================================================" -ForegroundColor DarkCyan
+            Write-Host "  Đang cập nhật theo yêu cầu từ trong game..." -ForegroundColor Cyan
+            Write-Host "  (Tài khoản và tiến trình được giữ nguyên 100%)" -ForegroundColor DarkGray
+            Write-Host "==================================================" -ForegroundColor DarkCyan
+            Update-GameIfAvailable
+            Ensure-DesktopShortcut
+            Write-Host "Đang khởi động lại máy chủ Stickman Battle..." -ForegroundColor Cyan
+            continue
+        }
+
+        break
     }
 } catch {
     $errMsg = $_.Exception.Message

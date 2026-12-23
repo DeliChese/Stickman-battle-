@@ -1,12 +1,16 @@
 import { GoldAmount } from './GoldAmount';
 import React from 'react';
 import {
+  ArrowDownToLine,
   BookOpen,
   Flame,
   Globe,
+  Mail,
   Play,
+  RefreshCw,
   ScrollText,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Star,
   Swords,
@@ -45,6 +49,15 @@ export interface LobbyStageViewProps {
   bestiaryDiscoveredCount: number;
   chronicleUnlockedCount: number;
   coopBadgeText: string | number;
+  unclaimedMailCount: number;
+  isCloudAdmin: boolean;
+  versionLabel: string;
+  updateAvailable: boolean;
+  checkingUpdate: boolean;
+  onOpenMailbox: () => void;
+  onOpenAdminConsole: () => void;
+  onRefreshGame: () => void;
+  onCheckUpdate: () => void;
   onToggleLanguage: () => void;
   onOpenProfile: () => void;
   onOpenSettings: () => void;
@@ -81,6 +94,15 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
     bestiaryDiscoveredCount,
     chronicleUnlockedCount,
     coopBadgeText,
+    unclaimedMailCount,
+    isCloudAdmin,
+    versionLabel,
+    updateAvailable,
+    checkingUpdate,
+    onOpenMailbox,
+    onOpenAdminConsole,
+    onRefreshGame,
+    onCheckUpdate,
     onToggleLanguage,
     onOpenProfile,
     onOpenSettings,
@@ -97,7 +119,18 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
   return (
     <main className="home-stage" style={{ '--hero': activeChar.accentHex } as React.CSSProperties}>
       <header className="home-bar">
-        <BattleMark />
+        <div className="home-brand">
+          <BattleMark />
+          <button
+            type="button"
+            className={`home-version-pill ${updateAvailable ? 'is-update-ready' : ''}`}
+            title={updateAvailable ? t('lobby.updateReady') : `${t('settings.currentVersion')}: ${versionLabel}`}
+            onClick={onCheckUpdate}
+          >
+            {versionLabel}
+            {updateAvailable && <span className="home-update-dot" aria-hidden="true" />}
+          </button>
+        </div>
         <div className="home-record">
           <Trophy size={16} /> {t('lobby.recordWave', { wave: bestWave })} <i /> {t('lobby.recordAct', { act: bestExpeditionAct })} <i /> {t('lobby.recordStyle', { grade: highestStyleRank })}
         </div>
@@ -121,6 +154,51 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
         >
           <Globe size={16} />
           <span>{locale === 'vi' ? 'VI' : 'EN'}</span>
+        </button>
+        <button
+          type="button"
+          className="home-bar-action"
+          title={unclaimedMailCount > 0 ? `Hòm Thư (${unclaimedMailCount} quà mới)` : 'Hòm Thư & Gift Code'}
+          aria-label="Hòm Thư & Gift Code"
+          onClick={onOpenMailbox}
+        >
+          <Mail size={18} />
+          {unclaimedMailCount > 0 && (
+            <span className="home-mail-badge" aria-hidden="true">
+              {unclaimedMailCount > 9 ? '9+' : unclaimedMailCount}
+            </span>
+          )}
+        </button>
+        {isCloudAdmin && (
+          <button
+            type="button"
+            className="home-admin-btn"
+            title="Bảng Điều Hành Admin (Gửi thư, Gift Code, Quản lý người chơi)"
+            onClick={onOpenAdminConsole}
+          >
+            <ShieldCheck size={16} />
+            <span>Admin</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className={`home-bar-action ${updateAvailable ? 'has-update' : ''}`}
+          title={updateAvailable ? t('lobby.updateReady') : t('lobby.checkUpdate')}
+          aria-label={updateAvailable ? t('lobby.updateReady') : t('lobby.checkUpdate')}
+          disabled={checkingUpdate}
+          onClick={onCheckUpdate}
+        >
+          <ArrowDownToLine size={18} />
+          {updateAvailable && <span className="home-update-dot" aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          className="home-bar-action"
+          title={t('lobby.refresh')}
+          aria-label={t('lobby.refresh')}
+          onClick={onRefreshGame}
+        >
+          <RefreshCw size={18} />
         </button>
         <button type="button" aria-label={t('lobby.settings')} onClick={onOpenSettings}>
           <Settings size={21} />

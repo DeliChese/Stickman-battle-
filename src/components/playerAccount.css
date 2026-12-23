@@ -122,6 +122,55 @@
   color: #cbd5e1;
 }
 
+.account-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.account-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  border: 1px solid #41516c;
+  border-radius: 8px;
+  background: #0b1222;
+  color: #cbd5e1;
+  font: 700 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.account-tabs button.is-active {
+  border-color: #f9c95d;
+  background: #2f2409;
+  color: #fde68a;
+}
+
+.account-subtitle {
+  margin: -8px 0 12px;
+}
+
+.account-offline-cta {
+  width: 100%;
+  margin-bottom: 12px;
+  border-color: #60a5fa88;
+  background: #0f2544;
+  color: #dbeafe;
+}
+
+.account-notice-ok {
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #4ade8066;
+  background: #0f2d1b;
+  color: #bbf7d0 !important;
+  font-size: 12.5px;
+}
+
 .account-link {
   border: 0;
   background: transparent;

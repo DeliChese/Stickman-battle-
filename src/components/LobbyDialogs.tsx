@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { Download, Globe, KeyRound, LogOut, Music, Settings, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
-import { accountErrorMessage, accountRequest, AccountRequestError, type AccountProgress } from '../game/features/playerAccounts';
+import { ArrowDownToLine, Cloud, Download, Gift, Globe, KeyRound, LogOut, Music, RefreshCw, Settings, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
+import { formatAppVersion, type UpdateCheckResult } from '../game/features/appUpdates';
+import { accountErrorMessage, accountRequest, AccountRequestError, type SyncAccountProgress } from '../game/features/playerAccounts';
 import { loadSaveData, normalizeSaveData, saveProgress } from '../game/features/relicsAndSave';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Locale } from '../i18n/types';
@@ -33,12 +34,40 @@ function LobbyDialog({ title, icon, onClose, busy = false, children }: {
   );
 }
 
-export function SettingsDialog({ muted, bgmMuted, bgmLabel, trackCount, language, onChangeLanguage, onMute, onBgm, onNext, onReset, onClose }: {
+export function SettingsDialog({
+  muted,
+  bgmMuted,
+  bgmLabel,
+  trackCount,
+  language,
+  versionLabel,
+  updateInfo,
+  checkingUpdate,
+  updatingStatus,
+  updateError,
+  onCheckUpdate,
+  onApplyUpdate,
+  onRefreshGame,
+  onChangeLanguage,
+  onMute,
+  onBgm,
+  onNext,
+  onReset,
+  onClose,
+}: {
   muted: boolean;
   bgmMuted: boolean;
   bgmLabel: string | null;
   trackCount: number;
   language: Locale;
+  versionLabel: string;
+  updateInfo: UpdateCheckResult | null;
+  checkingUpdate: boolean;
+  updatingStatus: string;
+  updateError: string;
+  onCheckUpdate: () => void;
+  onApplyUpdate: () => void;
+  onRefreshGame: () => void;
   onChangeLanguage: (locale: Locale) => void;
   onMute: () => void;
   onBgm: () => void;
@@ -48,8 +77,13 @@ export function SettingsDialog({ muted, bgmMuted, bgmLabel, trackCount, language
 }) {
   const { t } = useI18n();
   const [confirmReset, setConfirmReset] = useState(false);
+  const busyUpdate = Boolean(updatingStatus);
+  const latestLabel = updateInfo
+    ? formatAppVersion(updateInfo.latestVersion || updateInfo.currentVersion, updateInfo.latestCommit)
+    : '';
+  const sizeText = updateInfo?.sizeBytes ? ` · ${(updateInfo.sizeBytes / (1024 * 1024)).toFixed(1)} MB` : '';
   return (
-    <LobbyDialog title={t('settings.title')} icon={<Settings size={21} />} onClose={onClose}>
+    <LobbyDialog title={t('settings.title')} icon={<Settings size={21} />} onClose={onClose} busy={busyUpdate}>
       <div className="account-form">
         <h3>{t('settings.audio')}</h3>
         <button type="button" className="settings-row account-button" onClick={onMute} aria-pressed={!muted}>
@@ -83,6 +117,64 @@ export function SettingsDialog({ muted, bgmMuted, bgmLabel, trackCount, language
           </div>
         </div>
         <div className="settings-progress">
+          <h3>{t('settings.version')}</h3>
+          <div className="settings-version-meta">
+            <span>{t('settings.currentVersion')}</span>
+            <span className="settings-version-code">{versionLabel}</span>
+          </div>
+          <p className="settings-update-note">{t('settings.saveProtected')}</p>
+          {updatingStatus ? (
+            <p className="settings-update-status is-ready" role="status">{updatingStatus}</p>
+          ) : updateInfo ? (
+            <p
+              className={`settings-update-status ${
+                !updateInfo.online ? 'is-offline' : updateInfo.updateAvailable ? 'is-ready' : 'is-ok'
+              }`}
+              role="status"
+            >
+              {!updateInfo.online
+                ? t('settings.offline')
+                : updateInfo.updateAvailable
+                  ? `${t('settings.updateFound', { ver: latestLabel })}${sizeText}`
+                  : t('settings.upToDate')}
+            </p>
+          ) : null}
+          {updateInfo?.updateAvailable && !updateInfo.canApplyUpdate && (
+            <p className="settings-update-note">{t('settings.updateManualHint')}</p>
+          )}
+          {updateError && <p className="account-error" role="alert">{updateError}</p>}
+          <div className="account-actions">
+            {updateInfo?.updateAvailable && updateInfo.canApplyUpdate && (
+              <button
+                type="button"
+                className="account-button primary"
+                disabled={busyUpdate || checkingUpdate}
+                onClick={onApplyUpdate}
+              >
+                <ArrowDownToLine size={16} />{' '}
+                {updateInfo.mode === 'web' ? t('settings.reloadNewWeb') : t('settings.applyUpdate')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="account-button"
+              disabled={busyUpdate || checkingUpdate}
+              onClick={onCheckUpdate}
+            >
+              <ArrowDownToLine size={16} />{' '}
+              {checkingUpdate ? t('settings.checkingUpdate') : t('settings.checkUpdate')}
+            </button>
+            <button
+              type="button"
+              className="account-button"
+              disabled={busyUpdate}
+              onClick={onRefreshGame}
+            >
+              <RefreshCw size={16} /> {t('settings.reloadApp')}
+            </button>
+          </div>
+        </div>
+        <div className="settings-progress">
           <h3>{t('settings.progress')}</h3>
           {confirmReset ? (
             <>
@@ -105,14 +197,118 @@ export function SettingsDialog({ muted, bgmMuted, bgmLabel, trackCount, language
   );
 }
 
-export function ProfileDialog({ progress, staticWebMode = false, onExit, onClose }: {
-  progress: AccountProgress | null;
+export function ProfileDialog({ progress, staticWebMode = false, onOpenMailbox, onExit, onClose }: {
+  progress: SyncAccountProgress | null;
   staticWebMode?: boolean;
+  onOpenMailbox?: () => void;
   onExit: () => void;
   onClose: () => void;
 }) {
+  if (progress?.backend === 'supabase') {
+    return <CloudAccountProfile progress={progress} onOpenMailbox={onOpenMailbox} onExit={onExit} onClose={onClose} />;
+  }
   if (progress) return <AccountProfile progress={progress} onExit={onExit} onClose={onClose} />;
   return <LocalBrowserProfile staticWebMode={staticWebMode} onExit={onExit} onClose={onClose} />;
+}
+
+function CloudAccountProfile({ progress, onOpenMailbox, onExit, onClose }: {
+  progress: SyncAccountProgress;
+  onOpenMailbox?: () => void;
+  onExit: () => void;
+  onClose: () => void;
+}) {
+  useSyncExternalStore(progress.subscribe, progress.getStatus);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  function exportSaveFile() {
+    try {
+      const data = progress.load();
+      const date = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `stickman-battle-${progress.profile.username}-${date}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setError('');
+      setNotice('Đã tải file sao lưu tiến trình.');
+    } catch {
+      setError('Không thể xuất file sao lưu.');
+    }
+  }
+
+  async function syncAndCheckGrants() {
+    if (busy || !progress.claimGrants) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await progress.claimGrants();
+      if (result.appliedCount > 0) {
+        setNotice(`Đã nhận ${result.appliedCount} quà từ Admin: ${result.summaries.join(' | ')}. Đang tải lại…`);
+        window.setTimeout(() => window.location.reload(), 900);
+      } else {
+        setNotice('Đã đồng bộ đám mây. Chưa có quà Admin mới.');
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Chưa thể đồng bộ hoặc kiểm tra quà.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    setBusy(true);
+    setError('');
+    try {
+      await progress.signOut?.();
+      onExit();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Chưa thể đăng xuất.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <LobbyDialog title="Hồ sơ Đám mây" icon={<Cloud size={21} />} onClose={onClose} busy={busy}>
+      <div className="account-form">
+        <h3>{progress.profile.username}</h3>
+        {progress.email && <p>{progress.email}</p>}
+        <p role="status">{progress.statusMessage}</p>
+        {notice && <p className="account-notice-ok" role="status">{notice}</p>}
+        {error && <p className="account-error" role="alert">{error}</p>}
+        <div className="account-actions">
+          <button
+            type="button"
+            className="account-button primary"
+            disabled={busy || progress.offlineOnly}
+            onClick={() => {
+              if (onOpenMailbox) {
+                onClose();
+                onOpenMailbox();
+              } else {
+                void syncAndCheckGrants();
+              }
+            }}
+          >
+            <Gift size={17} /> Mở Hòm Thư &amp; Gift Code
+          </button>
+          <button type="button" className="account-button" disabled={busy} onClick={exportSaveFile}>
+            <Download size={17} /> Sao lưu (.json)
+          </button>
+          <button type="button" className="account-button" disabled={busy} onClick={() => void logout()}>
+            <LogOut size={17} /> Đăng xuất
+          </button>
+        </div>
+      </div>
+    </LobbyDialog>
+  );
 }
 
 function LocalBrowserProfile({ staticWebMode, onExit, onClose }: {
@@ -205,7 +401,7 @@ function LocalBrowserProfile({ staticWebMode, onExit, onClose }: {
 }
 
 function AccountProfile({ progress, onExit, onClose }: {
-  progress: AccountProgress;
+  progress: SyncAccountProgress;
   onExit: () => void;
   onClose: () => void;
 }) {
@@ -283,7 +479,7 @@ function AccountProfile({ progress, onExit, onClose }: {
   );
 }
 
-export function AccountSaveNotice({ progress }: { progress: AccountProgress }) {
+export function AccountSaveNotice({ progress }: { progress: SyncAccountProgress }) {
   const status = useSyncExternalStore(progress.subscribe, progress.getStatus);
   if (status === 'saved' || status === 'saving') return null;
   return (

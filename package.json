@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@esotericsoftware/spine-pixi-v8": "^4.3.14",
+    "@supabase/supabase-js": "2.121.0",
     "gsap": "^3.12.7",
     "lucide-react": "^0.469.0",
     "pixi.js": "^8.6.6",

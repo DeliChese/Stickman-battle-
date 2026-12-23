@@ -128,6 +128,7 @@ import {
   editCircuitInEconomy,
   forgeCircuitCoreInEconomy,
   fuseHeroShardsInEconomy,
+  useCircuitLineTicketInEconomy,
   recruitHeroInEconomy,
   refreshShopRotationInEconomy,
   rollEmeraldGachaInEconomy,
@@ -163,7 +164,7 @@ import {
   TelegraphKind,
   Vec2,
 } from './types';
-import { ComputedRelicMods, clearSaveData, computeRelicModifiers, createDefaultSave, loadSaveData, type ProgressStorage, saveProgress } from './features/relicsAndSave';
+import { ComputedRelicMods, clearSaveData, computeRelicModifiers, createDefaultSave, loadSaveData, normalizeSaveData, type PersistentSaveData, type ProgressStorage, saveProgress } from './features/relicsAndSave';
 import { EnemyHazardsManager } from './features/enemiesAndBosses';
 import { BESTIARY_CATALOG, BestiaryProgressData, isTrackableBestiaryArchetype } from './features/bestiaryCatalog';
 import { CombatFeelController, STAGGER_FINISHER_HP_RATIO } from './features/combatFeel';
@@ -282,6 +283,7 @@ export class StickmanGameEngine {
   /** @internal */ circuitCores = STARTER_CIRCUIT_CORES;
   /** @internal */ crimsonRubies = STARTER_CRIMSON_RUBIES;
   /** @internal */ circuitForges = 0;
+  /** @internal */ circuitLineTickets = 0;
   /** @internal */ playerShield = 0;
   /** @internal */ playerMaxShield = 0;
 
@@ -574,6 +576,7 @@ export class StickmanGameEngine {
     this.circuitCores = saved.circuitCores ?? STARTER_CIRCUIT_CORES;
     this.crimsonRubies = saved.crimsonRubies ?? STARTER_CRIMSON_RUBIES;
     this.circuitForges = saved.circuitForges ?? 0;
+    this.circuitLineTickets = saved.circuitLineTickets ?? 0;
     this.inventory = {
       gear: { ...saved.inventory.gear },
       runes: { ...saved.inventory.runes },
@@ -827,6 +830,8 @@ export class StickmanGameEngine {
       set crimsonRubies(v) { self.crimsonRubies = v; },
       get circuitForges() { return self.circuitForges; },
       set circuitForges(v) { self.circuitForges = v; },
+      get circuitLineTickets() { return self.circuitLineTickets; },
+      set circuitLineTickets(v) { self.circuitLineTickets = v; },
       get inventory() { return self.inventory; },
       set inventory(v) { self.inventory = v; },
       get heroLoadouts() { return self.heroLoadouts; },
@@ -883,6 +888,48 @@ export class StickmanGameEngine {
     const res = forgeCircuitCoreInEconomy(this.economyState, unlocked);
     if (res.ok) this.commitEconomyMutation();
     return res;
+  }
+
+  public useCircuitLineTicket(
+    id: CharacterId,
+    targetNodes: readonly CircuitNodeId[]
+  ): { ok: boolean; unlockedCount: number; equippedCount: number; reason?: string } {
+    const res = useCircuitLineTicketInEconomy(this.economyState, id, targetNodes, this.phase === 'playing');
+    if (res.ok) this.commitEconomyMutation(id);
+    return res;
+  }
+
+  public applyExternalSave(raw: PersistentSaveData): void {
+    const saved = normalizeSaveData(raw);
+    this.souls = saved.souls;
+    this.emeralds = saved.emeralds;
+    this.circuitCores = saved.circuitCores ?? STARTER_CIRCUIT_CORES;
+    this.crimsonRubies = saved.crimsonRubies ?? STARTER_CRIMSON_RUBIES;
+    this.circuitForges = saved.circuitForges ?? 0;
+    this.circuitLineTickets = saved.circuitLineTickets ?? 0;
+    this.inventory = {
+      gear: { ...saved.inventory.gear },
+      runes: { ...saved.inventory.runes },
+    };
+    this.heroLoadouts = { ...saved.heroLoadouts };
+    this.heroCircuits = sanitizeHeroCircuitsMap(saved.heroCircuits);
+    this.circuitLibrary = circuitLibraryFromSave(saved.circuitLibrary, this.heroCircuits);
+    this.heroLevels = { ...saved.heroLevels };
+    this.heroCopies = { ...saved.heroCopies };
+    this.heroShards = { ...saved.heroShards };
+    this.campaignProgress = saved.campaignProgress;
+    this.expansionProgress = saved.expansionProgress;
+    this.bestiaryProgress = saved.bestiaryProgress ?? {};
+    this.storyProgress = saved.storyProgress ?? createDefaultStoryProgress();
+    this.eliteProgress = saved.eliteProgress ?? createDefaultEliteProgress();
+    this.stats = computeHeroStatsWithLoadout(
+      this.characterId,
+      this.getHeroLoadout(this.characterId),
+      getHeroLevel(this.characterId, this.heroLevels),
+      this.getHeroCircuit(this.characterId)
+    );
+    this.hudMetaCache.markDirty();
+    this.emitHud(true);
   }
 
   public consultHeroCircuitAdvisor(id: CharacterId): { ok: boolean; cost: number; reason?: string } {
@@ -1193,6 +1240,7 @@ export class StickmanGameEngine {
     this.circuitCores = fresh.circuitCores;
     this.crimsonRubies = fresh.crimsonRubies;
     this.circuitForges = fresh.circuitForges;
+    this.circuitLineTickets = fresh.circuitLineTickets ?? 0;
     this.inventory = {
       gear: { ...fresh.inventory.gear },
       runes: { ...fresh.inventory.runes },
@@ -1257,6 +1305,7 @@ export class StickmanGameEngine {
       circuitCores: this.circuitCores,
       crimsonRubies: this.crimsonRubies,
       circuitForges: this.circuitForges,
+      circuitLineTickets: this.circuitLineTickets,
       inventory: {
         gear: { ...this.inventory.gear },
         runes: { ...this.inventory.runes },

@@ -1598,6 +1598,26 @@ function cleanBoard(raw: unknown): HeroCircuitState {
   return { unlockedNodes: accepted, resetCount };
 }
 
+export function resolveCircuitNodeLinePath(nodeId: CircuitNodeId): CircuitNodeId[] {
+  if (!CIRCUIT_NODE_BY_ID[nodeId]) return [];
+  const visited = new Set<CircuitNodeId>();
+  const collect = (id: CircuitNodeId) => {
+    if (visited.has(id)) return;
+    const def = CIRCUIT_NODE_BY_ID[id];
+    if (!def) return;
+    visited.add(id);
+    if (def.requires) collect(def.requires);
+    if (def.requiresAll) {
+      for (const req of def.requiresAll) collect(req);
+    }
+    if (def.requiresAny && def.requiresAny.length > 0 && !def.requires && !def.requiresAll) {
+      collect(def.requiresAny[0]);
+    }
+  };
+  collect(nodeId);
+  return [...visited].sort((a, b) => (CIRCUIT_NODE_BY_ID[a].tier ?? 1) - (CIRCUIT_NODE_BY_ID[b].tier ?? 1));
+}
+
 export function getHeroOwnedCircuitNodes(state?: HeroCircuitState | null): CircuitNodeId[] {
   if (!state) return [];
   const contextIds = new Set<string>();
