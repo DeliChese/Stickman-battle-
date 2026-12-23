@@ -99,7 +99,7 @@ export const CURSED_BOONS: Record<CursedBoonId, CursedBoonMeta> = {
   execution_vow: {
     id: 'execution_vow',
     name: 'Lời Thề Trảm Quyết',
-    benefitText: 'Mở Kết Liễu [X] từ Style B · +50% Souls',
+    benefitText: 'Mở Kết Liễu [X] từ Style B · +50% Xu Vàng',
     curseText: 'Địch +20% Max HP',
     accentHex: '#facc15',
   },
@@ -274,7 +274,7 @@ export class ExpeditionRunManager {
       const hazardComboId = pickHazardComboForNode(act, stage, lane, type, theme, randSeed);
 
       const labels: Record<ExpeditionNodeType, { title: string; sub: string }> = {
-        combat: { title: 'Giao Tranh', sub: 'Quái đa tầng · Souls & Cổ Vật' },
+        combat: { title: 'Giao Tranh', sub: 'Quái đa tầng · Xu Vàng & Cổ Vật' },
         elite: {
           title: stage === 5 ? 'Thử Thách Giữa Chương' : 'Tinh Anh Biến Dị',
           sub: 'Tinh anh + Biến Cố · Thưởng lớn',
@@ -438,7 +438,7 @@ export class ExpeditionRunManager {
           {
             id: 'sanc_souls',
             title: 'Thu Tàn Hồn',
-            effectText: '+70 Souls · Đầy 100% NL phòng sau',
+            effectText: '+70 Xu Vàng · Đầy 100% NL phòng sau',
             accentHex: '#38bdf8',
           },
         ],
@@ -465,7 +465,7 @@ export class ExpeditionRunManager {
       options.push({
         id: 'curse_skip',
         title: 'Từ Chối',
-        effectText: 'Rời an toàn · +38 Souls',
+        effectText: 'Rời an toàn · +38 Xu Vàng',
         accentHex: '#94a3b8',
       });
 
@@ -486,14 +486,14 @@ export class ExpeditionRunManager {
         {
           id: 'anom_blood',
           title: 'Tế Huyết',
-          effectText: 'Chọn 1 Cổ Vật + 50 Souls',
+          effectText: 'Chọn 1 Cổ Vật + 50 Xu Vàng',
           riskText: '-25% HP hiện tại',
           accentHex: '#f43f5e',
         },
         {
           id: 'anom_greed',
           title: 'Hấp Thụ Dư Chấn',
-          effectText: '+95 Souls · Style A phòng sau',
+          effectText: '+95 Xu Vàng · Style A phòng sau',
           riskText: '-15% HP hiện tại',
           accentHex: '#facc15',
         },
@@ -518,7 +518,7 @@ export class ExpeditionRunManager {
       res = { grantShield: 55, startingStyle: 'B', toastLabel: 'RÈN KHÍ · KHỞI ĐẦU STYLE B + 55 KHIÊN!' };
     } else if (optionId === 'sanc_souls') {
       this.nextRoomFullEnergy = true;
-      res = { soulsDelta: 70, fullEnergy: true, toastLabel: 'THU TÀN HỒN · +70 SOULS & FULL NL!' };
+      res = { soulsDelta: 70, fullEnergy: true, toastLabel: 'THU TÀN HỒN · +70 XU VÀNG & FULL NL!' };
     } else if (optionId.startsWith('curse_') && optionId !== 'curse_skip') {
       const boonId = optionId.replace('curse_', '') as CursedBoonId;
       if (this.pendingCursedChoices.includes(boonId) && !this.cursedBoons.includes(boonId)) {
@@ -529,13 +529,13 @@ export class ExpeditionRunManager {
         };
       }
     } else if (optionId === 'curse_skip') {
-      res = { soulsDelta: 38, toastLabel: 'TỪ CHỐI NGUYỀN · +38 SOULS' };
+      res = { soulsDelta: 38, toastLabel: 'TỪ CHỐI NGUYỀN · +38 XU VÀNG' };
     } else if (optionId === 'anom_blood') {
       res = {
         damagePct: 0.25,
         soulsDelta: 50,
         grantRelicDraft: true,
-        toastLabel: 'TẾ HUYẾT · NHẬN CỔ VẬT & +50 SOULS!',
+        toastLabel: 'TẾ HUYẾT · NHẬN CỔ VẬT & +50 XU VÀNG!',
       };
     } else if (optionId === 'anom_greed') {
       this.nextRoomStartStyle = 'A';
@@ -543,7 +543,7 @@ export class ExpeditionRunManager {
         damagePct: 0.15,
         soulsDelta: 95,
         startingStyle: 'A',
-        toastLabel: 'DƯ CHẤN · +95 SOULS & KHỞI ĐẦU STYLE A!',
+        toastLabel: 'DƯ CHẤN · +95 XU VÀNG & KHỞI ĐẦU STYLE A!',
       };
     } else if (optionId === 'anom_safe') {
       this.nextRoomBonusShield += 40;

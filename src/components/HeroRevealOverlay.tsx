@@ -1,3 +1,4 @@
+import { GoldAmount } from './GoldAmount';
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { Film, Sparkles, Swords, X } from 'lucide-react';
@@ -124,7 +125,7 @@ export function HeroRevealOverlay({
     ? 'TƯỚNG MỚI'
     : pull.addedSpareCopy
     ? '+1 BẢN SAO NÂNG CẤP'
-    : `ĐÃ CÓ · +${pull.soulsOverflow} SOULS`;
+    : <>ĐÃ CÓ · <GoldAmount>+{pull.soulsOverflow} XU VÀNG</GoldAmount></>;
 
   return (
     <div

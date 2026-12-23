@@ -1,4 +1,6 @@
+import { GoldAmount } from './GoldAmount';
 import { useEffect, useMemo, useState } from 'react';
+
 import {
   AlertTriangle,
   ArrowLeft,
@@ -48,6 +50,7 @@ import {
   STAGES_PER_MAP,
   getCampaignStageDefinition,
   getCampaignMapCounts,
+  getCampaignStageCounts,
   countCampaignClears,
   getCampaignStageStyle,
   getCampaignStagesForMap,
@@ -63,7 +66,7 @@ interface CampaignMapPageProps {
   hud: HudSnapshot;
   onBack: () => void;
   onSelectArena: (theme: ArenaThemeId) => void;
-  onStartCampaignStage: (mapId: ArenaThemeId, stage: number, customSeed?: number) => void;
+  onStartCampaignStage: (mapId: ArenaThemeId | ExpansionMapId, stage: number, customSeed?: number) => void;
   onStartArenaMode: (mode: Extract<GameMode, 'survival' | 'boss_rush'>, mapId: ArenaThemeId) => void;
   onSetDifficultyMode: (mode: DifficultyMode) => void;
 }
@@ -184,10 +187,7 @@ export function CampaignMapPage({
     ? normalCleared >= stage
     : Boolean(getCampaignStageStyle(hud.campaignProgress, selectedMapId, stage, difficultyMode));
   const selectedStageCleared = stageCleared(selectedStage);
-  const totalClearedStages = CAMPAIGN_MAP_ORDER.reduce(
-    (sum, id) => sum + countCampaignClears(hud.campaignProgress, id, difficultyMode),
-    0
-  );
+  const stageCounts = getCampaignStageCounts(hud.campaignProgress, hud.expansionProgress, difficultyMode);
   const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress);
 
   const stageRows = [stages.slice(0, 5), stages.slice(5, 10), stages.slice(10, 15)];
@@ -232,10 +232,10 @@ export function CampaignMapPage({
                 </span>
                 <span>·</span>
                 <span>
-                  <strong>{totalClearedStages}/{CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP} ải</strong>
+                  <strong>{stageCounts.cleared}/{stageCounts.total} ải</strong>
                 </span>
                 <span>·</span>
-                <span style={{ color: '#fde047' }}>✦ {hud.souls}</span>
+                <GoldAmount>{hud.souls}</GoldAmount>
               </div>
             </div>
           </div>
@@ -296,7 +296,7 @@ export function CampaignMapPage({
           </div>
         </header>
 
-        {/* Main 2-Region Body: Left 5-Map + Expansion Spine + Right Map Board */}
+        {/* One campaign rail, preserving the existing progress keys for Maps 1–8. */}
         <div className="cmp-body">
           {/* Left Rail: 5 Original Maps + 3 Expansion Config Maps */}
           <aside className="cmp-map-rail" aria-label="Danh sách bản đồ">
@@ -452,7 +452,7 @@ export function CampaignMapPage({
             })}
           </aside>
 
-          {/* Right Main Canvas: Either untouched Maps 1–5 OR Expansion Maps 6–8 Config Preview */}
+          {/* Map details and stage launch */}
           <section className="cmp-detail-panel" key={activeExpansion?.id ?? selectedMapId}>
             {activeExpansion && activeExpansionDebuffs && activeExpansionScaling ? (
               <div className="cmp-exp-view">
@@ -553,7 +553,7 @@ export function CampaignMapPage({
                       Mốc HC rơi {activeExpansion.hardcoreMilestoneShardDrop.min}–{activeExpansion.hardcoreMilestoneShardDrop.max} mảnh
                       (Mở khóa: {HERO_UNLOCK_BASELINE_SHARDS} mảnh).
                       <br />
-                      Trùng tướng: A ({DUPLICATE_HERO_CONVERSION.A.shards} mảnh + {DUPLICATE_HERO_CONVERSION.A.souls}✦) · S ({DUPLICATE_HERO_CONVERSION.S.shards} + {DUPLICATE_HERO_CONVERSION.S.souls}✦) · S+ ({DUPLICATE_HERO_CONVERSION['S+'].shards} + {DUPLICATE_HERO_CONVERSION['S+'].souls}✦).
+                      Trùng tướng: A ({DUPLICATE_HERO_CONVERSION.A.shards} mảnh + <GoldAmount>{DUPLICATE_HERO_CONVERSION.A.souls}</GoldAmount>) · S ({DUPLICATE_HERO_CONVERSION.S.shards} + <GoldAmount>{DUPLICATE_HERO_CONVERSION.S.souls}</GoldAmount>) · S+ ({DUPLICATE_HERO_CONVERSION['S+'].shards} + <GoldAmount>{DUPLICATE_HERO_CONVERSION['S+'].souls}</GoldAmount>).
                     </p>
                   </div>
                 </div>
@@ -614,7 +614,7 @@ export function CampaignMapPage({
                             ) : null}
                           </div>
                           <div className="cmp-node-rank">
-                            {!unlocked ? 'Khóa' : cleared ? 'Đã vượt' : isBoss ? 'Boss' : isMilestone ? 'Mốc mảnh' : 'Dự kiến'}
+                            {!unlocked ? 'Khóa' : cleared ? 'Đã vượt' : isBoss ? 'Boss' : isMilestone ? 'Mốc mảnh' : 'Chưa vượt'}
                           </div>
                         </button>
                       );
@@ -627,7 +627,7 @@ export function CampaignMapPage({
                         <span style={{ color: activeExpansion.accentHex }}>
                           {activeExpansion.name} · ẢI {selectedExpansionStage}/20
                         </span>
-                        <span className="cmp-boss-tag">XEM TRƯỚC</span>
+                        <span className="cmp-boss-tag">{selectedExpansionStage === activeExpansion.stageCount ? 'BOSS' : 'CHIẾN DỊCH'}</span>
                       </div>
                       <p className="cmp-stage-brief-sub">
                         {activeExpansion.hazardSummary} · Tiến độ Thường quyết định các ải được mở.
@@ -638,10 +638,10 @@ export function CampaignMapPage({
                       <button
                         type="button"
                         className="cmp-launch-btn font-display"
-                        disabled
-                        title="Chưa thể vào trận từ màn hình này"
+                        disabled={!isExpansionStageUnlocked(hud.campaignProgress, hud.expansionProgress, activeExpansion.id, selectedExpansionStage)}
+                        onClick={() => onStartCampaignStage(activeExpansion.id, selectedExpansionStage)}
                       >
-                        <Lock size={16} /> CHƯA MỞ
+                        <Play size={16} /> VÀO ẢI {selectedExpansionStage}
                       </button>
                     </div>
                   </div>
@@ -834,11 +834,11 @@ export function CampaignMapPage({
                     </p>
                     <div className="cmp-stage-rewards font-display">
                       <span>
-                        Lần đầu: <strong style={{ color: '#fde047' }}>+{activeStageDef.firstClearSouls}✦</strong>
+                        Lần đầu: <strong><GoldAmount>+{activeStageDef.firstClearSouls}</GoldAmount></strong>
                       </span>
                       <span>·</span>
                       <span>
-                        Đánh lại: <strong>+{activeStageDef.repeatSouls}✦</strong>
+                        Đánh lại: <strong><GoldAmount>+{activeStageDef.repeatSouls}</GoldAmount></strong>
                       </span>
                       <span>·</span>
                       <span title="Seed địa hình mặc định của màn này">

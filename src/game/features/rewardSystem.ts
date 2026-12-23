@@ -63,7 +63,7 @@ export function formatDuplicateHeroConversionVi(
   shards: number,
   souls: number
 ): string {
-  return `Đã sở hữu ${heroName} → Quy đổi thành +${shards} mảnh & +${souls} Souls`;
+  return `Đã sở hữu ${heroName} → Quy đổi thành +${shards} mảnh & +${souls} Xu Vàng`;
 }
 
 /**
@@ -141,7 +141,7 @@ function pickRandomHeroFromPool(pool: CharacterDefinition[], rng: () => number):
 }
 
 /**
- * Converts a duplicate full hero (tier A / S / S+) into shards + Souls using
+ * Converts a duplicate full hero (tier A / S / S+) into shards + Xu Vàng using
  * BALANCE_RULES.duplicateHeroConversion (A: 15+500, S: 20+1200, S+: 25+2500).
  */
 export function resolveDuplicateHeroConversion(
@@ -169,7 +169,7 @@ export function resolveDuplicateHeroConversion(
 
 /**
  * Rolls EXACTLY ONE Hardcore milestone reward (Stages 5, 10, 15, 20) for Maps 6–8:
- * - 40% Large Souls bundle
+ * - 40% Large Xu Vàng bundle
  * - 30% Random Hero Shards (tier A–S+)
  * - 22% Emeralds (Hardcore-exclusive)
  * -  8% Full Random Hero (tier A–S+, per-map sub-weights; auto-converts duplicates)

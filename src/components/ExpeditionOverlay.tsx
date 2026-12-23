@@ -1,3 +1,4 @@
+import { GoldAmount } from './GoldAmount';
 import {
   AlertTriangle,
   Crown,
@@ -92,8 +93,8 @@ export function ExpeditionOverlay({
               <strong style={{ color: '#facc15' }}>{hud.style.peakGrade}</strong>
             </div>
             <div>
-              <span>SOULS HIỆN CÓ</span>
-              <strong style={{ color: '#fde047' }}>✦ {hud.souls}</strong>
+              <span>XU VÀNG HIỆN CÓ</span>
+              <strong><GoldAmount>{hud.souls}</GoldAmount></strong>
             </div>
           </div>
 
@@ -174,7 +175,7 @@ export function ExpeditionOverlay({
                 <Shield size={14} /> +{hud.playerShield}
               </span>
             )}
-            <span className="exp-status-item souls">✦ {hud.souls}</span>
+            <span className="exp-status-item souls"><GoldAmount>{hud.souls}</GoldAmount></span>
             <button type="button" className="bh-back-btn font-display" onClick={onReturnLobby}>
               <Home size={14} /> Thoát
             </button>

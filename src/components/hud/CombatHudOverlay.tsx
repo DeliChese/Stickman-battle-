@@ -1,3 +1,4 @@
+import { GoldAmount } from '../GoldAmount';
 import type { MutableRefObject, RefObject } from 'react';
 import {
   Crosshair,
@@ -19,6 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CHARACTER_DEFINITIONS } from '../../game/classes';
+import { EXPANSION_MAP_BY_ID } from '../../config/balanceRules';
 import type { StickmanGameEngine } from '../../game/engine';
 import { STAGES_PER_MAP } from '../../game/features/campaignMode';
 import { PVP_SLOT_COLORS, type PvpTransportKind } from '../../game/features/localPvpTypes';
@@ -100,7 +102,9 @@ export function CombatHudOverlay({
                   : hud.mode === 'training'
                   ? 'TRAINING'
                   : hud.mode === 'campaign'
-                  ? `STAGE ${hud.campaignStage}/${STAGES_PER_MAP}`
+                  ? hud.activeExpansionStage
+                    ? `MAP ${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].mapNumber} · ẢI ${hud.activeExpansionStage.stage}/${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].stageCount}`
+                    : `STAGE ${hud.campaignStage}/${STAGES_PER_MAP}`
                   : hud.mode === 'boss_rush'
                   ? `BOSS ${hud.wave}`
                   : `W${hud.wave} • KO ${hud.defeated}`}
@@ -120,7 +124,7 @@ export function CombatHudOverlay({
                 {hud.playerHp}/{hud.playerMaxHp}
                 {hud.playerShield > 0 ? ` +🛡${hud.playerShield}` : ''}
               </span>
-              <span className="souls-tag">✦ {hud.souls}</span>
+              <span className="souls-tag"><GoldAmount>{hud.souls}</GoldAmount></span>
               <span style={{ color: ultReady ? '#fde047' : '#7dd3fc' }}>
                 {ultReady ? 'Q READY!' : `${hud.energy}%`}
               </span>

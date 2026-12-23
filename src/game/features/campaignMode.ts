@@ -1,5 +1,5 @@
-import type { DifficultyMode, ExpansionProgressState } from '../../types/mapExpansion';
-import { EXPANSION_MAP_CONFIGS, isExpansionMapUnlocked } from '../../config/balanceRules';
+import type { DifficultyMode, ExpansionMapId, ExpansionProgressState } from '../../types/mapExpansion';
+import { EXPANSION_MAP_CONFIGS, getExpansionClearedStage, isExpansionMapUnlocked } from '../../config/balanceRules';
 import {
   ArenaModifierId,
   ArenaThemeId,
@@ -36,6 +36,15 @@ export const CAMPAIGN_MAP_ORDER: ArenaThemeId[] = [
 
 export const STAGES_PER_MAP = 15;
 
+export const CAMPAIGN_WORLD_MAP_ORDER: readonly (ArenaThemeId | ExpansionMapId)[] = [
+  ...CAMPAIGN_MAP_ORDER, ...EXPANSION_MAP_CONFIGS.map(({ id }) => id),
+];
+
+export function getNextCampaignMapId(mapId: ArenaThemeId | ExpansionMapId) {
+  const index = CAMPAIGN_WORLD_MAP_ORDER.indexOf(mapId);
+  return index < 0 ? null : CAMPAIGN_WORLD_MAP_ORDER[index + 1] ?? null;
+}
+
 export function getCampaignMapCounts(campaign: CampaignProgressData, expansion: ExpansionProgressState) {
   const unlockedClassic = CAMPAIGN_MAP_ORDER.filter((id) => isCampaignMapUnlocked(campaign, id)).length;
   const unlockedExpansion = EXPANSION_MAP_CONFIGS.filter(({ id }) =>
@@ -44,6 +53,18 @@ export function getCampaignMapCounts(campaign: CampaignProgressData, expansion: 
   return {
     unlocked: unlockedClassic + unlockedExpansion,
     total: CAMPAIGN_MAP_ORDER.length + EXPANSION_MAP_CONFIGS.length,
+  };
+}
+
+/** Both save branches contribute to the same eight-map campaign display. */
+export function getCampaignStageCounts(
+  campaign: CampaignProgressData, expansion: ExpansionProgressState, difficulty: DifficultyMode,
+) {
+  return {
+    cleared: CAMPAIGN_MAP_ORDER.reduce((sum, id) => sum + countCampaignClears(campaign, id, difficulty), 0)
+      + EXPANSION_MAP_CONFIGS.reduce((sum, { id }) => sum + getExpansionClearedStage(expansion, id, difficulty), 0),
+    total: CAMPAIGN_MAP_ORDER.length * STAGES_PER_MAP
+      + EXPANSION_MAP_CONFIGS.reduce((sum, { stageCount }) => sum + stageCount, 0),
   };
 }
 
@@ -386,7 +407,7 @@ export function getCampaignStageDefinition(
       kind === 'boss'
         ? 'Hạ Boss mở khóa Map tiếp theo'
         : kind === 'miniboss'
-        ? 'Ải tinh nhuệ · Thưởng Souls lớn'
+        ? 'Ải tinh nhuệ · Thưởng Xu Vàng lớn'
         : modifierId
         ? 'Có Biến Dị Đấu Trường'
         : 'Địa hình biến hóa theo Seed · Tận dụng bệ & vật nổ',

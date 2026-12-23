@@ -1,3 +1,4 @@
+import { GoldAmount } from './GoldAmount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
@@ -401,7 +402,7 @@ export function ArmoryOverlay({
     setSellSelections({});
     setSellConfirmRare(false);
     if (res.itemsSold > 0) {
-      setSellNotice(`Đã bán ${res.itemsSold} vật phẩm · +${res.soulsGained.toLocaleString('en-US')} Linh Hồn`);
+      setSellNotice(`Đã bán ${res.itemsSold} vật phẩm · +${res.soulsGained.toLocaleString('en-US')} Xu Vàng`);
     } else {
       setSellNotice('Không có vật phẩm nào hợp lệ để bán (đồ đang áp dụng đã được khóa).');
     }
@@ -639,7 +640,7 @@ export function ArmoryOverlay({
               </div>
 
               <div className="arm-header-actions">
-                <span className="arm-souls-readout font-display">✦ {souls}</span>
+                <span className="arm-souls-readout font-display"><GoldAmount>{souls}</GoldAmount></span>
                 <span className="arm-emerald-readout font-display">
                   <img src={emeraldIcon} alt="" /> {emeralds}
                 </span>

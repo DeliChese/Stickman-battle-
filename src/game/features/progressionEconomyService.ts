@@ -176,7 +176,7 @@ export function forgeCircuitCoreInEconomy(
     return {
       ok: false,
       cost,
-      reason: `Thiếu Linh Hồn để tinh luyện Thạch Anh Hư Không (cần ${cost.toLocaleString('en-US')}).`,
+      reason: `Thiếu Xu Vàng để tinh luyện Thạch Anh Hư Không (cần ${cost.toLocaleString('en-US')}).`,
     };
   }
   state.souls -= cost;

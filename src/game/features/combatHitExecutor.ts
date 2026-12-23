@@ -902,7 +902,7 @@ export function cmbHit_handleEnemyKilled(eng: StickmanGameEngine, attacker: Figh
   eng.vfx.spawnFloatingText(
     target.x,
     target.y - 128,
-    isEliteKill ? `HẠ TINH ANH! +${reward}` : `+${reward} SOULS`,
+    isEliteKill ? `HẠ TINH ANH! +${reward}` : `+${reward} XU VÀNG`,
     isEliteKill ? 0x38bdf8 : 0xfde047,
     17
   );
@@ -948,7 +948,7 @@ export function cmbHit_handleDuelRoundEnd(eng: StickmanGameEngine, winner: 'play
     eng.duelAi.roundBannerTimer = 2.5;
     eng.duelAi.roundTransitionTimer = 1.9;
     eng.souls += 95;
-    eng.pushEvent('ko', `THẮNG 1v1 DUEL VS ${oppName}! +95 SOULS`);
+    eng.pushEvent('ko', `THẮNG 1v1 DUEL VS ${oppName}! +95 XU VÀNG`);
   } else if (eng.duelAi.aiRounds >= 2) {
     eng.duelAi.matchWinner = 'ai';
     eng.duelAi.roundBanner = `THẤT BẠI! (${eng.duelAi.playerRounds} - ${eng.duelAi.aiRounds})`;

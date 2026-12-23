@@ -1,3 +1,4 @@
+import { GoldAmount } from './GoldAmount';
 import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import {
   Activity,
@@ -489,14 +490,14 @@ export function CircuitGridPanel({
             <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc" className="cg-mat-icon" />
             <strong>{crimsonRubies}</strong>
           </span>
-          <span className="cg-souls-text">{souls.toLocaleString('en-US')} ✦</span>
+          <span className="cg-souls-text"><GoldAmount>{souls.toLocaleString('en-US')}</GoldAmount></span>
           <button
             type="button"
             className="cg-forge-btn"
             disabled={!materialsUnlocked || souls < forge}
             title={
               materialsUnlocked
-                ? `Tinh luyện 1 Thạch Anh Hư Không bằng ${forge.toLocaleString('en-US')} Linh Hồn`
+                ? `Tinh luyện 1 Thạch Anh Hư Không bằng ${forge.toLocaleString('en-US')} Xu Vàng`
                 : 'Cần mở Map 5 Thường hoặc Hardcore Map 3+ trước khi tinh luyện'
             }
             onClick={() => report(onForgeCore(), 'Đã tinh luyện +1 Thạch Anh Hư Không.')}
@@ -504,7 +505,7 @@ export function CircuitGridPanel({
             <Hammer size={14} />
             <span>Luyện +1</span>
             <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="" className="cg-mat-icon-xs" />
-            <span>· {forge.toLocaleString('en-US')}✦</span>
+            <GoldAmount>{forge.toLocaleString('en-US')}</GoldAmount>
           </button>
         </div>
       </header>
@@ -889,7 +890,7 @@ export function CircuitGridPanel({
                       <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc" className="cg-mat-icon-sm" />
                       <b>{node.cost.rubies}</b>
                     </span>
-                    <span className="cg-price-souls">{node.cost.souls.toLocaleString('en-US')} ✦</span>
+                    <span className="cg-price-souls"><GoldAmount>{node.cost.souls.toLocaleString('en-US')}</GoldAmount></span>
                   </div>
                   <small>
                     Mở khóa riêng cho {heroName} (đổi/gắn lại miễn phí giữa 3 bộ của tướng này). Kiếm tài nguyên sau khi mở Map 5 Thường hoặc Hardcore Map 3+.

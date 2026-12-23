@@ -224,7 +224,7 @@ export const CIRCUIT_MAX_POINTS = CIRCUIT_CORE_LIMIT + CIRCUIT_TACTIC_LIMIT;
 export const STARTER_CIRCUIT_CORES = 0;
 export const STARTER_CRIMSON_RUBIES = 0;
 
-/** Escalating Souls sink for refining 1 Thạch Anh Hư Không (requires Map 5 Normal or Hardcore Map 3+ unlock). */
+/** Escalating Xu Vàng sink for refining 1 Thạch Anh Hư Không (requires Map 5 Normal or Hardcore Map 3+ unlock). */
 export const CIRCUIT_FORGE_BASE_SOULS = 720;
 export const CIRCUIT_FORGE_STEP_SOULS = 180;
 export const CIRCUIT_FORGE_MAX_SOULS = 3600;
@@ -1509,7 +1509,7 @@ export function canUnlockCircuitNode(
     };
   }
   if (souls < def.cost.souls) {
-    return { allowed: false, reason: `Thiếu Linh Hồn (cần ${def.cost.souls.toLocaleString('en-US')}).` };
+    return { allowed: false, reason: `Thiếu Xu Vàng (cần ${def.cost.souls.toLocaleString('en-US')}).` };
   }
   return { allowed: true };
 }

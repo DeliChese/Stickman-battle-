@@ -447,6 +447,8 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     campaignProgress: meta.campaignProgress,
     campaignVictory: eng.campaignVictory,
     expansionVictory: eng.expansionVictory,
+    activeExpansionStage: eng.activeExpansionMap
+      ? { mapId: eng.activeExpansionMap.id, stage: eng.activeExpansionStage } : null,
     specializationMaterialsUnlocked: isSpecializationMaterialUnlocked(eng.campaignProgress),
     runMaterialDrop: { ...eng.runMaterialDrop },
     expansionProgress: meta.expansionProgress,

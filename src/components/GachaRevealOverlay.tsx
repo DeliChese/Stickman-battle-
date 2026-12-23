@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { GoldAmount } from './GoldAmount';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, FastForward, Gem, Layers, Sparkles } from 'lucide-react';
@@ -36,7 +37,7 @@ const MOTION_KEY = 'stickman_gacha_motion';
 
 interface RewardCard {
   title: string;
-  detail: string;
+  detail: ReactNode;
   rank: string;
   color: string;
   heroId?: CharacterId;
@@ -94,7 +95,7 @@ function describeRecruit(result: HeroRecruitPullResult): RewardCard {
     }
     return {
       title: hero.name,
-      detail: result.isNew ? hero.titleVi : result.addedSpareCopy ? '+1 bản sao' : `+${result.soulsOverflow} Souls`,
+      detail: result.isNew ? hero.titleVi : result.addedSpareCopy ? '+1 bản sao' : <GoldAmount>+{result.soulsOverflow} Xu Vàng</GoldAmount>,
       rank: `Hạng ${result.tier}`,
       color: meta.color,
       heroId: hero.id,

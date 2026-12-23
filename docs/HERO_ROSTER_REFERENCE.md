@@ -52,10 +52,10 @@
 - **Theo Hạng (27 tướng — Phương án A giảm lạm phát):**
   - **SS (3 tướng — Gacha/40 Mảnh):** `chind`, `mujinkafu`, `zhiming`
   - **S+ (5 tướng — Gacha/40 Mảnh):** `centone`, `chronos`, `enader` (`gachaWeight: 0.25`), `kensei`, `takiiro`
-  - **S (6 tướng — `12,750` Souls):** `alkone`, `denrai`, `kohano`, `moutte`, `ronin`, `tfuneon`
-  - **A+ (6 tướng — `7,200` Souls):** `achiko`, `aodawa`, `boeshoko`, `gnyx`, `juraen`, `takayo`
-  - **A (4 tướng — `3,900` Souls):** `huyiyang`, `nagozae`, `oceanor`, `veldris`
-  - **B (3 tướng — `1,800` Souls; `kazetsu` miễn phí khởi đầu):** `aether`, `futugo`, `kazetsu`
+  - **S (6 tướng — `12,750` Xu Vàng):** `alkone`, `denrai`, `kohano`, `moutte`, `ronin`, `tfuneon`
+  - **A+ (6 tướng — `7,200` Xu Vàng):** `achiko`, `aodawa`, `boeshoko`, `gnyx`, `juraen`, `takayo`
+  - **A (4 tướng — `3,900` Xu Vàng):** `huyiyang`, `nagozae`, `oceanor`, `veldris`
+  - **B (3 tướng — `1,800` Xu Vàng; `kazetsu` miễn phí khởi đầu):** `aether`, `futugo`, `kazetsu`
 
 > **Lưu ý mở rộng:** Mọi tướng mới bắt buộc khai báo hồ sơ tiến cấp 5 bậc tại `HERO_PROGRESSION_REGISTRY` (`src/game/features/heroProgression.ts`) — TypeScript kiểm tra exhaustive theo `CharacterId`. Không thêm thuần `tank` hay `support`.
 

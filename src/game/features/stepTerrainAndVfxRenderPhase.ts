@@ -338,8 +338,8 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           eng.pushEvent(
             'wave',
             rec.unlockedNextMapId
-              ? `VƯỢT BOSS STAGE ${eng.campaignStage} — MỞ KHÓA BẢN ĐỒ MỚI! +${soulsEarned} SOULS${campMatNote}`
-              : `VƯỢT STAGE ${eng.campaignStage}! +${soulsEarned} SOULS${campMatNote}`
+              ? `VƯỢT BOSS STAGE ${eng.campaignStage} — MỞ KHÓA BẢN ĐỒ MỚI! +${soulsEarned} XU VÀNG${campMatNote}`
+              : `VƯỢT STAGE ${eng.campaignStage}! +${soulsEarned} XU VÀNG${campMatNote}`
           );
           eng.emitHud(true);
           return;
@@ -401,11 +401,11 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
               eng.player?.y ?? eng.arena.groundY
             );
             eng.emitCoopCombatEndIfHost('victory', roomSouls, 'Chinh phục Đột Kích!', expRunEmeralds);
-            eng.pushEvent('expedition', `CHINH PHỤC HÀNH TRÌNH ĐỘT KÍCH! +${roomSouls} SOULS${matNote}`);
+            eng.pushEvent('expedition', `CHINH PHỤC HÀNH TRÌNH ĐỘT KÍCH! +${roomSouls} XU VÀNG${matNote}`);
           } else if (adv.actCleared) {
             eng.pushEvent('expedition', `HOÀN THÀNH CHƯƠNG! MỞ KHÓA CHƯƠNG ${eng.expedition.act}!${matNote}`);
           } else {
-            eng.pushEvent('expedition', `VƯỢT TẦNG! +${roomSouls} SOULS${matNote} · CHỌN PHÒNG TIẾP THEO`);
+            eng.pushEvent('expedition', `VƯỢT TẦNG! +${roomSouls} XU VÀNG${matNote} · CHỌN PHÒNG TIẾP THEO`);
           }
           if (!adv.runVictory) {
             if (isEliteNode || isBossNode || Boolean(comboMeta) || curNode?.type === 'cursed') {
@@ -472,7 +472,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
         eng.vfx.spawnFloatingText(
           eng.player.x,
           eng.player.y - 120,
-          `+${waveBonus} SOULS`,
+          `+${waveBonus} XU VÀNG`,
           0xfde047,
           22
         );

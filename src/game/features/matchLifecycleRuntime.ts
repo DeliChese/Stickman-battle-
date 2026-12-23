@@ -397,7 +397,10 @@ export function lifeRt_setupLobbyStage(eng: StickmanGameEngine) : void {
 }
 
 export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
-
+  const expansion = eng.mode === 'campaign' && eng.activeExpansionMap
+    ? { id: eng.activeExpansionMap.id, stage: eng.activeExpansionStage, mode: eng.activeExpansionMode }
+    : null;
+  eng.disposeExpansionSystems();
   eng.matchSummary.reset();
   eng.trainingTelemetry.reset();
   if (eng.mode !== 'training') {
@@ -530,6 +533,14 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
   eng.expansionVictory = null;
   if (eng.mode === 'campaign') {
     eng.expedition.stop();
+    if (expansion) {
+      eng.opponentGear = null;
+      eng.opponentGearDamageScale = 1;
+      eng.wave = expansion.stage;
+      eng.activateExpansionStage(expansion.id, expansion.stage, expansion.mode);
+      eng.syncBgmScene();
+      return;
+    }
     const stageDef = getCampaignStageDefinition(eng.campaignMapId, eng.campaignStage);
     eng.arenaTheme = eng.campaignMapId;
     eng.arena.setTheme(eng.campaignMapId);

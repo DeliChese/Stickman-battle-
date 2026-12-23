@@ -62,7 +62,7 @@ import { Application, Assets, Container, Graphics, Sprite, Text } from 'pixi.js'
 import { FrameClock, FrameMonitor, STEP_SECONDS } from './features/frameTiming';
 import 'pixi.js/prepare';
 import { ARENA_THEMES, ArenaScene } from './arena';
-import { BALANCE_RULES, createDefaultExpansionProgress } from '../config/balanceRules';
+import { BALANCE_RULES, EXPANSION_MAP_BY_ID, createDefaultExpansionProgress, isExpansionMapId, isExpansionStageUnlocked } from '../config/balanceRules';
 import type {
   DifficultyMode,
   ExpansionMapConfig,
@@ -187,7 +187,7 @@ import { ChinDMarksController } from './heroes/chindMarks';
 import { StageTerrainCallbacks, StageTerrainManager } from './features/stageTerrain';
 import { FinisherCandidate, StyleAndFinisherManager } from './features/styleAndFinisher';
 import { ComputedCursedMods, ExpeditionRunManager, computeCursedBoonMods } from './features/expeditionMode';
-import { createDefaultCampaignProgress, getCampaignStageDefinition, isCampaignStageUnlocked } from './features/campaignMode';
+import { STAGES_PER_MAP, createDefaultCampaignProgress, getCampaignStageDefinition, isCampaignStageUnlocked } from './features/campaignMode';
 import {
   ArenaModifierId,
   CampaignProgressData,
@@ -897,24 +897,36 @@ export class StickmanGameEngine {
     }
   }
 
-  public startCampaignStage(mapId: ArenaThemeId, stage: number, customSeed?: number,
+  public startCampaignStage(mapId: ArenaThemeId | ExpansionMapId, stage: number, customSeed?: number,
     difficulty = this.expansionProgress.selectedDifficultyMode): boolean {
-    if (!this.coopBypassUnlock && !isCampaignStageUnlocked(this.campaignProgress, mapId, stage)) {
+    const expansion = isExpansionMapId(mapId) ? EXPANSION_MAP_BY_ID[mapId] : null;
+    const unlocked = isExpansionMapId(mapId)
+      ? isExpansionStageUnlocked(this.campaignProgress, this.expansionProgress, mapId, stage)
+      : isCampaignStageUnlocked(this.campaignProgress, mapId, stage);
+    if (!Number.isInteger(stage) || stage < 1 || stage > (expansion?.stageCount ?? STAGES_PER_MAP)
+      || (!this.coopBypassUnlock && !unlocked)) {
       return false;
     }
+    this.disposeExpansionSystems();
     this.showcaseMode = false;
     this.showcaseSpotlightGfx.clear();
     this.mode = 'campaign';
     this.expansionProgress = { ...this.expansionProgress, selectedDifficultyMode: difficulty };
-    this.campaignMapId = mapId;
-    this.campaignStage = stage;
+    if (isExpansionMapId(mapId)) {
+      this.activeExpansionMap = EXPANSION_MAP_BY_ID[mapId];
+      this.activeExpansionStage = stage;
+      this.activeExpansionMode = difficulty;
+    } else {
+      this.campaignMapId = mapId;
+      this.campaignStage = stage;
+      this.arenaTheme = mapId;
+    }
     this.campaignCustomSeed =
       typeof customSeed === 'number' && Number.isFinite(customSeed) && customSeed > 0
         ? Math.floor(customSeed)
         : null;
     this.campaignVictory = null;
-    this.arenaTheme = mapId;
-    this.arena.setTheme(mapId);
+    this.arena.setTheme(this.arenaTheme);
     this.persistSave();
     this.startGame();
     return true;
@@ -1391,6 +1403,7 @@ export class StickmanGameEngine {
   public virtualSkillF(): void { cmdvirtualSkillF(this); }
 
   public startMatchWithMode(mode: GameMode, arenaTheme?: ArenaThemeId): void {
+    this.disposeExpansionSystems();
     if (arenaTheme) {
       this.arenaTheme = arenaTheme;
       this.arena.setTheme(arenaTheme);
@@ -1405,7 +1418,12 @@ export class StickmanGameEngine {
   }
 
   public startGame(): void {
-    if (this.mode === 'campaign' && !isCampaignStageUnlocked(this.campaignProgress, this.campaignMapId, this.campaignStage)) return;
+    if (this.mode === 'campaign' && !this.coopBypassUnlock) {
+      const unlocked = this.activeExpansionMap
+        ? isExpansionStageUnlocked(this.campaignProgress, this.expansionProgress, this.activeExpansionMap.id, this.activeExpansionStage)
+        : isCampaignStageUnlocked(this.campaignProgress, this.campaignMapId, this.campaignStage);
+      if (!unlocked) return;
+    }
     this.runDifficulty = this.expansionProgress.selectedDifficultyMode;
     this.camZoom = 1;
     sound.stopAllSkillAudio(0.06);
@@ -1415,7 +1433,9 @@ export class StickmanGameEngine {
     this.syncBgmScene();
     const modeLabel =
       this.mode === 'campaign'
-        ? `STAGE ${this.campaignStage} — ${getCampaignStageDefinition(this.campaignMapId, this.campaignStage).title.toUpperCase()}`
+        ? this.activeExpansionMap
+          ? `${this.activeExpansionMap.name.toUpperCase()} · ẢI ${this.activeExpansionStage}/${this.activeExpansionMap.stageCount}`
+          : `STAGE ${this.campaignStage} — ${getCampaignStageDefinition(this.campaignMapId, this.campaignStage).title.toUpperCase()}`
         : this.mode === 'expedition'
         ? 'HÀNH TRÌNH ĐỘT KÍCH — CHƯƠNG I'
         : this.mode === 'boss_rush'
@@ -1541,7 +1561,7 @@ export class StickmanGameEngine {
     });
     if (outcome === 'victory') {
       const emNote = emeraldsEarned > 0 ? ` · +${emeraldsEarned} Ngọc Lục Bảo` : '';
-      this.pushEvent('wave', `CO-OP CHIẾN THẮNG! +${soulsEarned} SOULS${emNote} · ${bonusText}`);
+      this.pushEvent('wave', `CO-OP CHIẾN THẮNG! +${soulsEarned} XU VÀNG${emNote} · ${bonusText}`);
     }
   }
 

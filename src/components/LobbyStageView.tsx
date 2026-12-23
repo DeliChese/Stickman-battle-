@@ -1,3 +1,4 @@
+import { GoldAmount } from './GoldAmount';
 import React from 'react';
 import {
   BookOpen,
@@ -89,8 +90,8 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
         <div className="home-record">
           <Trophy size={16} /> Đợt {bestWave} <i /> Chương {bestExpeditionAct} <i /> Hạng {highestStyleRank}
         </div>
-        <div className="home-money" title="Souls">
-          ✦ {souls.toLocaleString('vi-VN')}
+        <div className="home-money" title="Xu Vàng">
+          <GoldAmount>{souls.toLocaleString('vi-VN')}</GoldAmount>
         </div>
         <div className="home-money" title="Ngọc Lục Bảo">
           <img src={emeraldIcon} alt="Ngọc" />

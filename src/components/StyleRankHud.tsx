@@ -62,7 +62,7 @@ export function StyleRankHud({ hud, onTriggerFinisher }: StyleRankHudProps) {
               </div>
               <div className="style-bonus font-display">
                 {style.soulsBonusPct > 0
-                  ? `+${style.soulsBonusPct}% Souls · +${style.energyBonusPct}% NL`
+                  ? `+${style.soulsBonusPct}% Xu Vàng · +${style.energyBonusPct}% NL`
                   : `Đỉnh: ${style.peakGrade}`}
               </div>
             </div>

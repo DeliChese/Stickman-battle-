@@ -11,6 +11,7 @@ import type { PvpMatchReward } from './features/localPvpRewards';
 import type {
   ActiveMapDebuffHudItem,
   DifficultyMode,
+  ExpansionMapId,
   ExpansionProgressState,
   ExpansionVictorySummary,
   HazardAlertHudState,
@@ -865,6 +866,7 @@ export interface HudSnapshot {
   campaignProgress: CampaignProgressData;
   campaignVictory: CampaignVictorySummary | null;
   expansionVictory: ExpansionVictorySummary | null;
+  activeExpansionStage: { mapId: ExpansionMapId; stage: number } | null;
   expansionProgress: ExpansionProgressState;
   selectedDifficultyMode: DifficultyMode;
   activeMapDebuffs: ActiveMapDebuffHudItem[];

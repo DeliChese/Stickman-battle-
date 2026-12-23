@@ -736,7 +736,7 @@ export function expRt_stepCinematicFinisher(eng: StickmanGameEngine, rawDt: numb
     if (compareStyleGrades(eng.styleFinisher.peakGrade, eng.highestStyleRank) > 0) {
       eng.highestStyleRank = eng.styleFinisher.peakGrade;
     }
-    eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 122, `+${healAmt} HP · +${bonusSouls} SOULS`, 0x4ade80, 17);
+    eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 122, `+${healAmt} HP · +${bonusSouls} XU VÀNG`, 0x4ade80, 17);
     eng.persistSave();
   }
 

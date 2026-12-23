@@ -1,3 +1,4 @@
+import { GoldAmount } from '../GoldAmount';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -168,7 +169,7 @@ export function ArmoryInventoryGrid({
             type="button"
             className={`arm-sell-toggle-btn font-display ${sellMode ? 'active' : ''}`}
             aria-pressed={sellMode}
-            title="Bật chế độ chọn vật phẩm muốn bán lấy Linh Hồn (khóa toàn bộ đồ đang áp dụng)"
+            title="Bật chế độ chọn vật phẩm muốn bán lấy Xu Vàng (khóa toàn bộ đồ đang áp dụng)"
             onClick={onToggleSellMode}
           >
             <Trash2 size={14} />
@@ -182,7 +183,7 @@ export function ArmoryInventoryGrid({
           <div className="arm-sell-banner-text">
             <Lock size={13} color="#fbbf24" />
             <span>
-              Chọn Trang bị / Ngọc muốn bán (hoàn <strong>30% Linh Hồn</strong>). Mọi đồ đã và đang áp dụng trên 27 tướng được <strong>khóa an toàn</strong>.
+              Chọn Trang bị / Ngọc muốn bán (hoàn <strong>30% Xu Vàng</strong>). Mọi đồ đã và đang áp dụng trên 27 tướng được <strong>khóa an toàn</strong>.
             </span>
           </div>
           {sellNotice && <div className="arm-sell-notice font-display">{sellNotice}</div>}
@@ -415,7 +416,7 @@ export function ArmoryInventoryGrid({
                       ? 'Trang bị Cầu Vồng không thể bán'
                       : isLockedFromSell
                       ? 'Đang được áp dụng — đã khóa an toàn, không thể bán'
-                      : `Chọn bán ${item.name} (+${unitRefund} Linh Hồn / món)`
+                      : `Chọn bán ${item.name} (+${unitRefund} Xu Vàng / món)`
                   }
                   onClick={() => onToggleSellSelection('gear', item.id, sellableCount)}
                 >
@@ -430,7 +431,7 @@ export function ArmoryInventoryGrid({
                         <Check size={12} /> ×{selectedQty}
                       </span>
                     ) : (
-                      <span className="arm-sell-price-badge">+{unitRefund}✦</span>
+                      <span className="arm-sell-price-badge"><GoldAmount>+{unitRefund}</GoldAmount></span>
                     )}
                   </div>
                   <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
@@ -444,7 +445,7 @@ export function ArmoryInventoryGrid({
                           : `Khóa ${lockedCopies}/${count}`
                         : lockedCopies > 0
                         ? `Bán tối đa ${sellableCount} (Khóa ${lockedCopies})`
-                        : `Có ${count} · +${unitRefund}✦`}
+                        : <>Có {count} · <GoldAmount>+{unitRefund}</GoldAmount></>}
                     </span>
                   </div>
                 </button>
@@ -651,7 +652,7 @@ export function ArmoryInventoryGrid({
                   title={
                     isLockedFromSell
                       ? 'Ngọc đang được khảm — đã khóa an toàn, không thể bán'
-                      : `Chọn bán ${rune.name} (+${unitRefund} Linh Hồn / viên)`
+                      : `Chọn bán ${rune.name} (+${unitRefund} Xu Vàng / viên)`
                   }
                   onClick={() => onToggleSellSelection('rune', rune.id, sellableCount)}
                 >
@@ -666,7 +667,7 @@ export function ArmoryInventoryGrid({
                         <Check size={12} /> ×{selectedQty}
                       </span>
                     ) : (
-                      <span className="arm-sell-price-badge">+{unitRefund}✦</span>
+                      <span className="arm-sell-price-badge"><GoldAmount>+{unitRefund}</GoldAmount></span>
                     )}
                   </div>
                   <div className="arm-tile-name font-display" style={{ color: rarity.color }}>
@@ -678,7 +679,7 @@ export function ArmoryInventoryGrid({
                         ? `Khóa ${lockedCopies}/${count}`
                         : lockedCopies > 0
                         ? `Bán tối đa ${sellableCount} (Khóa ${lockedCopies})`
-                        : `Có ${count} · +${unitRefund}✦`}
+                        : <>Có {count} · <GoldAmount>+{unitRefund}</GoldAmount></>}
                     </span>
                   </div>
                 </button>
@@ -862,7 +863,7 @@ export function ArmoryInventoryGrid({
               Đã chọn <strong>{sellSummary.totalItems}</strong> món
             </span>
             <span className="arm-sell-refund">
-              +{sellSummary.totalSouls.toLocaleString('en-US')} ✦ Linh Hồn
+              <GoldAmount>+{sellSummary.totalSouls.toLocaleString('en-US')} Xu Vàng</GoldAmount>
             </span>
           </div>
           <div className="arm-sell-footer-btns">
@@ -882,9 +883,8 @@ export function ArmoryInventoryGrid({
               onClick={onConfirmSell}
             >
               <Trash2 size={14} />
-              {sellConfirmRare
-                ? `XÁC NHẬN BÁN ĐỒ HIẾM (+${sellSummary.totalSouls.toLocaleString('en-US')}✦)`
-                : `BÁN ${sellSummary.totalItems} MÓN (+${sellSummary.totalSouls.toLocaleString('en-US')}✦)`}
+              {sellConfirmRare ? 'XÁC NHẬN BÁN ĐỒ HIẾM' : `BÁN ${sellSummary.totalItems} MÓN`}
+              {' ('}<GoldAmount>+{sellSummary.totalSouls.toLocaleString('en-US')}</GoldAmount>{')'}
             </button>
           </div>
         </div>

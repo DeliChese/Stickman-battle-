@@ -6,18 +6,18 @@
 
 - **Total Playable Heroes:** 27 (3 SS · 5 S+ · 6 S · 6 A+ · 4 A · 3 B — Option A anti-inflation rebalance)
 - **Acquisition Split:** 8 Gacha-Only (SS, S+) · 19 Direct-Buy (S, A+, A, B)
-- **Hero Gacha Cost:** 220 Souls / 1 roll · 1980 Souls / 10 rolls · Shards per unlock/upgrade: 40
+- **Hero Gacha Cost:** 220 Xu Vàng / 1 roll · 1980 Xu Vàng / 10 rolls · Shards per unlock/upgrade: 40
 - **Pity Thresholds:** Guaranteed ≥ S Hero at 25 rolls · Guaranteed ≥ S+ Hero at 70 rolls
-- **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 27 heroes share 30 permanent unlocks and keep three independent presets each. Each preset has a **15-point cap** with 10 core points (three branches and three bridges) and 5 PvE tactical points (natural and expansion hazards, counters, elite and boss encounters). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Souls**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Souls refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
+- **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 27 heroes share 30 permanent unlocks and keep three independent presets each. Each preset has a **15-point cap** with 10 core points (three branches and three bridges) and 5 PvE tactical points (natural and expansion hazards, counters, elite and boss encounters). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Xu Vàng**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Xu Vàng refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
 
 | Tier | Count | Direct Buy | Cinematic Slot | Lv.5 Power Target | Lv.1→Lv.5 Emeralds | Full Hero Gacha % | Shards (1–5) Gacha % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **SS** | 3 | Gacha-Only | Yes | 1005 | 1,790 (180/320/510/780) | 0.30% | 1.80% |
 | **S+** | 5 | Gacha-Only | Yes | 980 | 1,336 (136/240/380/580) | 0.80% | 4.00% |
-| **S** | 6 | 12,750 Souls | No | 955 | 986 (100/176/280/430) | 2.10% | 9.00% |
-| **A+** | 6 | 7,200 Souls | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
-| **A** | 4 | 3,900 Souls | No | 905 | 487 (35/74/148/230) | 3.45% | 14.20% |
-| **B** | 3 | 1,800 Souls | No | 880 | 340 (24/52/104/160) | 6.60% | 23.50% |
+| **S** | 6 | 12,750 Xu Vàng | No | 955 | 986 (100/176/280/430) | 2.10% | 9.00% |
+| **A+** | 6 | 7,200 Xu Vàng | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
+| **A** | 4 | 3,900 Xu Vàng | No | 905 | 487 (35/74/148/230) | 3.45% | 14.20% |
+| **B** | 3 | 1,800 Xu Vàng | No | 880 | 340 (24/52/104/160) | 6.60% | 23.50% |
 
 - **General Hero Gacha Breakdown (100.00% Total):** Full Hero **16.00%** · Shards (1–5) **64.00%** · Emeralds **20.00%** (+3: 11%, +6: 5.5%, +12: 2.5%, +25: 0.8%, +50: 0.2%).
 - **Anti-Inflation Stat Hard Caps (`gearEngine.ts`):** `critRate ≤ 80%` · `critDamage ≤ 280%` · `attackSpeedMult ≤ 1.65×` · `cdrPct ≤ 40%` · `lifestealPct ≤ 25%` · `armorPen / magicPen ≤ 50%`.

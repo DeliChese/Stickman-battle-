@@ -26,10 +26,7 @@ export function coopRt_startCoopLanSession(eng: StickmanGameEngine, payload: Coo
       eng.startCampaignStage(mapId as ArenaThemeId, Math.max(1, Math.min(15, stage)), payload.seed, difficulty);
     } else if (mode === 'expansion') {
       const expId = (mapId === 'map6' || mapId === 'map7' || mapId === 'map8' ? mapId : 'map6') as ExpansionMapId;
-      eng.mode = 'campaign';
-      eng.arenaTheme = 'astral_void_spire';
-      eng.startGame();
-      eng.activateExpansionStage(expId, Math.max(1, Math.min(20, stage)), difficulty);
+      eng.startCampaignStage(expId, Math.max(1, Math.min(20, stage)), payload.seed, difficulty);
     } else if (mode === 'expedition') {
       eng.mode = 'expedition';
       eng.arenaTheme = (['crimson_moon', 'sakura_ruins', 'thunder_citadel', 'obsidian_foundry', 'astral_void_spire'].includes(mapId) ? mapId : 'crimson_moon') as ArenaThemeId;
@@ -175,7 +172,7 @@ export function coopRt_handleCoopRemoteCombatEnd(eng: StickmanGameEngine, pkt: C
     eng.persistSave();
     eng.paused = true;
     const emNote = bonusEmeralds > 0 ? ` · +${bonusEmeralds} Ngọc Lục Bảo` : '';
-    eng.pushEvent('wave', `CO-OP CHIẾN THẮNG! +${pkt.soulsEarned} SOULS${emNote} · ${pkt.bonusText}`);
+    eng.pushEvent('wave', `CO-OP CHIẾN THẮNG! +${pkt.soulsEarned} XU VÀNG${emNote} · ${pkt.bonusText}`);
     sound.stopAllSkillAudio(0.12);
   } else {
     eng.phase = 'gameover';

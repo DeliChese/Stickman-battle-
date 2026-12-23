@@ -322,3 +322,22 @@ body,
   color: #94a3b8;
   margin-top: 2px;
 }
+/* Shared currency presentation; inline sizing also fits compact prices and HUD. */
+.gold-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  color: #f6c453;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.gold-amount > .gold-coin {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  min-width: 1em;
+  flex-shrink: 0;
+  color: #f6c453;
+  vertical-align: middle;
+}

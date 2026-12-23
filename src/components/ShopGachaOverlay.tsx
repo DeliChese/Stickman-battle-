@@ -1,3 +1,4 @@
+import { GoldAmount } from './GoldAmount';
 import { useMemo, useRef, useState } from 'react';
 import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
@@ -208,7 +209,7 @@ export function ShopGachaOverlay({
     const cost = count === 10 ? HERO_RECRUIT_TEN_COST : HERO_RECRUIT_SINGLE_COST;
     const res = onRecruitHero(count);
     if (!res || res.length === 0) {
-      showToast(`Cần ${cost} Souls để chiêu mộ ×${count}`);
+      showToast(`Cần ${cost} Xu Vàng để chiêu mộ ×${count}`);
       return;
     }
     setHeroPullBatch(res);
@@ -220,7 +221,7 @@ export function ShopGachaOverlay({
     const cost = count === 10 ? EMERALD_GACHA_TEN_COST : EMERALD_GACHA_SINGLE_COST;
     const res = onRollEmeraldGacha(count);
     if (!res || res.length === 0) {
-      showToast(`Cần ${cost} Souls để quay Ngọc Lục Bảo ×${count}`);
+      showToast(`Cần ${cost} Xu Vàng để quay Ngọc Lục Bảo ×${count}`);
       return;
     }
     setEmeraldPullBatch(res);
@@ -240,7 +241,7 @@ export function ShopGachaOverlay({
           : `Đã mở khóa ${hero.name} (${hero.tier})!`
       );
     } else {
-      showToast(`Cần ${price} Souls để mua ${hero.name}`);
+      showToast(`Cần ${price} Xu Vàng để mua ${hero.name}`);
     }
   };
 
@@ -250,7 +251,7 @@ export function ShopGachaOverlay({
     if (result.ok) {
       const reward = result.isNew
         ? `Mở khóa ${name}`
-        : result.soulsOverflow ? `+${result.soulsOverflow} Souls` : `+1 bản sao ${name}`;
+        : result.soulsOverflow ? `+${result.soulsOverflow} Xu Vàng` : `+1 bản sao ${name}`;
       showToast(`Đổi ${SHARDS_PER_HERO} mảnh → ${reward}`);
     } else {
       showToast(`Cần đủ ${SHARDS_PER_HERO} mảnh ${name} để đổi!`);
@@ -269,7 +270,7 @@ export function ShopGachaOverlay({
   const handleRoll = (count: 1 | 10) => {
     const res = onRollGacha(count);
     if (!res || res.length === 0) {
-      showToast('Không đủ Souls để đúc Cổ Vật!');
+      showToast('Không đủ Xu Vàng để đúc Cổ Vật!');
       return;
     }
     setPullResults(res);
@@ -299,7 +300,7 @@ export function ShopGachaOverlay({
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span className="souls-pill font-display">✦ {souls} SOULS</span>
+            <span className="souls-pill font-display"><GoldAmount>{souls} XU VÀNG</GoldAmount></span>
             <span className="emerald-pill font-display">
               <img src={emeraldIcon} alt="" width={16} height={16} /> {emeralds} NGỌC
             </span>
@@ -449,7 +450,7 @@ export function ShopGachaOverlay({
                   <Sparkles size={16} />
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 800 }}>CHIÊU MỘ ×1</div>
-                    <div style={{ fontSize: 11, opacity: 0.9 }}>✦ {HERO_RECRUIT_SINGLE_COST} SOULS</div>
+                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{HERO_RECRUIT_SINGLE_COST}</GoldAmount></div>
                   </div>
                 </button>
                 <button
@@ -461,7 +462,7 @@ export function ShopGachaOverlay({
                   <Flame size={18} />
                   <div>
                     <div style={{ fontSize: 15, fontWeight: 800 }}>CHIÊU MỘ ×10</div>
-                    <div style={{ fontSize: 11.5, opacity: 0.95 }}>✦ {HERO_RECRUIT_TEN_COST} SOULS (-10%)</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{HERO_RECRUIT_TEN_COST}</GoldAmount> (-10%)</div>
                   </div>
                 </button>
               </div>
@@ -500,7 +501,7 @@ export function ShopGachaOverlay({
                           ) : res.addedSpareCopy ? (
                             <span className="gacha-badge copy">+1 BẢN SAO</span>
                           ) : (
-                            <span className="gacha-badge pity">+{res.soulsOverflow}✦</span>
+                            <span className="gacha-badge pity"><GoldAmount>+{res.soulsOverflow}</GoldAmount></span>
                           )}
                         </button>
                       );
@@ -617,7 +618,7 @@ export function ShopGachaOverlay({
                   <img src={emeraldIcon} alt="" width={20} height={20} />
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 800 }}>QUAY NGỌC ×1</div>
-                    <div style={{ fontSize: 11, opacity: 0.9 }}>✦ {EMERALD_GACHA_SINGLE_COST} SOULS</div>
+                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{EMERALD_GACHA_SINGLE_COST}</GoldAmount></div>
                   </div>
                 </button>
                 <button
@@ -629,7 +630,7 @@ export function ShopGachaOverlay({
                   <Sparkles size={18} />
                   <div>
                     <div style={{ fontSize: 15, fontWeight: 800 }}>QUAY NGỌC ×10</div>
-                    <div style={{ fontSize: 11.5, opacity: 0.95 }}>✦ {EMERALD_GACHA_TEN_COST} SOULS (-10%)</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{EMERALD_GACHA_TEN_COST}</GoldAmount> (-10%)</div>
                   </div>
                 </button>
               </div>
@@ -722,7 +723,7 @@ export function ShopGachaOverlay({
                   <Sparkles size={16} />
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 800 }}>ĐÚC x1</div>
-                    <div style={{ fontSize: 11, opacity: 0.9 }}>✦ {GACHA_SINGLE_COST} SOULS</div>
+                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{GACHA_SINGLE_COST}</GoldAmount></div>
                   </div>
                 </button>
                 <button
@@ -733,7 +734,7 @@ export function ShopGachaOverlay({
                   <Flame size={18} />
                   <div>
                     <div style={{ fontSize: 15, fontWeight: 800 }}>ĐÚC x10 (≥ SỬ THI)</div>
-                    <div style={{ fontSize: 11.5, opacity: 0.95 }}>✦ {GACHA_TEN_COST} SOULS (-10%)</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{GACHA_TEN_COST}</GoldAmount> (-10%)</div>
                   </div>
                 </button>
               </div>
@@ -848,7 +849,7 @@ export function ShopGachaOverlay({
                       disabled={souls < price || isMaxed}
                       onClick={() => handleBuyHero(hero.id)}
                     >
-                      {isMaxed ? 'Đã đủ bản sao' : `${owned ? 'Mua bản sao' : 'Mua tướng'} · ✦ ${price}`}
+                      {isMaxed ? 'Đã đủ bản sao' : <>{owned ? 'Mua bản sao' : 'Mua tướng'} · <GoldAmount>{price}</GoldAmount></>}
                     </button>
                   </div>
                 );
@@ -908,7 +909,7 @@ export function ShopGachaOverlay({
                         if (onBuyGear(item.id)) showToast(`Đã mua ${item.name}!`);
                       }}
                     >
-                      MUA — ✦ {item.buyCost} SOULS
+                      MUA — <GoldAmount>{item.buyCost}</GoldAmount>
                     </button>
                   </div>
                 );
@@ -965,7 +966,7 @@ export function ShopGachaOverlay({
                         if (onBuyRune(rune.id)) showToast(`Đã mua ${rune.name}!`);
                       }}
                     >
-                      MUA — ✦ {rune.buyCost} SOULS
+                      MUA — <GoldAmount>{rune.buyCost}</GoldAmount>
                     </button>
                   </div>
                 );
@@ -999,7 +1000,7 @@ export function ShopGachaOverlay({
                   if (onRefreshShop()) showToast('Đã làm mới Kệ Hiếm');
                 }}
               >
-                <RefreshCw size={13} /> Đổi Kệ (✦ {SHOP_REFRESH_COST})
+                <RefreshCw size={13} /> Đổi Kệ (<GoldAmount>{SHOP_REFRESH_COST}</GoldAmount>)
               </button>
             </div>
 
@@ -1059,7 +1060,7 @@ export function ShopGachaOverlay({
                         if (onBuyGear(item.id)) showToast(`Đã săn được ${item.name}!`);
                       }}
                     >
-                      MUA — ✦ {item.buyCost} SOULS
+                      MUA — <GoldAmount>{item.buyCost}</GoldAmount>
                     </button>
                   </div>
                 );
@@ -1117,7 +1118,7 @@ export function ShopGachaOverlay({
                         if (onBuyRune(rune.id)) showToast(`Đã săn được ${rune.name}!`);
                       }}
                     >
-                      MUA — ✦ {rune.buyCost} SOULS
+                      MUA — <GoldAmount>{rune.buyCost}</GoldAmount>
                     </button>
                   </div>
                 );

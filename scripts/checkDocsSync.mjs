@@ -194,6 +194,19 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
     `Expected classic campaign ${campaignMaps}×${campaignStages} (${campaignTotal} stages) + ${EXPANSION_MAP_CONFIGS.length} expansion maps (Map 6–8) in GDD, ARCHITECTURE_SPEC, and AGENTS.md.`,
   );
 
+  const campaignWorldMaps = campaignMaps + EXPANSION_MAP_CONFIGS.length;
+  const campaignWorldStages = campaignTotal + EXPANSION_MAP_CONFIGS.reduce((sum, map) => sum + map.stageCount, 0);
+  check(
+    'campaign-world-total-sync',
+    [gdd, arch, agents, systemMap].every((doc) => doc.includes(`${campaignWorldMaps} map / ${campaignWorldStages} ải`)),
+    `Expected unified campaign ${campaignWorldMaps} map / ${campaignWorldStages} ải in current documentation.`,
+  );
+  check(
+    'gold-presentation-save-compatibility',
+    [gdd, arch].every((doc) => doc.includes('Xu Vàng') && doc.includes('1:1') && doc.includes('`souls`')),
+    'Expected Xu Vàng presentation, 1:1 conversion and preserved souls save field in GDD and architecture.',
+  );
+
   const hasExpeditionSpec = (doc) =>
     doc.includes('3×10') ||
     doc.includes('3 Chương × 10') ||

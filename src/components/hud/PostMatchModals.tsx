@@ -1,3 +1,4 @@
+import { GoldAmount } from '../GoldAmount';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Eye,
@@ -10,11 +11,11 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { EXPANSION_MAP_BY_ID } from '../../config/balanceRules';
+import { EXPANSION_MAP_BY_ID, isExpansionMapId, isExpansionMapUnlocked } from '../../config/balanceRules';
 import { ARENA_THEMES } from '../../game/arena';
 import { CHARACTER_DEFINITIONS } from '../../game/classes';
 import type { StickmanGameEngine } from '../../game/engine';
-import { STAGES_PER_MAP } from '../../game/features/campaignMode';
+import { STAGES_PER_MAP, getNextCampaignMapId } from '../../game/features/campaignMode';
 import { GEAR_BY_ID } from '../../game/features/gearCatalog';
 import { RARITY_META } from '../../game/features/gearTypes';
 import { SPECIALIZATION_MATERIAL_ASSETS } from '../../game/features/heroCircuitGrid';
@@ -325,6 +326,10 @@ export function PostMatchModals({
         const unlockedArena = cv.unlockedNextMapId
           ? ARENA_THEMES.find((t) => t.id === cv.unlockedNextMapId) ?? null
           : null;
+        const nextMapId = cv.stage === STAGES_PER_MAP ? getNextCampaignMapId(cv.mapId) : null;
+        const nextExpansion = nextMapId && isExpansionMapId(nextMapId)
+          && isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, nextMapId)
+          ? EXPANSION_MAP_BY_ID[nextMapId] : null;
         return (
           <div className={postMatchOverlayClass} onPointerDownCapture={handleOverlayPointerDownCapture}>
             <div className="cmp-victory-card cmp-victory-card--summary" style={{ borderColor: `${clearedArena.accentHex}88` }}>
@@ -334,10 +339,10 @@ export function PostMatchModals({
               </div>
               <h2 className="cmp-victory-title font-display">VƯỢT ẢI THÀNH CÔNG!</h2>
 
-              {unlockedArena && cv.difficulty === 'NORMAL' && (
+              {(unlockedArena || nextExpansion) && cv.isFirstClear && cv.difficulty === 'NORMAL' && (
                 <div className="cmp-unlock-banner font-display">
                   <Sparkles size={16} color="#fde047" />
-                  <span>ĐÃ MỞ KHÓA BẢN ĐỒ MỚI: {unlockedArena.name.toUpperCase()}!</span>
+                  <span>ĐÃ MỞ KHÓA BẢN ĐỒ MỚI: {(unlockedArena ?? nextExpansion)!.name.toUpperCase()}!</span>
                 </div>
               )}
 
@@ -347,8 +352,8 @@ export function PostMatchModals({
                   <strong style={{ color: '#facc15' }}>{cv.peakStyle}</strong>
                 </div>
                 <div>
-                  <span>SOULS THƯỞNG</span>
-                  <strong style={{ color: '#4ade80' }}>+{cv.soulsEarned}</strong>
+                  <span>XU VÀNG THƯỞNG</span>
+                  <strong><GoldAmount>+{cv.soulsEarned}</GoldAmount></strong>
                 </div>
                 <div>
                   <span>TRẠNG THÁI</span>
@@ -408,6 +413,12 @@ export function PostMatchModals({
                     <Play size={17} fill="currentColor" /> SANG {unlockedArena.name.toUpperCase()} — STAGE 1
                   </button>
                 )}
+                {nextExpansion && (
+                  <button type="button" className="cta-btn font-display"
+                    onClick={() => engineRef.current?.startCampaignStage(nextExpansion.id, 1, undefined, cv.difficulty)}>
+                    <Play size={17} fill="currentColor" /> SANG {nextExpansion.name.toUpperCase()} — ẢI 1
+                  </button>
+                )}
                 <button
                   type="button"
                   className="util-btn active font-display"
@@ -437,6 +448,10 @@ export function PostMatchModals({
       {canRenderPostMatchOverlay && hud.phase === 'playing' && hud.expansionVictory && (() => {
         const ev = hud.expansionVictory;
         const mapCfg = EXPANSION_MAP_BY_ID[ev.mapId];
+        const nextMapId = ev.stage === mapCfg.stageCount ? getNextCampaignMapId(ev.mapId) : null;
+        const nextMap = nextMapId && isExpansionMapId(nextMapId)
+          && isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, nextMapId)
+          ? EXPANSION_MAP_BY_ID[nextMapId] : null;
         const mr = ev.milestoneReward;
         const gearRarityMeta = ev.gearDrop
           ? RARITY_META[ev.gearDrop.rarity as keyof typeof RARITY_META]
@@ -484,7 +499,7 @@ export function PostMatchModals({
                       <span>LOẠI THƯỞNG MỐC</span>
                       <strong style={{ color: '#fde047' }}>
                         {mr.kind === 'SOULS'
-                          ? 'SOULS LỚN'
+                          ? 'TÚI XU VÀNG'
                           : mr.kind === 'SHARDS'
                           ? `MẢNH [${mr.heroTier}]`
                           : mr.kind === 'EMERALDS'
@@ -497,12 +512,12 @@ export function PostMatchModals({
                     <div>
                       <span>PHẦN THƯỞNG</span>
                       <strong style={{ color: mr.kind === 'EMERALDS' ? '#34d399' : '#4ade80' }}>
-                        {mr.kind === 'SOULS' && `+${mr.soulsEarned} Souls`}
+                        {mr.kind === 'SOULS' && <GoldAmount>+{mr.soulsEarned}</GoldAmount>}
                         {mr.kind === 'SHARDS' && `+${mr.shardAmount} mảnh ${mr.heroName ?? ''}`}
                         {mr.kind === 'EMERALDS' && `+${mr.emeraldsEarned} Ngọc`}
                         {mr.kind === 'FULL_HERO' &&
                           (mr.isDuplicate
-                            ? `+${mr.conversionShards} mảnh & +${mr.conversionSouls} Souls`
+                            ? <>+{mr.conversionShards} mảnh &amp; <GoldAmount>+{mr.conversionSouls}</GoldAmount></>
                             : mr.heroName ?? 'Tướng mới')}
                       </strong>
                     </div>
@@ -514,8 +529,8 @@ export function PostMatchModals({
                 ) : (
                   <>
                     <div>
-                      <span>SOULS THƯỞNG</span>
-                      <strong style={{ color: '#4ade80' }}>+{ev.soulsEarned}</strong>
+                      <span>XU VÀNG THƯỞNG</span>
+                      <strong><GoldAmount>+{ev.soulsEarned}</GoldAmount></strong>
                     </div>
                     <div>
                       <span>TRANG BỊ RƠI</span>
@@ -568,9 +583,15 @@ export function PostMatchModals({
                   <button
                     type="button"
                     className="cta-btn font-display"
-                    onClick={() => engineRef.current?.activateExpansionStage(ev.mapId, ev.unlockedNextStage!, ev.mode)}
+                    onClick={() => engineRef.current?.startCampaignStage(ev.mapId, ev.unlockedNextStage!, undefined, ev.mode)}
                   >
                     <Play size={17} fill="currentColor" /> STAGE {ev.unlockedNextStage} TIẾP THEO
+                  </button>
+                )}
+                {nextMap && (
+                  <button type="button" className="cta-btn font-display"
+                    onClick={() => engineRef.current?.startCampaignStage(nextMap.id, 1, undefined, ev.mode)}>
+                    <Play size={17} fill="currentColor" /> SANG {nextMap.name.toUpperCase()} — ẢI 1
                   </button>
                 )}
                 <button
@@ -588,7 +609,7 @@ export function PostMatchModals({
                   type="button"
                   className="util-btn font-display"
                   style={{ padding: '11px 16px' }}
-                  onClick={() => engineRef.current?.activateExpansionStage(ev.mapId, ev.stage, ev.mode)}
+                  onClick={() => engineRef.current?.startCampaignStage(ev.mapId, ev.stage, undefined, ev.mode)}
                 >
                   <RotateCcw size={14} /> Đánh Lại
                 </button>
@@ -628,7 +649,7 @@ export function PostMatchModals({
                   {hud.terrainSeed > 0 ? ` · Seed #${hud.terrainSeed}` : ''}
                 </div>
               </div>
-              <span className="souls-pill font-display">✦ {hud.souls}</span>
+              <span className="souls-pill font-display"><GoldAmount>{hud.souls}</GoldAmount></span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
@@ -781,8 +802,8 @@ export function PostMatchModals({
           {hud.mode === 'pvp_local' && pvpReward && pvpRewardGear && (
             <div className="stats-row font-display" aria-label="Thưởng thắng PvP" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
               <div className="stat-card">
-                <div className="stat-value">+{pvpReward.souls.toLocaleString('vi-VN')}</div>
-                <div className="stat-label">SOULS</div>
+                <div className="stat-value"><GoldAmount>+{pvpReward.souls.toLocaleString('vi-VN')}</GoldAmount></div>
+                <div className="stat-label">XU VÀNG</div>
               </div>
               <div className="stat-card">
                 <div className="stat-value" style={{ color: '#4ade80' }}>+{pvpReward.emeralds}</div>

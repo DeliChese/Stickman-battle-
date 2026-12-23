@@ -16,30 +16,30 @@
 | Chiêu tướng | `heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}` |
 | Audio & Rig | `src/game/audio.ts + audio/*, src/game/rig.ts + rig/*` |
 
-## 2. `src/game/engine.ts` (2856 dòng — đọc theo khoảng dòng)
+## 2. `src/game/engine.ts` (2876 dòng — đọc theo khoảng dòng)
 
 | Dòng | Vùng / Hàm mốc |
 | ---: | :--- |
 | L745 | Public Lobby & UI Controls |
 | L760 | EconomyState facade & Progression methods |
-| L1378 | Player Command Dispatch & Virtual Controls API |
-| L2028 | clearProjectiles & Wave-0 legacy reset |
-| L2294 | resetRun (match lifecycle reset) |
-| L2418 | Input Handling |
-| L2442 | Player Actions |
-| L2634 | Main Step |
-| L2636 | step() fixed-timestep simulation loop |
-| L2644 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
-| L2779 | applyHit() combat damage pipeline |
-| L2785 | Enemy AI |
-| L2797 | Camera & Screen Flash |
-| L2854 | emitHud() lazy 27-hero HUD snapshot |
+| L1390 | Player Command Dispatch & Virtual Controls API |
+| L2048 | clearProjectiles & Wave-0 legacy reset |
+| L2314 | resetRun (match lifecycle reset) |
+| L2438 | Input Handling |
+| L2462 | Player Actions |
+| L2654 | Main Step |
+| L2656 | step() fixed-timestep simulation loop |
+| L2664 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
+| L2799 | applyHit() combat damage pipeline |
+| L2805 | Enemy AI |
+| L2817 | Camera & Screen Flash |
+| L2874 | emitHud() lazy 27-hero HUD snapshot |
 
 ## 3. CSS (`src/index.css` theo thứ tự)
 
 | Tệp | Dòng | Phạm vi |
 | :--- | ---: | :--- |
-| `src/styles/01-base-and-lobby.css` | 325 | ALL-IN-ONE LIVE LOBBY |
+| `src/styles/01-base-and-lobby.css` | 344 | ALL-IN-ONE LIVE LOBBY |
 | `src/styles/02-combat-hud.css` | 482 | LIVE COMBAT HUD |
 | `src/styles/03-hero-vault.css` | 810 | SLIM LOBBY HERO CARD & HERO VAULT MODAL |
 | `src/styles/04-armory-and-shop.css` | 1056 | 3-COLUMN ARMORY OVERLAY (LIVE STAGE + P... |
@@ -53,7 +53,7 @@
 
 | Tệp | Dòng | KB |
 | :--- | ---: | ---: |
-| `src/game/engine.ts` | 2856 | 137.5 |
+| `src/game/engine.ts` | 2876 | 138.6 |
 | `src/data/attacks/coreHeroes.json` | 2064 | 46.8 |
 | `src/game/vfx.ts` | 2004 | 66.2 |
 | `src/data/attacks/wave2Heroes.json` | 1706 | 37.9 |

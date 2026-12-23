@@ -215,9 +215,12 @@ test('PvP Denrai avoids pins while hidden and the lethal hit interrupts a runnin
   assert.equal(guest.player.hp, 0);
   assert.equal(guest.player.currentAttack, null);
   assert.equal(guest.player.state, 'death');
-  advance(64);
+  // Round-end slow motion precedes the longer kneel-collapse animation (0.88s).
+  advance(96);
   for (const fighter of [guest.player, host.otherSide.player]) {
     assert.equal(fighter.state, 'death');
-    assert.ok(fighter.pose.torso < -1.4, 'the defeated fighter stays down');
+    // Both defeat animations stay down: classic falls backward, kneel_collapse forward.
+    const collapseDirection = fighter.deathStyle === 'kneel_collapse' ? 1 : -1;
+    assert.ok(fighter.pose.torso * collapseDirection > 1.4, 'the defeated fighter stays down');
   }
 });

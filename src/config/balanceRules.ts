@@ -266,7 +266,7 @@ export function computeExpansionEnemyMultipliers(
  * Config skeletons for Maps 6–8 (20 stages each).
  * worldWidth is aligned to the game's 50px/m scale (Maps 1–5 standard floor = 5000px = 100m):
  *   Map 6 = 6600px (132m), Map 7 = 7200px (144m), Map 8 = 7800px (156m).
- * Combat integration is intentionally disabled (`combatEnabled: false`) in Phase 1.
+ * All three maps are playable through the unified campaign launch flow.
  */
 export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freeze([
   Object.freeze({
@@ -282,7 +282,7 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
     aiPacing: 'TACTICAL_SLOW',
     maxSimultaneousAttackers: 2,
     isExpansionMap: true,
-    combatEnabled: false,
+    combatEnabled: true,
     requiresPreviousMapCleared: 'astral_void_spire',
     normalDebuffs: Object.freeze({
       atkDelta: -0.15,
@@ -339,7 +339,7 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
     aiPacing: 'TACTICAL_SLOW',
     maxSimultaneousAttackers: 2,
     isExpansionMap: true,
-    combatEnabled: false,
+    combatEnabled: true,
     requiresPreviousMapCleared: 'map6',
     normalDebuffs: Object.freeze({
       atkDelta: 0,
@@ -395,7 +395,7 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
     aiPacing: 'TACTICAL_SLOW',
     maxSimultaneousAttackers: 2,
     isExpansionMap: true,
-    combatEnabled: false,
+    combatEnabled: true,
     requiresPreviousMapCleared: 'map7',
     normalDebuffs: Object.freeze({
       atkDelta: 0,
