@@ -8,7 +8,7 @@
     "summonQuote": "Đứng yên. Ta vừa tìm thấy tần số của ngươi.",
     "role": "marksman",
     "roleLabelVi": "Xạ Thủ",
-    "archetype": "Sóng âm · Trụ Cộng Hưởng [R]",
+    "archetype": "Sóng âm 360° · Quá Tải [R]",
     "weaponStyle": "resonance_fork",
     "weaponName": "Âm Thoa Tử Tinh",
     "playable": true,
@@ -18,12 +18,12 @@
       "power": 8,
       "mobility": 7
     },
-    "description": "Đại tông sư sóng âm hạng S+, dựng Trụ Cộng Hưởng [R] khuếch đại vùng 4–8m, tích 3 tầng Hòa Âm kích nổ Vỡ Âm và bắn tia Tuyệt Âm Tuyến xuyên 19m.",
+    "description": "Đại tông sư sóng âm hạng S+, bắn tia sóng âm 360° theo hướng chuột xuyên giáp (+15% Xuyên Giáp, 15% tỷ lệ ST chuẩn), tích 3 tầng Hòa Âm nổ Vỡ Âm và xả loạt 3 tia Đại Hòa Tấu Phá Giáp [R] kích hoạt Quá Tải Âm Tần.",
     "skills": {
-      "passive": "Cộng Hưởng & Hòa Âm — Đòn trúng địch cách 4–8m hoặc đứng trong vùng Trụ Âm tăng +28% ST (Lv.2: +34%) và tích 1 tầng Hòa Âm (tối đa 3 → nổ Vỡ Âm, giảm 1.0s hồi [E]).",
-      "basic": "Tam Âm — Bắn sóng âm xuyên hàng địch 11.6m–12m (3 nhịp; có thể bắn trên không). Xuyên Trụ Âm kích hoạt Dội Âm AoE.",
-      "skillE": "Nghịch Âm Chấn Ba (5.8s) — Lùi nhanh phóng sóng đẩy địch 10.8m kèm làm chậm 2.0s (Lv.4: 2.8s).",
-      "skillQ": "Tuyệt Âm Tuyến (11s) — Tụ lực 0.45s rồi phóng đại chùm sóng âm xuyên 19m. Xuyên Trụ Âm ở Lv.5 kích hoạt Siêu Dội Âm cực đại. [R] Trụ Cộng Hưởng (12s): đặt trụ 7s (Lv.4: 8.5s) dội âm & mở rộng vùng Cộng Hưởng; bấm [R] lần 2 kích nổ AoE (Choáng 0.8s; Boss chậm 25%)."
+      "passive": "Cộng Hưởng & Hòa Âm — Sẵn có +15% Xuyên Giáp VL và 15% tỷ lệ ST chuẩn. Đòn trúng địch cách 4–8m hoặc khi đang Quá Tải [R] tăng +28% ST (Lv.2: +34%) và tích 1 tầng Hòa Âm (tối đa 3 → nổ Vỡ Âm, giảm 1.0s hồi [E]).",
+      "basic": "Tam Âm — Bắn sóng âm 360° theo hướng click chuột xuyên hàng địch tầm cơ bản 12.2m–12.6m (+10% tầm bắn từ chỉ số, có thể bắn trên không).",
+      "skillE": "Nghịch Âm Chấn Ba (5.8s) — Lùi nhanh phóng sóng âm theo hướng chuột đẩy địch tầm cơ bản 11.4m (+10% tầm) kèm làm chậm 2.0s (Lv.4: 2.8s).",
+      "skillQ": "Tuyệt Âm Tuyến (11s) — Tụ lực 0.45s rồi phóng đại chùm sóng âm theo hướng chuột xuyên hàng địch tầm cơ bản 20m (+10% tầm). Bắn khi đang Quá Tải [R] ở Lv.5 kích hoạt Tuyệt Âm Quá Tải (+25% ST & gia hạn 1.5s). [R] Đại Hòa Tấu Phá Giáp (11s): tụ 0.18s bắn loạt 3 tia hội tụ (-7°/0°/+7°, tầm 15m, +20% Xuyên Giáp thêm, 35% ST chuẩn); trúng ≥2 tia kích nổ Vỡ Âm Phá Giáp (Choáng 0.7s; Boss chậm 25% 1.5s) và kích hoạt Quá Tải Âm Tần 4.5s (Lv.4: 5.5s, +18% tốc đánh & Cộng Hưởng mọi cự ly)."
     },
     "accentHex": "#e2baff",
     "palette": {
@@ -41,25 +41,27 @@
       "scarfTrim": "#78fff4"
     },
     "stats": {
-      "maxHp": 218,
-      "baseAtk": 31,
+      "maxHp": 206,
+      "baseAtk": 34,
       "damageType": "physical",
       "critRate": 0.23,
       "critDamage": 1.74,
-      "armor": 8,
-      "magicArmor": 14,
+      "armor": 6,
+      "magicArmor": 12,
       "moveSpeed": 382,
       "baseCdE": 5.8,
       "baseCdQ": 11,
-      "damageMult": 1.09,
+      "damageMult": 1.05,
       "attackSpeedMult": 1.05,
-      "reachMult": 1,
+      "reachMult": 1.1,
       "cooldownMult": 1,
       "bladeLengthMult": 1,
       "bladeCurvature": 0,
       "vfxScale": 1.12,
       "dodgeSpeedMult": 1.12,
-      "energyGainMult": 1.06
+      "energyGainMult": 1.06,
+      "armorPenPct": 0.15,
+      "trueDamageChance": 0.15
     }
   },
   "denrai": {

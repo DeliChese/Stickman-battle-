@@ -17,7 +17,9 @@ import {
   scaleCoopEnemyDamage,
   scaleCoopEnemyStats,
 } from '../src/game/features/coopCombatSync.ts';
-import { PVE_BALANCE } from '../src/game/features/pveBalance.ts';
+import { PVE_BALANCE, getMapEnemyPowerMult } from '../src/game/features/pveBalance.ts';
+import { VoidFloatingRockField } from '../src/game/features/voidFloatingRocks.ts';
+import { eaiRt_updateEnemyAI } from '../src/game/features/enemyAiRuntime.ts';
 import { CoopPartyHub } from '../server/pvpRelayPlugin.mjs';
 
 function makeMockClient(id) {
@@ -151,6 +153,101 @@ test('Phase 5: Mud/Bog slows grounded fighters, Tornado & Earthquake obey Boss C
   const m7 = new ArenaEnvironmentController();
   m7.setup('map7', 560, 0, 7200, true);
   assert.equal(m7.getWeatherMode(), 'ash_smoke');
+
+  // Map 5: NO roaming tornadoes; only Map 2 & Map 8 have tornadoes
+  const m5 = new ArenaEnvironmentController();
+  m5.setup('astral_void_spire', 560, 0, 5000, true);
+  assert.equal(m5.getTornadoes().length, 0);
+  const m8 = new ArenaEnvironmentController();
+  m8.setup('map8', 560, 0, 7800, true);
+  assert.equal(m8.getTornadoes().length, 2);
+  assert.equal(m1.getTornadoes().length, 0);
+  assert.equal(m3.getTornadoes().length, 0);
+  assert.equal(m4.getTornadoes().length, 0);
+  assert.equal(m6.getTornadoes().length, 0);
+  assert.equal(m7.getTornadoes().length, 0);
+
+  // Map 5 floating rock archipelago density & Tier 3 + decorative shard increase
+  const field = new VoidFloatingRockField();
+  field.setup(12345, 560, 2500);
+  assert.ok(field.rocks.length >= 24, `expected >= 24 void rocks, got ${field.rocks.length}`);
+  assert.ok(field.shards.length >= 50, `expected >= 50 void shards, got ${field.shards.length}`);
+  assert.ok(field.rocks.some((r) => r.tier === 3), 'expected at least 1 Tier 3 spire rock');
+
+  // Map 5 enemy strength -10%
+  assert.equal(PVE_BALANCE.map5PowerMult, 0.9);
+  assert.equal(getMapEnemyPowerMult('astral_void_spire'), 0.9);
+  assert.equal(getMapEnemyPowerMult('crimson_moon'), 1);
+
+  // Enemies do NOT flee roaming tornadoes
+  const tornadoEnv = new ArenaEnvironmentController();
+  tornadoEnv.setup('sakura_ruins', 560, 0, 6200, true);
+  const tx = tornadoEnv.getTornadoes()[0].x;
+  const enemy = {
+    id: 99,
+    isPlayer: false,
+    isBoss: false,
+    isDummy: false,
+    archetype: 'striker',
+    x: tx + 30,
+    y: 560,
+    vx: 0,
+    vy: 0,
+    hp: 200,
+    maxHp: 200,
+    guardHp: 100,
+    scale: 1,
+    facing: 1,
+    state: 'idle',
+    stateTime: 0,
+    stateDuration: 0,
+    staggerTimer: 0,
+    stunTimer: 0,
+    blockCooldown: 1,
+    enemyDodgeCooldown: 1,
+    enemyBlockChance: 0,
+    enemyDodgeChance: 0,
+    aiCooldown: 1,
+    aiStrafeTimer: 1,
+    aiStrafeDir: 1,
+    aiJumpCooldown: 1,
+    specialCooldown: 5,
+    combatWeakenTimer: 0,
+    currentAttack: null,
+    pendingEnemyAttack: null,
+    telegraphTimer: 0,
+    dropThroughTimer: 0,
+  };
+  const fakePlayer = { x: tx - 200, y: 560, vx: 0, vy: 0, staggerTimer: 0, state: 'idle' };
+  const fakeEng = {
+    mode: 'campaign',
+    wave: 1,
+    denraiStealthTimer: 0,
+    aetherStormTimer: 0,
+    characterId: 'ronin',
+    player: fakePlayer,
+    enemies: [enemy],
+    stormStrikes: [],
+    arena: { arenaLeft: 0, arenaRight: 6200, groundY: 560 },
+    arenaEnv: tornadoEnv,
+    enemyTraits: {
+      isEnemyInvulnerable: () => false,
+      isEnemySelfHealing: () => false,
+      isEnemyInRecovery: () => false,
+    },
+    entryPortal: { isEnemyAwarenessHeld: () => false },
+    mapPhysics: { getHudAlert: () => null, getEnemyMoveMult: () => 1 },
+    squadAi: null,
+    tacticalAi: { isActive: () => false },
+    terrain: { enabled: false, isVoidFloatingMode: () => false, isStandingOnPlatform: () => false, hazards: [] },
+    getEnemyAiTarget: () => fakePlayer,
+    controlMoveMultiplier: () => 1,
+    isFighterGrounded: () => true,
+    isStageEnemy: () => true,
+  };
+  eaiRt_updateEnemyAI(fakeEng, enemy, 0.016);
+  // Facing toward player on the LEFT (tx - 200), NOT fleeing right away from tornado at tx!
+  assert.equal(enemy.facing, -1);
 });
 
 test('Phase 5: CoopPartyHub relays combat packets strictly between Host & Guest and resets on end', () => {

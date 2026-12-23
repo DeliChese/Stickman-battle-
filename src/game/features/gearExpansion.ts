@@ -31,6 +31,12 @@ export const EXPANSION_GEAR = [
       stats: { hpPct: 0.08, killHealPct: 0.03, lifestealPct: 0.02 }, passiveTitle: 'Mạch Nguồn', passiveDesc: 'Gây sát thương để hút máu. Hạ địch để hồi thêm máu tối đa.' },
     { id: 'cor_lightning_coil', name: 'Lõi Dẫn Sét', slot: 'core', group: 'safe', icon: 'orbit',
       stats: { atkPct: 0.06, energyGainPct: 0.13 }, passiveTitle: 'Tụ Điện', passiveDesc: 'Tăng sát thương và lượng năng lượng nhận được khi lắp.' },
+    { id: 'arm_mythic_bastion_heart', name: 'Thánh Khải Bất Xâm', slot: 'armor', group: 'safe', icon: 'crown',
+      stats: { hpPct: 0.08, armor: 8, magicArmor: 8, burstMitigationPct: 0.22, critResistPct: 0.22, openingShieldPct: 0.06 },
+      passiveTitle: 'Bất Xâm Chiến Thể', passiveDesc: 'Chống sốc sát thương mạnh, kháng chí mạng và cấp giáp ảo đầu đợt/hiệp.' },
+    { id: 'cor_mythic_eternal_font', name: 'Lõi Vĩnh Tuyền', slot: 'core', group: 'safe', icon: 'prism',
+      stats: { hpPct: 0.06, cdrPct: 0.06, energyGainPct: 0.10, energyRegenPerSec: 4.5, burstMitigationPct: 0.10, critResistPct: 0.12 },
+      passiveTitle: 'Vĩnh Tuyền Hộ Mệnh', passiveDesc: 'Hồi năng lượng/mana siêu tốc kết hợp chống sốc và kháng chí mạng.' },
   ]),
   ...newGear('legendary', [
     { id: 'wpn_cloudpiercer', name: 'Thương Xuyên Vân', slot: 'weapon', group: 'safe', icon: 'crosshair',
@@ -43,6 +49,12 @@ export const EXPANSION_GEAR = [
       stats: { moveSpeedPct: 0.07, dodgeSpeedPct: 0.04 }, passiveTitle: 'Ngược Gió', passiveDesc: 'Tăng tốc chạy và tốc độ né khi lắp.' },
     { id: 'cor_amber_core', name: 'Lõi Hổ Phách', slot: 'core', group: 'safe', icon: 'gem',
       stats: { hpPct: 0.06, magicArmor: 5 }, passiveTitle: 'Hổ Phách', passiveDesc: 'Củng cố máu và giáp phép cho tướng đeo.' },
+    { id: 'arm_ironveil_anti_crit', name: 'Chiến Khải Phá Ám', slot: 'armor', group: 'safe', icon: 'castle',
+      stats: { flatHp: 18, armor: 7, magicArmor: 6, critResistPct: 0.18, burstMitigationPct: 0.12 },
+      passiveTitle: 'Kháng Chí Mạng', passiveDesc: 'Giảm 18% sát thương đòn chí mạng nhận vào và làm dịu sát thương sốc.' },
+    { id: 'cor_astral_chalice', name: 'Chén Thánh Tụ Nguyên', slot: 'core', group: 'safe', icon: 'orbit',
+      stats: { atkPct: 0.05, cdrPct: 0.05, energyGainPct: 0.08, energyRegenPerSec: 3.4 },
+      passiveTitle: 'Tụ Nguyên Liên Mạch', passiveDesc: 'Hồi năng lượng/mana liên tục và rút ngắn hồi chiêu.' },
   ]),
   ...newGear('epic', [
     { id: 'wpn_serrated', name: 'Kiếm Răng Cưa', slot: 'weapon', group: 'safe', icon: 'sword',
@@ -55,6 +67,12 @@ export const EXPANSION_GEAR = [
       stats: { hpPct: 0.04, killHealPct: 0.01 }, passiveTitle: 'Nảy Mầm', passiveDesc: 'Hồi một phần nhỏ máu tối đa mỗi khi hạ địch.' },
     { id: 'cor_spark_core', name: 'Lõi Tia Lửa', slot: 'core', group: 'safe', icon: 'zap',
       stats: { atkPct: 0.04, attackSpeedPct: 0.03 }, passiveTitle: 'Tia Lửa', passiveDesc: 'Tăng công kích và tốc đánh khi lắp.' },
+    { id: 'arm_aegis_dampener', name: 'Giáp Triệt Chấn', slot: 'armor', group: 'safe', icon: 'shield', inFixedShop: true,
+      stats: { flatHp: 12, armor: 5, burstMitigationPct: 0.14 },
+      passiveTitle: 'Hấp Thụ Sốc', passiveDesc: 'Giảm 14% phần sát thương sốc vượt quá 20% máu tối đa trong một đòn.' },
+    { id: 'cor_mana_wellspring', name: 'Suối Nguồn Linh Lực', slot: 'core', group: 'safe', icon: 'droplet', inFixedShop: true,
+      stats: { flatHp: 8, energyGainPct: 0.06, energyRegenPerSec: 2.2 },
+      passiveTitle: 'Mạch Linh Lực', passiveDesc: 'Hồi năng lượng/mana tự động mỗi giây giúp xoay chiêu cuối ổn định.' },
   ]),
 ];
 

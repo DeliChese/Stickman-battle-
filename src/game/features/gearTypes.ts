@@ -131,6 +131,12 @@ export interface GearStatModifiers {
   onHitSlowSec?: number; // slow duration on hit
   lowHpDmgBonus?: number; // bonus damage mult when HP < 50%
   reflectPct?: number;
+  burstMitigationPct?: number; // reduces single-hit excess damage above 20% Max HP
+  critResistPct?: number; // reduces incoming crit hit damage
+  stunResistPct?: number; // reduces stun duration & chance to negate stun
+  trueDamageChance?: number; // chance on hit to deal bonus true damage
+  hpRegenPctPerSec?: number; // passive % Max HP regenerated per second
+  energyRegenPerSec?: number; // passive Energy/Mana regenerated per second
 }
 
 export type GearIconKey =

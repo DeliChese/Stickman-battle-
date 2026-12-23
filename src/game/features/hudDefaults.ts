@@ -23,6 +23,8 @@ export const INITIAL_HUD: HudSnapshot = {
   paused: false,
   mode: 'survival',
   trainingDummyMode: 'guard',
+  trainingSandbox: false,
+  trainingTelemetry: null,
   characterId: STARTER_HERO_ID,
   souls: STARTER_SOULS,
   emeralds: STARTER_EMERALDS,

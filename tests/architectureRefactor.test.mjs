@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { CHARACTER_LIST } from '../src/game/classes.ts';
+import { HERO_ACTION_REGISTRY } from '../src/game/heroes/actions/heroActionRegistry.ts';
 import {
   buildActiveHeroHud,
   HudMetaSliceCache,
@@ -115,6 +116,13 @@ test('HERO_HUD_ADAPTERS registers 100% of all 27 playable heroes in CHARACTER_LI
   const registeredIds = [...REGISTERED_HERO_HUD_IDS].sort();
   assert.equal(playableIds.length, 27);
   assert.deepEqual(registeredIds, playableIds);
+});
+
+test('HERO_ACTION_REGISTRY registers 100% of all 27 playable heroes in CHARACTER_LIST', () => {
+  const playableIds = CHARACTER_LIST.filter((c) => c.playable).map((c) => c.id).sort();
+  const actionIds = Object.keys(HERO_ACTION_REGISTRY).sort();
+  assert.equal(playableIds.length, 27);
+  assert.deepEqual(actionIds, playableIds);
 });
 
 test('buildActiveHeroHud executes strictly lazily (only active hero reader is called)', () => {

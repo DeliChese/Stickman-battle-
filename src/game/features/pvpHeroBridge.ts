@@ -174,7 +174,6 @@ export class PvpHeroBridge {
    * - Wires real VFX callbacks (`spawnAuraRing`, `spawnBlinkBeam`, `addShake`)
    * - Safely routes all damage/stun/move/energy callbacks to `NOOP` via Proxy so damage is NEVER duplicated!
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private makeVisualCtx(
     rival: Fighter,
     localPlayer: Fighter,

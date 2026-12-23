@@ -29,6 +29,7 @@ export interface RemoteFighterSnapshot {
   stateDuration: number;
   dodgeDir?: PvpStatePacket['dodgeDir'];
   dodgeStyle?: PvpStatePacket['dodgeStyle'];
+  deathStyle?: PvpStatePacket['deathStyle'];
   hp: number;
   maxHp: number;
   shield: number;
@@ -259,6 +260,7 @@ export class LocalPvpSyncController {
       stateDuration: Math.round(player.stateDuration * 1000) / 1000,
       dodgeDir: player.dodgeDir,
       dodgeStyle: player.dodgeStyle,
+      deathStyle: player.deathStyle,
       hp: Math.max(0, Math.round(player.hp)),
       maxHp: Math.max(1, Math.round(player.maxHp)),
       shield: Math.max(0, Math.round(shield)),
@@ -480,6 +482,7 @@ export class LocalPvpSyncController {
     remote.facing = t.facing;
     remote.dodgeDir = t.dodgeDir ?? 1;
     remote.dodgeStyle = t.dodgeStyle;
+    remote.deathStyle = t.deathStyle;
     remote.scale = t.scale;
     // Only sync authoritative remote HP when a NEW packet arrives, so local hit delta is never corrupted!
     if (t.seq !== this.lastAppliedHpSeq) {

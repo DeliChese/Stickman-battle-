@@ -7,7 +7,8 @@ export interface SignatureHeroVisualOptions {
   attackProgress?: number;
   boeshokoCharged?: boolean;
   centoneHarmonicStacks?: number;
-  centonePylonActive?: boolean;
+  centoneOverdriveActive?: boolean;
+  centoneAimAngle?: number;
   fighterState?: FighterState;
 }
 
@@ -153,9 +154,14 @@ function drawCentoneVisuals(
   const hand = j.handR;
   const elbow = j.elbowR;
   const armAngle = Math.atan2(hand.y - elbow.y, hand.x - elbow.x);
-  const targetHoriz = facing === 1 ? 0 : Math.PI;
+  const aimTarget =
+    state?.startsWith('centone') && typeof opts.centoneAimAngle === 'number' && Number.isFinite(opts.centoneAimAngle)
+      ? opts.centoneAimAngle
+      : facing === 1
+      ? 0
+      : Math.PI;
   const blend = motion ? 0.68 + 0.3 * Math.min(1, wind + strike) : 0.35;
-  const delta = Math.atan2(Math.sin(targetHoriz - armAngle), Math.cos(targetHoriz - armAngle));
+  const delta = Math.atan2(Math.sin(aimTarget - armAngle), Math.cos(aimTarget - armAngle));
   const ang = armAngle + delta * blend;
   const dx = Math.cos(ang);
   const dy = Math.sin(ang);
@@ -241,11 +247,11 @@ function drawCentoneVisuals(
   // 4. Orbiting S+ Harmonic Crystal Tuning Shards around Centone's coat
   const shardCount = 3;
   const stacks = opts.centoneHarmonicStacks ?? 0;
-  const pylonOn = Boolean(opts.centonePylonActive);
+  const overdriveOn = Boolean(opts.centoneOverdriveActive);
   for (let i = 0; i < shardCount; i++) {
-    const lit = i < stacks || pylonOn || ult;
-    const ang = clock * (ult || pylonOn ? 3.8 : 2.1) + (i * Math.PI * 2) / shardCount;
-    const ox = j.chest.x + Math.cos(ang) * (ult ? 30 : 25) * s;
+    const lit = i < stacks || overdriveOn || ult;
+    const ang = clock * (ult || overdriveOn ? 4.4 : 2.1) + (i * Math.PI * 2) / shardCount;
+    const ox = j.chest.x + Math.cos(ang) * (ult || overdriveOn ? 30 : 25) * s;
     const oy = j.chest.y + 4 * s + Math.sin(ang) * 11 * s;
     gl.poly([ox, oy - 5.5 * s, ox + 3.6 * s, oy, ox, oy + 5.5 * s, ox - 3.6 * s, oy]).fill({
       color: lit ? 0x78fff4 : 0xc084fc,

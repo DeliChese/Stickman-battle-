@@ -4,6 +4,7 @@ import { FighterRenderer } from './fighterRenderer';
 import {
   BonePose,
   CharacterId,
+  DeathStyle,
   DodgeStyle,
   EnemyArchetype,
   FighterPalette,
@@ -209,6 +210,7 @@ export interface Fighter {
   facing: 1 | -1;
   dodgeDir: 1 | -1;
   dodgeStyle?: DodgeStyle;
+  deathStyle?: DeathStyle;
   scale: number;
   hp: number;
   maxHp: number;

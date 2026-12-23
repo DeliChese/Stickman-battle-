@@ -30,6 +30,11 @@ import { sellSelectedItemsInEconomy } from '../src/game/features/progressionEcon
 import { TIER_POWER_CAP_TARGET } from '../src/game/features/heroProgression.ts';
 import { normalizeSaveData } from '../src/game/features/relicsAndSave.ts';
 import { FUTUGO_BALANCE } from '../src/game/heroes/futugoBalance.ts';
+import {
+  applyPlayerCritAndBurstMitigation,
+  resolvePlayerStunResist,
+  resolveTrueDamageProc,
+} from '../src/game/features/combatDamageResolver.ts';
 import { CHIND_BASE_ATK, CHIND_WEAKEN_DURATION } from '../src/game/heroes/chindMarks.ts';
 import { MOUTTE, MoutteController } from '../src/game/heroes/moutte.ts';
 import { SonLamController } from '../src/game/heroes/sonLam.ts';
@@ -117,15 +122,18 @@ test('Alkone, Futugo, Moutte, and ChinD rebalance targets match runtime constant
   assert.equal(CHIND_WEAKEN_DURATION, 9);
 });
 
-test('Specialization Grid enforces 4-branch 49-node radial tree (12+5=17 pts), dual materials, legacy migration, and Map 5 / Hardcore Map 3+ unlock gating', (t) => {
+test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), dual materials, legacy migration, and Map 5 / Hardcore Map 3+ unlock gating', (t) => {
   t.mock.method(sound, 'playUiClick', () => {});
 
   assert.equal(CIRCUIT_CORE_LIMIT, 12);
   assert.equal(CIRCUIT_TACTIC_LIMIT, 5);
   assert.equal(CIRCUIT_MAX_POINTS, 17);
-  assert.equal(CIRCUIT_NODES.length, 49);
-  assert.equal(CIRCUIT_NODES.filter((n) => !n.tactical).length, 40);
+  assert.equal(CIRCUIT_NODES.length, 65);
+  assert.equal(CIRCUIT_NODES.filter((n) => !n.tactical).length, 56);
   assert.equal(CIRCUIT_NODES.filter((n) => n.tactical).length, 9);
+  for (const newId of ['v_2e', 'v_3e', 'v_2f', 'v_3f', 'o_2e', 'o_3e', 'o_2f', 'o_3f', 'b_2e', 'b_3e', 'b_2f', 'b_3f', 'g_2e', 'g_3e', 'g_2f', 'g_3f']) {
+    assert.ok(CIRCUIT_NODES.some((n) => n.id === newId), `missing expanded node ${newId}`);
+  }
   assert.equal(STARTER_CIRCUIT_CORES, 0);
   assert.equal(STARTER_CRIMSON_RUBIES, 0);
 
@@ -450,5 +458,54 @@ test('sellSelectedItemsInEconomy locks equipped copies across all heroes and ref
   assert.equal(state.inventory.runes.rune_crimson_common, 1); // equipped rune preserved
   assert.equal(state.inventory.runes.rune_azure_common, undefined); // sold out cleanly
   assert.equal(state.souls, 1000 + result.soulsGained);
+});
+
+test('Anti-burst, anti-crit, stun resist, and true damage proc combat resolvers respect caps and Boss scaling', () => {
+  // Crit resist + anti-burst above 20% Max HP
+  const mit = applyPlayerCritAndBurstMitigation({
+    damage: 200,
+    maxHp: 300, // 20% threshold = 60
+    isCrit: true,
+    critResistPct: 0.2, // 200 -> 160
+    burstMitigationPct: 0.25, // excess 100 -> 75, total = 135
+  });
+  assert.equal(mit.critReduced, 40);
+  assert.equal(mit.burstReduced, 25);
+  assert.equal(mit.damage, 135);
+
+  const pierced = applyPlayerCritAndBurstMitigation({
+    damage: 200,
+    maxHp: 300,
+    isCrit: true,
+    critResistPct: 0.4,
+    burstMitigationPct: 0.4,
+    piercesArmor: true,
+  });
+  assert.equal(pierced.damage, 200);
+  assert.equal(pierced.critReduced, 0);
+  assert.equal(pierced.burstReduced, 0);
+
+  // Stun resist: full negate when rng < r * 0.6, otherwise reduce duration
+  const negated = resolvePlayerStunResist(1.0, 0.4, () => 0.1);
+  assert.equal(negated.resisted, true);
+  assert.equal(negated.stunSec, 0);
+
+  const reduced = resolvePlayerStunResist(1.0, 0.4, () => 0.9);
+  assert.equal(reduced.resisted, false);
+  assert.equal(reduced.stunSec, 0.6);
+
+  // True damage proc: normal vs Boss 0.7 scaling
+  assert.equal(
+    resolveTrueDamageProc({ baseAtk: 100, trueDamageChance: 0.2, isBoss: false, nextRandom: () => 0.5 }),
+    0
+  );
+  assert.equal(
+    resolveTrueDamageProc({ baseAtk: 100, trueDamageChance: 0.2, isBoss: false, nextRandom: () => 0.1 }),
+    35
+  );
+  assert.equal(
+    resolveTrueDamageProc({ baseAtk: 100, trueDamageChance: 0.2, isBoss: true, nextRandom: () => 0.1 }),
+    Math.round(35 * 0.7)
+  );
 });
 

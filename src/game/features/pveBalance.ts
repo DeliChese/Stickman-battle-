@@ -10,10 +10,15 @@ export const PVE_BALANCE = Object.freeze({
   stageSoulsMultiplier: 1.1,
   nonPvpSoulsMult: 1.3,
   bossOverallPowerMult: 0.95,
+  map5PowerMult: 0.9,
   ccResistance: 0.25,
   reactionRate: 1.48,
   predictionSeconds: 0.24,
 });
+
+export function getMapEnemyPowerMult(mapKey?: string | null): number {
+  return mapKey === 'astral_void_spire' ? PVE_BALANCE.map5PowerMult : 1;
+}
 
 export const DUEL_BOT_BALANCE = Object.freeze({ damage: 1.344, hp: 1.2, cooldownRate: 1.24, moveSpeed: 1.14 });
 

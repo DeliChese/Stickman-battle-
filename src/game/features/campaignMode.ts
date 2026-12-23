@@ -392,7 +392,7 @@ export function getCampaignStageDefinition(
         : 'Địa hình biến hóa theo Seed · Tận dụng bệ & vật nổ',
     kind,
     modifierId,
-    recommendedPower: Math.round(115 + mapIdx * 95 + stage * 15),
+    recommendedPower: Math.round((115 + mapIdx * 95 + stage * 15) * (mapId === 'astral_void_spire' ? 0.9 : 1)),
     firstClearSouls,
     repeatSouls,
     enemySummary: enemySummaries[stage] ?? 'Đội hình tiêu chuẩn',

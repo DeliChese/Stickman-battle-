@@ -12,15 +12,24 @@ const labels: Record<keyof GearStatModifiers, string> = {
   openingShieldPct: 'Máu tối đa làm khiên đầu đợt/hiệp',
   lowHpDmgBonus: 'Sát thương khi dưới nửa máu', onHitBurnDps: 'Sát thương đốt mỗi giây trong 2,5 giây',
   onHitSlowSec: 'Làm chậm khi đánh trúng', reflectPct: 'Sát thương trực tiếp phản lại',
+  burstMitigationPct: 'Chống sốc sát thương',
+  critResistPct: 'Chống CRIT',
+  stunResistPct: 'Kháng choáng',
+  trueDamageChance: 'Tỉ lệ ST chuẩn',
+  hpRegenPctPerSec: 'Hồi máu/giây',
+  energyRegenPerSec: 'Hồi NL/Mana/giây',
 };
 
 export function gearStatLines(stats: GearStatModifiers): { text: string; negative?: boolean }[] {
   return (Object.entries(stats) as [keyof GearStatModifiers, number][]).flatMap(([key, value]) => {
     if (!value) return [];
     const negative = value < 0 || key === 'skillHpCostPct';
-    const percent = !flat.has(key) && key !== 'onHitSlowSec' && key !== 'onHitBurnDps';
+    const isPctPerSec = key === 'hpRegenPctPerSec';
+    const isRate = key === 'energyRegenPerSec';
+    const percent = !flat.has(key) && key !== 'onHitSlowSec' && key !== 'onHitBurnDps' && !isRate;
     const prefix = key === 'cdrPct' || negative ? '−' : '+';
     const amount = format.format(Math.abs(value) * (percent ? 100 : 1));
-    return [{ text: `${prefix}${amount}${percent ? '%' : key === 'onHitSlowSec' ? ' giây' : ''} ${labels[key]}`, negative }];
+    const unit = isPctPerSec ? '%/s' : isRate ? '/s' : percent ? '%' : key === 'onHitSlowSec' ? ' giây' : '';
+    return [{ text: `${prefix}${amount}${unit} ${labels[key]}`, negative }];
   });
 }

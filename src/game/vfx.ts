@@ -116,6 +116,7 @@ interface SonicShotEffect {
   x: number;
   y: number;
   facing: 1 | -1;
+  angle: number;
   reach: number;
   life: number;
   maxLife: number;
@@ -395,13 +396,20 @@ export class VfxManager {
     palette: FighterPalette,
     vfxScale = 1,
     heavy = false,
-    ultimate = false
+    ultimate = false,
+    angle?: number
   ): void {
+    const a = angle ?? (facing === 1 ? 0 : Math.PI);
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    const perpX = -sin;
+    const perpY = cos;
     const maxLife = ultimate ? 0.42 : heavy ? 0.3 : 0.24;
     this.sonicShots.push({
       x,
       y,
       facing,
+      angle: a,
       reach,
       life: 0,
       maxLife,
@@ -418,11 +426,12 @@ export class VfxManager {
     for (let i = 0; i < sparkCount; i++) {
       const spd = (320 + Math.random() * (ultimate ? 560 : 380)) * vfxScale;
       const spread = (Math.random() - 0.5) * (ultimate ? 180 : 110);
+      const jitter = (Math.random() - 0.5) * (ultimate ? 26 : 12);
       this.particles.push({
-        x,
-        y: y + (Math.random() - 0.5) * (ultimate ? 26 : 12),
-        vx: facing * spd,
-        vy: spread,
+        x: x + perpX * jitter,
+        y: y + perpY * jitter,
+        vx: cos * spd + perpX * spread,
+        vy: sin * spd + perpY * spread,
         size: (ultimate ? 3.8 : 2.8) * vfxScale,
         color: i % 2 === 0 ? palette.bladeEdge : palette.slashCore,
         life: 0,
@@ -439,8 +448,8 @@ export class VfxManager {
         kind: 'beam',
         x: Math.round(x),
         y: Math.round(y),
-        x2: Math.round(x + facing * reach),
-        y2: Math.round(y),
+        x2: Math.round(x + cos * reach),
+        y2: Math.round(y + sin * reach),
         color: palette.bladeEdge,
         coreColor: palette.slashCore,
       });
@@ -1854,28 +1863,33 @@ export class VfxManager {
       });
     }
 
-    // 8b. Centone Full-Range Sonic Pulse Shots
+    // 8b. Centone Full-Range 360° Sonic Pulse Shots
     for (const sh of this.sonicShots) {
       const t = Math.min(1, sh.life / sh.maxLife);
       const alpha = Math.pow(1 - t, 1.25);
       const headFrac = Math.min(1, t * 4.5 + 0.35);
-      const endX = sh.x + sh.facing * sh.reach * headFrac;
+      const cos = Math.cos(sh.angle);
+      const sin = Math.sin(sh.angle);
+      const nx = -sin;
+      const ny = cos;
+      const endX = sh.x + cos * sh.reach * headFrac;
+      const endY = sh.y + sin * sh.reach * headFrac;
       const wScale = (sh.ultimate ? 1.9 : sh.heavy ? 1.35 : 0.92) * sh.vfxScale;
 
       // Soft outer amethyst beam + orchid mid + crisp white core
-      g.moveTo(sh.x, sh.y).lineTo(endX, sh.y).stroke({
+      g.moveTo(sh.x, sh.y).lineTo(endX, endY).stroke({
         width: 24 * wScale * (1 - t * 0.42),
         color: sh.outerColor,
         alpha: alpha * 0.28,
         cap: 'round',
       });
-      g.moveTo(sh.x, sh.y).lineTo(endX, sh.y).stroke({
+      g.moveTo(sh.x, sh.y).lineTo(endX, endY).stroke({
         width: 10.5 * wScale * (1 - t * 0.48),
         color: sh.midColor,
         alpha: alpha * 0.62,
         cap: 'round',
       });
-      g.moveTo(sh.x, sh.y).lineTo(endX, sh.y).stroke({
+      g.moveTo(sh.x, sh.y).lineTo(endX, endY).stroke({
         width: 3.4 * wScale * (1 - t * 0.35),
         color: sh.coreColor,
         alpha: alpha * 0.95,
@@ -1889,10 +1903,11 @@ export class VfxManager {
         g.moveTo(sh.x, sh.y);
         for (let i = 1; i <= segs; i++) {
           const u = i / segs;
-          const px = sh.x + (endX - sh.x) * u;
+          const bx = sh.x + (endX - sh.x) * u;
+          const by = sh.y + (endY - sh.y) * u;
           const taper = Math.sin(u * Math.PI);
-          const py = sh.y + Math.sin(u * Math.PI * (sh.ultimate ? 7 : 4.5) - t * 16) * waveAmp * taper * phaseSign;
-          g.lineTo(px, py);
+          const off = Math.sin(u * Math.PI * (sh.ultimate ? 7 : 4.5) - t * 16) * waveAmp * taper * phaseSign;
+          g.lineTo(bx + nx * off, by + ny * off);
         }
         g.stroke({
           width: (phaseSign === 1 ? (sh.ultimate ? 3.4 : 2.3) : (sh.ultimate ? 2.2 : 1.5)) * sh.vfxScale,
@@ -1902,14 +1917,23 @@ export class VfxManager {
         });
       }
 
-      // Gliding vertical elliptical sonic Mach compression rings along the beam
+      // Gliding perpendicular sonic Mach compression rings along the angled beam
       const ringCount = sh.ultimate ? 7 : sh.heavy ? 5 : 3;
+      const ringSegs = 12;
       for (let i = 0; i < ringCount; i++) {
         const frac = Math.min(0.98, i / ringCount + t * 0.48);
-        const rx = sh.x + sh.facing * sh.reach * frac;
+        const cx = sh.x + cos * sh.reach * frac;
+        const cy = sh.y + sin * sh.reach * frac;
         const rY = (15 + (i % 2 === 0 ? 8 : 4) + frac * (sh.ultimate ? 28 : 14)) * sh.vfxScale;
         const rX = rY * 0.34;
-        g.ellipse(rx, sh.y, rX, rY).stroke({
+        for (let k = 0; k <= ringSegs; k++) {
+          const theta = (k / ringSegs) * Math.PI * 2;
+          const px = cx + cos * Math.cos(theta) * rX + nx * Math.sin(theta) * rY;
+          const py = cy + sin * Math.cos(theta) * rX + ny * Math.sin(theta) * rY;
+          if (k === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
+        }
+        g.stroke({
           width: Math.max(1.2, (i === 0 ? 3.2 : 2.0) * sh.vfxScale * (1 - t * 0.42)),
           color: i % 2 === 0 ? sh.waveColor : sh.coreColor,
           alpha: alpha * (0.86 - frac * 0.25),

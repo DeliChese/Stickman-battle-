@@ -26,7 +26,8 @@ export interface PvpVisualMetaSource {
   enaderAimAngle: number;
   kohanoUltTimer: number;
   kohanoLastSilencedTimer: number;
-  centonePylon: { x: number; y: number; radius: number } | null;
+  centoneOverdrive: boolean;
+  centoneAimAngle: number;
   takiiroRBuffTimer: number;
   takiiroPulling: boolean;
   takiiroMeteorActive: boolean;
@@ -46,6 +47,7 @@ export function buildPvpVisualMeta(src: PvpVisualMetaSource): PvpHeroVisualMeta 
   else if (src.kohanoUltTimer > 0) statusTag = 'BẮT LẺ';
   else if (src.takiiroMeteorActive) statusTag = 'THIÊN THẠCH VÔ TRỌNG';
   else if (src.takiiroRBuffTimer > 0) statusTag = 'LỰC TRƯỜNG [R]';
+  else if (src.centoneOverdrive) statusTag = 'QUÁ TẢI ÂM TẦN';
   else if (src.tfuneonFortifying) statusTag = 'THỦ KHIÊN';
   else if (src.zhimingDrunk) statusTag = 'TÚY KIẾM';
 
@@ -70,14 +72,8 @@ export function buildPvpVisualMeta(src: PvpVisualMetaSource): PvpHeroVisualMeta 
     enaderAimAngle: src.characterId === 'enader' ? Number(src.enaderAimAngle.toFixed(3)) : undefined,
     kohanoUlt: src.characterId === 'kohano' && src.kohanoUltTimer > 0,
     boeshokoCharged: Boolean(src.playerBoeshokoCharge),
-    centonePylon:
-      src.characterId === 'centone' && src.centonePylon
-        ? {
-            x: Math.round(src.centonePylon.x),
-            y: Math.round(src.centonePylon.y),
-            r: src.centonePylon.radius,
-          }
-        : undefined,
+    centoneOverdrive: src.characterId === 'centone' && src.centoneOverdrive,
+    centoneAimAngle: src.characterId === 'centone' ? Number(src.centoneAimAngle.toFixed(3)) : undefined,
     kohanoSilence: src.characterId === 'kohano' && src.kohanoLastSilencedTimer > 0,
     kohanoSilenceRemaining:
       src.characterId === 'kohano' ? Number(src.kohanoLastSilencedTimer.toFixed(1)) : 0,
@@ -125,7 +121,6 @@ export interface PvpLiveFxSource {
     drawingQ: boolean;
     afterimage: { active: boolean; x: number; y: number };
   };
-  centonePylon?: { x: number; y: number; radius: number; timer: number; maxDuration: number } | null;
   oceanorFx?: {
     shark: { active: boolean; x: number; y: number; facing: 1 | -1 };
     beam: { active: boolean; ox: number; oy: number; ex: number; ey: number };
@@ -315,16 +310,6 @@ export function collectPvpLiveFxSnapshot(
         f: p.facing,
       });
     }
-  }
-  if (src.centonePylon) {
-    const cp = src.centonePylon;
-    fx.push({
-      k: 'centonePylon',
-      x: r(cp.x),
-      y: r(cp.y),
-      r: cp.radius,
-      t: Number((cp.timer / cp.maxDuration).toFixed(2)),
-    });
   }
   if (src.oceanorFx) {
     if (src.oceanorFx.shark.active) {

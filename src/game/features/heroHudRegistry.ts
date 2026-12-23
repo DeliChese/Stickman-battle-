@@ -336,8 +336,8 @@ export interface HeroHudLazyReaders {
     HeroSkillHintSource,
     | 'centoneResonance'
     | 'centoneHarmonicStacks'
-    | 'centonePylonRemaining'
-    | 'centonePylonCooldown'
+    | 'centoneOverdriveRemaining'
+    | 'centoneRCooldown'
   >;
   boeshoko: () => Pick<HeroSkillHintSource, 'boeshokoCharge'>;
   moutte: () => {

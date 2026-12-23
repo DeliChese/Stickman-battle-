@@ -48,11 +48,14 @@ test('Multi-IDE thin bridges and AI ignore files exist, stay compact, and point 
   }
 });
 
-test('src/index.css cleanly imports all 8 ordered domain stylesheets under src/styles/', () => {
+test('src/index.css cleanly imports all 9 ordered domain stylesheets under src/styles/', () => {
   const manifest = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
   assert.ok(Buffer.byteLength(manifest, 'utf8') < 1500, 'src/index.css should remain a thin ordered manifest');
   const imports = [...manifest.matchAll(/@import\s+["'](\.\/styles\/[^"']+)["'];/g)].map((m) => m[1]);
-  assert.equal(imports.length, 8);
+  assert.equal(imports.length, 9);
+  const idx06 = imports.indexOf('./styles/06-campaign-and-radial-armory.css');
+  const idx06b = imports.indexOf('./styles/06b-radial-armory.css');
+  assert.ok(idx06 >= 0 && idx06b === idx06 + 1, '06b-radial-armory.css must be imported directly after 06-campaign-and-radial-armory.css');
   for (const rel of imports) {
     const target = path.join(ROOT, 'src', rel);
     assert.ok(fs.existsSync(target), `Missing stylesheet imported by src/index.css: ${rel}`);
@@ -76,7 +79,15 @@ test('docs/AI_CODE_INDEX.md stays compact (<4 KB) and matches live index generat
   const onDisk = fs.readFileSync(indexPath, 'utf8');
   const fresh = buildAiCodeIndex(ROOT);
   assert.ok(Buffer.byteLength(onDisk, 'utf8') <= 4096, 'docs/AI_CODE_INDEX.md should stay under 4 KB');
-  assert.equal(onDisk, fresh, 'docs/AI_CODE_INDEX.md is stale; run npm run ai:index');
+  assert.ok(onDisk.includes('Nhảy thẳng theo miền'), 'docs/AI_CODE_INDEX.md should include direct module jump map');
+  assert.equal(onDisk.replace(/\r\n/g, '\n'), fresh.replace(/\r\n/g, '\n'), 'docs/AI_CODE_INDEX.md is stale; run npm run ai:index');
+});
+
+test('package.json exposes quiet build and lint scripts backed by runQuietCommand.mjs', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['build:quiet'], 'node scripts/runQuietCommand.mjs build');
+  assert.equal(pkg.scripts['lint:quiet'], 'node scripts/runQuietCommand.mjs lint');
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/runQuietCommand.mjs')));
 });
 
 test('cameraAndFlash pure helpers preserve lobby/combat focus, zoom multipliers, arena clamp, and world-to-screen projection', () => {

@@ -34,6 +34,7 @@ export interface DuelCheckpoint {
   denraiStealthed: boolean;
   dodgeDir?: Fighter['dodgeDir'];
   dodgeStyle?: Fighter['dodgeStyle'];
+  deathStyle?: Fighter['deathStyle'];
 }
 export interface DuelSide {
   timeStopActive?: () => boolean;

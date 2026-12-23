@@ -185,7 +185,7 @@ test('Moutte Q locks a real LAN opponent and both clients agree on the damage', 
   assert.ok(host.player.slowTimer > 1);
   assert.equal(guest.otherSide.player.hp, host.player.hp);
 
-  for (const style of ['roll', 'slide', 'hop', 'roll']) {
+  for (const style of ['roll', 'slide', 'hop', 'vault', 'matrix', 'roll']) {
     guest.dodgeCooldown = host.otherSide.dodgeCooldown = 0;
     guest.virtualDodge();
     advance(4);

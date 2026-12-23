@@ -3,6 +3,7 @@ import test from 'node:test';
 import { sound } from '../src/game/audio.ts';
 import { CHARACTER_DEFINITIONS, CHARACTER_LIST } from '../src/game/classes.ts';
 import { StickmanGameEngine } from '../src/game/engine.ts';
+import { computeHeroStatCapAudit, computeHeroStatsWithLoadout } from '../src/game/features/gearEngine.ts';
 import { localPvpClient } from '../src/game/features/localPvpClient.ts';
 import {
   HERO_PROGRESSION_REGISTRY,
@@ -52,13 +53,25 @@ test('CENTONE (S+) and BOESHOKO (A+) roster definitions, economy, and Lv.5 progr
   assert.equal(centone.weaponStyle, 'resonance_fork');
   assert.equal(centone.difficultyStars, 5);
   assert.equal(centone.difficultyLabel, 'Cộng Hưởng');
-  assert.equal(centone.stats.maxHp, 218);
-  assert.equal(centone.stats.baseAtk, 31);
-  assert.equal(centone.stats.armor, 8);
-  assert.equal(centone.stats.magicArmor, 14);
+  assert.equal(centone.stats.maxHp, 206);
+  assert.equal(centone.stats.baseAtk, 34);
+  assert.equal(centone.stats.armor, 6);
+  assert.equal(centone.stats.magicArmor, 12);
   assert.equal(centone.stats.moveSpeed, 382);
+  assert.equal(centone.stats.damageMult, 1.05);
+  assert.equal(centone.stats.reachMult, 1.1);
+  assert.equal(centone.stats.armorPenPct, 0.15);
+  assert.equal(centone.stats.trueDamageChance, 0.15);
   assert.equal(centone.stats.baseCdE, 5.8);
   assert.equal(centone.stats.baseCdQ, 11);
+
+  const centoneStats = computeHeroStatsWithLoadout('centone', null, 1, null);
+  assert.equal(centoneStats.armorPenPct, 0.15);
+  assert.equal(centoneStats.trueDamageChance, 0.15);
+  assert.equal(centoneStats.reachMult, 1.1);
+  const centoneCaps = computeHeroStatCapAudit('centone', null, 1, null);
+  assert.equal(centoneCaps.find((c) => c.key === 'armorPenPct')?.raw, 0.15);
+  assert.equal(centoneCaps.find((c) => c.key === 'trueDamageChance')?.raw, 0.15);
 
   assert.equal(getHeroDirectBuyPrice(centone.tier), null);
   const centoneEmeralds = [1, 2, 3, 4].reduce(
@@ -99,7 +112,7 @@ test('CENTONE (S+) and BOESHOKO (A+) roster definitions, economy, and Lv.5 progr
 
   assert.deepEqual(
     HERO_PROGRESSION_REGISTRY.centone.passiveMilestones.map((m) => m.title),
-    ['Tần Số Sắc Bén', 'Dội Âm Trùng Điệp', 'Trường Âm Bền Vững', 'Thức Tỉnh · Giao Hưởng Tuyệt Âm']
+    ['Tần Số Sắc Bén', 'Xung Âm Xuyên Thấu', 'Quá Tải Bền Vững', 'Thức Tỉnh · Giao Hưởng Tuyệt Âm']
   );
   assert.deepEqual(
     HERO_PROGRESSION_REGISTRY.boeshoko.passiveMilestones.map((m) => m.title),
@@ -107,22 +120,23 @@ test('CENTONE (S+) and BOESHOKO (A+) roster definitions, economy, and Lv.5 progr
   );
 });
 
-test('CENTONE S+ passive resonance, Harmonic shatter, [R] Pylon echo/detonate, and attack specs', (t) => {
+test('CENTONE S+ passive resonance, Harmonic shatter, 360° mouse aim, and [R] Harmonic Overdrive Barrage', (t) => {
   assert.equal(inResonance(199), false);
   assert.equal(inResonance(200), true);
   assert.equal(inResonance(400), true);
   assert.equal(inResonance(401), false);
   assert.equal(inResonance(-250), true);
 
-  assert.equal(CENTONE_ATTACKS.centoneAttack1.slashRadius, 580);
-  assert.equal(CENTONE_ATTACKS.centoneAir.slashRadius, 580);
-  assert.equal(CENTONE_ATTACKS.centoneSkillE.slashRadius, 540);
+  assert.equal(CENTONE_ATTACKS.centoneAttack1.slashRadius, 610);
+  assert.equal(CENTONE_ATTACKS.centoneAttack3.slashRadius, 630);
+  assert.equal(CENTONE_ATTACKS.centoneAir.slashRadius, 610);
+  assert.equal(CENTONE_ATTACKS.centoneSkillE.slashRadius, 570);
   assert.ok(CENTONE_ATTACKS.centoneSkillE.lungeSpeed < 0);
-  assert.equal(CENTONE_ATTACKS.centoneSkillQ.slashRadius, 950);
+  assert.equal(CENTONE_ATTACKS.centoneSkillQ.slashRadius, 1000);
   assert.equal(CENTONE_ATTACKS.centoneSkillQ.activeStart, 0.45);
   assert.ok(CENTONE_ATTACKS.centoneSkillR);
 
-  // CentoneController: Harmonic 3-stack shatter + E CD refund + Pylon plant/aura/echo/detonate
+  // CentoneController: Harmonic 3-stack shatter + E CD refund + [R] 3-beam volley & Overdrive
   const ctrl = new CentoneController();
   assert.equal(ctrl.getResonanceBonusPct(1), 0.28);
   assert.equal(ctrl.getResonanceBonusPct(2), 0.34);
@@ -132,24 +146,27 @@ test('CENTONE S+ passive resonance, Harmonic shatter, [R] Pylon echo/detonate, a
   assert.equal(sh.shattered, true);
   assert.equal(sh.cdRefund, CENTONE_CONFIG.harmonicShatterECdRefund);
 
-  const planted = ctrl.plantOrDetonatePylon(1000, 560, 1, { x: 1300, y: 560 }, 80, 4920, 1, 4);
-  assert.equal(planted.action, 'planted');
-  assert.equal(ctrl.pylon?.maxDuration, 8.5);
-  assert.equal(ctrl.isInResonance(1000, 1280), true);
-  assert.equal(ctrl.isInResonance(1000, 1020), false);
+  assert.equal(ctrl.castOverdriveR(-0.35, 1, 4), true);
+  assert.equal(ctrl.isOverdriveActive(), true);
+  assert.equal(ctrl.overdriveMaxDuration, 5.5);
+  assert.equal(ctrl.getOverdriveAttackSpeedMult(), CENTONE_CONFIG.rOverdriveAtkSpeedMult);
+  assert.equal(ctrl.rCooldown, CENTONE_CONFIG.rCooldown);
+  assert.equal(ctrl.isInResonance(1000, 1010), true, 'Overdrive grants Resonance at close range');
+  assert.equal(ctrl.isInResonance(1000, 1900), true, 'Overdrive grants Resonance at long range');
 
-  const echo = ctrl.triggerBeamEchoIfCrossed(1050, 1600, true, 5);
-  assert.equal(echo.echoed, true);
-  assert.equal(echo.superOverdrive, true);
-  assert.ok(ctrl.pylon !== null, 'Lv.5 Q super overdrive must not consume the Pylon');
+  const shots = [];
+  ctrl.update(0.42, 1000, 560, { onVolleyBeam: (s) => shots.push(s) }, false, 0.42);
+  assert.equal(shots.length, 3, 'Expected [R] volley to fire 3 converging beams');
+  assert.equal(shots[2].isFinal, true);
+  assert.equal(ctrl.volley, null);
+  assert.ok(shots[0].angle < shots[1].angle && shots[1].angle < shots[2].angle);
 
-  const detonated = ctrl.plantOrDetonatePylon(1000, 560, 1, null, 80, 4920, 1, 4);
-  assert.equal(detonated.action, 'detonated');
-  assert.equal(ctrl.pylon, null);
-  assert.equal(ctrl.pylonCooldown, CENTONE_CONFIG.pylonCooldown);
+  ctrl.extendOverdrive(1.5, 5);
+  assert.ok(ctrl.overdriveTimer > 5.0);
 
   const game = training(t, 'centone');
   game.stats.critRate = 0;
+  game.stats.trueDamageChance = 0;
   const p = game.player;
   const dummy = game.enemies[0];
   p.x = 1000;
@@ -175,14 +192,24 @@ test('CENTONE S+ passive resonance, Harmonic shatter, [R] Pylon echo/detonate, a
   assert.ok(resDmg > closeDmg * 1.22 && resDmg < closeDmg * 1.36,
     `Expected ~+28% resonance damage (close=${closeDmg}, res=${resDmg})`);
 
-  // Verify Centone attack spawns visible full-range sonic shot VFX
+  // Verify Centone attack aims diagonally upward toward mouse click and hits airborne target
   let shotArgs = null;
   t.mock.method(game.vfx, 'spawnSonicShot', (...args) => { shotArgs = args; });
-  game.beginAttack(p, CENTONE_ATTACKS.centoneAttack1, 1);
+  p.x = 1000;
+  p.y = game.arena.groundY;
+  dummy.x = 1320;
+  dummy.y = game.arena.groundY - 220;
+  dummy.hp = dummy.maxHp;
+  game.attackCooldown = 0;
+  p.currentAttack = null;
+  game.tryPlayerAttack({ x: dummy.x, y: dummy.y - 46 });
+  assert.ok(game.centone.aimAngle < -0.35, `Expected upward diagonal aim angle, got ${game.centone.aimAngle}`);
   p.stateTime = CENTONE_ATTACKS.centoneAttack1.activeStart;
   game.updateAttackState(p, 0.016);
   assert.ok(shotArgs, 'Expected spawnSonicShot to be called when Centone fires');
-  assert.ok(shotArgs[3] > 400, `Expected long sonic shot reach, got ${shotArgs[3]}`);
+  assert.ok(shotArgs[3] > 550, `Expected extended sonic shot reach (+10% reachMult), got ${shotArgs[3]}`);
+  assert.ok(Math.abs(shotArgs[8] - game.centone.aimAngle) < 1e-4, 'Expected spawnSonicShot to receive exact aim angle');
+  assert.ok(dummy.hp < dummy.maxHp, 'Expected angled sonic beam to hit airborne target');
 });
 
 test('BOESHOKO Tá Lực charge helper, attack specs, decay, and reset lifecycle', (t) => {
@@ -349,39 +376,41 @@ function pairedPvp(t, p1Hero, p2Hero, matchId) {
   return { host, guest, advance };
 }
 
-test('CENTONE PvP: KeyR plants Pylon, beam echo hits & slows, second KeyR detonates with damage & stun', (t) => {
+test('CENTONE PvP: KeyR fires 3-beam Harmonic Overdrive volley, stuns opponent, and angled shot hits jumping rival', (t) => {
   const { host, guest, advance } = pairedPvp(t, 'centone', 'boeshoko', 'pvp-centone-test');
   host.player.x = guest.otherSide.player.x = 2200;
   guest.player.x = host.otherSide.player.x = 2500;
   host.player.facing = guest.otherSide.player.facing = 1;
   guest.player.facing = host.otherSide.player.facing = -1;
 
-  // Aim cursor at opponent and plant Pylon via KeyR through captureDuel
-  host.duelSession.capture({ kind: 'pointer', op: 'move', button: 0, x: 2500, y: host.arena.groundY - 40 });
+  // Aim cursor at opponent and cast [R] Đại Hòa Tấu Phá Giáp through captureDuel
+  const hpBeforeR = guest.player.hp;
+  host.duelSession.capture({ kind: 'pointer', op: 'move', button: 0, x: 2500, y: host.arena.groundY - 46 });
   host.duelSession.capture({ kind: 'key', code: 'KeyR', down: true });
   host.duelSession.capture({ kind: 'key', code: 'KeyR', down: false });
-  advance();
-  assert.ok(host.centone.pylon !== null, 'Expected Centone Pylon to be planted via KeyR in PvP');
+  let sawStun = false;
+  for (let i = 0; i < 40; i++) {
+    advance();
+    if (guest.player.stunTimer > 0) sawStun = true;
+  }
   assert.equal(host.centone.container.visible, true, 'Expected Centone container visible');
-  assert.ok(guest.otherSide.centone.pylon !== null, 'Expected guest replica to mirror Pylon');
-
-  // Wait for centoneSkillR duration (0.3s) + recoveryCooldown (0.08s) before firing sonic shot across Pylon
-  for (let i = 0; i < 26; i++) advance();
-  // Fire sonic shot across Pylon -> triggers Echo damage + slow on opponent
-  const hpBeforeShot = guest.player.hp;
-  host.triggerAttackFromUi();
-  for (let i = 0; i < 20; i++) advance();
-  assert.ok(guest.player.hp < hpBeforeShot, 'Expected Centone beam/echo to damage real PvP opponent');
-  assert.ok(host.centone.pylon && host.centone.pylon.echoIcd > 0, 'Expected Centone beam crossing Pylon to trigger Echo ICD');
+  assert.ok(host.centone.isOverdriveActive(), 'Expected [R] to activate Quá Tải Âm Tần');
+  assert.ok(guest.otherSide.centone.isOverdriveActive(), 'Expected guest replica to mirror Quá Tải');
+  assert.ok(guest.player.hp < hpBeforeR, 'Expected Centone [R] 3-beam volley to damage real PvP opponent');
+  assert.ok(sawStun, 'Expected 2+ volley beams to trigger Vỡ Âm Phá Giáp stun in PvP');
   assert.equal(host.otherSide.player.hp, guest.player.hp);
 
-  // Press HUD [R] to detonate Pylon -> deals damage & stun in PvP on both host & guest
-  const hpBeforeDetonate = guest.player.hp;
-  host.triggerGrabThrowFromUi();
-  advance();
-  assert.equal(host.centone.pylon, null, 'Expected Pylon cleared after detonation');
-  assert.ok(guest.player.hp < hpBeforeDetonate, 'Expected Centone [R] detonation to deal damage in PvP');
-  assert.ok(guest.player.stunTimer > 0, `Expected Centone [R] detonation stun in PvP, got ${guest.player.stunTimer}`);
+  // Angled mouse-aimed basic shot hits jumping opponent cleanly
+  const hpBeforeJumpShot = guest.player.hp;
+  guest.player.y = host.otherSide.player.y = host.arena.groundY - 190;
+  guest.player.vy = host.otherSide.player.vy = -120;
+  guest.player.stunTimer = 0;
+  guest.player.state = 'jump';
+  host.duelSession.capture({ kind: 'pointer', op: 'move', button: 0, x: 2500, y: host.arena.groundY - 236 });
+  host.duelSession.capture({ kind: 'pointer', op: 'press', button: 0, x: 2500, y: host.arena.groundY - 236 });
+  host.duelSession.capture({ kind: 'pointer', op: 'release', button: 0, x: 2500, y: host.arena.groundY - 236 });
+  for (let i = 0; i < 20; i++) advance();
+  assert.ok(guest.player.hp < hpBeforeJumpShot, 'Expected mouse-aimed angled sonic shot to hit jumping PvP opponent');
   assert.equal(host.otherSide.player.hp, guest.player.hp);
 });
 
@@ -559,10 +588,10 @@ test('signaturePose, render options, HUD status pills, and skill hints for both 
   const centonePillsOff = buildHeroStatusPills({ ...basePillSource, characterId: 'centone', centoneResonance: false });
   assert.equal(centonePillsOff[0]?.label, 'CỘNG HƯỞNG');
   assert.equal(centonePillsOff[0]?.value, '4–8 m');
-  const centonePillsOn = buildHeroStatusPills({ ...basePillSource, characterId: 'centone', centoneResonance: true, centoneHarmonicStacks: 2, centonePylonRemaining: 5.5 });
+  const centonePillsOn = buildHeroStatusPills({ ...basePillSource, characterId: 'centone', centoneResonance: true, centoneHarmonicStacks: 2, centoneOverdriveRemaining: 4.2 });
   assert.equal(centonePillsOn[0]?.value, '+28%');
   assert.ok(centonePillsOn.some((p) => p.id === 'centone.harmonic' && p.value === '2/3'));
-  assert.ok(centonePillsOn.some((p) => p.id === 'centone.pylon'));
+  assert.ok(centonePillsOn.some((p) => p.id === 'centone.overdrive'));
 
   const boeshokoPills = buildHeroStatusPills({ ...basePillSource, characterId: 'boeshoko', boeshokoCharge: 3.4 });
   assert.equal(boeshokoPills[0]?.label, 'TÁ LỰC');
@@ -570,11 +599,11 @@ test('signaturePose, render options, HUD status pills, and skill hints for both 
   assert.equal(boeshokoPills[0]?.detail, 'E/Q +30%');
   assert.equal(buildHeroStatusPills({ ...basePillSource, characterId: 'boeshoko', boeshokoCharge: 0 }).length, 0);
 
-  const centoneHints = buildHeroSkillHint({ ...basePillSource, characterId: 'centone', centonePylonRemaining: 0, centonePylonCooldown: 0 });
+  const centoneHints = buildHeroSkillHint({ ...basePillSource, characterId: 'centone', centoneOverdriveRemaining: 0, centoneRCooldown: 0 });
   assert.equal(centoneHints.basicLabel, 'TAM ÂM');
   assert.equal(centoneHints.skillELabel, 'NGHỊCH ÂM');
   assert.equal(centoneHints.skillQLabel, 'TUYỆT ÂM');
-  assert.ok(centoneHints.extraButtons.some((b) => b.keyLabel === 'R' && b.label === 'TRỤ ÂM'));
+  assert.ok(centoneHints.extraButtons.some((b) => b.keyLabel === 'R' && b.label === 'HÒA TẤU'));
 
   const boeshokoHints = buildHeroSkillHint({ ...basePillSource, characterId: 'boeshoko' });
   assert.equal(boeshokoHints.basicLabel, 'LIÊN CÔN');

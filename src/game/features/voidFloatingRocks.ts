@@ -385,15 +385,15 @@ export class VoidFloatingRockField {
       let prevY = centerRock.originY;
       let count = 0;
 
-      while (count < 8) {
+      while (count < 10) {
         const w = VOID_ROCK_MIN_WIDTH + rng() * (VOID_ROCK_MAX_WIDTH - VOID_ROCK_MIN_WIDTH - 14);
-        // Slightly livelier drift + wider gaps (78..126px base -> worst-case ~174px, safely inside ~195px jump + coyote)
+        // Slightly livelier drift + denser reachable rock archipelago
         const ampX = 16 + rng() * 14;
         const ampY = 9 + rng() * 9;
-        const gap = 48 + rng() * 32;
+        const gap = 38 + rng() * 28;
         const nextCenterX = anchorEdgeX + dir * (gap + w * 0.5);
 
-        if (nextCenterX < centerX - 1380 || nextCenterX > centerX + 1380) break;
+        if (nextCenterX < centerX - 1520 || nextCenterX > centerX + 1520) break;
 
         // Smooth vertical variation between groundY - 76 and groundY + 18, step <= 62px
         const stepY = (rng() - 0.52) * 112;
@@ -418,10 +418,12 @@ export class VoidFloatingRockField {
     const jumpPadAnchors: { rockId: string; localX: number }[] = [];
     const propAnchors: { rockId: string; localX: number }[] = [];
 
+    let t2Count = 0;
     for (let i = 1; i < baseRocks.length - 1; i++) {
       const base = baseRocks[i];
-      if (i % 2 === 1) {
-        // Sparser Tier 2 floating rock above gap/base rock (vertical step 94..110px, comfortably jumpable!)
+      if (i % 3 !== 0) {
+        t2Count++;
+        // Denser Tier 2 floating rock above gap/base rock (vertical step 94..110px, comfortably jumpable!)
         const offsetX = (rng() - 0.5) * 85;
         const t2Width = VOID_ROCK_MIN_WIDTH + 14 + rng() * 102;
         const t2Y = base.originY - (94 + rng() * 16);
@@ -436,8 +438,8 @@ export class VoidFloatingRockField {
         );
         rocks.push(t2Rock);
 
-        // Add Tier 3 spire rock on one mid-wing + place Jump Pad on the base rock
-        if (i === 4 || i === baseRocks.length - 2) {
+        // Add Tier 3 spire rock on two mid-wings + place Jump Pad on the base rock
+        if (t2Count === 2 || t2Count === 6) {
           const t3Width = VOID_ROCK_MIN_WIDTH + 20 + rng() * 86;
           const t3Y = t2Rock.originY - (96 + rng() * 14);
           const t3Rock = makeRock(
@@ -467,7 +469,7 @@ export class VoidFloatingRockField {
     const shards: VoidDecorativeShard[] = [];
     const shardColors = [0x1c1536, 0x261b47, 0x151129, 0x2e1f54];
     const shardAccents = [0x8b5cf6, 0x6366f1, 0x38bdf8, 0xa855f7];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 56; i++) {
       const ox = centerX - 1550 + rng() * 3100;
       const oy = groundY - 340 + rng() * 540;
       const radius = 5 + rng() * 13;

@@ -29,7 +29,7 @@
 | **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 36 | 0/10 | 446 | 1.32 | 570→1017 | 0.1000% | 0.6000% | Gacha |
 | **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 566→1003 | 0.1000% | 0.6000% | Gacha |
 | **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 565→1011 | 0.1000% | 0.6000% | Gacha |
-| **CENTONE** | `centone` | **S+** | marksman | 5★ | Cộng Hưởng | 8/7 | 218 | 31 | 8/14 | 382 | 1.09 | 549→981 | 0.1882% | 0.9412% | Gacha |
+| **CENTONE** | `centone` | **S+** | marksman | 5★ | Cộng Hưởng | 8/7 | 206 | 34 | 6/12 | 382 | 1.09 | 549→981 | 0.1882% | 0.9412% | Gacha |
 | **CHRONOS** | `chronos` | **S+** | mage | 5★ | Chiến Thuật | 8/6 | 205 | 28 | 6/22 | 364 | 1.06 | 549→981 | 0.1882% | 0.9412% | Gacha |
 | **ENADER** | `enader` | **S+** | marksman | 4★ | Đột Kích | 8/4 | 200 | 28 | 8/12 | 350 | 1.08 | 548→980 | 0.0471% (0.25×) | 0.2353% | Gacha |
 | **KENSEI** | `kensei` | **S+** | fighter | 6★ | Siêu Khó | 8/6 | 240 | 29 | 14/10 | 374 | 1.08 | 553→986 | 0.1882% | 0.9412% | Gacha |
@@ -193,9 +193,9 @@
 ### CENTONE (`centone` · S+ · marksman)
 - **Lv.5 Scaling Bonus:** +48% HP · +56% ATK · +13 Armor · +18 MR · Power Rating 549 → **981**
 - **Lv.2 — Tần Số Sắc Bén:** Cộng Hưởng tăng +28% → +34% ST & +10% ST Chí Mạng.
-- **Lv.3 — Dội Âm Trùng Điệp:** Sát thương Dội Âm Trụ [R] tăng +25% & hồi +1.5 Năng Lượng mỗi đòn trúng.
-- **Lv.4 — Trường Âm Bền Vững:** Thời gian Trụ Cộng Hưởng [R] tăng 7.0s → 8.5s, giảm 6% hồi chiêu & làm chậm [E] +0.8s.
-- **Lv.5 — Thức Tỉnh · Giao Hưởng Tuyệt Âm:** [Q] và Nổ Trụ [R] tăng +22% ST; tia [Q] xuyên Trụ kích hoạt Siêu Dội Âm (1.5× ST mà không phá Trụ).
+- **Lv.3 — Xung Âm Xuyên Thấu:** Sát thương Vỡ Âm & loạt [R] tăng +25%, hồi +1.5 Năng Lượng mỗi đòn trúng.
+- **Lv.4 — Quá Tải Bền Vững:** Thời gian Quá Tải [R] tăng 4.5s → 5.5s, giảm 6% hồi chiêu & làm chậm [E]/[R] +0.8s.
+- **Lv.5 — Thức Tỉnh · Giao Hưởng Tuyệt Âm:** Chiêu [Q] và loạt [R] tăng +22% ST; bắn [Q] khi đang Quá Tải [R] kích hoạt Tuyệt Âm Quá Tải (+25% ST & gia hạn 1.5s Quá Tải).
 
 ### OCEANOR (`oceanor` · A+ · summoner)
 - **Lv.5 Scaling Bonus:** +38% HP · +38% ATK · +14 Armor · +16 MR · Power Rating 516 → **933**
@@ -248,7 +248,7 @@
 
 ## 4. Gear, Runes & Rainbow Cards Catalog
 
-- **Total Gear Items:** 52
+- **Total Gear Items:** 58
 - **Total Runes:** 15
 - **Rainbow Mythic Cards:** 2
 
@@ -306,6 +306,12 @@
 | `mob_wayfarer` | Ủng Đường Trường | mobility | epic | 735 | +6% Tốc chạy |
 | `cor_sapling_charm` | Bùa Lá Non | core | epic | 735 | +4% Máu tối đa; +1% Máu tối đa hồi khi hạ địch |
 | `cor_spark_core` | Lõi Tia Lửa | core | epic | 735 | +4% ATK; +3% Tốc đánh |
+| `arm_mythic_bastion_heart` | Thánh Khải Bất Xâm | armor | mythic | 2475 | +8% Máu tối đa; +8 Giáp; +8 Giáp phép; +22% Chống sốc sát thương; +22% Chống CRIT; +6% Máu tối đa làm khiên đầu đợt/hiệp |
+| `cor_mythic_eternal_font` | Lõi Vĩnh Tuyền | core | mythic | 2475 | +6% Máu tối đa; −6% Hồi chiêu; +10% Tích năng lượng; +4,5/s Hồi NL/Mana/giây; +10% Chống sốc sát thương; +12% Chống CRIT |
+| `arm_ironveil_anti_crit` | Chiến Khải Phá Ám | armor | legendary | 1350 | +18 HP; +7 Giáp; +6 Giáp phép; +18% Chống CRIT; +12% Chống sốc sát thương |
+| `cor_astral_chalice` | Chén Thánh Tụ Nguyên | core | legendary | 1350 | +5% ATK; −5% Hồi chiêu; +8% Tích năng lượng; +3,4/s Hồi NL/Mana/giây |
+| `arm_aegis_dampener` | Giáp Triệt Chấn | armor | epic | 735 | +12 HP; +5 Giáp; +14% Chống sốc sát thương |
+| `cor_mana_wellspring` | Suối Nguồn Linh Lực | core | epic | 735 | +8 HP; +6% Tích năng lượng; +2,2/s Hồi NL/Mana/giây |
 | `cor_rainbow_rebirth` | Lăng Kính Hồi Sinh | core | rainbow | 0 | +14% Máu tối đa; +6 Giáp; +6 Giáp phép |
 | `cor_rainbow_spectrum` | Ấn Phổ Quang | core | rainbow | 0 | +13% ATK; +8% Tích năng lượng |
 

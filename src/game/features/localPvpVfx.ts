@@ -481,20 +481,6 @@ export class LocalPvpVfxRenderer {
           }
           break;
         }
-
-        case 'centonePylon': {
-          const hover = Math.sin(clock * 4.6) * 5;
-          const cy = item.y - 54 + hover;
-          g.ellipse(item.x, item.y - 3, item.r, item.r * 0.17).fill({ color: 0x7c3aed, alpha: 0.14 });
-          g.ellipse(item.x, item.y - 3, item.r, item.r * 0.17).stroke({ width: 2.6, color: 0xc084fc, alpha: 0.72 });
-          g.moveTo(item.x - 11, cy - 28).lineTo(item.x - 11, cy).quadraticCurveTo(item.x - 11, cy + 12, item.x, cy + 12)
-            .quadraticCurveTo(item.x + 11, cy + 12, item.x + 11, cy).lineTo(item.x + 11, cy - 28)
-            .stroke({ width: 4, color: 0xc084fc, alpha: 0.95, cap: 'round', join: 'round' });
-          g.circle(item.x, cy - 14, 5).fill({ color: 0x78fff4, alpha: 0.8 });
-          g.roundRect(item.x - 18, cy - 42, 36, 4, 2).fill({ color: 0x140e26, alpha: 0.85 });
-          g.roundRect(item.x - 17, cy - 41, 34 * Math.max(0, Math.min(1, item.t)), 2, 1).fill({ color: 0x78fff4, alpha: 0.95 });
-          break;
-        }
       }
     }
   }

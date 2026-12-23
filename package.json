@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc -b && vite build",
+    "build:quiet": "node scripts/runQuietCommand.mjs build",
     "lint": "eslint src",
+    "lint:quiet": "node scripts/runQuietCommand.mjs lint",
     "check:docs": "node --import ./tests/registerTypeScript.mjs scripts/checkDocsSync.mjs",
     "docs:sync-tables": "node --import ./tests/registerTypeScript.mjs scripts/syncDocTables.mjs",
     "ai:index": "node scripts/generateAiIndex.mjs",

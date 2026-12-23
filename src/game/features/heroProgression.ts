@@ -195,9 +195,9 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
     },
     passiveMilestones: [
       { level: 2, title: 'Tần Số Sắc Bén', effectText: 'Cộng Hưởng tăng +28% → +34% ST & +10% ST Chí Mạng.', combatMods: { critDmgBonus: 0.1 } },
-      { level: 3, title: 'Dội Âm Trùng Điệp', effectText: 'Sát thương Dội Âm Trụ [R] tăng +25% & hồi +1.5 Năng Lượng mỗi đòn trúng.', combatMods: { energyOnHit: 1.5, passiveProcDmgPct: 0.25 } },
-      { level: 4, title: 'Trường Âm Bền Vững', effectText: 'Thời gian Trụ Cộng Hưởng [R] tăng 7.0s → 8.5s, giảm 6% hồi chiêu & làm chậm [E] +0.8s.', combatMods: { cdrBonusPct: 0.06 } },
-      { level: 5, title: 'Thức Tỉnh · Giao Hưởng Tuyệt Âm', effectText: '[Q] và Nổ Trụ [R] tăng +22% ST; tia [Q] xuyên Trụ kích hoạt Siêu Dội Âm (1.5× ST mà không phá Trụ).', combatMods: { skillDmgPct: 0.22 } },
+      { level: 3, title: 'Xung Âm Xuyên Thấu', effectText: 'Sát thương Vỡ Âm & loạt [R] tăng +25%, hồi +1.5 Năng Lượng mỗi đòn trúng.', combatMods: { energyOnHit: 1.5, passiveProcDmgPct: 0.25 } },
+      { level: 4, title: 'Quá Tải Bền Vững', effectText: 'Thời gian Quá Tải [R] tăng 4.5s → 5.5s, giảm 6% hồi chiêu & làm chậm [E]/[R] +0.8s.', combatMods: { cdrBonusPct: 0.06 } },
+      { level: 5, title: 'Thức Tỉnh · Giao Hưởng Tuyệt Âm', effectText: 'Chiêu [Q] và loạt [R] tăng +22% ST; bắn [Q] khi đang Quá Tải [R] kích hoạt Tuyệt Âm Quá Tải (+25% ST & gia hạn 1.5s Quá Tải).', combatMods: { skillDmgPct: 0.22 } },
     ],
   },
   boeshoko: {

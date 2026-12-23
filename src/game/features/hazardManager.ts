@@ -9,6 +9,7 @@ import type {
   MapHazardConfig,
 } from '../../types/mapExpansion';
 import { computeEffectiveDebuffs } from '../../config/balanceRules';
+import { resolvePlayerStunResist } from './combatDamageResolver';
 
 export interface HazardTargetEntity {
   id: number;
@@ -38,6 +39,7 @@ export interface HazardUpdateContext {
     state: string;
     stunTimer: number;
     currentAttack: unknown;
+    stunResistPct?: number;
   };
   enemies: HazardTargetEntity[];
   groundY: number;
@@ -486,8 +488,17 @@ export class HazardManager {
       const dmg = Math.max(1, Math.round(ctx.player.maxHp * pcts.player));
       ctx.onDamagePlayer(dmg, (ctx.player.x >= inst.x ? 1 : -1) * 220, 'TRỤ SẬP');
       if (ctx.player.invincibleTimer <= 0) {
-        ctx.player.stunTimer = Math.max(ctx.player.stunTimer, BALANCE_RULES.pillarStunNormalSec);
-        ctx.player.currentAttack = null;
+        const stunRes = resolvePlayerStunResist(
+          BALANCE_RULES.pillarStunNormalSec,
+          ctx.player.stunResistPct ?? 0,
+          Math.random
+        );
+        if (stunRes.resisted || stunRes.stunSec <= 0) {
+          ctx.onFloatingText(ctx.player.x, ctx.player.y - 118, 'KHÁNG CHOÁNG!', 0x34d399, 16);
+        } else {
+          ctx.player.stunTimer = Math.max(ctx.player.stunTimer, stunRes.stunSec);
+          ctx.player.currentAttack = null;
+        }
       }
     }
     if (hitMask.includes('enemy')) {

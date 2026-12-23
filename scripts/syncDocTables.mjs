@@ -33,13 +33,14 @@ export function syncDocTables(rootDir = DEFAULT_ROOT, options = {}) {
     const fullPath = path.join(rootDir, relPath);
     if (!fs.existsSync(fullPath)) return;
     const original = fs.readFileSync(fullPath, 'utf8');
+    const eol = original.includes('\r\n') ? '\r\n' : '\n';
     let rowsUpdated = 0;
-    const nextLines = original.split('\n').map((line) => {
+    const nextLines = original.split(/\r?\n/).map((line) => {
       const updated = transformLine(line);
       if (updated !== line) rowsUpdated += 1;
       return updated;
     });
-    const next = nextLines.join('\n');
+    const next = nextLines.join(eol);
     if (next !== original) {
       changes.push({ file: relPath, rowsUpdated });
       if (!dryRun) {

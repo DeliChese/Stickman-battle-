@@ -870,6 +870,65 @@
   gap: 10px;
 }
 
+@keyframes postMatchFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes postMatchHintIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.post-match-skip-catcher {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 26px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.post-match-skip-hint {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(241, 245, 249, 0.92);
+  background: rgba(9, 13, 24, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  animation: postMatchHintIn 0.45s ease-out 0.35s forwards;
+}
+
+.center-overlay.post-match-overlay.is-fading {
+  animation: postMatchFadeIn 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  cursor: pointer;
+}
+
+.center-overlay.post-match-overlay.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.14s ease-out;
+}
+
 .center-overlay.post-match-overlay .hero-title {
   font-size: clamp(34px, 4.6vw, 52px);
   margin: 0;

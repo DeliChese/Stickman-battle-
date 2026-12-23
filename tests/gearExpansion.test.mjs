@@ -12,11 +12,11 @@ import { createDefaultSave, loadSaveData } from '../src/game/features/relicsAndS
 
 const emptyInventory = { gear: {}, runes: {} };
 
-test('the 20 standard additions have complete data and can each be drawn from their rarity', (t) => {
+test('the 26 standard additions have complete data and can each be drawn from their rarity', (t) => {
   const baseRolls = { epic: 0.2, legendary: 0.06, mythic: 0.01 };
-  assert.equal(new Set(GEAR_CATALOG_LIST.map(({ id }) => id)).size, 52);
+  assert.equal(new Set(GEAR_CATALOG_LIST.map(({ id }) => id)).size, 58);
   assert.equal(RAINBOW_CARDS.length, 2);
-  for (const [tier, expected] of Object.entries({ epic: 5, legendary: 5, mythic: 10 })) {
+  for (const [tier, expected] of Object.entries({ epic: 7, legendary: 7, mythic: 12 })) {
     const additions = EXPANSION_GEAR.filter(({ rarity }) => rarity === tier);
     const pool = GEAR_CATALOG_LIST.filter(({ rarity }) => rarity === tier);
     assert.equal(additions.length, expected);
@@ -32,6 +32,24 @@ test('the 20 standard additions have complete data and can each be drawn from th
   }
   assert.equal(GEAR_BY_ID.wpn_iron_edge.stats.atkPct, 0.03);
   assert.equal(GEAR_BY_ID.wpn_mythic_godslayer.stats.atkPct, 0.1);
+  // Anti-burst, anti-crit, and mana/energy regen additions
+  for (const id of [
+    'arm_aegis_dampener',
+    'cor_mana_wellspring',
+    'arm_ironveil_anti_crit',
+    'cor_astral_chalice',
+    'arm_mythic_bastion_heart',
+    'cor_mythic_eternal_font',
+  ]) {
+    assert.ok(GEAR_BY_ID[id], `missing new gear ${id}`);
+  }
+  const defensiveLoadout = cloneLoadout(EMPTY_LOADOUT);
+  defensiveLoadout.slots.armor = 'arm_mythic_bastion_heart';
+  defensiveLoadout.slots.core = 'cor_mythic_eternal_font';
+  const stats = computeHeroStatsWithLoadout('kazetsu', defensiveLoadout);
+  assert.ok(stats.burstMitigationPct > 0 && stats.burstMitigationPct <= 0.45);
+  assert.ok(stats.critResistPct > 0 && stats.critResistPct <= 0.45);
+  assert.ok(stats.energyRegenPerSec > 0 && stats.energyRegenPerSec <= 8.0);
 });
 
 test('rainbow rolls are exact, unique within x10 and preserve the standard guarantee', (t) => {

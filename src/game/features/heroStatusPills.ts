@@ -5,8 +5,8 @@ export interface HeroStatusPillSource {
   boeshokoCharge?: number;
   centoneResonance?: boolean;
   centoneHarmonicStacks?: number;
-  centonePylonRemaining?: number;
-  centonePylonCooldown?: number;
+  centoneOverdriveRemaining?: number;
+  centoneRCooldown?: number;
   // Ronin
   roninSwordIntent: number;
   roninDmgResistTimer: number;
@@ -192,16 +192,16 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           icon: 'zap', priority: 11,
         });
       }
-      if ((s.centonePylonRemaining ?? 0) > 0) {
+      if ((s.centoneOverdriveRemaining ?? 0) > 0) {
         pills.push({
-          id: 'centone.pylon', characterId: 'centone', kind: 'timer',
-          label: 'TRỤ ÂM [R]', value: `(${s.centonePylonRemaining}s)`, detail: '· DỘI ÂM · BẤM R NỔ',
+          id: 'centone.overdrive', characterId: 'centone', kind: 'timer',
+          label: 'QUÁ TẢI [R]', value: `(${s.centoneOverdriveRemaining}s)`, detail: '· +18% TỐC · CỘNG HƯỞNG TOÀN TẦM',
           tone: 'empowered', cssClass: 'aberration', icon: 'sparkle', priority: 12,
         });
-      } else if ((s.centonePylonCooldown ?? 0) > 0) {
+      } else if ((s.centoneRCooldown ?? 0) > 0) {
         pills.push({
-          id: 'centone.pylonCd', characterId: 'centone', kind: 'timer',
-          label: 'HỒI TRỤ [R]', value: `(${s.centonePylonCooldown}s)`,
+          id: 'centone.rCd', characterId: 'centone', kind: 'timer',
+          label: 'HỒI [R]', value: `(${s.centoneRCooldown}s)`,
           tone: 'default', cssClass: 'resist', icon: 'clock', priority: 12,
         });
       }

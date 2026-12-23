@@ -84,6 +84,13 @@ export interface ComputedPlayerStats {
   // Universal Tri-Axis Circuit Grid bonuses
   deflectPostureBonusPct: number;
   deflectEnergyBonus: number;
+  // Expanded defense, anti-burst, anti-crit, tenacity, true dmg & regen stats
+  burstMitigationPct: number;
+  critResistPct: number;
+  stunResistPct: number;
+  trueDamageChance: number;
+  hpRegenPctPerSec: number;
+  energyRegenPerSec: number;
 }
 
 const GEAR_SLOTS: GearSlotType[] = ['weapon', 'armor', 'mobility', 'core'];
@@ -114,6 +121,12 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     onHitSlowSec: 0,
     lowHpDmgBonus: 0,
     reflectPct: 0,
+    burstMitigationPct: 0,
+    critResistPct: 0,
+    stunResistPct: 0,
+    trueDamageChance: 0,
+    hpRegenPctPerSec: 0,
+    energyRegenPerSec: 0,
   };
 
   const add = (m?: GearStatModifiers) => {
@@ -141,6 +154,12 @@ export function collectLoadoutModifiers(loadout: HeroLoadout): GearStatModifiers
     if (m.onHitSlowSec) agg.onHitSlowSec = Math.max(agg.onHitSlowSec, m.onHitSlowSec);
     if (m.lowHpDmgBonus) agg.lowHpDmgBonus += m.lowHpDmgBonus;
     if (m.reflectPct) agg.reflectPct += m.reflectPct;
+    if (m.burstMitigationPct) agg.burstMitigationPct += m.burstMitigationPct;
+    if (m.critResistPct) agg.critResistPct += m.critResistPct;
+    if (m.stunResistPct) agg.stunResistPct += m.stunResistPct;
+    if (m.trueDamageChance) agg.trueDamageChance += m.trueDamageChance;
+    if (m.hpRegenPctPerSec) agg.hpRegenPctPerSec += m.hpRegenPctPerSec;
+    if (m.energyRegenPerSec) agg.energyRegenPerSec += m.energyRegenPerSec;
   };
 
   for (const slot of GEAR_SLOTS) {
@@ -171,6 +190,12 @@ export const ANTI_INFLATION_STAT_CAPS = Object.freeze({
   reflectPct: 0.20,
   killHealPct: 0.35,
   skillHpCostPct: 0.15,
+  burstMitigationPct: 0.45,
+  critResistPct: 0.45,
+  stunResistPct: 0.50,
+  trueDamageChance: 0.35,
+  hpRegenPctPerSec: 0.025,
+  energyRegenPerSec: 8.0,
 });
 
 export type StatCapKey = keyof typeof ANTI_INFLATION_STAT_CAPS;
@@ -179,7 +204,7 @@ export interface StatCapAuditEntry {
   key: StatCapKey;
   label: string;
   shortLabel: string;
-  unit: 'pct' | 'mult';
+  unit: 'pct' | 'mult' | 'rate' | 'pctPerSec';
   raw: number;
   effective: number;
   cap: number;
@@ -191,8 +216,10 @@ export interface StatCapAuditEntry {
   fillRatio: number;
 }
 
-function formatCapMetric(val: number, unit: 'pct' | 'mult'): string {
+function formatCapMetric(val: number, unit: 'pct' | 'mult' | 'rate' | 'pctPerSec'): string {
   if (unit === 'mult') return `${val.toFixed(2)}×`;
+  if (unit === 'rate') return `${Number(val.toFixed(1))}/s`;
+  if (unit === 'pctPerSec') return `${Number((val * 100).toFixed(1))}%/s`;
   return `${Math.round(val * 100)}%`;
 }
 
@@ -220,15 +247,21 @@ export function computeHeroStatCapAudit(
     ),
     cdrPct: Math.max(0, lvBonus.cdrPct + (m.cdrPct ?? 0) + cMods.cdrPct),
     lifestealPct: Math.max(0, lvBonus.lifestealBonus + (m.lifestealPct ?? 0) + cMods.lifestealPct),
-    armorPenPct: Math.max(0, (m.armorPenPct ?? 0) + cMods.armorPenPct),
+    armorPenPct: Math.max(0, (base.armorPenPct ?? 0) + (m.armorPenPct ?? 0) + cMods.armorPenPct),
     magicPenPct: Math.max(0, (m.magicPenPct ?? 0) + cMods.magicPenPct),
     openingShieldPct: Math.max(0, (m.openingShieldPct ?? 0) + cMods.openingShieldPct),
     reflectPct: Math.max(0, (m.reflectPct ?? 0) + cMods.reflectPct),
     killHealPct: Math.max(0, (m.killHealPct ?? 0) + cMods.killHealPct),
     skillHpCostPct: Math.max(0, (m.skillHpCostPct ?? 0) + cMods.skillHpCostPct),
+    burstMitigationPct: Math.max(0, (m.burstMitigationPct ?? 0) + cMods.burstMitigationPct),
+    critResistPct: Math.max(0, (m.critResistPct ?? 0) + cMods.critResistPct),
+    stunResistPct: Math.max(0, (m.stunResistPct ?? 0) + cMods.stunResistPct),
+    trueDamageChance: Math.max(0, (base.trueDamageChance ?? 0) + (m.trueDamageChance ?? 0) + cMods.trueDamageChance),
+    hpRegenPctPerSec: Math.max(0, (m.hpRegenPctPerSec ?? 0) + cMods.hpRegenPctPerSec),
+    energyRegenPerSec: Math.max(0, (m.energyRegenPerSec ?? 0) + cMods.energyRegenPerSec),
   };
 
-  const defs: Array<{ key: StatCapKey; label: string; shortLabel: string; unit: 'pct' | 'mult' }> = [
+  const defs: Array<{ key: StatCapKey; label: string; shortLabel: string; unit: StatCapAuditEntry['unit'] }> = [
     { key: 'cdrPct', label: 'Giảm Hồi Chiêu', shortLabel: 'CDR', unit: 'pct' },
     { key: 'critRate', label: 'Tỉ Lệ Chí Mạng', shortLabel: 'CRIT', unit: 'pct' },
     { key: 'attackSpeedMult', label: 'Tốc Độ Đánh', shortLabel: 'Tốc Đánh', unit: 'mult' },
@@ -240,6 +273,12 @@ export function computeHeroStatCapAudit(
     { key: 'reflectPct', label: 'Phản Sát Thương', shortLabel: 'Phản ST', unit: 'pct' },
     { key: 'killHealPct', label: 'Hồi Máu Khi Hạ', shortLabel: 'Hồi Khi Hạ', unit: 'pct' },
     { key: 'skillHpCostPct', label: 'HP Tiêu Hao Chiêu', shortLabel: 'HP Chiêu', unit: 'pct' },
+    { key: 'burstMitigationPct', label: 'Chống Sốc ST', shortLabel: 'Chống Sốc', unit: 'pct' },
+    { key: 'critResistPct', label: 'Chống CRIT', shortLabel: 'Chống CRIT', unit: 'pct' },
+    { key: 'stunResistPct', label: 'Kháng Choáng', shortLabel: 'Kháng Choáng', unit: 'pct' },
+    { key: 'trueDamageChance', label: 'Tỉ Lệ ST Chuẩn', shortLabel: 'ST Chuẩn', unit: 'pct' },
+    { key: 'hpRegenPctPerSec', label: 'Hồi Máu/Giây', shortLabel: 'Hồi HP/s', unit: 'pctPerSec' },
+    { key: 'energyRegenPerSec', label: 'Hồi NL/Mana/Giây', shortLabel: 'Hồi NL/s', unit: 'rate' },
   ];
 
   const eps = 0.0005;
@@ -254,6 +293,10 @@ export function computeHeroStatCapAudit(
     const overcapText = isOver
       ? unit === 'mult'
         ? `+${overcap.toFixed(2)}×`
+        : unit === 'rate'
+        ? `+${Number(overcap.toFixed(1))}/s`
+        : unit === 'pctPerSec'
+        ? `+${Number((overcap * 100).toFixed(1))}%/s`
         : `+${Math.round(overcap * 100)}%`
       : '';
     return {
@@ -370,7 +413,7 @@ export function computeHeroStatsWithLoadout(
     dodgeSpeedMult,
     energyGainMult,
     lifestealPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.lifestealPct, lvBonus.lifestealBonus + (m.lifestealPct ?? 0) + cMods.lifestealPct)),
-    armorPenPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.armorPenPct, (m.armorPenPct ?? 0) + cMods.armorPenPct)),
+    armorPenPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.armorPenPct, (base.armorPenPct ?? 0) + (m.armorPenPct ?? 0) + cMods.armorPenPct)),
     magicPenPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.magicPenPct, (m.magicPenPct ?? 0) + cMods.magicPenPct)),
     skillHpCostPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.skillHpCostPct, (m.skillHpCostPct ?? 0) + cMods.skillHpCostPct)),
     killHealPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.killHealPct, (m.killHealPct ?? 0) + cMods.killHealPct)),
@@ -386,6 +429,12 @@ export function computeHeroStatsWithLoadout(
     energyOnHitBonus: lvBonus.energyOnHitBonus,
     deflectPostureBonusPct: Math.max(0, cMods.deflectPostureBonusPct),
     deflectEnergyBonus: Math.max(0, cMods.deflectEnergyBonus),
+    burstMitigationPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.burstMitigationPct, (m.burstMitigationPct ?? 0) + cMods.burstMitigationPct)),
+    critResistPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.critResistPct, (m.critResistPct ?? 0) + cMods.critResistPct)),
+    stunResistPct: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.stunResistPct, (m.stunResistPct ?? 0) + cMods.stunResistPct)),
+    trueDamageChance: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.trueDamageChance, (base.trueDamageChance ?? 0) + (m.trueDamageChance ?? 0) + cMods.trueDamageChance)),
+    hpRegenPctPerSec: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.hpRegenPctPerSec, (m.hpRegenPctPerSec ?? 0) + cMods.hpRegenPctPerSec)),
+    energyRegenPerSec: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.energyRegenPerSec, (m.energyRegenPerSec ?? 0) + cMods.energyRegenPerSec)),
   };
 }
 
@@ -545,7 +594,7 @@ export function computeLoadoutStatDiffs(
       ? 'ATK Lai'
       : 'ATK V.Lý';
 
-  return [
+  const entries: StatDiffEntry[] = [
     makeInt('maxHp', 'Max HP', cur.maxHp, next.maxHp),
     makeInt('effectiveAtk', atkLabel, cur.effectiveAtk, next.effectiveAtk),
     makeInt('armor', 'Giáp (DEF)', cur.armor, next.armor),
@@ -560,6 +609,25 @@ export function computeLoadoutStatDiffs(
     makePct('magicPenPct', 'Xuyên GP', cur.magicPenPct, next.magicPenPct),
     makePct('energyGainMult', 'Tích Năng Lượng', cur.energyGainMult, next.energyGainMult),
   ];
+  if (cur.burstMitigationPct > 0 || next.burstMitigationPct > 0) {
+    entries.push(makePct('burstMitigationPct', 'Chống Sốc ST', cur.burstMitigationPct, next.burstMitigationPct));
+  }
+  if (cur.critResistPct > 0 || next.critResistPct > 0) {
+    entries.push(makePct('critResistPct', 'Chống CRIT', cur.critResistPct, next.critResistPct));
+  }
+  if (cur.stunResistPct > 0 || next.stunResistPct > 0) {
+    entries.push(makePct('stunResistPct', 'Kháng Choáng', cur.stunResistPct, next.stunResistPct));
+  }
+  if (cur.trueDamageChance > 0 || next.trueDamageChance > 0) {
+    entries.push(makePct('trueDamageChance', 'Tỉ Lệ ST Chuẩn', cur.trueDamageChance, next.trueDamageChance));
+  }
+  if (cur.hpRegenPctPerSec > 0 || next.hpRegenPctPerSec > 0) {
+    entries.push(makeFloat('hpRegenPctPerSec', 'Hồi Máu/s', cur.hpRegenPctPerSec * 100, next.hpRegenPctPerSec * 100, '%/s'));
+  }
+  if (cur.energyRegenPerSec > 0 || next.energyRegenPerSec > 0) {
+    entries.push(makeFloat('energyRegenPerSec', 'Hồi NL/Mana/s', cur.energyRegenPerSec, next.energyRegenPerSec, '/s'));
+  }
+  return entries;
 }
 
 // ==================== SHOP ROTATION ====================

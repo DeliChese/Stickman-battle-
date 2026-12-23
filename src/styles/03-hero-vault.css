@@ -266,13 +266,23 @@
 .training-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 5px;
   background: rgba(12, 13, 28, 0.84);
   border: 1px solid rgba(56, 189, 248, 0.42);
   border-radius: 10px;
-  padding: 6px 10px;
+  padding: 5px 8px;
   pointer-events: auto;
   backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+
+.training-bar .util-btn {
+  padding: 4px 8px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Boss Bar */

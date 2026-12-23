@@ -1,48 +1,61 @@
 # AI Code Index — Tọa Độ Nhanh Vùng Mã Nóng
 
-> Tự sinh bởi `npm run ai:index`. Dùng để nhảy thẳng tới đúng dòng trong file lớn thay vì đọc toàn file.
+> Tự sinh bởi `npm run ai:index`. Nhảy thẳng vào file đích (mục 1) hoặc đúng dòng (mục 2).
 
-## 1. `src/game/engine.ts` (19812 dòng — đọc theo khoảng dòng)
+## 1. Nhảy thẳng theo miền (bỏ qua `engine.ts`)
+
+| Miền | Tệp đích (`src/game/features/*` trừ khi ghi rõ) |
+| :--- | :--- |
+| HUD & Training | `engineHudEmitter, hudDefaults, trainingTelemetry, CombatHudOverlay, TrainingTelemetryCard` |
+| Shell & Armory | `useGameEngineShell, ArmoryOverlay, components/armory/*` |
+| Step Loop (4 pha) | `stepTimeAndWorldPhase, stepHeroControllersPhase, stepTerrainAndVfxRenderPhase, stepPostSimAndPvpSyncPhase` |
+| Combat & AI Quái | `combatHitExecutor, combatDefenseAndDirectDamage, enemyAiRuntime` |
+| PvP / Co-op / Duel | `localPvpSessionRuntime, localPvpHitAndVisuals, coopLanRuntime, duelAi, duelOpponentUpdater` |
+| Vòng đời & Map | `matchLifecycleRuntime, fighterSpawner, expansionAndExpeditionRuntime` |
+| Input / Physics / Frame | `playerCommandDispatch, playerMovementAndAttackStart, fighterPhysicsRuntime, fighterFrameRenderer` |
+| Chiêu tướng | `heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}` |
+| Audio & Rig | `src/game/audio.ts + audio/*, src/game/rig.ts + rig/*` |
+
+## 2. `src/game/engine.ts` (2856 dòng — đọc theo khoảng dòng)
 
 | Dòng | Vùng / Hàm mốc |
 | ---: | :--- |
-| L1018 | Public Lobby & UI Controls |
-| L1033 | EconomyState facade & Progression methods |
-| L3097 | Mobile AOV (Liên Quân Mobile) Virtual Controls API |
-| L4498 | clearProjectiles & Wave-0 legacy reset |
-| L4949 | resetRun (match lifecycle reset) |
-| L6724 | Input Handling |
-| L7113 | Player Actions |
-| L10600 | Main Step |
-| L10602 | step() fixed-timestep simulation loop |
-| L13139 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
-| L16468 | applyHit() combat damage pipeline |
-| L17359 | Enemy AI |
-| L17933 | Camera & Screen Flash |
-| L19574 | emitHud() lazy 27-hero HUD snapshot |
+| L745 | Public Lobby & UI Controls |
+| L760 | EconomyState facade & Progression methods |
+| L1378 | Player Command Dispatch & Virtual Controls API |
+| L2028 | clearProjectiles & Wave-0 legacy reset |
+| L2294 | resetRun (match lifecycle reset) |
+| L2418 | Input Handling |
+| L2442 | Player Actions |
+| L2634 | Main Step |
+| L2636 | step() fixed-timestep simulation loop |
+| L2644 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
+| L2779 | applyHit() combat damage pipeline |
+| L2785 | Enemy AI |
+| L2797 | Camera & Screen Flash |
+| L2854 | emitHud() lazy 27-hero HUD snapshot |
 
-## 2. Mô-đun CSS theo miền (`src/index.css` nhập theo đúng thứ tự)
+## 3. CSS (`src/index.css` theo thứ tự)
 
-| Tệp | Số dòng | Phạm vi |
+| Tệp | Dòng | Phạm vi |
 | :--- | ---: | :--- |
 | `src/styles/01-base-and-lobby.css` | 325 | ALL-IN-ONE LIVE LOBBY |
-| `src/styles/02-combat-hud.css` | 304 | LIVE COMBAT HUD |
-| `src/styles/03-hero-vault.css` | 800 | SLIM LOBBY HERO CARD & HERO VAULT MODAL |
-| `src/styles/04-armory-and-shop.css` | 1056 | 3-COLUMN ARMORY OVERLAY (LIVE STAGE + PREVIEW DIFF) |
-| `src/styles/05-pvp-and-expedition.css` | 1575 | LOCAL REALTIME PVP ROOM HUB & MINI-LOL BLIND PICK |
-| `src/styles/06-campaign-and-radial-armory.css` | 2289 | FULLSCREEN 5-MAP × 15-STAGE CAMPAIGN MAP PAGE (100vw × 100vh) |
+| `src/styles/02-combat-hud.css` | 482 | LIVE COMBAT HUD |
+| `src/styles/03-hero-vault.css` | 810 | SLIM LOBBY HERO CARD & HERO VAULT MODAL |
+| `src/styles/04-armory-and-shop.css` | 1056 | 3-COLUMN ARMORY OVERLAY (LIVE STAGE + P... |
+| `src/styles/05-pvp-and-expedition.css` | 1575 | LOCAL REALTIME PVP ROOM HUB & MINI-LOL ... |
+| `src/styles/06-campaign-and-radial-armory.css` | 681 | FULLSCREEN 5-MAP × 15-STAGE CAMPAIGN MA... |
+| `src/styles/06b-radial-armory.css` | 1608 | EXPANDED LIVE HERO + RADIAL [+] DIAGRAM... |
 | `src/styles/07-bestiary-and-cinematics.css` | 1137 | SỔ TAY KẺ ĐỊCH & BOSS (BESTIARY) |
-| `src/styles/08-progression-coop-and-charts.css` | 1135 | EMERALDS, SHARDS & 5-LEVEL HERO PROGRESSION |
+| `src/styles/08-progression-coop-and-charts.css` | 1194 | EMERALDS, SHARDS & 5-LEVEL HERO PROGRES... |
 
-## 3. Top tệp lớn cần đọc từng đoạn (tránh nạp nguyên file)
+## 4. Top tệp lớn (tránh đọc nguyên file)
 
-| Tệp | Dòng | Kích thước |
+| Tệp | Dòng | KB |
 | :--- | ---: | ---: |
-| `src/game/engine.ts` | 19812 | 808.6 KB |
-| `src/game/rig.ts` | 2789 | 81.1 KB |
-| `src/game/audio.ts` | 2527 | 89.4 KB |
-| `src/components/ArmoryOverlay.tsx` | 2366 | 97.4 KB |
-| `src/styles/06-campaign-and-radial-armory.css` | 2289 | 42.1 KB |
-| `src/App.tsx` | 2216 | 95.1 KB |
-| `src/data/attacks/coreHeroes.json` | 2064 | 44.8 KB |
-| `src/game/features/duelAi.ts` | 1997 | 73.7 KB |
+| `src/game/engine.ts` | 2856 | 137.5 |
+| `src/data/attacks/coreHeroes.json` | 2064 | 46.8 |
+| `src/game/vfx.ts` | 2004 | 66.2 |
+| `src/data/attacks/wave2Heroes.json` | 1706 | 37.9 |
+| `src/game/fighterRenderer.ts` | 1620 | 66.2 |
+| `src/styles/06b-radial-armory.css` | 1608 | 31.7 |

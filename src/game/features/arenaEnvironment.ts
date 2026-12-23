@@ -24,7 +24,7 @@ export const ARENA_ENV_CONFIG = Object.freeze({
   mudEnemyMoveMult: 0.72,        // -28% for non-boss enemies
   mudBossMoveMult: 0.90,         // Boss slightly slowed only
 
-  // Lốc Xoáy Di Động (Roaming Tornado) — Map 2, Map 5, Map 8
+  // Lốc Xoáy Di Động (Roaming Tornado) — Map 2 & Map 8
   tornadoSpeedPx: 145,
   tornadoHalfWidth: 64,
   tornadoPullForcePx: 230,
@@ -290,19 +290,7 @@ export class ArenaEnvironmentController {
         this.weatherMode = 'foundry_smoke';
         break;
       case 'astral_void_spire':
-        // Keep VoidFloatingRockField 100% untouched; tornado drifts between rock bands
-        this.tornadoes = [
-          {
-            x: arenaLeft + span * 0.62,
-            minX: arenaLeft + 520,
-            maxX: arenaRight - 520,
-            dir: -1,
-            speed: ARENA_ENV_CONFIG.tornadoSpeedPx * 0.9,
-            color: 0xa855f7,
-            accent: 0x38bdf8,
-            hitCooldowns: new Map(),
-          },
-        ];
+        // Map 5 uses VoidFloatingRockField exclusively (no roaming tornadoes)
         break;
       case 'map6':
         this.weatherMode = 'blizzard_fog';

@@ -260,7 +260,8 @@ export type WeaponStyle =
   | 'gravity_sigil'
   | 'tbd';
 
-export type DodgeStyle = 'roll' | 'slide' | 'hop';
+export type DodgeStyle = 'roll' | 'slide' | 'hop' | 'vault' | 'matrix';
+export type DeathStyle = 'classic' | 'kneel_collapse';
 
 export type FighterState =
   | 'idle'
@@ -644,6 +645,8 @@ export interface CharacterDefinition {
     vfxScale: number;
     dodgeSpeedMult: number;
     energyGainMult: number;
+    armorPenPct?: number;
+    trueDamageChance?: number;
   };
 }
 
@@ -749,6 +752,8 @@ export interface HudSnapshot {
   paused: boolean;
   mode: GameMode;
   trainingDummyMode: TrainingDummyMode;
+  trainingSandbox: boolean;
+  trainingTelemetry: import('./features/trainingTelemetry').TrainingTelemetrySnapshot | null;
   characterId: CharacterId;
   souls: number;
   emeralds: number;

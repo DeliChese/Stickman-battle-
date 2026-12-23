@@ -18,10 +18,14 @@ export type CircuitNodeId =
   | 'v_2b'
   | 'v_2c'
   | 'v_2d'
+  | 'v_2e'
+  | 'v_2f'
   | 'v_3a'
   | 'v_3b'
   | 'v_3c'
   | 'v_3d'
+  | 'v_3e'
+  | 'v_3f'
   | 'v_4'
   // Axis 2 (East · Xanh Lam): Huyền Thuật (Kỹ Năng & Phép)
   | 'o_1'
@@ -29,10 +33,14 @@ export type CircuitNodeId =
   | 'o_2b'
   | 'o_2c'
   | 'o_2d'
+  | 'o_2e'
+  | 'o_2f'
   | 'o_3a'
   | 'o_3b'
   | 'o_3c'
   | 'o_3d'
+  | 'o_3e'
+  | 'o_3f'
   | 'o_4'
   // Axis 3 (South · Ngọc Lục): Bất Khuất (Sinh Tồn & Phản Đòn)
   | 'b_1'
@@ -40,10 +48,14 @@ export type CircuitNodeId =
   | 'b_2b'
   | 'b_2c'
   | 'b_2d'
+  | 'b_2e'
+  | 'b_2f'
   | 'b_3a'
   | 'b_3b'
   | 'b_3c'
   | 'b_3d'
+  | 'b_3e'
+  | 'b_3f'
   | 'b_4'
   // Axis 4 (West · Vàng Kim): Thân Pháp (Tốc Độ & Cơ Động)
   | 'g_1'
@@ -51,10 +63,14 @@ export type CircuitNodeId =
   | 'g_2b'
   | 'g_2c'
   | 'g_2d'
+  | 'g_2e'
+  | 'g_2f'
   | 'g_3a'
   | 'g_3b'
   | 'g_3c'
   | 'g_3d'
+  | 'g_3e'
+  | 'g_3f'
   | 'g_4'
   // PvE Tactical Axes (Thích Ứng · Phản Kích · Chinh Phạt)
   | 'a_1'
@@ -99,13 +115,19 @@ export interface CircuitNodeEffect {
   skillHpCostPct?: number;
   deflectPostureBonusPct?: number;
   deflectEnergyBonus?: number;
+  burstMitigationPct?: number;
+  critResistPct?: number;
+  stunResistPct?: number;
+  trueDamageChance?: number;
+  hpRegenPctPerSec?: number;
+  energyRegenPerSec?: number;
 }
 
 export interface CircuitNodeDefinition {
   id: CircuitNodeId;
   axis: CircuitAxisId;
   tier: 1 | 2 | 3 | 4;
-  branch?: 'a' | 'b' | 'c' | 'd';
+  branch?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
   subBranchLabel?: string;
   isBridge?: boolean;
   tactical?: boolean;
@@ -163,6 +185,12 @@ export interface CircuitComputedMods {
   skillHpCostPct: number;
   deflectPostureBonusPct: number;
   deflectEnergyBonus: number;
+  burstMitigationPct: number;
+  critResistPct: number;
+  stunResistPct: number;
+  trueDamageChance: number;
+  hpRegenPctPerSec: number;
+  energyRegenPerSec: number;
 }
 
 export interface SpecializationMaterialDropParams {
@@ -477,10 +505,64 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     },
   }),
   Object.freeze({
+    id: 'v_2e',
+    axis: 'vanguard',
+    tier: 2,
+    branch: 'e',
+    subBranchLabel: 'Tốc Đánh',
+    requires: 'v_1',
+    name: 'Cuồng Nhịp Trảm',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+8% Tốc Đánh', '+4% ATK'],
+    effects: { attackSpeedPct: 0.08, atkPct: 0.04 },
+  }),
+  Object.freeze({
+    id: 'v_3e',
+    axis: 'vanguard',
+    tier: 3,
+    branch: 'e',
+    subBranchLabel: 'Tốc Đánh',
+    requires: 'v_2e',
+    name: 'Bão Kiếm Liên Hoàn',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+14% Tốc Đánh', '+6% ATK', '+6% Phá Giáp Thế'],
+    tradeoffLine: 'Đánh đổi: -5 Giáp',
+    effects: { attackSpeedPct: 0.14, atkPct: 0.06, guardBreakPct: 0.06, armor: -5 },
+  }),
+  Object.freeze({
+    id: 'v_2f',
+    axis: 'vanguard',
+    tier: 2,
+    branch: 'f',
+    subBranchLabel: 'ST Chuẩn',
+    requires: 'v_1',
+    name: 'Phá Mệnh Chân Kích',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+8% Tỉ Lệ ST Chuẩn', '+5% Xuyên Giáp'],
+    effects: { trueDamageChance: 0.08, armorPenPct: 0.05 },
+  }),
+  Object.freeze({
+    id: 'v_3f',
+    axis: 'vanguard',
+    tier: 3,
+    branch: 'f',
+    subBranchLabel: 'ST Chuẩn',
+    requires: 'v_2f',
+    name: 'Tuyệt Diệt Chân Thương',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+14% Tỉ Lệ ST Chuẩn', '+8% ATK'],
+    tradeoffLine: 'Đánh đổi: -6% Max HP',
+    effects: { trueDamageChance: 0.14, atkPct: 0.08, hpPct: -0.06 },
+  }),
+  Object.freeze({
     id: 'v_4',
     axis: 'vanguard',
     tier: 4,
-    requiresAny: Object.freeze(['v_3a', 'v_3b', 'v_3c', 'v_3d'] as const),
+    requiresAny: Object.freeze(['v_3a', 'v_3b', 'v_3c', 'v_3d', 'v_3e', 'v_3f'] as const),
     name: 'Đỉnh Chiến Ý: Hủy Diệt',
     pointCost: 3,
     cost: COST_T4,
@@ -627,10 +709,64 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     },
   }),
   Object.freeze({
+    id: 'o_2e',
+    axis: 'overclock',
+    tier: 2,
+    branch: 'e',
+    subBranchLabel: 'Hồi Linh',
+    requires: 'o_1',
+    name: 'Tụ Nguyên Tự Hồi',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+1.8/s Hồi NL/Mana', '+4% Giảm Hồi Chiêu'],
+    effects: { energyRegenPerSec: 1.8, cdrPct: 0.04 },
+  }),
+  Object.freeze({
+    id: 'o_3e',
+    axis: 'overclock',
+    tier: 3,
+    branch: 'e',
+    subBranchLabel: 'Hồi Linh',
+    requires: 'o_2e',
+    name: 'Hải Triều Linh Mạch',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+3.2/s Hồi NL/Mana', '+8% ST Kỹ Năng', '+8% Tích NL'],
+    tradeoffLine: 'Đánh đổi: -5 Giáp',
+    effects: { energyRegenPerSec: 3.2, skillDmgPct: 0.08, energyGainPct: 0.08, armor: -5 },
+  }),
+  Object.freeze({
+    id: 'o_2f',
+    axis: 'overclock',
+    tier: 2,
+    branch: 'f',
+    subBranchLabel: 'Pháp Thuẫn',
+    requires: 'o_1',
+    name: 'Linh Thuẫn Hộ Pháp',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+8% Giáp Ảo Khởi Trận', '+8% Chống Sốc ST', '+6 Giáp Phép'],
+    effects: { openingShieldPct: 0.08, burstMitigationPct: 0.08, magicArmor: 6 },
+  }),
+  Object.freeze({
+    id: 'o_3f',
+    axis: 'overclock',
+    tier: 3,
+    branch: 'f',
+    subBranchLabel: 'Pháp Thuẫn',
+    requires: 'o_2f',
+    name: 'Cấm Chú Chân Hồn',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+12% Giáp Ảo Khởi Trận', '+10% Tỉ Lệ ST Chuẩn', '+8% ST Kỹ Năng'],
+    tradeoffLine: 'Đánh đổi: -6% Tốc Chạy',
+    effects: { openingShieldPct: 0.12, trueDamageChance: 0.1, skillDmgPct: 0.08, moveSpeedPct: -0.06 },
+  }),
+  Object.freeze({
     id: 'o_4',
     axis: 'overclock',
     tier: 4,
-    requiresAny: Object.freeze(['o_3a', 'o_3b', 'o_3c', 'o_3d'] as const),
+    requiresAny: Object.freeze(['o_3a', 'o_3b', 'o_3c', 'o_3d', 'o_3e', 'o_3f'] as const),
     name: 'Đỉnh Huyền Thuật: Đột Phá Nhịp',
     pointCost: 3,
     cost: COST_T4,
@@ -782,10 +918,64 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     },
   }),
   Object.freeze({
+    id: 'b_2e',
+    axis: 'bastion',
+    tier: 2,
+    branch: 'e',
+    subBranchLabel: 'Kháng Sốc',
+    requires: 'b_1',
+    name: 'Tĩnh Tâm Kháng Chấn',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+12% Chống Sốc ST', '+15% Kháng Choáng'],
+    effects: { burstMitigationPct: 0.12, stunResistPct: 0.15 },
+  }),
+  Object.freeze({
+    id: 'b_3e',
+    axis: 'bastion',
+    tier: 3,
+    branch: 'e',
+    subBranchLabel: 'Kháng Sốc',
+    requires: 'b_2e',
+    name: 'Thần Thể Bất Động',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+18% Chống Sốc ST', '+22% Kháng Choáng', '+10% Giáp Ảo Khởi Trận'],
+    tradeoffLine: 'Đánh đổi: -4% ATK',
+    effects: { burstMitigationPct: 0.18, stunResistPct: 0.22, openingShieldPct: 0.1, atkPct: -0.04 },
+  }),
+  Object.freeze({
+    id: 'b_2f',
+    axis: 'bastion',
+    tier: 2,
+    branch: 'f',
+    subBranchLabel: 'Chống CRIT',
+    requires: 'b_1',
+    name: 'Thiết Ấn Kháng Bạo',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+14% Chống CRIT', '+0.6%/s Hồi Máu'],
+    effects: { critResistPct: 0.14, hpRegenPctPerSec: 0.006 },
+  }),
+  Object.freeze({
+    id: 'b_3f',
+    axis: 'bastion',
+    tier: 3,
+    branch: 'f',
+    subBranchLabel: 'Chống CRIT',
+    requires: 'b_2f',
+    name: 'Trường Sinh Hộ Thân',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+20% Chống CRIT', '+1.1%/s Hồi Máu', '+8% Giáp Ảo Khởi Trận'],
+    tradeoffLine: 'Đánh đổi: -5% Tốc Đánh',
+    effects: { critResistPct: 0.2, hpRegenPctPerSec: 0.011, openingShieldPct: 0.08, attackSpeedPct: -0.05 },
+  }),
+  Object.freeze({
     id: 'b_4',
     axis: 'bastion',
     tier: 4,
-    requiresAny: Object.freeze(['b_3a', 'b_3b', 'b_3c', 'b_3d'] as const),
+    requiresAny: Object.freeze(['b_3a', 'b_3b', 'b_3c', 'b_3d', 'b_3e', 'b_3f'] as const),
     name: 'Đỉnh Bất Khuất: Thiết Bích',
     pointCost: 3,
     cost: COST_T4,
@@ -929,10 +1119,64 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effects: { critRate: 0.08, guardBreakPct: 0.1, attackSpeedPct: 0.06, hpPct: -0.06 },
   }),
   Object.freeze({
+    id: 'g_2e',
+    axis: 'agility',
+    tier: 2,
+    branch: 'e',
+    subBranchLabel: 'Thoát Thân',
+    requires: 'g_1',
+    name: 'Linh Bộ Thoát Thân',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+15% Kháng Choáng', '+10% Tốc Né', '+12 Tốc Chạy'],
+    effects: { stunResistPct: 0.15, dodgeSpeedPct: 0.1, moveSpeedFlat: 12 },
+  }),
+  Object.freeze({
+    id: 'g_3e',
+    axis: 'agility',
+    tier: 3,
+    branch: 'e',
+    subBranchLabel: 'Thoát Thân',
+    requires: 'g_2e',
+    name: 'Vô Ảnh Hóa Giải',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+22% Kháng Choáng', '+14% Chống CRIT', '+12% Tốc Né'],
+    tradeoffLine: 'Đánh đổi: -5% Max HP',
+    effects: { stunResistPct: 0.22, critResistPct: 0.14, dodgeSpeedPct: 0.12, hpPct: -0.05 },
+  }),
+  Object.freeze({
+    id: 'g_2f',
+    axis: 'agility',
+    tier: 2,
+    branch: 'f',
+    subBranchLabel: 'Xuyên Tâm',
+    requires: 'g_1',
+    name: 'Ảo Ảnh Xuyên Tâm',
+    pointCost: 1,
+    cost: COST_T2,
+    effectLines: ['+7% Tỉ Lệ ST Chuẩn', '+6% Tốc Đánh'],
+    effects: { trueDamageChance: 0.07, attackSpeedPct: 0.06 },
+  }),
+  Object.freeze({
+    id: 'g_3f',
+    axis: 'agility',
+    tier: 3,
+    branch: 'f',
+    subBranchLabel: 'Xuyên Tâm',
+    requires: 'g_2f',
+    name: 'Tuyệt Ảnh Hồi Khí',
+    pointCost: 2,
+    cost: COST_T3,
+    effectLines: ['+12% Tỉ Lệ ST Chuẩn', '+2.0/s Hồi NL/Mana', '+8% Tốc Đánh'],
+    tradeoffLine: 'Đánh đổi: -6 Giáp Phép',
+    effects: { trueDamageChance: 0.12, energyRegenPerSec: 2.0, attackSpeedPct: 0.08, magicArmor: -6 },
+  }),
+  Object.freeze({
     id: 'g_4',
     axis: 'agility',
     tier: 4,
-    requiresAny: Object.freeze(['g_3a', 'g_3b', 'g_3c', 'g_3d'] as const),
+    requiresAny: Object.freeze(['g_3a', 'g_3b', 'g_3c', 'g_3d', 'g_3e', 'g_3f'] as const),
     name: 'Đỉnh Thân Pháp: Vô Ảnh',
     pointCost: 3,
     cost: COST_T4,
@@ -1295,6 +1539,12 @@ export function computeCircuitModifiers(state?: HeroCircuitState | null): Circui
     skillHpCostPct: 0,
     deflectPostureBonusPct: 0,
     deflectEnergyBonus: 0,
+    burstMitigationPct: 0,
+    critResistPct: 0,
+    stunResistPct: 0,
+    trueDamageChance: 0,
+    hpRegenPctPerSec: 0,
+    energyRegenPerSec: 0,
   };
   if (!state?.unlockedNodes?.length) return mods;
 
@@ -1325,6 +1575,12 @@ export function computeCircuitModifiers(state?: HeroCircuitState | null): Circui
     if (e.skillHpCostPct) mods.skillHpCostPct += e.skillHpCostPct;
     if (e.deflectPostureBonusPct) mods.deflectPostureBonusPct += e.deflectPostureBonusPct;
     if (e.deflectEnergyBonus) mods.deflectEnergyBonus += e.deflectEnergyBonus;
+    if (e.burstMitigationPct) mods.burstMitigationPct += e.burstMitigationPct;
+    if (e.critResistPct) mods.critResistPct += e.critResistPct;
+    if (e.stunResistPct) mods.stunResistPct += e.stunResistPct;
+    if (e.trueDamageChance) mods.trueDamageChance += e.trueDamageChance;
+    if (e.hpRegenPctPerSec) mods.hpRegenPctPerSec += e.hpRegenPctPerSec;
+    if (e.energyRegenPerSec) mods.energyRegenPerSec += e.energyRegenPerSec;
   }
   return mods;
 }

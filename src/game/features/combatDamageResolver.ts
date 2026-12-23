@@ -231,6 +231,84 @@ export function evaluateEnemyPoiseResistance(input: EnemyPoiseCheckInput): boole
   );
 }
 
+export interface CritAndBurstMitigationInput {
+  damage: number;
+  maxHp: number;
+  isCrit: boolean;
+  critResistPct: number;
+  burstMitigationPct: number;
+  piercesArmor?: boolean;
+}
+
+export interface CritAndBurstMitigationResult {
+  damage: number;
+  critReduced: number;
+  burstReduced: number;
+}
+
+/**
+ * Reduces incoming crit hit damage and excess single-hit burst damage above 20% Max HP.
+ */
+export function applyPlayerCritAndBurstMitigation(
+  input: CritAndBurstMitigationInput
+): CritAndBurstMitigationResult {
+  if (input.piercesArmor || input.damage <= 0) {
+    return { damage: Math.max(0, input.damage), critReduced: 0, burstReduced: 0 };
+  }
+  let dmg = input.damage;
+  let critReduced = 0;
+  if (input.isCrit && input.critResistPct > 0) {
+    const r = Math.min(0.45, Math.max(0, input.critResistPct));
+    const after = Math.max(1, Math.round(dmg * (1 - r)));
+    critReduced = Math.max(0, dmg - after);
+    dmg = after;
+  }
+  let burstReduced = 0;
+  if (input.burstMitigationPct > 0 && input.maxHp > 0) {
+    const threshold = input.maxHp * 0.2;
+    if (dmg > threshold) {
+      const r = Math.min(0.45, Math.max(0, input.burstMitigationPct));
+      const excess = dmg - threshold;
+      const after = Math.max(1, Math.round(threshold + excess * (1 - r)));
+      burstReduced = Math.max(0, dmg - after);
+      dmg = after;
+    }
+  }
+  return { damage: dmg, critReduced, burstReduced };
+}
+
+/**
+ * Chance (60% of stat) to fully negate stun, otherwise reduces stun duration by `stunResistPct`.
+ */
+export function resolvePlayerStunResist(
+  rawStunSec: number,
+  stunResistPct: number,
+  nextRandom: () => number
+): { stunSec: number; resisted: boolean } {
+  if (rawStunSec <= 0) return { stunSec: 0, resisted: false };
+  if (stunResistPct <= 0) return { stunSec: rawStunSec, resisted: false };
+  const r = Math.min(0.5, Math.max(0, stunResistPct));
+  if (nextRandom() < r * 0.6) {
+    return { stunSec: 0, resisted: true };
+  }
+  return { stunSec: Number((rawStunSec * (1 - r)).toFixed(3)), resisted: false };
+}
+
+/**
+ * Evaluates bonus True Damage proc on player hit (0.35 × baseAtk; Boss scaled by BOSS_MARK_SCALE).
+ */
+export function resolveTrueDamageProc(input: {
+  baseAtk: number;
+  trueDamageChance: number;
+  isBoss: boolean;
+  nextRandom: () => number;
+}): number {
+  if (input.trueDamageChance <= 0 || input.baseAtk <= 0) return 0;
+  const chance = Math.min(0.35, Math.max(0, input.trueDamageChance));
+  if (input.nextRandom() >= chance) return 0;
+  return Math.max(2, Math.round(input.baseAtk * 0.35 * (input.isBoss ? BOSS_MARK_SCALE : 1)));
+}
+
 export interface LethalOutcomeInput {
   isDummy: boolean;
   currentHp: number;

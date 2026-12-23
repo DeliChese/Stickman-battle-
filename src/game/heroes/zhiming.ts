@@ -2,7 +2,7 @@ import { battleRandom } from '../features/duelRandom';
 import { Container, Graphics, Text } from 'pixi.js';
 import { Vec2 } from '../types';
 
-import { DRAWN_ULTIMATE_RANGE_MULT } from './mujinkafu';
+
 
 const MAX_WINE_STACKS = 4;
 const WINE_DURATION = 5.0;

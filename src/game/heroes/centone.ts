@@ -4,7 +4,7 @@ import type { AttackSpec } from '../attacks';
 export const CENTONE_CONFIG = {
   resonanceMinPx: 200, // 4m (1m = 50px)
   resonanceMaxPx: 400, // 8m
-  resonanceBonusPct: 0.28, // +28% DMG in 4-8m or inside Pylon aura (Lv.2: +34%)
+  resonanceBonusPct: 0.28, // +28% DMG in 4-8m or during Overdrive (Lv.2: +34%)
   lv2ResonanceBonusPct: 0.34,
   lv2CritDmgBonus: 0.1,
   harmonicMaxStacks: 3,
@@ -13,23 +13,28 @@ export const CENTONE_CONFIG = {
   harmonicShatterECdRefund: 1.0,
   eSlowDuration: 2.0,
   lv4ESlowBonus: 0.8,
-  lv3EchoDmgMult: 1.25,
+  lv3VolleyDmgMult: 1.25,
   lv3EnergyOnHit: 1.5,
-  pylonDuration: 7.0,
-  lv4PylonDuration: 8.5,
-  pylonCooldown: 12.0,
-  pylonCastMaxRange: 400, // 8m
-  pylonAuraRadius: 180, // 3.6m
-  pylonEchoRadius: 195,
-  pylonEchoIcd: 0.6,
-  pylonEchoDmgScale: 0.45,
-  pylonEchoSlowSec: 1.2,
-  pylonDetonateRadius: 220,
-  pylonDetonateDmgScale: 1.35,
-  pylonDetonateStunSec: 0.8,
-  pylonDetonateBossSlowSec: 1.5,
+  rCooldown: 11.0,
+  rWindupSec: 0.18,
+  rShotIntervalSec: 0.09,
+  rShotCount: 3,
+  rFanAnglesRad: [-0.122, 0, 0.122] as readonly number[], // ~-7°, 0°, +7°
+  rBeamReachPx: 750, // 15m base (x reachMult 1.1 = 16.5m)
+  rBeamHalfWidthPx: 46,
+  rShotDmgScale: 0.82, // per beam; 3 beams total = 2.46x baseAtk
+  rBonusArmorPenPct: 0.2, // stacked with innate 0.15 up to 0.50 cap
+  rTrueDamageChance: 0.35,
+  rShatterBonusDmgScale: 0.55, // triggered on 2+ volley hits (Boss x0.7)
+  rStunSec: 0.7,
+  rBossSlowSec: 1.5,
+  rSlowSec: 2.0,
+  rOverdriveDuration: 4.5,
+  lv4OverdriveDuration: 5.5,
+  rOverdriveAtkSpeedMult: 1.18,
   lv5SkillDmgMult: 1.22,
-  lv5SuperOverdriveMult: 1.5,
+  lv5OverdriveQBonusMult: 1.25,
+  lv5OverdriveQExtendSec: 1.5,
   bossMarkScale: 0.7,
 } as const;
 
@@ -50,36 +55,46 @@ function pulse(state: AttackSpec['state'], reach: number, spec: Partial<AttackSp
 }
 
 export const CENTONE_ATTACKS = {
-  centoneAttack1: pulse('centoneAttack1', 580, { nextCombo: 'centoneAttack2', damage: 20 }),
-  centoneAttack2: pulse('centoneAttack2', 580, { nextCombo: 'centoneAttack3', damage: 23 }),
-  centoneAttack3: pulse('centoneAttack3', 600, {
+  centoneAttack1: pulse('centoneAttack1', 610, { nextCombo: 'centoneAttack2', damage: 20 }),
+  centoneAttack2: pulse('centoneAttack2', 610, { nextCombo: 'centoneAttack3', damage: 23 }),
+  centoneAttack3: pulse('centoneAttack3', 630, {
     duration: 0.48, activeStart: 0.21, activeEnd: 0.29, cancelAfter: 0.41,
     damage: 32, knockbackX: 185, energyGain: 14, shake: 7.5, heavy: false,
   }),
-  centoneAir: pulse('centoneAir', 580, { isAerial: true, damage: 25, lungeSpeed: -135 }),
-  centoneSkillE: pulse('centoneSkillE', 540, {
+  centoneAir: pulse('centoneAir', 610, { isAerial: true, damage: 25, lungeSpeed: -135 }),
+  centoneSkillE: pulse('centoneSkillE', 570, {
     duration: 0.54, activeStart: 0.22, activeEnd: 0.32, cancelAfter: 0.45,
     damage: 40, lungeSpeed: -860, knockbackX: 420, energyGain: 15, shake: 10, heavy: true,
   }),
-  centoneSkillQ: pulse('centoneSkillQ', 950, {
+  centoneSkillQ: pulse('centoneSkillQ', 1000, {
     duration: 0.86, activeStart: 0.45, activeEnd: 0.62, cancelAfter: 0.78,
     damage: 88, rangeY: 128, knockbackX: 365, energyGain: 0, hitstop: 0.068, shake: 17, heavy: true,
   }),
   centoneSkillR: pulse('centoneSkillR', 0, {
-    duration: 0.3, activeStart: 99, activeEnd: 99, cancelAfter: 0.2,
-    recoveryCooldown: 0.08, damage: 0, rangeX: 0, rangeY: 0, offsetX: 0,
-    knockbackX: 0, knockbackY: 0, hitstop: 0.02, shake: 6, energyGain: 6,
+    duration: 0.48, activeStart: 99, activeEnd: 99, cancelAfter: 0.42,
+    recoveryCooldown: 0.12, damage: 0, rangeX: 0, rangeY: 0, offsetX: 0,
+    knockbackX: 0, knockbackY: 0, hitstop: 0.025, shake: 7, energyGain: 10,
   }),
 };
 
-export interface CentonePylon {
-  x: number;
-  y: number;
+export interface CentoneVolleyState {
   timer: number;
-  maxDuration: number;
-  radius: number;
-  echoIcd: number;
-  pulsePhase: number;
+  shotsFired: number;
+  baseAngle: number;
+  heroLevel: number;
+  hitCounts: Map<number, number>;
+}
+
+export interface CentoneVolleyShot {
+  shotIndex: number;
+  isFinal: boolean;
+  angle: number;
+  heroLevel: number;
+  hitCounts: Map<number, number>;
+}
+
+export interface CentoneUpdateCallbacks {
+  onVolleyBeam?: (shot: CentoneVolleyShot) => void;
 }
 
 interface CentoneWaveRing {
@@ -93,21 +108,26 @@ interface CentoneWaveRing {
 }
 
 /**
- * S+ Modular Controller for Centone (Xạ Thủ Âm Thoa):
- * - Upgraded Resonance Passive (+28% DMG at 4-8m OR inside Pylon aura; Lv.2 +34%)
+ * S+ Modular Controller for Centone (Đại Tông Sư Âm Thoa):
+ * - 360° mouse-aimed sonic beams (Tam Âm, Air, [E], [Q], [R])
+ * - Resonance Passive (+28% DMG at 4-8m OR anywhere during Overdrive; Lv.2 +34%)
  * - 3-Stack Hòa Âm -> Vỡ Âm burst + 1.0s [E] CD refund
- * - [R] Trụ Cộng Hưởng: plant floating crystal tuning pylon (7s / 8.5s Lv.4, 12s CD).
- *   Beams crossing the Pylon trigger Harmonic Echo AoE (Lv.5 Q triggers Siêu Dội Âm!).
- *   Press [R] again to manually detonate Pylon for AoE damage & stun (Boss: slow 25%).
+ * - [R] Đại Hòa Tấu Phá Giáp (11s CD): 0.18s telegraph then 3 converging sonic beams
+ *   (-7°/0°/+7°, 15m base reach, +20% bonus Armor Pen, 35% True DMG chance, 2+ hits
+ *   trigger Vỡ Âm Phá Giáp burst + 0.7s Stun / Boss 25% Slow 1.5s) and activates
+ *   Quá Tải Âm Tần (4.5s / Lv.4: 5.5s, +18% Atk Spd, unconditional Resonance).
  */
 export class CentoneController {
   public readonly container = new Container();
   private readonly gfx = new Graphics();
 
+  public aimAngle = 0;
   public harmonicStacks = 0;
   public harmonicTimer = 0;
-  public pylon: CentonePylon | null = null;
-  public pylonCooldown = 0;
+  public overdriveTimer = 0;
+  public overdriveMaxDuration: number = CENTONE_CONFIG.rOverdriveDuration;
+  public rCooldown = 0;
+  public volley: CentoneVolleyState | null = null;
   private waves: CentoneWaveRing[] = [];
   private clock = 0;
 
@@ -117,12 +137,36 @@ export class CentoneController {
   }
 
   public reset(): void {
+    this.aimAngle = 0;
     this.harmonicStacks = 0;
     this.harmonicTimer = 0;
-    this.pylon = null;
-    this.pylonCooldown = 0;
+    this.overdriveTimer = 0;
+    this.overdriveMaxDuration = CENTONE_CONFIG.rOverdriveDuration;
+    this.rCooldown = 0;
+    this.volley = null;
     this.waves = [];
     this.gfx.clear();
+  }
+
+  public setAimFromTarget(
+    originX: number,
+    originY: number,
+    targetX: number,
+    targetY: number,
+    fallbackFacing: 1 | -1
+  ): number {
+    const dx = targetX - originX;
+    const dy = targetY - originY;
+    if (Math.hypot(dx, dy) < 6) {
+      this.aimAngle = fallbackFacing === 1 ? 0 : Math.PI;
+    } else {
+      this.aimAngle = Math.atan2(dy, dx);
+    }
+    return this.aimAngle;
+  }
+
+  public isOverdriveActive(): boolean {
+    return this.overdriveTimer > 0;
   }
 
   public getResonanceBonusPct(heroLevel: number): number {
@@ -133,23 +177,32 @@ export class CentoneController {
     return CENTONE_CONFIG.eSlowDuration + (heroLevel >= 4 ? CENTONE_CONFIG.lv4ESlowBonus : 0);
   }
 
-  public getPylonDuration(heroLevel: number): number {
-    return heroLevel >= 4 ? CENTONE_CONFIG.lv4PylonDuration : CENTONE_CONFIG.pylonDuration;
+  public getOverdriveDuration(heroLevel: number): number {
+    return heroLevel >= 4 ? CENTONE_CONFIG.lv4OverdriveDuration : CENTONE_CONFIG.rOverdriveDuration;
   }
 
-  public getEchoDmgMult(heroLevel: number): number {
-    return heroLevel >= 3 ? CENTONE_CONFIG.lv3EchoDmgMult : 1.0;
+  public getOverdriveAttackSpeedMult(): number {
+    return this.overdriveTimer > 0 ? CENTONE_CONFIG.rOverdriveAtkSpeedMult : 1.0;
   }
 
-  public getDetonateOrQMult(heroLevel: number): number {
+  public extendOverdrive(sec: number, heroLevel: number): void {
+    const maxCap = this.getOverdriveDuration(heroLevel) + CENTONE_CONFIG.lv5OverdriveQExtendSec;
+    this.overdriveTimer = Math.min(maxCap, this.overdriveTimer + sec);
+    this.overdriveMaxDuration = Math.max(this.overdriveMaxDuration, this.overdriveTimer);
+  }
+
+  public getVolleyDmgMult(heroLevel: number): number {
+    return heroLevel >= 3 ? CENTONE_CONFIG.lv3VolleyDmgMult : 1.0;
+  }
+
+  public getSkillQOrRMult(heroLevel: number): number {
     return heroLevel >= 5 ? CENTONE_CONFIG.lv5SkillDmgMult : 1.0;
   }
 
-  /** True if target lies inside Centone's 4-8m sweet-spot OR within the active Pylon's aura. */
+  /** True if target lies inside Centone's 4-8m sweet-spot OR anywhere while Overdrive [R] is active. */
   public isInResonance(casterX: number, targetX: number): boolean {
-    if (inResonance(targetX - casterX)) return true;
-    if (this.pylon && Math.abs(targetX - this.pylon.x) <= this.pylon.radius) return true;
-    return false;
+    if (this.overdriveTimer > 0) return true;
+    return inResonance(targetX - casterX);
   }
 
   /** Adds 1 Hòa Âm stack when landing a Resonance hit; 3 stacks shatter into Vỡ Âm + refund [E] CD. */
@@ -190,122 +243,80 @@ export class CentoneController {
     };
   }
 
-  public canPlantPylon(): boolean {
-    return this.pylon === null && this.pylonCooldown <= 0;
+  public canCastR(): boolean {
+    return this.rCooldown <= 0 && this.volley === null;
   }
 
-  /**
-   * [R] Trụ Cộng Hưởng:
-   * - If no Pylon active and off cooldown: plants Pylon toward cursor (clamped to 8m).
-   * - If Pylon is active: manually detonates it immediately and starts cooldown.
-   */
-  public plantOrDetonatePylon(
-    casterX: number,
-    groundY: number,
-    facing: 1 | -1,
-    cursorWorld: { x: number; y: number } | null,
-    arenaLeft: number,
-    arenaRight: number,
-    cooldownMult: number,
-    heroLevel = 1
-  ): { action: 'planted' | 'detonated' | 'cooldown'; x: number; y: number } {
-    if (this.pylon) {
-      const px = this.pylon.x;
-      const py = this.pylon.y;
-      this.pylon = null;
-      this.pylonCooldown = CENTONE_CONFIG.pylonCooldown * cooldownMult;
-      this.waves.push({
-        x: px,
-        y: py - 46,
-        life: 0.5,
-        maxLife: 0.5,
-        maxRadius: CENTONE_CONFIG.pylonDetonateRadius,
-        color: 0xc084fc,
-        accent: 0x78fff4,
-      });
-      return { action: 'detonated', x: px, y: py };
-    }
-    if (this.pylonCooldown > 0) {
-      return { action: 'cooldown', x: casterX, y: groundY };
-    }
-    const desiredDx = cursorWorld
-      ? cursorWorld.x - casterX
-      : facing * 280;
-    const clampedDx = Math.max(
-      -CENTONE_CONFIG.pylonCastMaxRange,
-      Math.min(CENTONE_CONFIG.pylonCastMaxRange, desiredDx)
-    );
-    const px = Math.max(arenaLeft + 65, Math.min(arenaRight - 65, casterX + clampedDx));
-    const dur = this.getPylonDuration(heroLevel);
-    this.pylon = {
-      x: px,
-      y: groundY,
-      timer: dur,
-      maxDuration: dur,
-      radius: CENTONE_CONFIG.pylonAuraRadius,
-      echoIcd: 0,
-      pulsePhase: 0,
+  /** Starts [R] Đại Hòa Tấu Phá Giáp: telegraph + 3 converging sonic beams + Quá Tải Âm Tần buff. */
+  public castOverdriveR(aimAngle: number, cooldownMult: number, heroLevel = 1): boolean {
+    if (!this.canCastR()) return false;
+    this.aimAngle = aimAngle;
+    this.rCooldown = CENTONE_CONFIG.rCooldown * cooldownMult;
+    const dur = this.getOverdriveDuration(heroLevel);
+    this.overdriveTimer = dur;
+    this.overdriveMaxDuration = dur;
+    this.volley = {
+      timer: 0,
+      shotsFired: 0,
+      baseAngle: aimAngle,
+      heroLevel,
+      hitCounts: new Map(),
     };
-    this.waves.push({
-      x: px,
-      y: groundY - 40,
-      life: 0.4,
-      maxLife: 0.4,
-      maxRadius: CENTONE_CONFIG.pylonAuraRadius,
-      color: 0x78fff4,
-      accent: 0xc084fc,
-    });
-    return { action: 'planted', x: px, y: groundY };
+    return true;
   }
 
-  /** Checks whether a fired sonic beam passes through the active Pylon and triggers Harmonic Echo. */
-  public triggerBeamEchoIfCrossed(
-    beamStartX: number,
-    beamEndX: number,
-    isUltQ: boolean,
-    heroLevel = 1
-  ): { echoed: boolean; superOverdrive: boolean; x: number; y: number } {
-    if (!this.pylon) return { echoed: false, superOverdrive: false, x: 0, y: 0 };
-    const minX = Math.min(beamStartX, beamEndX) - 26;
-    const maxX = Math.max(beamStartX, beamEndX) + 26;
-    if (this.pylon.x < minX || this.pylon.x > maxX) {
-      return { echoed: false, superOverdrive: false, x: 0, y: 0 };
-    }
-    // Lv.5 Q crossing Pylon triggers Siêu Dội Âm ignoring echo ICD without consuming Pylon!
-    const superOverdrive = isUltQ && heroLevel >= 5;
-    if (!superOverdrive && this.pylon.echoIcd > 0) {
-      return { echoed: false, superOverdrive: false, x: 0, y: 0 };
-    }
-    this.pylon.echoIcd = CENTONE_CONFIG.pylonEchoIcd;
-    this.pylon.pulsePhase = 1.0;
+  public spawnBurstRing(x: number, y: number, maxRadius = 148, color = 0x78fff4, accent = 0xc084fc): void {
     this.waves.push({
-      x: this.pylon.x,
-      y: this.pylon.y - 52,
-      life: superOverdrive ? 0.56 : 0.36,
-      maxLife: superOverdrive ? 0.56 : 0.36,
-      maxRadius: superOverdrive ? CENTONE_CONFIG.pylonDetonateRadius * 1.15 : CENTONE_CONFIG.pylonEchoRadius,
-      color: superOverdrive ? 0xfdf4ff : 0x78fff4,
-      accent: 0xc084fc,
+      x,
+      y,
+      life: 0.44,
+      maxLife: 0.44,
+      maxRadius,
+      color,
+      accent,
     });
-    return { echoed: true, superOverdrive, x: this.pylon.x, y: this.pylon.y };
   }
 
-  public update(dt: number, cooldownMult: number, casterX: number, casterY: number, draw = true, clock = 0): void {
+  public update(
+    dt: number,
+    casterX: number,
+    casterY: number,
+    callbacks?: CentoneUpdateCallbacks,
+    draw = true,
+    clock = 0
+  ): void {
     this.clock = clock || this.clock + dt;
     if (this.harmonicTimer > 0) {
       this.harmonicTimer = Math.max(0, this.harmonicTimer - dt);
       if (this.harmonicTimer <= 0) this.harmonicStacks = 0;
     }
-    if (this.pylonCooldown > 0) {
-      this.pylonCooldown = Math.max(0, this.pylonCooldown - dt);
+    if (this.rCooldown > 0) {
+      this.rCooldown = Math.max(0, this.rCooldown - dt);
     }
-    if (this.pylon) {
-      this.pylon.timer -= dt;
-      if (this.pylon.echoIcd > 0) this.pylon.echoIcd = Math.max(0, this.pylon.echoIcd - dt);
-      if (this.pylon.pulsePhase > 0) this.pylon.pulsePhase = Math.max(0, this.pylon.pulsePhase - dt * 2.8);
-      if (this.pylon.timer <= 0) {
-        this.pylon = null;
-        this.pylonCooldown = CENTONE_CONFIG.pylonCooldown * cooldownMult;
+    if (this.overdriveTimer > 0) {
+      this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
+    }
+    if (this.volley) {
+      this.volley.timer += dt;
+      while (
+        this.volley &&
+        this.volley.shotsFired < CENTONE_CONFIG.rShotCount &&
+        this.volley.timer >= CENTONE_CONFIG.rWindupSec + this.volley.shotsFired * CENTONE_CONFIG.rShotIntervalSec
+      ) {
+        const idx = this.volley.shotsFired;
+        this.volley.shotsFired += 1;
+        const fan = CENTONE_CONFIG.rFanAnglesRad[idx] ?? 0;
+        const isFinal = idx === CENTONE_CONFIG.rShotCount - 1;
+        callbacks?.onVolleyBeam?.({
+          shotIndex: idx,
+          isFinal,
+          angle: this.volley.baseAngle + fan,
+          heroLevel: this.volley.heroLevel,
+          hitCounts: this.volley.hitCounts,
+        });
+        if (isFinal) {
+          this.volley = null;
+        }
       }
     }
     for (let i = this.waves.length - 1; i >= 0; i--) {
@@ -319,54 +330,31 @@ export class CentoneController {
     const g = this.gfx;
     g.clear();
 
-    if (this.pylon) {
-      const p = this.pylon;
-      const hover = Math.sin(this.clock * 4.6) * 6;
-      const pulse = 0.9 + 0.1 * Math.sin(this.clock * 8) + p.pulsePhase * 0.16;
-      const lifeRatio = Math.max(0, p.timer / p.maxDuration);
-
-      // Resonance aura well on ground
-      g.ellipse(p.x, p.y - 3, p.radius * pulse, p.radius * 0.17).fill({ color: 0x7c3aed, alpha: 0.14 });
-      g.ellipse(p.x, p.y - 3, p.radius * pulse, p.radius * 0.17).stroke({ width: 2.8, color: 0xc084fc, alpha: 0.72 });
-      g.ellipse(p.x, p.y - 3, p.radius * 0.65 * pulse, p.radius * 0.11).stroke({ width: 1.6, color: 0x78fff4, alpha: 0.65 });
-
-      // Harmonic standing-wave tether when Centone is near
-      if (Math.abs(casterX - p.x) <= 560) {
-        const dx = p.x - casterX;
-        const dy = p.y - 54 - (casterY - 52);
-        g.moveTo(casterX, casterY - 52);
-        for (let i = 1; i <= 8; i++) {
-          const f = i / 8;
-          const wave = Math.sin(f * Math.PI * 2 + this.clock * 14) * 5 * Math.sin(f * Math.PI);
-          g.lineTo(casterX + dx * f, casterY - 52 + dy * f + wave);
-        }
-        g.stroke({ width: 1.8, color: 0x78fff4, alpha: 0.34, cap: 'round' });
-      }
-
-      // Floating Crystalline Tuning-Fork Pylon
-      const cy = p.y - 56 + hover;
-      g.circle(p.x, cy, 24 + p.pulsePhase * 10).fill({ color: 0xc084fc, alpha: 0.18 + p.pulsePhase * 0.18 });
-      // Central crystal stem
-      g.moveTo(p.x, p.y - 16 + hover * 0.4).lineTo(p.x, cy + 8)
-        .stroke({ width: 5, color: 0x342249, alpha: 0.96, cap: 'round' });
-      g.moveTo(p.x, p.y - 16 + hover * 0.4).lineTo(p.x, cy + 8)
-        .stroke({ width: 2, color: 0xe2baff, alpha: 0.92, cap: 'round' });
-      // Twin vibrating tuning prongs
-      const spread = 11 + p.pulsePhase * 4;
-      g.moveTo(p.x - spread, cy - 30).lineTo(p.x - spread, cy).quadraticCurveTo(p.x - spread, cy + 12, p.x, cy + 12)
-        .quadraticCurveTo(p.x + spread, cy + 12, p.x + spread, cy).lineTo(p.x + spread, cy - 30)
-        .stroke({ width: 4.5, color: 0xc084fc, alpha: 0.95, cap: 'round', join: 'round' });
-      g.moveTo(p.x - spread, cy - 30).lineTo(p.x - spread, cy).quadraticCurveTo(p.x - spread, cy + 12, p.x, cy + 12)
-        .quadraticCurveTo(p.x + spread, cy + 12, p.x + spread, cy).lineTo(p.x + spread, cy - 30)
-        .stroke({ width: 1.8, color: 0xfdf4ff, alpha: 0.98, cap: 'round', join: 'round' });
-      // Floating resonant core orb + remaining timer bar
-      g.circle(p.x, cy - 14, 7 + p.pulsePhase * 4).fill({ color: 0x78fff4, alpha: 0.35 });
-      g.circle(p.x, cy - 14, 3.8).fill({ color: 0xfdf4ff, alpha: 0.99 });
-      g.roundRect(p.x - 18, cy - 44, 36, 4, 2).fill({ color: 0x140e26, alpha: 0.85 });
-      g.roundRect(p.x - 17, cy - 43, 34 * lifeRatio, 2, 1).fill({ color: 0x78fff4, alpha: 0.95 });
+    // Quá Tải Âm Tần resonant floor & orbit halo
+    if (this.overdriveTimer > 0) {
+      const ratio = Math.max(0, Math.min(1, this.overdriveTimer / Math.max(0.1, this.overdriveMaxDuration)));
+      const pulse = 0.94 + 0.08 * Math.sin(this.clock * 12);
+      g.ellipse(casterX, casterY - 3, 76 * pulse, 15 * pulse).fill({ color: 0x7c3aed, alpha: 0.14 });
+      g.ellipse(casterX, casterY - 3, 76 * pulse, 15 * pulse).stroke({ width: 2.6, color: 0x78fff4, alpha: 0.65 * (0.45 + ratio * 0.55) });
+      g.circle(casterX, casterY - 48, 54 * pulse).stroke({ width: 1.8, color: 0xc084fc, alpha: 0.34 });
     }
 
-    // Harmonic Echo / Shatter / Detonation shockwaves
+    // Converging telegraph lines during [R] Đại Hòa Tấu Phá Giáp windup
+    if (this.volley && this.volley.timer < CENTONE_CONFIG.rWindupSec) {
+      const f = this.volley.timer / CENTONE_CONFIG.rWindupSec;
+      const mx = casterX + Math.cos(this.volley.baseAngle) * 44;
+      const my = casterY - 48 + Math.sin(this.volley.baseAngle) * 24;
+      g.circle(mx, my, 36 * (1 - f * 0.55)).stroke({ width: 3.2, color: 0x78fff4, alpha: 0.85 * f });
+      for (const fan of CENTONE_CONFIG.rFanAnglesRad) {
+        const ang = this.volley.baseAngle + fan;
+        const len = 180 + f * 120;
+        g.moveTo(mx, my)
+          .lineTo(mx + Math.cos(ang) * len, my + Math.sin(ang) * len)
+          .stroke({ width: 1.8, color: fan === 0 ? 0xfdf4ff : 0xc084fc, alpha: 0.42 + f * 0.3, cap: 'round' });
+      }
+    }
+
+    // Harmonic Shatter / Volley Burst shockwaves
     for (const w of this.waves) {
       const f = 1 - Math.max(0, w.life / w.maxLife);
       const a = Math.max(0, 1 - f);

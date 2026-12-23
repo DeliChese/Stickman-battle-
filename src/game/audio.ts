@@ -1,6 +1,10 @@
 import bundledSfxUrls from 'virtual:public-sfx';
 import { CharacterId } from './types';
 import type { SonLamId } from './heroes/sonLamAttacks';
+import type { HeroSfxHost } from './audio/heroSfxTypes';
+import { playSkillE as w0_playSkillE, playUltimateCharge as w0_playUltimateCharge, playUltimateBlast as w0_playUltimateBlast, playSwordSummon as w0_playSwordSummon, playAlkoneStab as w0_playAlkoneStab, playDaggerThrow as w0_playDaggerThrow, playBlink as w0_playBlink, playAlkoneBloodRage as w0_playAlkoneBloodRage, playGunshot as w0_playGunshot, playCoinToss as w0_playCoinToss, playCoinRicochet as w0_playCoinRicochet, playHighNoonBell as w0_playHighNoonBell, playChainWhip as w0_playChainWhip, playFireSpear as w0_playFireSpear, playSakuraBurst as w0_playSakuraBurst, playChindPetalSlash as w0_playChindPetalSlash, playGrabThrow as w0_playGrabThrow, playPouchThrow as w0_playPouchThrow, playLightningBeam as w0_playLightningBeam, playStaffSlam as w0_playStaffSlam, playThunderStrike as w0_playThunderStrike } from './audio/heroSfxWave0';
+import { playKazetsuWindSlash as w1_playKazetsuWindSlash, playKazetsuWindDash as w1_playKazetsuWindDash, playKazetsuTyphoon as w1_playKazetsuTyphoon, playGNyxThreadWhip as w1_playGNyxThreadWhip, playGNyxPuppetYank as w1_playGNyxPuppetYank, playGNyxStageQ as w1_playGNyxStageQ, playJuraenLance as w1_playJuraenLance, playJuraenDagger as w1_playJuraenDagger, playJuraenPressureShot as w1_playJuraenPressureShot, playJuraenTransform as w1_playJuraenTransform, playJuraenHookBlast as w1_playJuraenHookBlast, playJuraenSpearQ as w1_playJuraenSpearQ, playMujinkafuVoidSlash as w1_playMujinkafuVoidSlash, playMujinkafuSheathe as w1_playMujinkafuSheathe, playMujinkafuVoidStep as w1_playMujinkafuVoidStep, playMujinkafuUltQ as w1_playMujinkafuUltQ, playTakayoPunch as w1_playTakayoPunch, playTakayoGrabSlam as w1_playTakayoGrabSlam, playTakayoMissile as w1_playTakayoMissile, playTakayoRobotRoar as w1_playTakayoRobotRoar, playOceanorTridentSlash as w1_playOceanorTridentSlash, playOceanorLightning as w1_playOceanorLightning, playOceanorSharkRoar as w1_playOceanorSharkRoar, playOceanorSplash as w1_playOceanorSplash } from './audio/heroSfxWave1';
+import { playFirecrackerPop as w2_playFirecrackerPop, playFireworkLaunch as w2_playFireworkLaunch, playFireworkBurst as w2_playFireworkBurst, playKenseiNodachi as w2_playKenseiNodachi, playKenseiVacuumSlash as w2_playKenseiVacuumSlash, playKenseiParry as w2_playKenseiParry, playKenseiDomain as w2_playKenseiDomain, playChronosCast as w2_playChronosCast, playChronosRewind as w2_playChronosRewind, playChronosTimeStop as w2_playChronosTimeStop, playChronosShatter as w2_playChronosShatter, playNagozaeShadowSlash as w2_playNagozaeShadowSlash, playNagozaeKunai as w2_playNagozaeKunai, playNagozaeSwap as w2_playNagozaeSwap, playNagozaeUlt as w2_playNagozaeUlt, playZhiMingSwordSlash as w2_playZhiMingSwordSlash, playZhiMingBreath as w2_playZhiMingBreath, playZhiMingIgnite as w2_playZhiMingIgnite, playZhiMingDragonRoar as w2_playZhiMingDragonRoar, playHeroBasicAttack as w2_playHeroBasicAttack, playHeroBurst as w2_playHeroBurst, playSwatRifle as w2_playSwatRifle, playSwatSmg as w2_playSwatSmg, playSwatShieldSlam as w2_playSwatShieldSlam, playSwatTaser as w2_playSwatTaser, playSwatReload as w2_playSwatReload, playWallCrash as w2_playWallCrash, playStyleUp as w2_playStyleUp, playFinisherCut as w2_playFinisherCut } from './audio/heroSfxWave2';
 
 export type SoundKey =
   | `${'centone' | 'boeshoko'}/${'basic' | 'skill_e' | 'skill_q' | 'passive'}`
@@ -1127,1400 +1131,177 @@ export class SoundEngine {
 
   // ==================== HERO-SPECIFIC SFX (ALL 16 HEROES) ====================
 
-  // --- 1. RONIN ---
-  public playSkillE(): void {
-    if (this.tryPlayCustom('ronin/skill_e', 0.7, 0.05, { channel: 'skill_e', maxDurationSec: 0.75 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, 0.38);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(320, now);
-    bp.frequency.exponentialRampToValueAtTime(2200, now + 0.1);
-    bp.frequency.exponentialRampToValueAtTime(420, now + 0.36);
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.01, now);
-    nGain.gain.linearRampToValueAtTime(0.28, now + 0.08);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-    noise.connect(bp).connect(nGain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_e', nGain, [noise], undefined, true);
-    noise.start(now);
-    noise.stop(now + 0.38);
-  }
-
-  public playUltimateCharge(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(90, now);
-    osc.frequency.exponentialRampToValueAtTime(440, now + 0.4);
-    gain.gain.setValueAtTime(0.02, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.35);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(300, now);
-    lp.frequency.exponentialRampToValueAtTime(2400, now + 0.4);
-    osc.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, false);
-    osc.start(now);
-    osc.stop(now + 0.45);
-  }
-
-  public playUltimateBlast(): void {
-    if (this.tryPlayCustom('ronin/ult_blast', 0.8, 0.04, { channel: 'skill_q', maxDurationSec: 1.4 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const sub = ctx.createOscillator();
-    const subGain = ctx.createGain();
-    sub.type = 'sine';
-    sub.frequency.setValueAtTime(130, now);
-    sub.frequency.exponentialRampToValueAtTime(28, now + 0.7);
-    subGain.gain.setValueAtTime(0.42, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
-    sub.connect(subGain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', subGain, [sub], undefined, false);
-    sub.start(now);
-    sub.stop(now + 0.76);
-  }
-
-  public playSwordSummon(): void {
-    if (this.tryPlayCustom('ronin/sword_summon', 0.72, 0.04, { channel: 'skill_q', maxDurationSec: 1.5 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const [idx, freq] of [880, 1320, 1760].entries()) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.04);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, now + idx * 0.04 + 0.24);
-      gain.gain.setValueAtTime(0.08, now + idx * 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.28);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(now + idx * 0.04);
-      osc.stop(now + idx * 0.04 + 0.3);
+  private heroSfxHost: HeroSfxHost | null = null;
+  private getHeroSfxHost(): HeroSfxHost {
+    if (!this.heroSfxHost) {
+      this.heroSfxHost = {
+        ensureContext: (allowWhenMuted, resume) => this.ensureContext(allowWhenMuted, resume),
+        getSfxDest: (ctx) => this.getSfxDest(ctx),
+        createNoiseBuffer: (ctx, duration) => this.createNoiseBuffer(ctx, duration),
+        registerHandle: (ctx, channel, gain, nodes, maxDurationSec, replaceChannel) => this.registerHandle(ctx, channel, gain, nodes, maxDurationSec, replaceChannel),
+        tryPlayCustom: (key, volume, pitchJitter, options) => this.tryPlayCustom(key, volume, pitchJitter, options),
+        playSlash: (comboStep, opts) => this.playSlash(comboStep, opts),
+        playHit: (heavy) => this.playHit(heavy),
+        playBlock: () => this.playBlock(),
+        playGuardBreak: () => this.playGuardBreak(),
+        playDash: (isDodge) => this.playDash(isDodge),
+        playJump: () => this.playJump(),
+        playPerfectDeflect: (streak) => this.playPerfectDeflect(streak),
+        playUiClick: () => this.playUiClick(),
+        playSignature: (hero, action) => this.playSignature(hero, action),
+        playSonLam: (hero, action) => this.playSonLam(hero, action),
+        playSkillE: () => this.playSkillE(),
+        playUltimateCharge: () => this.playUltimateCharge(),
+        playUltimateBlast: () => this.playUltimateBlast(),
+        playSwordSummon: () => this.playSwordSummon(),
+        playAlkoneStab: (heavy) => this.playAlkoneStab(heavy),
+        playDaggerThrow: () => this.playDaggerThrow(),
+        playBlink: () => this.playBlink(),
+        playAlkoneBloodRage: () => this.playAlkoneBloodRage(),
+        playGunshot: (heavy) => this.playGunshot(heavy),
+        playCoinToss: () => this.playCoinToss(),
+        playCoinRicochet: () => this.playCoinRicochet(),
+        playHighNoonBell: () => this.playHighNoonBell(),
+        playChainWhip: (heavy) => this.playChainWhip(heavy),
+        playFireSpear: () => this.playFireSpear(),
+        playSakuraBurst: () => this.playSakuraBurst(),
+        playChindPetalSlash: () => this.playChindPetalSlash(),
+        playGrabThrow: () => this.playGrabThrow(),
+        playPouchThrow: () => this.playPouchThrow(),
+        playLightningBeam: () => this.playLightningBeam(),
+        playStaffSlam: () => this.playStaffSlam(),
+        playThunderStrike: () => this.playThunderStrike(),
+        playKazetsuWindSlash: (heavy) => this.playKazetsuWindSlash(heavy),
+        playKazetsuWindDash: () => this.playKazetsuWindDash(),
+        playKazetsuTyphoon: () => this.playKazetsuTyphoon(),
+        playGNyxThreadWhip: (heavy) => this.playGNyxThreadWhip(heavy),
+        playGNyxPuppetYank: () => this.playGNyxPuppetYank(),
+        playGNyxStageQ: () => this.playGNyxStageQ(),
+        playJuraenLance: (heavy) => this.playJuraenLance(heavy),
+        playJuraenDagger: () => this.playJuraenDagger(),
+        playJuraenPressureShot: (heavy) => this.playJuraenPressureShot(heavy),
+        playJuraenTransform: () => this.playJuraenTransform(),
+        playJuraenHookBlast: () => this.playJuraenHookBlast(),
+        playJuraenSpearQ: () => this.playJuraenSpearQ(),
+        playMujinkafuVoidSlash: (heavy) => this.playMujinkafuVoidSlash(heavy),
+        playMujinkafuSheathe: () => this.playMujinkafuSheathe(),
+        playMujinkafuVoidStep: () => this.playMujinkafuVoidStep(),
+        playMujinkafuUltQ: () => this.playMujinkafuUltQ(),
+        playTakayoPunch: (heavy) => this.playTakayoPunch(heavy),
+        playTakayoGrabSlam: () => this.playTakayoGrabSlam(),
+        playTakayoMissile: () => this.playTakayoMissile(),
+        playTakayoRobotRoar: () => this.playTakayoRobotRoar(),
+        playOceanorTridentSlash: (heavy) => this.playOceanorTridentSlash(heavy),
+        playOceanorLightning: () => this.playOceanorLightning(),
+        playOceanorSharkRoar: () => this.playOceanorSharkRoar(),
+        playOceanorSplash: () => this.playOceanorSplash(),
+        playFirecrackerPop: (big) => this.playFirecrackerPop(big),
+        playFireworkLaunch: () => this.playFireworkLaunch(),
+        playFireworkBurst: () => this.playFireworkBurst(),
+        playKenseiNodachi: (heavy) => this.playKenseiNodachi(heavy),
+        playKenseiVacuumSlash: (heavy) => this.playKenseiVacuumSlash(heavy),
+        playKenseiParry: () => this.playKenseiParry(),
+        playKenseiDomain: () => this.playKenseiDomain(),
+        playChronosCast: () => this.playChronosCast(),
+        playChronosRewind: () => this.playChronosRewind(),
+        playChronosTimeStop: () => this.playChronosTimeStop(),
+        playChronosShatter: () => this.playChronosShatter(),
+        playNagozaeShadowSlash: (heavy) => this.playNagozaeShadowSlash(heavy),
+        playNagozaeKunai: () => this.playNagozaeKunai(),
+        playNagozaeSwap: () => this.playNagozaeSwap(),
+        playNagozaeUlt: () => this.playNagozaeUlt(),
+        playZhiMingSwordSlash: (heavy) => this.playZhiMingSwordSlash(heavy),
+        playZhiMingBreath: () => this.playZhiMingBreath(),
+        playZhiMingIgnite: () => this.playZhiMingIgnite(),
+        playZhiMingDragonRoar: () => this.playZhiMingDragonRoar(),
+        playSwatRifle: (heavy) => this.playSwatRifle(heavy),
+        playSwatSmg: () => this.playSwatSmg(),
+        playSwatShieldSlam: (heavy) => this.playSwatShieldSlam(heavy),
+        playSwatTaser: () => this.playSwatTaser(),
+        playSwatReload: () => this.playSwatReload(),
+        playWallCrash: (shattered) => this.playWallCrash(shattered),
+        playStyleUp: (gradeIdx) => this.playStyleUp(gradeIdx),
+        playFinisherCut: (climax) => this.playFinisherCut(climax),
+      };
     }
-  }
-
-  // --- 2. ALKONE ---
-  public playAlkoneStab(heavy = false): void {
-    if (this.tryPlayCustom('alkone/stab', heavy ? 0.72 : 0.58, 0.08, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.18 : 0.1;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(heavy ? 1280 : 1550, now);
-    osc.frequency.exponentialRampToValueAtTime(240, now + dur);
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 600;
-    gain.gain.setValueAtTime(heavy ? 0.2 : 0.13, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(hp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playDaggerThrow(): void {
-    if (this.tryPlayCustom('alkone/dagger_throw', 0.65, 0.07, { channel: 'skill_e', maxDurationSec: 0.65 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(1650, now);
-    osc.frequency.exponentialRampToValueAtTime(520, now + 0.13);
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_e', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.15);
-  }
-
-  public playBlink(): void {
-    if (this.tryPlayCustom('alkone/blink', 0.65, 0.06, { channel: 'skill_r', maxDurationSec: 0.5 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(980, now);
-    osc.frequency.exponentialRampToValueAtTime(220, now + 0.11);
-    gain.gain.setValueAtTime(0.13, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1800;
-    osc.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_r', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.13);
-  }
-
-  public playAlkoneBloodRage(): void {
-    if (this.tryPlayCustom('alkone/blood_rage', 0.8, 0.03, { channel: 'skill_q', maxDurationSec: 1.5 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(110, now);
-    osc.frequency.exponentialRampToValueAtTime(340, now + 0.18);
-    osc.frequency.exponentialRampToValueAtTime(70, now + 0.55);
-    gain.gain.setValueAtTime(0.24, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.57);
-  }
-
-  // --- 3. DENRAI ---
-  public playGunshot(heavy = false): void {
-    if (
-      this.tryPlayCustom(heavy ? 'denrai/shoot_crit' : 'denrai/shoot', heavy ? 0.78 : 0.62, 0.06, {
-        channel: 'action',
-        replaceChannel: false,
-        maxDurationSec: 0.7,
-      })
-    ) {
-      return;
-    }
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.34 : 0.19;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(heavy ? 1400 : 1900, now);
-    bp.frequency.exponentialRampToValueAtTime(280, now + dur);
-    bp.Q.value = 1.2;
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(heavy ? 0.36 : 0.24, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(bp).connect(nGain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', nGain, [noise], undefined, false);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  public playCoinToss(): void {
-    if (this.tryPlayCustom('denrai/coin_toss', 0.62, 0.05, { channel: 'skill_e', maxDurationSec: 0.75 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const freq of [2950, 4420]) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(now);
-      osc.stop(now + 0.36);
-    }
-  }
-
-  public playCoinRicochet(): void {
-    if (this.tryPlayCustom('denrai/coin_ricochet', 0.75, 0.05, { channel: 'hit', replaceChannel: false })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const [i, freq] of [1760, 2637, 3951].entries()) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = i === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.22);
-      gain.gain.setValueAtTime(0.11, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(now);
-      osc.stop(now + 0.38);
-    }
-  }
-
-  public playHighNoonBell(): void {
-    if (this.tryPlayCustom('denrai/high_noon_bell', 0.8, 0.02, { channel: 'skill_q', maxDurationSec: 1.9 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const freq of [220, 440, 659.25]) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(freq === 220 ? 0.22 : 0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, false);
-      osc.start(now);
-      osc.stop(now + 1.12);
-    }
-  }
-
-  // --- 4. CHIND ---
-  public playChainWhip(heavy = false): void {
-    if (this.tryPlayCustom('chind/chain_whip', heavy ? 0.72 : 0.6, 0.06, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (let i = 0; i < 4; i++) {
-      const t = now + i * 0.032;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1600 + i * 280, t);
-      osc.frequency.exponentialRampToValueAtTime(900, t + 0.05);
-      gain.gain.setValueAtTime(0.06, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(t);
-      osc.stop(t + 0.06);
-    }
-  }
-
-  public playFireSpear(): void {
-    if (this.tryPlayCustom('chind/fire_spear', 0.82, 0.04, { channel: 'skill_e', maxDurationSec: 1.1 })) return;
-    this.playSkillE();
-  }
-
-  public playSakuraBurst(): void {
-    if (this.tryPlayCustom('chind/sakura_sub', 0.76, 0.04, { channel: 'skill_q', maxDurationSec: 1.2 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const [i, freq] of [587.33, 880, 1174.66, 1567.98].entries()) {
-      const t = now + i * 0.05;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.09, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(t);
-      osc.stop(t + 0.47);
-    }
-  }
-
-  public playChindPetalSlash(): void {
-    if (this.tryPlayCustom('chind/petal_slash', 0.72, 0.08, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1480, now);
-    osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.16);
-  }
-
-  public playGrabThrow(): void {
-    if (this.tryPlayCustom('chind/grab_throw', 0.72, 0.05, { channel: 'skill_r', maxDurationSec: 0.7 })) return;
-    this.playHit(true);
-  }
-
-  // --- 5. AETHER ---
-  public playPouchThrow(): void {
-    if (this.tryPlayCustom('aether/pouch_throw', 0.62, 0.07, { channel: 'action', replaceChannel: false })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, false);
-    osc.start(now);
-    osc.stop(now + 0.19);
-  }
-
-  public playLightningBeam(): void {
-    if (
-      this.tryPlayCustom('aether/lightning_beam', 0.68, 0.04, {
-        channel: 'channel_loop',
-        replaceChannel: true,
-        maxDurationSec: 5.8,
-      })
-    ) {
-      return;
-    }
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.28;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.linearRampToValueAtTime(360, now + 0.12);
-    osc.frequency.linearRampToValueAtTime(175, now + dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 1350;
-    bp.Q.value = 2.4;
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(bp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'channel_loop', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playStaffSlam(): void {
-    if (this.tryPlayCustom('aether/staff_slam', 0.85, 0.03, { channel: 'skill_q', maxDurationSec: 1.5 })) return;
-    this.playHighNoonBell();
-  }
-
-  public playThunderStrike(): void {
-    if (
-      this.tryPlayCustom('aether/thunder_strike', 0.78, 0.08, {
-        channel: 'hit',
-        replaceChannel: false,
-        maxDurationSec: 1.2,
-      })
-    ) {
-      return;
-    }
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.34;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(3400, now);
-    lp.frequency.exponentialRampToValueAtTime(240, now + dur);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.32, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'hit', gain, [noise], undefined, false);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  // --- 6. KAZETSU ---
-  public playKazetsuWindSlash(heavy = false): void {
-    if (this.tryPlayCustom('kazetsu/wind_slash', heavy ? 0.7 : 0.56, 0.09, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.22 : 0.14;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(heavy ? 1800 : 2200, now);
-    bp.frequency.exponentialRampToValueAtTime(750, now + dur);
-    bp.Q.value = 3.2;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(heavy ? 0.22 : 0.15, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(bp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [noise], undefined, true);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  public playKazetsuWindDash(): void {
-    if (this.tryPlayCustom('kazetsu/wind_dash', 0.68, 0.07, { channel: 'skill_e', maxDurationSec: 0.7 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.26;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1100, now);
-    bp.frequency.exponentialRampToValueAtTime(2800, now + 0.1);
-    bp.frequency.exponentialRampToValueAtTime(600, now + dur);
-    bp.Q.value = 2.0;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(bp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_e', gain, [noise], undefined, true);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  public playKazetsuTyphoon(): void {
-    if (this.tryPlayCustom('kazetsu/typhoon_q', 0.82, 0.04, { channel: 'skill_q', maxDurationSec: 2.2 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.75;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(420, now);
-    bp.frequency.exponentialRampToValueAtTime(1900, now + 0.35);
-    bp.frequency.exponentialRampToValueAtTime(480, now + dur);
-    bp.Q.value = 1.6;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.26, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(bp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [noise], undefined, true);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  // --- 7. G-NYX ---
-  public playGNyxThreadWhip(heavy = false): void {
-    if (this.tryPlayCustom('gnyx/thread_whip', heavy ? 0.68 : 0.56, 0.07, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(heavy ? 1240 : 1580, now);
-    osc.frequency.exponentialRampToValueAtTime(460, now + 0.14);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.16);
-  }
-
-  public playGNyxPuppetYank(): void {
-    if (this.tryPlayCustom('gnyx/puppet_yank', 0.72, 0.06, { channel: 'skill_e', maxDurationSec: 0.75 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(1680, now + 0.18);
-    gain.gain.setValueAtTime(0.17, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_e', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.21);
-  }
-
-  public playGNyxStageQ(): void {
-    if (this.tryPlayCustom('gnyx/stage_q', 0.8, 0.03, { channel: 'skill_q', maxDurationSec: 4.0 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const [i, freq] of [392, 587.33, 783.99, 1046.5].entries()) {
-      const t = now + i * 0.045;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.11, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(t);
-      osc.stop(t + 0.44);
-    }
-  }
-
-  // --- 8. JURAEN ---
-  public playJuraenLance(heavy = false): void {
-    if (this.tryPlayCustom('juraen/lance_thrust', heavy ? 0.72 : 0.6, 0.06, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.22 : 0.14;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(heavy ? 320 : 420, now);
-    osc.frequency.exponentialRampToValueAtTime(88, now + dur);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1400;
-    gain.gain.setValueAtTime(heavy ? 0.24 : 0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playJuraenDagger(): void {
-    if (this.tryPlayCustom('juraen/dagger_slash', 0.58, 0.08, { channel: 'action' })) return;
-    this.playAlkoneStab(false);
-  }
-
-  public playJuraenPressureShot(heavy = false): void {
-    if (
-      this.tryPlayCustom('juraen/pressure_shot', heavy ? 0.78 : 0.64, 0.06, {
-        channel: 'action',
-        replaceChannel: false,
-      })
-    ) {
-      return;
-    }
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.26 : 0.16;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(heavy ? 540 : 680, now);
-    osc.frequency.exponentialRampToValueAtTime(72, now + dur);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1600;
-    gain.gain.setValueAtTime(heavy ? 0.2 : 0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, false);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playJuraenTransform(): void {
-    if (this.tryPlayCustom('juraen/transform', 0.68, 0.04, { channel: 'skill_r', maxDurationSec: 0.55 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const [idx, freq] of [520, 880].entries()) {
-      const t = now + idx * 0.05;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.08, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(t);
-      osc.stop(t + 0.08);
-    }
-  }
-
-  public playJuraenHookBlast(): void {
-    if (this.tryPlayCustom('juraen/hook_blast', 0.78, 0.05, { channel: 'skill_e', maxDurationSec: 1.1 })) return;
-    this.playJuraenPressureShot(true);
-  }
-
-  public playJuraenSpearQ(): void {
-    if (this.tryPlayCustom('juraen/twin_cannon_q', 0.82, 0.04, { channel: 'skill_q', maxDurationSec: 1.5 })) return;
-    this.playJuraenPressureShot(true);
-  }
-
-  // --- 9. MUJINKAFU ---
-  public playMujinkafuVoidSlash(heavy = false): void {
-    if (this.tryPlayCustom('mujinkafu/void_slash', heavy ? 0.68 : 0.54, 0.09, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.09;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(heavy ? 2400 : 2850, now);
-    osc.frequency.exponentialRampToValueAtTime(560, now + dur);
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playMujinkafuSheathe(): void {
-    if (this.tryPlayCustom('mujinkafu/sheathe_click', 0.78, 0.03, { channel: 'skill_r', maxDurationSec: 0.9 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const freq of [2400, 3850]) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.16);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(now);
-      osc.stop(now + 0.19);
-    }
-  }
-
-  public playMujinkafuVoidStep(): void {
-    if (this.tryPlayCustom('mujinkafu/void_step_e', 0.7, 0.05, { channel: 'skill_e', maxDurationSec: 0.7 })) return;
-    this.playMujinkafuVoidSlash(true);
-  }
-
-  public playMujinkafuUltQ(): void {
-    if (this.tryPlayCustom('mujinkafu/void_ult_q', 0.84, 0.03, { channel: 'skill_q', maxDurationSec: 3.7 })) return;
-    this.playMujinkafuSheathe();
-    this.playUltimateBlast();
-  }
-
-  // --- 10. TAKAYO ---
-  public playTakayoPunch(heavy = false): void {
-    if (this.tryPlayCustom('takayo/punch', heavy ? 0.76 : 0.64, 0.06, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.26 : 0.15;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(heavy ? 160 : 210, now);
-    osc.frequency.exponentialRampToValueAtTime(38, now + dur);
-    gain.gain.setValueAtTime(heavy ? 0.34 : 0.24, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playTakayoGrabSlam(): void {
-    if (this.tryPlayCustom('takayo/grab_slam', 0.78, 0.05, { channel: 'skill_e', maxDurationSec: 0.9 })) return;
-    this.playTakayoPunch(true);
-  }
-
-  public playTakayoMissile(): void {
-    if (
-      this.tryPlayCustom('takayo/missile', 0.65, 0.1, {
-        channel: 'channel_loop',
-        replaceChannel: false,
-        maxDurationSec: 0.65,
-      })
-    ) {
-      return;
-    }
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.16);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'channel_loop', gain, [osc], undefined, false);
-    osc.start(now);
-    osc.stop(now + 0.18);
-  }
-
-  public playTakayoRobotRoar(): void {
-    if (this.tryPlayCustom('takayo/robot_roar', 0.85, 0.03, { channel: 'skill_q', maxDurationSec: 1.6 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(52, now + 0.55);
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 650;
-    osc.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.6);
-  }
-
-  // --- 11. OCEANOR ---
-  public playOceanorTridentSlash(heavy = false): void {
-    if (this.tryPlayCustom('oceanor/trident_slash', heavy ? 0.7 : 0.58, 0.07, { channel: 'action' })) return;
-    this.playOceanorSplash();
-  }
-
-  public playOceanorLightning(): void {
-    if (this.tryPlayCustom('oceanor/ocean_lightning', 0.78, 0.05, { channel: 'skill_e', maxDurationSec: 0.9 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.28;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(820, now);
-    osc.frequency.exponentialRampToValueAtTime(140, now + dur);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_e', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playOceanorSharkRoar(): void {
-    if (this.tryPlayCustom('oceanor/shark_roar', 0.85, 0.04, { channel: 'skill_q', maxDurationSec: 1.8 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(58, now + 0.42);
-    gain.gain.setValueAtTime(0.24, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.46);
-  }
-
-  public playOceanorSplash(): void {
-    if (this.tryPlayCustom('oceanor/splash', 0.65, 0.1, { channel: 'action', replaceChannel: false })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.24;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1800, now);
-    bp.frequency.exponentialRampToValueAtTime(500, now + dur);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(bp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [noise], undefined, false);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  // --- 12. HUYIYANG ---
-  public playFirecrackerPop(big = false): void {
-    if (
-      this.tryPlayCustom('huyiyang/cracker_pop', big ? 0.82 : 0.6, 0.12, {
-        channel: big ? 'skill_e' : 'action',
-        replaceChannel: false,
-        maxDurationSec: 0.7,
-      })
-    ) {
-      return;
-    }
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = big ? 0.22 : 0.09;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.setValueAtTime(big ? 450 : 1200, now);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(big ? 0.34 : 0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(hp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, big ? 'skill_e' : 'action', gain, [noise], undefined, false);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  public playFireworkLaunch(): void {
-    if (this.tryPlayCustom('huyiyang/firework_launch', 0.75, 0.04, { channel: 'skill_q', maxDurationSec: 1.2 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(1650, now + 0.34);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.37);
-  }
-
-  public playFireworkBurst(): void {
-    if (
-      this.tryPlayCustom('huyiyang/firework_burst', 0.82, 0.08, {
-        channel: 'skill_q',
-        replaceChannel: false,
-        maxDurationSec: 1.0,
-      })
-    ) {
-      return;
-    }
-    this.playFirecrackerPop(true);
-  }
-
-  // --- 13. KENSEI ---
-  public playKenseiNodachi(heavy = false): void {
-    if (this.tryPlayCustom('kensei/nodachi_slash', heavy ? 0.72 : 0.6, 0.07, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.22 : 0.14;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(heavy ? 680 : 940, now);
-    osc.frequency.exponentialRampToValueAtTime(180, now + dur);
-    gain.gain.setValueAtTime(heavy ? 0.22 : 0.15, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playKenseiVacuumSlash(heavy = false): void {
-    if (this.tryPlayCustom('kensei/vacuum_slash', heavy ? 0.78 : 0.65, 0.06, { channel: 'skill_e', maxDurationSec: 0.8 })) return;
-    this.playKenseiNodachi(true);
-  }
-
-  public playKenseiParry(): void {
-    if (this.tryPlayCustom('kensei/parry_clang', 0.88, 0.03, { channel: 'skill_e', maxDurationSec: 0.9 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const freq of [1320, 2640, 3980]) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.42);
-      gain.gain.setValueAtTime(freq === 1320 ? 0.22 : 0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-      osc.connect(gain).connect(this.getSfxDest(ctx));
-      osc.start(now);
-      osc.stop(now + 0.45);
-    }
-  }
-
-  public playKenseiDomain(): void {
-    if (this.tryPlayCustom('kensei/domain_open', 0.82, 0.03, { channel: 'skill_q', maxDurationSec: 4.5 })) return;
-    this.playKenseiParry();
-  }
-
-  // --- 14. CHRONOS ---
-  public playChronosCast(): void {
-    if (this.tryPlayCustom('chronos/sand_cast', 0.65, 0.08, { channel: 'action', replaceChannel: false })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(980, now);
-    osc.frequency.exponentialRampToValueAtTime(420, now + 0.16);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, false);
-    osc.start(now);
-    osc.stop(now + 0.18);
-  }
-
-  public playChronosRewind(): void {
-    if (this.tryPlayCustom('chronos/rewind', 0.8, 0.04, { channel: 'skill_e', maxDurationSec: 1.0 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(1480, now + 0.26);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_e', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.29);
-  }
-
-  public playChronosTimeStop(): void {
-    if (this.tryPlayCustom('chronos/time_stop', 0.88, 0.02, { channel: 'skill_q', maxDurationSec: 3.5 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(46, now + 0.55);
-    gain.gain.setValueAtTime(0.32, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.6);
-  }
-
-  public playChronosShatter(): void {
-    if (this.tryPlayCustom('chronos/time_shatter', 0.88, 0.03, { channel: 'skill_q', maxDurationSec: 1.2 })) return;
-    this.playKenseiParry();
-  }
-
-  // --- 15. NAGOZAE ---
-  public playNagozaeShadowSlash(heavy = false): void {
-    if (this.tryPlayCustom('nagozae/shadow_slash', heavy ? 0.72 : 0.58, 0.08, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.16 : 0.1;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(heavy ? 1420 : 1720, now);
-    osc.frequency.exponentialRampToValueAtTime(340, now + dur);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playNagozaeKunai(): void {
-    if (this.tryPlayCustom('nagozae/kunai', 0.62, 0.1, { channel: 'action', replaceChannel: false })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1850, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, false);
-    osc.start(now);
-    osc.stop(now + 0.1);
-  }
-
-  public playNagozaeSwap(): void {
-    if (this.tryPlayCustom('nagozae/shadow_swap', 0.72, 0.06, { channel: 'skill_e', maxDurationSec: 0.8 })) return;
-    this.playDash(true);
-  }
-
-  public playNagozaeUlt(): void {
-    if (this.tryPlayCustom('nagozae/shadow_ult', 0.82, 0.04, { channel: 'skill_q', maxDurationSec: 1.8 })) return;
-    this.playNagozaeShadowSlash(true);
-  }
-
-  // --- 16. ZHIMING ---
-  public playZhiMingSwordSlash(heavy = false): void {
-    if (this.tryPlayCustom('zhiming/sword_slash', heavy ? 0.7 : 0.58, 0.08, { channel: 'action' })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.2 : 0.13;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(heavy ? 760 : 960, now);
-    osc.frequency.exponentialRampToValueAtTime(260, now + dur);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'action', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + dur);
-  }
-
-  public playZhiMingBreath(): void {
-    if (
-      this.tryPlayCustom('zhiming/dragon_breath', 0.78, 0.05, {
-        channel: 'channel_loop',
-        replaceChannel: true,
-        maxDurationSec: 1.45,
-      })
-    ) {
-      return;
-    }
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.75;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(520, now);
-    bp.frequency.exponentialRampToValueAtTime(1150, now + 0.25);
-    bp.frequency.exponentialRampToValueAtTime(340, now + dur);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.24, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(bp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'channel_loop', gain, [noise], undefined, true);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  public playZhiMingIgnite(): void {
-    if (this.tryPlayCustom('zhiming/wine_ignite', 0.8, 0.06, { channel: 'hit', replaceChannel: false })) return;
-    this.playFirecrackerPop(true);
-  }
-
-  public playZhiMingDragonRoar(): void {
-    if (this.tryPlayCustom('zhiming/dragon_roar', 0.9, 0.03, { channel: 'skill_q', maxDurationSec: 2.2 })) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(64, now + 0.65);
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(920, now);
-    osc.connect(lp).connect(gain).connect(this.getSfxDest(ctx));
-    this.registerHandle(ctx, 'skill_q', gain, [osc], undefined, true);
-    osc.start(now);
-    osc.stop(now + 0.7);
-  }
-
-  // ==================== UNIFIED HERO DISPATCHERS (NO MORE SHARED RONIN SLASHES!) ====================
-
-  public playHeroBasicAttack(heroId: CharacterId, heavy = false, comboStep = 1, maxDurationSec?: number): void {
-    const opts: PlayOptions = { channel: 'action', maxDurationSec, replaceChannel: true };
-    switch (heroId) {
-      case 'alkone':
-        this.playAlkoneStab(heavy);
-        break;
-      case 'denrai':
-        this.playGunshot(heavy);
-        break;
-      case 'chind':
-        this.playChainWhip(heavy);
-        break;
-      case 'aether':
-        this.playPouchThrow();
-        break;
-      case 'kazetsu':
-        this.playKazetsuWindSlash(heavy);
-        break;
-      case 'gnyx':
-        this.playGNyxThreadWhip(heavy);
-        break;
-      case 'juraen':
-        this.playJuraenLance(heavy);
-        break;
-      case 'mujinkafu':
-        this.playMujinkafuVoidSlash(heavy);
-        break;
-      case 'takayo':
-        this.playTakayoPunch(heavy);
-        break;
-      case 'oceanor':
-        this.playOceanorTridentSlash(heavy);
-        break;
-      case 'huyiyang':
-        this.playFirecrackerPop(heavy);
-        break;
-      case 'kensei':
-        this.playKenseiNodachi(heavy);
-        break;
-      case 'chronos':
-        this.playChronosCast();
-        break;
-      case 'nagozae':
-        this.playNagozaeShadowSlash(heavy);
-        break;
-      case 'zhiming':
-        this.playZhiMingSwordSlash(heavy);
-        break;
-      case 'tfuneon':
-        this.playSwatShieldSlam(heavy);
-        break;
-      case 'veldris':
-        this.playSwatRifle(heavy);
-        break;
-      case 'ronin':
-      default:
-        this.playSlash(heavy ? 5 : comboStep, opts);
-        break;
-    }
-  }
-
-  public playHeroBurst(heroId: CharacterId): void {
-    switch (heroId) {
-      case 'alkone':
-        this.playAlkoneBloodRage();
-        break;
-      case 'denrai':
-        this.playHighNoonBell();
-        break;
-      case 'chind':
-        this.playSakuraBurst();
-        break;
-      case 'aether':
-        this.playStaffSlam();
-        break;
-      case 'kazetsu':
-        this.playKazetsuTyphoon();
-        break;
-      case 'gnyx':
-        this.playGNyxStageQ();
-        break;
-      case 'juraen':
-        this.playJuraenSpearQ();
-        break;
-      case 'mujinkafu':
-        this.playMujinkafuUltQ();
-        break;
-      case 'takayo':
-        this.playTakayoRobotRoar();
-        break;
-      case 'oceanor':
-        this.playOceanorSharkRoar();
-        break;
-      case 'huyiyang':
-        this.playFireworkBurst();
-        break;
-      case 'kensei':
-        this.playKenseiDomain();
-        break;
-      case 'chronos':
-        this.playChronosShatter();
-        break;
-      case 'nagozae':
-        this.playNagozaeUlt();
-        break;
-      case 'zhiming':
-        this.playZhiMingDragonRoar();
-        break;
-      case 'tfuneon':
-        this.playSwatShieldSlam(true);
-        break;
-      case 'veldris':
-        this.playStaffSlam();
-        break;
-      case 'ronin':
-      default:
-        this.playUltimateBlast();
-        break;
-    }
-  }
-
-  // --- TFUNEON SWAT 100% Procedural Web Audio Synth (No external audio files required!) ---
-
-  public playSwatRifle(heavy = false): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = heavy ? 0.2 : 0.14;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1650, now);
-    bp.frequency.exponentialRampToValueAtTime(320, now + dur);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.32, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(bp).connect(gain).connect(ctx.destination);
-    noise.start(now);
-    noise.stop(now + dur);
-
-    const osc = ctx.createOscillator();
-    const og = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(260, now);
-    osc.frequency.exponentialRampToValueAtTime(52, now + 0.11);
-    og.gain.setValueAtTime(0.24, now);
-    og.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-    osc.connect(og).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.13);
-  }
-
-  public playSwatSmg(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const dur = 0.065;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, dur);
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 950 + Math.random() * 240;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    noise.connect(hp).connect(gain).connect(ctx.destination);
-    noise.start(now);
-    noise.stop(now + dur);
-  }
-
-  public playSwatShieldSlam(heavy = true): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(heavy ? 185 : 220, now);
-    osc.frequency.exponentialRampToValueAtTime(42, now + 0.2);
-    gain.gain.setValueAtTime(heavy ? 0.34 : 0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.23);
-  }
-
-  public playSwatTaser(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(620, now);
-    osc.frequency.linearRampToValueAtTime(1280, now + 0.08);
-    osc.frequency.linearRampToValueAtTime(480, now + 0.2);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.23);
-  }
-
-  public playSwatReload(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (let i = 0; i < 2; i++) {
-      const t = now + i * 0.11;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(i === 0 ? 780 : 1120, t);
-      gain.gain.setValueAtTime(0.09, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.06);
-    }
-  }
-
-  public playWallCrash(shattered: boolean): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    // Heavy low basalt crunch + bright shard ring
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(shattered ? 150 : 120, now);
-    osc.frequency.exponentialRampToValueAtTime(28, now + (shattered ? 0.32 : 0.2));
-    gain.gain.setValueAtTime(shattered ? 0.36 : 0.26, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (shattered ? 0.34 : 0.22));
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.35);
-
-    if (shattered) {
-      const shimmer = ctx.createOscillator();
-      const sGain = ctx.createGain();
-      shimmer.type = 'triangle';
-      shimmer.frequency.setValueAtTime(920, now + 0.02);
-      shimmer.frequency.exponentialRampToValueAtTime(260, now + 0.28);
-      sGain.gain.setValueAtTime(0.16, now + 0.02);
-      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-      shimmer.connect(sGain).connect(ctx.destination);
-      shimmer.start(now + 0.02);
-      shimmer.stop(now + 0.31);
-    }
-  }
-
-  public playStyleUp(gradeIdx: number): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const baseFreq = 440 + Math.min(6, gradeIdx) * 115;
-    for (let i = 0; i < 2; i++) {
-      const t = now + i * 0.06;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = gradeIdx >= 4 ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(i === 0 ? baseFreq : baseFreq * 1.25, t);
-      gain.gain.setValueAtTime(gradeIdx >= 5 ? 0.16 : 0.12, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.19);
-    }
-  }
-
-  public playFinisherCut(climax: boolean): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    // Sub-bass air compression drop
-    const sub = ctx.createOscillator();
-    const subGain = ctx.createGain();
-    sub.type = 'sine';
-    sub.frequency.setValueAtTime(climax ? 140 : 95, now);
-    sub.frequency.exponentialRampToValueAtTime(24, now + (climax ? 0.45 : 0.22));
-    subGain.gain.setValueAtTime(climax ? 0.42 : 0.26, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + (climax ? 0.48 : 0.24));
-    sub.connect(subGain).connect(ctx.destination);
-    sub.start(now);
-    sub.stop(now + (climax ? 0.5 : 0.25));
-
-    // Razor anime ink-blade cleave
-    const blade = ctx.createOscillator();
-    const bGain = ctx.createGain();
-    blade.type = 'sawtooth';
-    blade.frequency.setValueAtTime(climax ? 2100 : 1450, now);
-    blade.frequency.exponentialRampToValueAtTime(180, now + (climax ? 0.26 : 0.14));
-    bGain.gain.setValueAtTime(climax ? 0.22 : 0.15, now);
-    bGain.gain.exponentialRampToValueAtTime(0.001, now + (climax ? 0.28 : 0.15));
-    blade.connect(bGain).connect(ctx.destination);
-    blade.start(now);
-    blade.stop(now + (climax ? 0.29 : 0.16));
-  }
+    return this.heroSfxHost;
+  }
+
+  // ==================== HERO-SPECIFIC SFX DELEGATORS ====================
+  public playSkillE(): void { w0_playSkillE(this.getHeroSfxHost()); }
+  public playUltimateCharge(): void { w0_playUltimateCharge(this.getHeroSfxHost()); }
+  public playUltimateBlast(): void { w0_playUltimateBlast(this.getHeroSfxHost()); }
+  public playSwordSummon(): void { w0_playSwordSummon(this.getHeroSfxHost()); }
+  public playAlkoneStab(heavy = false): void { w0_playAlkoneStab(this.getHeroSfxHost(), heavy); }
+  public playDaggerThrow(): void { w0_playDaggerThrow(this.getHeroSfxHost()); }
+  public playBlink(): void { w0_playBlink(this.getHeroSfxHost()); }
+  public playAlkoneBloodRage(): void { w0_playAlkoneBloodRage(this.getHeroSfxHost()); }
+  public playGunshot(heavy = false): void { w0_playGunshot(this.getHeroSfxHost(), heavy); }
+  public playCoinToss(): void { w0_playCoinToss(this.getHeroSfxHost()); }
+  public playCoinRicochet(): void { w0_playCoinRicochet(this.getHeroSfxHost()); }
+  public playHighNoonBell(): void { w0_playHighNoonBell(this.getHeroSfxHost()); }
+  public playChainWhip(heavy = false): void { w0_playChainWhip(this.getHeroSfxHost(), heavy); }
+  public playFireSpear(): void { w0_playFireSpear(this.getHeroSfxHost()); }
+  public playSakuraBurst(): void { w0_playSakuraBurst(this.getHeroSfxHost()); }
+  public playChindPetalSlash(): void { w0_playChindPetalSlash(this.getHeroSfxHost()); }
+  public playGrabThrow(): void { w0_playGrabThrow(this.getHeroSfxHost()); }
+  public playPouchThrow(): void { w0_playPouchThrow(this.getHeroSfxHost()); }
+  public playLightningBeam(): void { w0_playLightningBeam(this.getHeroSfxHost()); }
+  public playStaffSlam(): void { w0_playStaffSlam(this.getHeroSfxHost()); }
+  public playThunderStrike(): void { w0_playThunderStrike(this.getHeroSfxHost()); }
+  public playKazetsuWindSlash(heavy = false): void { w1_playKazetsuWindSlash(this.getHeroSfxHost(), heavy); }
+  public playKazetsuWindDash(): void { w1_playKazetsuWindDash(this.getHeroSfxHost()); }
+  public playKazetsuTyphoon(): void { w1_playKazetsuTyphoon(this.getHeroSfxHost()); }
+  public playGNyxThreadWhip(heavy = false): void { w1_playGNyxThreadWhip(this.getHeroSfxHost(), heavy); }
+  public playGNyxPuppetYank(): void { w1_playGNyxPuppetYank(this.getHeroSfxHost()); }
+  public playGNyxStageQ(): void { w1_playGNyxStageQ(this.getHeroSfxHost()); }
+  public playJuraenLance(heavy = false): void { w1_playJuraenLance(this.getHeroSfxHost(), heavy); }
+  public playJuraenDagger(): void { w1_playJuraenDagger(this.getHeroSfxHost()); }
+  public playJuraenPressureShot(heavy = false): void { w1_playJuraenPressureShot(this.getHeroSfxHost(), heavy); }
+  public playJuraenTransform(): void { w1_playJuraenTransform(this.getHeroSfxHost()); }
+  public playJuraenHookBlast(): void { w1_playJuraenHookBlast(this.getHeroSfxHost()); }
+  public playJuraenSpearQ(): void { w1_playJuraenSpearQ(this.getHeroSfxHost()); }
+  public playMujinkafuVoidSlash(heavy = false): void { w1_playMujinkafuVoidSlash(this.getHeroSfxHost(), heavy); }
+  public playMujinkafuSheathe(): void { w1_playMujinkafuSheathe(this.getHeroSfxHost()); }
+  public playMujinkafuVoidStep(): void { w1_playMujinkafuVoidStep(this.getHeroSfxHost()); }
+  public playMujinkafuUltQ(): void { w1_playMujinkafuUltQ(this.getHeroSfxHost()); }
+  public playTakayoPunch(heavy = false): void { w1_playTakayoPunch(this.getHeroSfxHost(), heavy); }
+  public playTakayoGrabSlam(): void { w1_playTakayoGrabSlam(this.getHeroSfxHost()); }
+  public playTakayoMissile(): void { w1_playTakayoMissile(this.getHeroSfxHost()); }
+  public playTakayoRobotRoar(): void { w1_playTakayoRobotRoar(this.getHeroSfxHost()); }
+  public playOceanorTridentSlash(heavy = false): void { w1_playOceanorTridentSlash(this.getHeroSfxHost(), heavy); }
+  public playOceanorLightning(): void { w1_playOceanorLightning(this.getHeroSfxHost()); }
+  public playOceanorSharkRoar(): void { w1_playOceanorSharkRoar(this.getHeroSfxHost()); }
+  public playOceanorSplash(): void { w1_playOceanorSplash(this.getHeroSfxHost()); }
+  public playFirecrackerPop(big = false): void { w2_playFirecrackerPop(this.getHeroSfxHost(), big); }
+  public playFireworkLaunch(): void { w2_playFireworkLaunch(this.getHeroSfxHost()); }
+  public playFireworkBurst(): void { w2_playFireworkBurst(this.getHeroSfxHost()); }
+  public playKenseiNodachi(heavy = false): void { w2_playKenseiNodachi(this.getHeroSfxHost(), heavy); }
+  public playKenseiVacuumSlash(heavy = false): void { w2_playKenseiVacuumSlash(this.getHeroSfxHost(), heavy); }
+  public playKenseiParry(): void { w2_playKenseiParry(this.getHeroSfxHost()); }
+  public playKenseiDomain(): void { w2_playKenseiDomain(this.getHeroSfxHost()); }
+  public playChronosCast(): void { w2_playChronosCast(this.getHeroSfxHost()); }
+  public playChronosRewind(): void { w2_playChronosRewind(this.getHeroSfxHost()); }
+  public playChronosTimeStop(): void { w2_playChronosTimeStop(this.getHeroSfxHost()); }
+  public playChronosShatter(): void { w2_playChronosShatter(this.getHeroSfxHost()); }
+  public playNagozaeShadowSlash(heavy = false): void { w2_playNagozaeShadowSlash(this.getHeroSfxHost(), heavy); }
+  public playNagozaeKunai(): void { w2_playNagozaeKunai(this.getHeroSfxHost()); }
+  public playNagozaeSwap(): void { w2_playNagozaeSwap(this.getHeroSfxHost()); }
+  public playNagozaeUlt(): void { w2_playNagozaeUlt(this.getHeroSfxHost()); }
+  public playZhiMingSwordSlash(heavy = false): void { w2_playZhiMingSwordSlash(this.getHeroSfxHost(), heavy); }
+  public playZhiMingBreath(): void { w2_playZhiMingBreath(this.getHeroSfxHost()); }
+  public playZhiMingIgnite(): void { w2_playZhiMingIgnite(this.getHeroSfxHost()); }
+  public playZhiMingDragonRoar(): void { w2_playZhiMingDragonRoar(this.getHeroSfxHost()); }
+  public playHeroBasicAttack(heroId: CharacterId, heavy = false, comboStep = 1, maxDurationSec?: number): void { w2_playHeroBasicAttack(this.getHeroSfxHost(), heroId, heavy, comboStep, maxDurationSec); }
+  public playHeroBurst(heroId: CharacterId): void { w2_playHeroBurst(this.getHeroSfxHost(), heroId); }
+  public playSwatRifle(heavy = false): void { w2_playSwatRifle(this.getHeroSfxHost(), heavy); }
+  public playSwatSmg(): void { w2_playSwatSmg(this.getHeroSfxHost()); }
+  public playSwatShieldSlam(heavy = true): void { w2_playSwatShieldSlam(this.getHeroSfxHost(), heavy); }
+  public playSwatTaser(): void { w2_playSwatTaser(this.getHeroSfxHost()); }
+  public playSwatReload(): void { w2_playSwatReload(this.getHeroSfxHost()); }
+  public playWallCrash(shattered: boolean): void { w2_playWallCrash(this.getHeroSfxHost(), shattered); }
+  public playStyleUp(gradeIdx: number): void { w2_playStyleUp(this.getHeroSfxHost(), gradeIdx); }
+  public playFinisherCut(climax: boolean): void { w2_playFinisherCut(this.getHeroSfxHost(), climax); }
 }
 
 export const sound = new SoundEngine();

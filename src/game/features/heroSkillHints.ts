@@ -531,20 +531,20 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
       ];
 
     case 'centone': {
-      const active = (s.centonePylonRemaining ?? 0) > 0;
-      const cd = s.centonePylonCooldown ?? 0;
+      const active = (s.centoneOverdriveRemaining ?? 0) > 0;
+      const cd = s.centoneRCooldown ?? 0;
       return [
         {
-          id: 'centone.pylonR',
+          id: 'centone.overdriveR',
           keyLabel: 'R',
           action: 'skillR',
-          label: active ? 'NỔ TRỤ!' : 'TRỤ ÂM',
+          label: active ? 'QUÁ TẢI!' : 'HÒA TẤU',
           title:
-            'Đặt Trụ Cộng Hưởng (7s · Lv.4: 8.5s): mở rộng vùng +28% ST & dội âm khi đòn bắn xuyên trụ. Bấm [R] lần 2 để kích nổ AoE (Choáng 0.8s; Boss chậm 25%).',
+            'Đại Hòa Tấu Phá Giáp (11s): tụ 0.18s bắn 3 tia hội tụ theo chuột (-7°/0°/+7°, +20% Xuyên Giáp thêm, 35% ST chuẩn; trúng ≥2 tia nổ Vỡ Âm Phá Giáp choáng 0.7s / Boss chậm 25%) và bật Quá Tải Âm Tần 4.5s (+18% tốc đánh, Cộng Hưởng mọi cự ly).',
           icon: 'sparkle',
           iconColor: active ? '#78fff4' : cd > 0 ? '#94a3b8' : '#c084fc',
           highlight: active ? 'ready-ult' : cd <= 0 ? 'air-ready' : '',
-          overlayText: active ? `${s.centonePylonRemaining}s` : cd > 0 ? `${cd}s` : undefined,
+          overlayText: active ? `${s.centoneOverdriveRemaining}s` : cd > 0 ? `${cd}s` : undefined,
         },
       ];
     }
