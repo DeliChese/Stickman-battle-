@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Stickman Battle">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#450a14"/>
+      <stop offset="45%" stop-color="#170815"/>
+      <stop offset="100%" stop-color="#070812"/>
+    </radialGradient>
+    <radialGradient id="coronaGlow" cx="54%" cy="42%" r="46%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.62"/>
+      <stop offset="30%" stop-color="#f97316" stop-opacity="0.46"/>
+      <stop offset="56%" stop-color="#dc2626" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="eclipseRing" x1="16%" y1="86%" x2="84%" y2="14%">
+      <stop offset="0%" stop-color="#7f1d1d"/>
+      <stop offset="28%" stop-color="#dc2626"/>
+      <stop offset="64%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#fef08a"/>
+    </linearGradient>
+    <linearGradient id="arcGrad" x1="10%" y1="80%" x2="92%" y2="18%">
+      <stop offset="0%" stop-color="#991b1b" stop-opacity="0"/>
+      <stop offset="26%" stop-color="#dc2626" stop-opacity="0.88"/>
+      <stop offset="62%" stop-color="#f97316"/>
+      <stop offset="88%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="bladeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="55%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fef08a"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.7"/>
+      <stop offset="48%" stop-color="#dc2626" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.5"/>
+    </linearGradient>
+    <clipPath id="rounded">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#rounded)">
+    <!-- Obsidian background -->
+    <rect width="512" height="512" fill="url(#bgGlow)"/>
+    <circle cx="268" cy="218" r="235" fill="url(#coronaGlow)"/>
+
+    <!-- Bold crimson-gold eclipse ring -->
+    <circle cx="256" cy="240" r="168" fill="url(#eclipseRing)"/>
+    <!-- Upper-right solar flare -->
+    <circle cx="364" cy="128" r="52" fill="#fef08a" fill-opacity="0.44"/>
+    <circle cx="372" cy="122" r="22" fill="#ffffff" fill-opacity="0.82"/>
+
+    <!-- Eclipsed dark sun core -->
+    <circle cx="240" cy="256" r="144" fill="#08070f"/>
+    <circle cx="240" cy="256" r="144" fill="none" stroke="#ef4444" stroke-width="3" stroke-opacity="0.38"/>
+
+    <!-- Sweeping curved energy arc (outer slash trail) -->
+    <path d="M 96 364 Q 282 406 420 118 Q 312 316 96 364 Z" fill="url(#arcGrad)"/>
+
+    <!-- Stickman warrior (heroic forward lunge) -->
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <!-- Dynamic crimson headband scarf -->
+      <path d="M 244 176 Q 178 148 112 166 Q 158 178 214 190 Z" fill="#ef4444"/>
+      <path d="M 234 186 Q 176 190 128 226 Q 168 208 222 198 Z" fill="#b91c1c"/>
+
+      <!-- Dark silhouette separation halo -->
+      <g stroke="#08070f" stroke-width="32">
+        <line x1="256" y1="202" x2="228" y2="300"/>
+        <line x1="228" y1="300" x2="182" y2="346"/>
+        <line x1="182" y1="346" x2="144" y2="404"/>
+        <line x1="228" y1="300" x2="294" y2="338"/>
+        <line x1="294" y1="338" x2="314" y2="404"/>
+        <line x1="248" y1="224" x2="188" y2="262"/>
+        <line x1="248" y1="224" x2="314" y2="218"/>
+      </g>
+
+      <!-- Katana blade (tapered razor curved silhouette) -->
+      <path d="M 304 222 L 436 86 Q 406 142 318 232 Z" fill="#08070f" stroke="#08070f" stroke-width="10" stroke-linejoin="round"/>
+      <path d="M 306 220 L 434 88 Q 404 140 318 230 Z" fill="url(#bladeGrad)"/>
+      <!-- Golden hilt & crossguard -->
+      <line x1="286" y1="242" x2="310" y2="218" stroke="#f59e0b" stroke-width="12"/>
+      <line x1="298" y1="208" x2="326" y2="236" stroke="#f59e0b" stroke-width="9"/>
+
+      <!-- Luminous stickman body (slightly tilted, powerful stance) -->
+      <g stroke="#f8fafc" stroke-width="19">
+        <!-- Neck + Spine -->
+        <line x1="256" y1="202" x2="228" y2="300"/>
+        <!-- Rear leg braced -->
+        <line x1="228" y1="300" x2="182" y2="346"/>
+        <line x1="182" y1="346" x2="144" y2="404"/>
+        <!-- Front lunging leg -->
+        <line x1="228" y1="300" x2="294" y2="338"/>
+        <line x1="294" y1="338" x2="314" y2="404"/>
+        <!-- Rear arm -->
+        <line x1="248" y1="224" x2="188" y2="262"/>
+        <!-- Sword arm -->
+        <line x1="248" y1="224" x2="314" y2="218"/>
+      </g>
+
+      <!-- Head (connected firmly onto neck) -->
+      <circle cx="262" cy="176" r="32" fill="#f8fafc" stroke="#08070f" stroke-width="7"/>
+      <!-- Fierce crimson eye glint -->
+      <polygon points="264,170 288,175 268,181" fill="#dc2626"/>
+    </g>
+
+    <!-- Subtle ember sparks -->
+    <circle cx="408" cy="162" r="4.5" fill="#fef08a" opacity="0.9"/>
+    <circle cx="144" cy="118" r="4" fill="#fef08a" opacity="0.8"/>
+    <circle cx="386" cy="348" r="5" fill="#f97316" opacity="0.85"/>
+    <circle cx="118" cy="306" r="3.5" fill="#ef4444" opacity="0.85"/>
+
+    <!-- Refined inset border -->
+    <rect x="4" y="4" width="504" height="504" rx="108" fill="none" stroke="url(#borderGrad)" stroke-width="6"/>
+  </g>
+</svg>

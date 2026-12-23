@@ -1,0 +1,69 @@
+name: Publish Client Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'plans/**'
+      - 'docs/**'
+      - '*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-client-release
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Pack client release and launcher
+        env:
+          STICKMAN_RELEASE_REPO: ${{ github.repository }}
+          STICKMAN_RELEASE_TAG: client-latest
+        run: node scripts/packClientRelease.mjs
+
+      - name: Upload assets to GitHub Release (client-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: client-latest
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Ban cap nhat tu dong tu nhanh main (commit ${SHORT_SHA}). Tai StickmanBattle-Launcher.zip de choi lan dau; nguoi da cai se tu dong cap nhat khi mo game."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release/stickman-battle-bundle.zip \
+              release/release-manifest.json \
+              release/StickmanBattle-Launcher.zip \
+              --clobber
+            gh release edit "$TAG" \
+              --title "Stickman Battle • Ban moi nhat (${SHORT_SHA})" \
+              --notes "$NOTES"
+          else
+            gh release create "$TAG" \
+              release/stickman-battle-bundle.zip \
+              release/release-manifest.json \
+              release/StickmanBattle-Launcher.zip \
+              --title "Stickman Battle • Ban moi nhat (${SHORT_SHA})" \
+              --notes "$NOTES" \
+              --latest
+          fi

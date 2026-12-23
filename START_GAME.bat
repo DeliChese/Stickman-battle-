@@ -1,9 +1,15 @@
 @echo off
 setlocal
+chcp 65001 >nul
 cd /d "%~dp0"
 
+set "PORT=47200"
+set "GAME_URL=http://stickman.localhost:%PORT%"
+set "HEALTH_URL=http://127.0.0.1:%PORT%"
+
 echo ==============================================
-echo    STICKMAN BATTLE - Khoi dong web app
+echo    STICKMAN BATTLE - Dev Server
+echo    Dia chi: %GAME_URL%
 echo ==============================================
 echo.
 
@@ -40,11 +46,27 @@ if errorlevel 1 (
 )
 
 :run
-echo Khoi dong Vite dev server...
-echo Se tu mo trinh duyet khi server san sang.
+echo Khoi dong Vite dev server tai %GAME_URL% ...
+echo Se tu mo cua so ung dung khi server san sang.
 echo Nhan Ctrl+C hoac dong cua so nay de tat server.
 echo.
 
-call npm run dev -- --open
+rem Cho server san sang o tien trinh phu roi mo cua so ung dung rieng
+start "" /b powershell -NoProfile -WindowStyle Hidden -Command ^
+  "$health='%HEALTH_URL%'; $url='%GAME_URL%'; " ^
+  "for ($i=0; $i -lt 120; $i++) { " ^
+  "  try { $null = Invoke-WebRequest -Uri $health -UseBasicParsing -TimeoutSec 1; break } catch { Start-Sleep -Milliseconds 250 } " ^
+  "} " ^
+  "$cands = @(" ^
+  "  (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe')," ^
+  "  (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe')," ^
+  "  (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe')," ^
+  "  (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe')," ^
+  "  (Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe')" ^
+  "); " ^
+  "$browser = $cands | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1; " ^
+  "if ($browser) { Start-Process -FilePath $browser -ArgumentList ('--app=' + $url) } else { Start-Process $url }"
+
+call npm run dev
 
 endlocal

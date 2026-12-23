@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 3000",
+    "dev": "vite --host 0.0.0.0 --port 47200",
     "build": "tsc -b && vite build",
     "build:quiet": "node scripts/runQuietCommand.mjs build",
     "lint": "eslint src",
@@ -12,10 +12,13 @@
     "check:docs": "node --import ./tests/registerTypeScript.mjs scripts/checkDocsSync.mjs",
     "docs:sync-tables": "node --import ./tests/registerTypeScript.mjs scripts/syncDocTables.mjs",
     "ai:index": "node scripts/generateAiIndex.mjs",
+    "brand:generate": "node scripts/generateBrandAssets.mjs",
+    "release:pack": "node scripts/packClientRelease.mjs",
+    "start:standalone": "node server/standaloneServer.mjs",
     "test": "node --import ./tests/registerTypeScript.mjs --test tests/*.test.mjs",
     "test:quiet": "node --import ./tests/registerTypeScript.mjs scripts/runTestsQuiet.mjs",
     "test:fast": "node --import ./tests/registerTypeScript.mjs scripts/runTestsQuiet.mjs",
-    "preview": "vite preview --host 0.0.0.0 --port 3000"
+    "preview": "vite preview --host 0.0.0.0 --port 47200"
   },
   "dependencies": {
     "@esotericsoftware/spine-pixi-v8": "^4.3.14",

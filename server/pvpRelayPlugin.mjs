@@ -983,9 +983,9 @@ export function pvpLocalRelayPlugin() {
 
   function attachToServer(httpServer, middlewares) {
     middlewares.use('/api/pvp-network', (req, res) => {
-      const hostHeader = req.headers.host || 'localhost:3000';
+      const hostHeader = req.headers.host || 'stickman.localhost:47200';
       const portMatch = String(hostHeader).match(/:(\d+)$/);
-      const port = portMatch ? Number(portMatch[1]) : 3000;
+      const port = portMatch ? Number(portMatch[1]) : 47200;
       const body = JSON.stringify({
         lanIps: getLanIps(),
         port,
@@ -997,9 +997,9 @@ export function pvpLocalRelayPlugin() {
     });
 
     middlewares.use('/api/coop-network', (req, res) => {
-      const hostHeader = req.headers.host || 'localhost:3000';
+      const hostHeader = req.headers.host || 'stickman.localhost:47200';
       const portMatch = String(hostHeader).match(/:(\d+)$/);
-      const port = portMatch ? Number(portMatch[1]) : 3000;
+      const port = portMatch ? Number(portMatch[1]) : 47200;
       res.setHeader('Content-Type', 'application/json');
       res.setHeader('Cache-Control', 'no-store');
       res.end(

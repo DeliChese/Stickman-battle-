@@ -1,0 +1,12 @@
+STICKMAN BATTLE • KỶ NGUYÊN NHẬT THỰC
+=======================================
+
+1. Giải nén toàn bộ file trong gói này ra 1 thư mục.
+2. Mở file "StickmanBattle.bat".
+3. Lần đầu chạy cần có Internet (~30–60 giây) để tự tải Node.js Portable, game và tự tạo icon "Stickman Battle" có logo ngoài màn hình Desktop (không cần cài gì thêm, không cần quyền Admin).
+4. Các lần sau chỉ cần bấm icon "Stickman Battle" ngoài Desktop:
+   - Có mạng: tự kiểm tra và cập nhật bản mới nhất (tài khoản và tiến trình giữ nguyên).
+   - Mất mạng: vẫn mở chơi Offline và lưu tài khoản bình thường.
+   - Đóng cửa sổ đen khi chơi xong để tắt máy chủ game.
+
+Địa chỉ game: http://stickman.localhost:47200

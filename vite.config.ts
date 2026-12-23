@@ -10,13 +10,13 @@ export default defineConfig({
     include: ['pixi.js', '@esotericsoftware/spine-pixi-v8', 'gsap', 'lucide-react', 'recharts'],
   },
   server: {
-    port: 3000,
+    port: 47200,
     host: '0.0.0.0',
     allowedHosts: true,
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/stickman-accounts.sqlite*'] },
   },
   preview: {
-    port: 3000,
+    port: 47200,
     host: '0.0.0.0',
     allowedHosts: true,
   },

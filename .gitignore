@@ -1,5 +1,6 @@
 node_modules
 dist/
+release/
 tsconfig.tsbuildinfo
 plans/design-depth-plan.md
 
