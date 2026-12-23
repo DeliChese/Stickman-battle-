@@ -197,30 +197,76 @@ export function SettingsDialog({
   );
 }
 
-export function ProfileDialog({ progress, staticWebMode = false, onOpenMailbox, onExit, onClose }: {
+export function ProfileDialog({ progress, staticWebMode = false, onOpenMailbox, onUsernameUpdated, onExit, onClose }: {
   progress: SyncAccountProgress | null;
   staticWebMode?: boolean;
   onOpenMailbox?: () => void;
+  onUsernameUpdated?: (nextName: string) => void;
   onExit: () => void;
   onClose: () => void;
 }) {
   if (progress?.backend === 'supabase') {
-    return <CloudAccountProfile progress={progress} onOpenMailbox={onOpenMailbox} onExit={onExit} onClose={onClose} />;
+    return (
+      <CloudAccountProfile
+        progress={progress}
+        onOpenMailbox={onOpenMailbox}
+        onUsernameUpdated={onUsernameUpdated}
+        onExit={onExit}
+        onClose={onClose}
+      />
+    );
   }
   if (progress) return <AccountProfile progress={progress} onExit={onExit} onClose={onClose} />;
   return <LocalBrowserProfile staticWebMode={staticWebMode} onExit={onExit} onClose={onClose} />;
 }
 
-function CloudAccountProfile({ progress, onOpenMailbox, onExit, onClose }: {
+function CloudAccountProfile({ progress, onOpenMailbox, onUsernameUpdated, onExit, onClose }: {
   progress: SyncAccountProgress;
   onOpenMailbox?: () => void;
+  onUsernameUpdated?: (nextName: string) => void;
   onExit: () => void;
   onClose: () => void;
 }) {
   useSyncExternalStore(progress.subscribe, progress.getStatus);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(progress.profile.username);
+  const [newPassword, setNewPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+
+  async function saveProfileChanges(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const done: string[] = [];
+      const trimmedName = draftName.trim();
+      if (trimmedName && trimmedName !== progress.profile.username && progress.updateUsername) {
+        const updated = await progress.updateUsername(trimmedName);
+        setDraftName(updated);
+        onUsernameUpdated?.(updated);
+        done.push(`đổi tên thành "${updated}"`);
+      }
+      if (newPassword.length > 0 && progress.updatePassword) {
+        await progress.updatePassword(newPassword);
+        setNewPassword('');
+        done.push('cập nhật mật khẩu');
+      }
+      if (done.length === 0) {
+        setNotice('Không có thay đổi nào để lưu.');
+      } else {
+        setNotice(`Đã ${done.join(' và ')} thành công!`);
+        setEditing(false);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Chưa thể cập nhật thông tin tài khoản.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function exportSaveFile() {
     try {
@@ -283,29 +329,91 @@ function CloudAccountProfile({ progress, onOpenMailbox, onExit, onClose }: {
         <p role="status">{progress.statusMessage}</p>
         {notice && <p className="account-notice-ok" role="status">{notice}</p>}
         {error && <p className="account-error" role="alert">{error}</p>}
-        <div className="account-actions">
-          <button
-            type="button"
-            className="account-button primary"
-            disabled={busy || progress.offlineOnly}
-            onClick={() => {
-              if (onOpenMailbox) {
-                onClose();
-                onOpenMailbox();
-              } else {
-                void syncAndCheckGrants();
-              }
-            }}
-          >
-            <Gift size={17} /> Mở Hòm Thư &amp; Gift Code
-          </button>
-          <button type="button" className="account-button" disabled={busy} onClick={exportSaveFile}>
-            <Download size={17} /> Sao lưu (.json)
-          </button>
-          <button type="button" className="account-button" disabled={busy} onClick={() => void logout()}>
-            <LogOut size={17} /> Đăng xuất
-          </button>
-        </div>
+        {editing ? (
+          <form className="account-form" onSubmit={(e) => void saveProfileChanges(e)}>
+            <div className="account-field">
+              <label htmlFor="cloud-edit-username">Tên trong game (3–24 ký tự)</label>
+              <input
+                id="cloud-edit-username"
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                minLength={3}
+                maxLength={24}
+                required
+                spellCheck={false}
+              />
+            </div>
+            <div className="account-field">
+              <label htmlFor="cloud-edit-password">Mật khẩu mới (để trống nếu không đổi)</label>
+              <input
+                id="cloud-edit-password"
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                maxLength={128}
+                placeholder="Tối thiểu 8 ký tự"
+              />
+            </div>
+            <div className="account-actions">
+              <button
+                type="button"
+                className="account-button"
+                disabled={busy}
+                onClick={() => {
+                  setDraftName(progress.profile.username);
+                  setNewPassword('');
+                  setError('');
+                  setEditing(false);
+                }}
+              >
+                Hủy
+              </button>
+              <button type="submit" className="account-button primary" disabled={busy}>
+                {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="account-actions">
+            <button
+              type="button"
+              className="account-button primary"
+              disabled={busy || progress.offlineOnly}
+              onClick={() => {
+                if (onOpenMailbox) {
+                  onClose();
+                  onOpenMailbox();
+                } else {
+                  void syncAndCheckGrants();
+                }
+              }}
+            >
+              <Gift size={17} /> Mở Hòm Thư &amp; Gift Code
+            </button>
+            <button
+              type="button"
+              className="account-button"
+              disabled={busy || progress.offlineOnly}
+              onClick={() => {
+                setDraftName(progress.profile.username);
+                setNewPassword('');
+                setError('');
+                setNotice('');
+                setEditing(true);
+              }}
+            >
+              <KeyRound size={17} /> Đổi tên / Mật khẩu
+            </button>
+            <button type="button" className="account-button" disabled={busy} onClick={exportSaveFile}>
+              <Download size={17} /> Sao lưu (.json)
+            </button>
+            <button type="button" className="account-button" disabled={busy} onClick={() => void logout()}>
+              <LogOut size={17} /> Đăng xuất
+            </button>
+          </div>
+        )}
       </div>
     </LobbyDialog>
   );

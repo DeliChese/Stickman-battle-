@@ -143,15 +143,33 @@ function sanitizeUsername(raw: string, fallbackEmail?: string): string {
   return `Player_${randomWriteId().slice(0, 4)}`;
 }
 
-function translateAuthError(message: string): string {
-  const lower = message.toLowerCase();
-  if (lower.includes('invalid login credentials')) return 'Email hoặc mật khẩu không đúng.';
-  if (lower.includes('email not confirmed')) return 'Tài khoản chưa xác nhận email. Hãy kiểm tra hộp thư của bạn.';
-  if (lower.includes('user already registered')) return 'Email này đã được đăng ký.';
-  if (lower.includes('password should be at least')) return 'Mật khẩu cần tối thiểu 6 ký tự (khuyến nghị 8+).';
-  if (lower.includes('unable to validate email')) return 'Địa chỉ email không hợp lệ.';
-  if (lower.includes('rate limit') || lower.includes('too many requests')) return 'Thao tác quá nhanh. Hãy thử lại sau ít phút.';
-  if (lower.includes('failed to fetch') || lower.includes('network')) return 'Không kết nối được tới Supabase. Hãy kiểm tra mạng.';
+export function translateAuthError(message: string, code?: string): string {
+  const lower = (message || '').toLowerCase();
+  const normCode = (code || '').toLowerCase();
+  if (normCode === 'over_email_send_rate_limit' || lower.includes('email rate limit')) {
+    return 'Máy chủ email xác nhận đang chạm giới hạn (2 email/giờ của gói Supabase Free). Hãy tắt "Confirm email" trong Supabase Auth để tạo tài khoản và vào chơi ngay, hoặc thử lại sau.';
+  }
+  if (normCode === 'over_request_rate_limit' || lower.includes('too many requests') || lower.includes('rate limit')) {
+    return 'Hệ thống đang tạm giới hạn số yêu cầu. Hãy đợi khoảng 1 phút rồi thử lại.';
+  }
+  if (normCode === 'invalid_credentials' || lower.includes('invalid login credentials')) {
+    return 'Email hoặc mật khẩu không đúng.';
+  }
+  if (normCode === 'email_not_confirmed' || lower.includes('email not confirmed')) {
+    return 'Tài khoản chưa xác nhận email. Hãy kiểm tra hộp thư (hoặc thư rác), hoặc nhờ Admin xác nhận trên Supabase.';
+  }
+  if (normCode === 'user_already_exists' || lower.includes('user already registered')) {
+    return 'Email này đã được đăng ký.';
+  }
+  if (lower.includes('password should be at least')) {
+    return 'Mật khẩu cần tối thiểu 6 ký tự (khuyến nghị 8+).';
+  }
+  if (lower.includes('unable to validate email')) {
+    return 'Địa chỉ email không hợp lệ.';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('network')) {
+    return 'Không kết nối được tới Supabase. Hãy kiểm tra mạng.';
+  }
   return message || 'Thao tác tài khoản đám mây thất bại.';
 }
 
@@ -482,6 +500,57 @@ export class SupabaseAccountProgress implements SyncAccountProgress {
     };
   };
 
+  updateUsername = async (nextUsername: string): Promise<string> => {
+    if (this.offlineOnly) {
+      throw new Error('Cần kết nối mạng để đổi tên hiển thị.');
+    }
+    const cleaned = nextUsername.trim().replace(/[^a-zA-Z0-9 _-]/g, '');
+    if (cleaned.length < 3 || cleaned.length > 24) {
+      throw new Error('Tên trong game cần 3–24 ký tự (chữ không dấu, số, khoảng trắng, _ hoặc -).');
+    }
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('player_saves')
+      .update({ username: cleaned })
+      .eq('user_id', this.profile.id)
+      .select('username')
+      .single();
+    if (error) {
+      if ((error as { code?: string })?.code === '23505') {
+        throw new Error('Tên trong game này đã có người sử dụng.');
+      }
+      throw new Error(translateAuthError(error.message, (error as { code?: string })?.code));
+    }
+    const updatedName = String(data?.username || cleaned);
+    this.profile.username = updatedName;
+    saveLocalCache({
+      userId: this.profile.id,
+      username: updatedName,
+      email: this.email,
+      revision: this.revision,
+      lastWriteId: this.lastWriteId,
+      progress: this.latestSave,
+      dirty: Boolean(this.pendingWrite),
+      updatedAt: new Date().toISOString(),
+    });
+    for (const listener of this.listeners) listener();
+    return updatedName;
+  };
+
+  updatePassword = async (nextPassword: string): Promise<void> => {
+    if (this.offlineOnly) {
+      throw new Error('Cần kết nối mạng để đổi mật khẩu.');
+    }
+    if (nextPassword.length < 8 || nextPassword.length > 128) {
+      throw new Error('Mật khẩu mới cần từ 8 đến 128 ký tự.');
+    }
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.updateUser({ password: nextPassword });
+    if (error) {
+      throw new Error(translateAuthError(error.message, error.code));
+    }
+  };
+
   signOut = async (): Promise<void> => {
     if (!this.offlineOnly) {
       await this.flush();
@@ -771,7 +840,7 @@ export async function signInCloud(
     password,
   });
   if (error || !data.user) {
-    throw new Error(translateAuthError(error?.message ?? 'Đăng nhập thất bại.'));
+    throw new Error(translateAuthError(error?.message ?? 'Đăng nhập thất bại.', error?.code));
   }
   return hydrateCloudAccount(data.user);
 }
@@ -785,9 +854,20 @@ export async function signUpCloud(options: {
   | { needsEmailConfirmation: true; email: string }
   | { needsEmailConfirmation: false; account: SupabaseAccountProgress; grantSummaries: string[] }
 > {
-  const supabase = getSupabaseClient();
   const email = options.email.trim();
-  const username = sanitizeUsername(options.username, email);
+  const rawName = options.username.trim().replace(/[^a-zA-Z0-9 _-]/g, '');
+  if (rawName.length < 3 || rawName.length > 24) {
+    throw new Error('Tên trong game cần 3–24 ký tự (chữ không dấu, số, khoảng trắng, _ hoặc -).');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Địa chỉ email không hợp lệ.');
+  }
+  if (options.password.length < 8 || options.password.length > 128) {
+    throw new Error('Mật khẩu cần từ 8 đến 128 ký tự.');
+  }
+
+  const supabase = getSupabaseClient();
+  const username = sanitizeUsername(rawName, email);
   writeJson(`${PENDING_SIGNUP_PREFIX}${email.toLowerCase()}`, {
     username,
     importProgress: options.importProgress,
@@ -802,7 +882,7 @@ export async function signUpCloud(options: {
     },
   });
   if (error || !data.user) {
-    throw new Error(translateAuthError(error?.message ?? 'Không thể tạo tài khoản.'));
+    throw new Error(translateAuthError(error?.message ?? 'Không thể tạo tài khoản.', error?.code));
   }
   if (!data.session) {
     return { needsEmailConfirmation: true, email };
@@ -812,11 +892,15 @@ export async function signUpCloud(options: {
 }
 
 export async function requestCloudPasswordReset(email: string): Promise<void> {
+  const trimmed = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    throw new Error('Địa chỉ email không hợp lệ.');
+  }
   const supabase = getSupabaseClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+  const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
     redirectTo: typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined,
   });
-  if (error) throw new Error(translateAuthError(error.message));
+  if (error) throw new Error(translateAuthError(error.message, error.code));
 }
 
 export function resumeOfflineCloudProfile(): SupabaseAccountProgress | null {

@@ -3,6 +3,20 @@ import test from 'node:test';
 import { publicUrl } from '../src/utils/publicUrl.ts';
 import { AccountRequestError, isStaticWebModeError } from '../src/game/features/playerAccounts.ts';
 import { formatAppVersion } from '../src/game/features/appUpdates.ts';
+import { translateAuthError } from '../src/game/features/supabaseAccount.ts';
+
+test('translateAuthError distinguishes Supabase email rate limit from generic request rate limit', () => {
+  const emailLimit = translateAuthError('email rate limit exceeded', 'over_email_send_rate_limit');
+  assert.match(emailLimit, /email xác nhận/i);
+  assert.match(emailLimit, /Confirm email/i);
+  assert.doesNotMatch(emailLimit, /Thao tác quá nhanh/i);
+
+  const reqLimit = translateAuthError('rate limit exceeded', 'over_request_rate_limit');
+  assert.match(reqLimit, /1 phút/i);
+
+  const badCreds = translateAuthError('Invalid login credentials', 'invalid_credentials');
+  assert.match(badCreds, /Email hoặc mật khẩu không đúng/i);
+});
 
 test('formatAppVersion renders concise version and commit label', () => {
   assert.equal(formatAppVersion('0.1.0', '54ad496ef1'), 'v0.1.0 · 54ad496');

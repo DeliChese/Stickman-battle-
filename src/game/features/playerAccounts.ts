@@ -66,6 +66,8 @@ export interface SyncAccountProgress extends ProgressStorage {
   flush: () => Promise<boolean>;
   claimGrants?: () => Promise<{ appliedCount: number; summaries: string[]; nextSave?: PersistentSaveData }>;
   claimMailGrants?: (grants: readonly unknown[]) => Promise<{ appliedCount: number; summaries: string[]; nextSave?: PersistentSaveData }>;
+  updateUsername?: (nextUsername: string) => Promise<string>;
+  updatePassword?: (nextPassword: string) => Promise<void>;
   signOut?: () => Promise<void>;
 }
 

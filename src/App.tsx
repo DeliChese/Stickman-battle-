@@ -139,6 +139,11 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
   const [mailboxItems, setMailboxItems] = useState<AdminGrantRow[]>([]);
   const [mailboxLoading, setMailboxLoading] = useState(false);
   const [isCloudAdmin, setIsCloudAdmin] = useState(false);
+  const [profileNameOverride, setProfileNameOverride] = useState<string | null>(null);
+
+  useEffect(() => {
+    setProfileNameOverride(null);
+  }, [progress?.profile.id]);
 
   const refreshMailbox = useCallback(async () => {
     if (!progress || progress.backend !== 'supabase' || progress.offlineOnly) {
@@ -482,7 +487,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           highestStyleRank={hud.highestStyleRank}
           souls={hud.souls}
           emeralds={hud.emeralds}
-          username={progress?.profile.username ?? 'Khách'}
+          username={profileNameOverride ?? progress?.profile.username ?? 'Khách'}
           bestiaryDiscoveredCount={bestiaryDiscoveredCount}
           chronicleUnlockedCount={chronicleUnlockedCount}
           coopBadgeText={coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}
@@ -520,6 +525,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
             setMailboxOpen(true);
             void refreshMailbox();
           }}
+          onUsernameUpdated={(nextName) => setProfileNameOverride(nextName)}
           onExit={onAccountExit}
           onClose={() => setLobbyDialog(null)}
         />
