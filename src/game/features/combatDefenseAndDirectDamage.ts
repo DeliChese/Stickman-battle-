@@ -3,6 +3,8 @@ import { Fighter } from '../engineTypes';
 import { TAKAYO_ROBOT_BONUS_MAGIC_ARMOR } from '../heroes/takayo';
 import { sound } from '../audio';
 import { STAGGER_DURATION_BOSS, STAGGER_DURATION_NORMAL, computePostureCrackDamage } from './combatFeel';
+import { ELITE_BREAK_STAGGER_SECONDS } from './eliteBattle';
+import { t } from '../../i18n/i18n';
 import { MAP_PHYSICS_CONFIG } from './mapPhysics';
 import { AttackSpec } from '../attacks';
 import { battleRandom } from './duelRandom';
@@ -73,28 +75,45 @@ export function cmbDef_applyEnemyPostureDamage(eng: StickmanGameEngine, target: 
   target.guardHp = Math.max(0, target.guardHp - (bonus ? Math.round(postureDmg * (1 + bonus)) : postureDmg));
   target.guardRegenDelay = target.isBoss ? 2.6 : 3.0;
   if (target.guardHp <= 0 && target.staggerTimer <= 0) {
-    target.staggerTimer = target.isBoss ? STAGGER_DURATION_BOSS : STAGGER_DURATION_NORMAL;
+    const isElite = Boolean(target.isEliteCommander && !target.isBoss);
+    target.staggerTimer = isElite
+      ? ELITE_BREAK_STAGGER_SECONDS
+      : target.isBoss
+      ? STAGGER_DURATION_BOSS
+      : STAGGER_DURATION_NORMAL;
+    target.guardRegenDelay = isElite ? 3.8 : target.isBoss ? 2.6 : 3.0;
     target.currentAttack = null;
     target.pendingEnemyAttack = null;
     target.telegraphTimer = 0;
     target.comboFollowupLeft = 0;
     target.state = 'hit';
     target.stateTime = 0;
-    target.stateDuration = 0.38;
-    target.vx = dir * (target.isBoss ? 190 : 320);
-    target.flashTimer = 0.22;
-    sound.playGuardBreak();
-    eng.vfx.spawnGuardBreak(target.x, target.y - 56 * target.scale);
-    eng.vfx.spawnAuraRing(target.x, target.y - 52 * target.scale, 0xfacc15, target.isBoss ? 185 : 135);
-    eng.vfx.spawnFloatingText(target.x, target.y - 122 * target.scale, 'PHÁ THẾ! +35% ST', 0xfacc15, 22);
-    eng.hitstopTimer = Math.max(eng.hitstopTimer, 0.095);
-    eng.combatFeel.addDirectionalImpact(dir, -0.25, 16, 12);
-    if (eng.phase === 'playing' && eng.mode !== 'pvp_local') {
-      const stRes = eng.styleFinisher.registerMove('posture_break', 130, 'PHÁ THẾ!', true);
-      if (stRes.promoted) sound.playStyleUp(eng.styleFinisher.getGradeIndex());
-      eng.styleFinisher.triggerImpactFrame(0.085, true, -0.3, 0xfacc15);
+    target.stateDuration = isElite ? 0.52 : 0.38;
+    target.vx = dir * (target.isBoss ? 190 : isElite ? 280 : 320);
+    target.flashTimer = isElite ? 0.3 : 0.22;
+    if (isElite) {
+      sound.playEliteGuardBreak();
+      eng.vfx.spawnGuardBreak(target.x, target.y - 56 * target.scale);
+      eng.vfx.spawnAuraRing(target.x, target.y - 52 * target.scale, 0xfef08a, 210);
+      eng.vfx.spawnAuraRing(target.x, target.y - 52 * target.scale, 0xf43f5e, 165);
+      eng.vfx.spawnFloatingText(target.x, target.y - 128 * target.scale, t('elite.guardBreakFloat'), 0xfef08a, 24);
+      eng.hitstopTimer = Math.max(eng.hitstopTimer, 0.12);
+      eng.combatFeel.addDirectionalImpact(dir, -0.3, 20, 14);
+      eng.pushEvent('guardBreak', t('elite.guardBreakFloat'));
+    } else {
+      sound.playGuardBreak();
+      eng.vfx.spawnGuardBreak(target.x, target.y - 56 * target.scale);
+      eng.vfx.spawnAuraRing(target.x, target.y - 52 * target.scale, 0xfacc15, target.isBoss ? 185 : 135);
+      eng.vfx.spawnFloatingText(target.x, target.y - 122 * target.scale, 'PHÁ THẾ! +35% ST', 0xfacc15, 22);
+      eng.hitstopTimer = Math.max(eng.hitstopTimer, 0.095);
+      eng.combatFeel.addDirectionalImpact(dir, -0.25, 16, 12);
+      eng.pushEvent('guardBreak', 'PHÁ THẾ — +35% SÁT THƯƠNG!');
     }
-    eng.pushEvent('guardBreak', 'PHÁ THẾ — +35% SÁT THƯƠNG!');
+    if (eng.phase === 'playing' && eng.mode !== 'pvp_local') {
+      const stRes = eng.styleFinisher.registerMove('posture_break', isElite ? 165 : 130, 'PHÁ THẾ!', true);
+      if (stRes.promoted) sound.playStyleUp(eng.styleFinisher.getGradeIndex());
+      eng.styleFinisher.triggerImpactFrame(isElite ? 0.1 : 0.085, true, -0.3, isElite ? 0xfef08a : 0xfacc15);
+    }
   }
 }
 

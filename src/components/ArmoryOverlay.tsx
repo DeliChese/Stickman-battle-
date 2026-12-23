@@ -1,5 +1,6 @@
 import { GoldAmount } from './GoldAmount';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
@@ -158,6 +159,7 @@ export function ArmoryOverlay({
   onOpenShop,
   onClose,
 }: ArmoryOverlayProps) {
+  const { t } = useI18n();
   const [heroPickerOpen, setHeroPickerOpen] = useState(true);
   const [circuitOpen, setCircuitOpen] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
@@ -690,7 +692,7 @@ export function ArmoryOverlay({
                 <button
                   type="button"
                   className="arm-close-btn font-display"
-                  aria-label="Đóng Kho Tướng"
+                  aria-label={t('armory.close')}
                   onClick={onClose}
                 >
                   <X size={18} />

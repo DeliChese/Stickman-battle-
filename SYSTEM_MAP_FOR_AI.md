@@ -25,6 +25,8 @@ Tra dòng liên quan khi chưa biết điểm bắt đầu. [`AGENTS.md`](AGENTS
 | Rig, VFX, audio, Spine | `src/game/rig/` (`signaturePose.ts`), `src/game/render/` (`signatureHeroVisuals.ts`), `src/game/vfx.ts`, `src/game/audio.ts` | `rig.ts`, `fighterRenderer.ts`, `heroRenderOptions.ts`, `src/data/spineManifest.json`, `public/audio/README.md` |
 | Hiệu năng, Tài khoản LAN, Co-op LAN Combat & Router và PvP LAN | `frameTiming.ts`, `playerAccounts.ts`, `coopLanTypes.ts`, `coopLanClient.ts`, `coopCombatSync.ts`, `localPvpClient.ts`, `localPvpSync.ts`, `localPvpRewards.ts` | `CoopLanLobbyModal.tsx`, `pvpHeroBridge.ts`, `localPvpVfx.ts`, `server/pvpRelayPlugin.mjs`, `server/playerAccountsPlugin.mjs` |
 | Kiểm thử gọn, Đồng bộ bảng & Chỉ mục AI | `scripts/runTestsQuiet.mjs`, `scripts/syncDocTables.mjs`, `scripts/generateAiIndex.mjs`, `scripts/checkDocsSync.mjs` | `docs/AI_CODE_INDEX.md`, `tests/tokenOptimization.test.mjs`, `tests/docsSync.test.mjs` |
+| Cốt truyện kiệm lời, Biên Niên Sử & Elite Battle | `storyCatalog.ts`, `storyProgress.ts`, `eliteBattle.ts`, `eliteBattleRuntime.ts`, `audio/storyEliteSfx.ts` | `StoryDialogueOverlay.tsx`, `StoryChronicleModal.tsx`, `EliteBattleOverlay.tsx`, `tests/storyEliteAndI18n.test.mjs` |
+| Đa ngôn ngữ (`vi` / `en`) | `src/i18n/i18n.ts`, `src/i18n/I18nProvider.tsx`, `src/i18n/locales/vi.ts`, `src/i18n/locales/en.ts` | `LobbyStageView.tsx`, `LobbyDialogs.tsx`, `BattleHubOverlay.tsx` |
 
 ## Tài liệu theo chủ đề
 

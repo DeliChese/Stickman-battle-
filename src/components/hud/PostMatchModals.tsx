@@ -25,6 +25,9 @@ import type { CharacterDefinition, HudSnapshot } from '../../game/types';
 import type { LobbyRoute } from '../BattleHubOverlay';
 import { ExpeditionOverlay } from '../ExpeditionOverlay';
 import { PostMatchSummaryChart } from '../PostMatchSummaryChart';
+import { useI18n } from '../../i18n/I18nProvider';
+import { ELITE_CONTRACT_BY_ID } from '../../game/features/eliteBattle';
+import emeraldIcon from '../../assets/images/emerald.webp';
 
 interface PostMatchModalsProps {
   hud: HudSnapshot;
@@ -55,6 +58,7 @@ export function PostMatchModals({
   onWaitInPvpRoom,
   onLeavePvpRoom,
 }: PostMatchModalsProps) {
+  const { t } = useI18n();
   const pvpReward = hud.pvpLocalMatchReward;
   const pvpRewardGear = pvpReward ? GEAR_BY_ID[pvpReward.gearId] : null;
 
@@ -65,6 +69,8 @@ export function PostMatchModals({
       ? `campaign:${hud.campaignVictory.mapId}:${hud.campaignVictory.stage}`
       : hud.phase === 'playing' && hud.expansionVictory
       ? `expansion:${hud.expansionVictory.mapId}:${hud.expansionVictory.stage}`
+      : hud.phase === 'playing' && hud.eliteVictory
+      ? `elite:${hud.eliteVictory.contractId}:${hud.eliteVictory.tier}`
       : null;
 
   const [revealStage, setRevealStage] = useState<PostMatchRevealStage>('idle');
@@ -337,7 +343,7 @@ export function PostMatchModals({
                 {clearedArena.name} · {cv.difficulty === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'} · STAGE {cv.stage}/{STAGES_PER_MAP} HOÀN THÀNH
                 {hud.terrainSeed > 0 ? ` · SEED #${hud.terrainSeed}` : ''}
               </div>
-              <h2 className="cmp-victory-title font-display">VƯỢT ẢI THÀNH CÔNG!</h2>
+              <h2 className="cmp-victory-title font-display">{t('postMatch.campaignWin')}</h2>
 
               {(unlockedArena || nextExpansion) && cv.isFirstClear && cv.difficulty === 'NORMAL' && (
                 <div className="cmp-unlock-banner font-display">
@@ -348,18 +354,25 @@ export function PostMatchModals({
 
               <div className="cmp-victory-stats font-display">
                 <div>
-                  <span>HẠNG STYLE</span>
+                  <span>{t('common.style')}</span>
                   <strong style={{ color: '#facc15' }}>{cv.peakStyle}</strong>
                 </div>
                 <div>
-                  <span>XU VÀNG THƯỞNG</span>
+                  <span>{t('postMatch.rewardsGold')}</span>
                   <strong><GoldAmount>+{cv.soulsEarned}</GoldAmount></strong>
                 </div>
                 <div>
-                  <span>TRẠNG THÁI</span>
-                  <strong>{cv.isFirstClear ? 'LẦN ĐẦU' : 'VƯỢT LẠI'}</strong>
+                  <span>{cv.gearDrop ? t('postMatch.bossGearDrop') : t('postMatch.status')}</span>
+                  <strong style={{ color: cv.gearDrop ? RARITY_META[cv.gearDrop.rarity as keyof typeof RARITY_META]?.color ?? '#fde047' : undefined }}>
+                    {cv.gearDrop ? cv.gearDrop.gearName : cv.isFirstClear ? t('postMatch.firstClearTag') : t('postMatch.repeatClearTag')}
+                  </strong>
                 </div>
               </div>
+              {cv.difficulty === 'HARDCORE' && (
+                <div className="cmp-unlock-banner font-display" style={{ borderColor: 'rgba(244,63,94,0.55)', color: '#fda4af' }}>
+                  <span>{t('postMatch.hcBonusTag')}</span>
+                </div>
+              )}
 
               {cv.materialDrop && (cv.materialDrop.cores > 0 || cv.materialDrop.rubies > 0) && (
                 <div className="mat-drop-banner font-display" aria-label="Nguyên liệu Chuyên Môn nhận được">
@@ -437,7 +450,7 @@ export function PostMatchModals({
                   style={{ padding: '11px 16px' }}
                   onClick={() => engineRef.current?.startCampaignStage(cv.mapId, cv.stage, undefined, cv.difficulty)}
                 >
-                  <RotateCcw size={14} /> Đánh Lại
+                  <RotateCcw size={14} /> {t('common.retry')}
                 </button>
               </div>
             </div>
@@ -529,18 +542,18 @@ export function PostMatchModals({
                 ) : (
                   <>
                     <div>
-                      <span>XU VÀNG THƯỞNG</span>
+                      <span>{t('postMatch.rewardsGold')}</span>
                       <strong><GoldAmount>+{ev.soulsEarned}</GoldAmount></strong>
                     </div>
                     <div>
-                      <span>TRANG BỊ RƠI</span>
-                      <strong style={{ color: gearRarityMeta?.color ?? '#38bdf8' }}>
-                        {ev.gearDrop ? ev.gearDrop.gearName : '—'}
+                      <span>{t('postMatch.gearDropLabel')}</span>
+                      <strong style={{ color: gearRarityMeta?.color ?? '#94a3b8' }}>
+                        {ev.gearDrop ? ev.gearDrop.gearName : t('postMatch.noGearDrop')}
                       </strong>
                     </div>
                     <div>
-                      <span>NGỌC LỤC BẢO</span>
-                      <strong style={{ color: '#94a3b8' }}>0 (Chỉ mốc HC)</strong>
+                      <span>{t('common.emeralds').toUpperCase()}</span>
+                      <strong style={{ color: '#94a3b8' }}>{t('postMatch.emeraldsOnlyHc')}</strong>
                     </div>
                   </>
                 )}
@@ -611,7 +624,7 @@ export function PostMatchModals({
                   style={{ padding: '11px 16px' }}
                   onClick={() => engineRef.current?.startCampaignStage(ev.mapId, ev.stage, undefined, ev.mode)}
                 >
-                  <RotateCcw size={14} /> Đánh Lại
+                  <RotateCcw size={14} /> {t('common.retry')}
                 </button>
               </div>
             </div>
@@ -625,7 +638,7 @@ export function PostMatchModals({
             <div className="armory-title font-display">PVP TẠM DỪNG</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
               <button className="cta-btn" onClick={() => engineRef.current?.setPaused(false)}>
-                <Play size={17} fill="currentColor" /> TIẾP TỤC [ESC]
+                <Play size={17} fill="currentColor" /> {t('hud.resume').toUpperCase()} [ESC]
               </button>
               <button className="util-btn" onClick={onWaitInPvpRoom}>
                 <Users size={16} /> VỀ PHÒNG CHỜ
@@ -638,14 +651,97 @@ export function PostMatchModals({
         </div>
       )}
 
-      {hud.phase === 'playing' && hud.mode !== 'pvp_local' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && !hud.expansionVictory && (
+      {canRenderPostMatchOverlay && hud.phase === 'playing' && hud.eliteVictory && (() => {
+        const elv = hud.eliteVictory;
+        const contract = ELITE_CONTRACT_BY_ID[elv.contractId];
+        const nextTier = elv.tier < 3 ? ((elv.tier + 1) as 1 | 2 | 3) : null;
+        return (
+          <div className={postMatchOverlayClass} onPointerDownCapture={handleOverlayPointerDownCapture}>
+            <div className="cmp-victory-card cmp-victory-card--summary" style={{ borderColor: `${contract.accentHex}99` }}>
+              <div className="cmp-victory-kicker font-display" style={{ color: contract.accentHex }}>
+                {t(`maps.${contract.regionId}.name`)} · {t('common.tier', { tier: elv.tier })}
+              </div>
+              <h2 className="cmp-victory-title font-display">{t('postMatch.eliteWin')}</h2>
+              <div className="cmp-victory-stats font-display">
+                <div>
+                  <span>{t('common.style')}</span>
+                  <strong style={{ color: '#facc15' }}>{elv.peakStyle}</strong>
+                </div>
+                <div>
+                  <span>{t('postMatch.rewardsGold')}</span>
+                  <strong><GoldAmount>+{elv.soulsEarned}</GoldAmount></strong>
+                </div>
+                <div>
+                  <span>{t('postMatch.eliteTime')}</span>
+                  <strong>{elv.elapsedSec.toFixed(1)}s</strong>
+                </div>
+              </div>
+              {(elv.emeraldsEarned > 0 || elv.shardsEarned > 0) && (
+                <div className="mat-drop-banner font-display">
+                  <div className="mat-drop-items">
+                    {elv.emeraldsEarned > 0 && (
+                      <div className="mat-drop-chip cores">
+                        <img src={emeraldIcon} alt={t('common.emeralds')} />
+                        <strong>+{elv.emeraldsEarned}</strong>
+                        <span>{t('common.emeralds')}</span>
+                      </div>
+                    )}
+                    {elv.shardsEarned > 0 && (
+                      <div className="mat-drop-chip rubies">
+                        <strong>+{elv.shardsEarned}</strong>
+                        <span>{t('postMatch.shardsEarned', { count: elv.shardsEarned, hero: CHARACTER_DEFINITIONS[elv.shardHeroId].name })}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              <PostMatchSummaryChart
+                summary={hud.matchSummary}
+                heroName={CHARACTER_DEFINITIONS[hud.characterId].name}
+              />
+              <div className="cmp-victory-actions">
+                {nextTier && (
+                  <button
+                    type="button"
+                    className="cta-btn font-display"
+                    onClick={() => engineRef.current?.startEliteContract(elv.contractId, nextTier)}
+                  >
+                    <Play size={17} fill="currentColor" /> {t('postMatch.eliteNextTier', { tier: nextTier })}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="util-btn active font-display"
+                  style={{ padding: '11px 18px' }}
+                  onClick={() => {
+                    engineRef.current?.dismissEliteVictory();
+                    navigateLobby('elite_battle');
+                  }}
+                >
+                  <Trophy size={15} /> {t('postMatch.eliteBackBoard')}
+                </button>
+                <button
+                  type="button"
+                  className="util-btn font-display"
+                  style={{ padding: '11px 16px' }}
+                  onClick={() => engineRef.current?.startEliteContract(elv.contractId, elv.tier)}
+                >
+                  <RotateCcw size={14} /> {t('common.retry')}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {hud.phase === 'playing' && hud.mode !== 'pvp_local' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && !hud.expansionVictory && !hud.eliteVictory && (
         <div className="center-overlay">
           <div className="armory-modal" style={{ maxWidth: 460 }}>
             <div className="armory-header">
               <div>
-                <div className="armory-title font-display">TẠM DỪNG · {activeChar.name}</div>
+                <div className="armory-title font-display">{t('hud.pausedTitle')} · {activeChar.name}</div>
                 <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                  Về Sảnh để đổi tướng, phối đồ hoặc mở Shop
+                  {t('hud.pauseHint')}
                   {hud.terrainSeed > 0 ? ` · Seed #${hud.terrainSeed}` : ''}
                 </div>
               </div>
@@ -658,7 +754,7 @@ export function PostMatchModals({
                 style={{ width: '100%' }}
                 onClick={() => engineRef.current?.setPaused(false)}
               >
-                <Play size={17} fill="currentColor" /> TIẾP TỤC [ESC]
+                <Play size={17} fill="currentColor" /> {t('hud.resume').toUpperCase()} [ESC]
               </button>
               <button
                 className="util-btn armory-highlight"
@@ -668,7 +764,7 @@ export function PostMatchModals({
                   onOpenMatchInspector();
                 }}
               >
-                <Eye size={15} /> Soi Đồ 2 Bên [Tab]
+                <Eye size={15} /> {t('hud.inspectGear')}
               </button>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <button
@@ -676,14 +772,14 @@ export function PostMatchModals({
                   style={{ justifyContent: 'center', padding: '10px 12px' }}
                   onClick={() => engineRef.current?.restartGame()}
                 >
-                  <RotateCcw size={14} /> Đánh Lại
+                  <RotateCcw size={14} /> {t('common.retry')}
                 </button>
                 <button
                   className="util-btn"
                   style={{ justifyContent: 'center', padding: '10px 12px' }}
                   onClick={() => engineRef.current?.returnToLobby()}
                 >
-                  <Home size={14} /> Về Sảnh
+                  <Home size={14} /> {t('hud.returnLobby')}
                 </button>
               </div>
             </div>
@@ -711,14 +807,14 @@ export function PostMatchModals({
             }
           >
             {hud.mode === 'pvp_local' && !hud.duelWinner
-              ? 'TRẬN GIÁN ĐOẠN'
+              ? t('postMatch.interrupted')
               : hud.mode === 'pvp_local'
-              ? hud.duelWinner === 'player' ? 'CHIẾN THẮNG' : 'THẤT BẠI'
+              ? hud.duelWinner === 'player' ? t('postMatch.victory') : t('postMatch.defeat')
               : hud.mode === 'duel'
               ? hud.duelWinner === 'player'
-                ? 'VICTORY!'
-                : 'DEFEATED'
-              : 'DEFEATED'}
+                ? `${t('postMatch.victory')}!`
+                : t('postMatch.defeat')
+              : t('postMatch.defeat')}
           </h1>
           {hud.mode === 'pvp_local' && hud.pvpLocalDisconnected && (
             <p role="status">{pvpError ?? 'Đối thủ đã về phòng chờ.'}</p>

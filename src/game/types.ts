@@ -9,6 +9,14 @@ import type { BestiaryProgressData } from './features/bestiaryCatalog';
 import type { FrameStats } from './features/frameTiming';
 import type { CampaignJourneyHud } from './features/campaignJourney';
 import type { PvpMatchReward } from './features/localPvpRewards';
+import type { Locale } from '../i18n/types';
+import type { StoryProgressData } from './features/storyProgress';
+import type {
+  EliteContractId,
+  EliteProgressData,
+  EliteTier,
+  EliteVictorySummary,
+} from './features/eliteBattle';
 import type {
   ActiveMapDebuffHudItem,
   DifficultyMode,
@@ -16,6 +24,7 @@ import type {
   ExpansionProgressState,
   ExpansionVictorySummary,
   HazardAlertHudState,
+  NormalStageGearDrop,
 } from '../types/mapExpansion';
 
 export interface Vec2 {
@@ -73,6 +82,7 @@ export type TelegraphKind = 'parryable' | 'unblockable';
 export type GameMode =
   | 'campaign'
   | 'expedition'
+  | 'elite_battle'
   | 'survival'
   | 'boss_rush'
   | 'duel'
@@ -187,6 +197,7 @@ export interface CampaignVictorySummary {
   unlockedNextStage: number | null;
   unlockedNextMapId: ArenaThemeId | null;
   isFirstClear: boolean;
+  gearDrop?: NormalStageGearDrop | null;
   materialDrop?: { cores: number; rubies: number };
 }
 
@@ -849,6 +860,8 @@ export interface HudSnapshot {
   bossGuardRatio: number;
   bossStaggered: boolean;
   bossPhase2: boolean;
+  bossIsElite: boolean;
+  bossCallout: { id: number; speakerName: string; textKey: string; accentHex: string } | null;
   arenaTheme: ArenaThemeId;
   activeRelics: RelicId[];
   pendingRelicChoices: RelicDefinition[] | null;
@@ -876,6 +889,8 @@ export interface HudSnapshot {
   campaignProgress: CampaignProgressData;
   campaignVictory: CampaignVictorySummary | null;
   expansionVictory: ExpansionVictorySummary | null;
+  eliteVictory: EliteVictorySummary | null;
+  activeEliteContract: { contractId: EliteContractId; tier: EliteTier } | null;
   activeExpansionStage: { mapId: ExpansionMapId; stage: number } | null;
   campaignJourney: CampaignJourneyHud | null;
   partyReserve: CharacterId | null;
@@ -891,6 +906,9 @@ export interface HudSnapshot {
   skillLockRemaining: number;
   lockedSkills: ('E' | 'Q')[];
   bestiaryProgress: BestiaryProgressData;
+  language: Locale;
+  storyProgress: StoryProgressData;
+  eliteProgress: EliteProgressData;
   matchSummary?: import('./features/matchSummary').MatchSummarySnapshot | null;
   fps: number;
   frameStats: FrameStats;

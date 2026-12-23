@@ -149,28 +149,28 @@ export const GENERAL_GACHA_SHARD_TOTAL_PCT = Number(
 );
 export const GENERAL_GACHA_EMERALD_TOTAL_PCT = 20.0;
 
-export const EMERALD_PITY_MIN_AMOUNT = 9;
+export const EMERALD_PITY_MIN_AMOUNT = 18;
 
-/** Dedicated Emerald Gacha (mid-range price, scarcer big rolls; sums strictly to 100.0%) */
+/** Dedicated Emerald Gacha (2x doubled emerald quantities; sums strictly to 100.0%) */
 export const DEDICATED_EMERALD_DROPS: EmeraldDropTier[] = [
-  { amount: 1, ratePct: 46.0, rarity: 'common', label: '1 Ngọc' },
-  { amount: 3, ratePct: 28.0, rarity: 'common', label: '3 Ngọc' },
-  { amount: 4, ratePct: 15.0, rarity: 'rare', label: '4 Ngọc' },
+  { amount: 2, ratePct: 46.0, rarity: 'common', label: '2 Ngọc' },
+  { amount: 6, ratePct: 28.0, rarity: 'common', label: '6 Ngọc' },
+  { amount: 8, ratePct: 15.0, rarity: 'rare', label: '8 Ngọc' },
   { amount: EMERALD_PITY_MIN_AMOUNT, ratePct: 7.5, rarity: 'epic', label: `${EMERALD_PITY_MIN_AMOUNT} Ngọc` },
-  { amount: 17, ratePct: 2.8, rarity: 'legendary', label: '17 Ngọc' },
-  { amount: 40, ratePct: 0.7, rarity: 'mythic', label: '40 Ngọc' },
+  { amount: 34, ratePct: 2.8, rarity: 'legendary', label: '34 Ngọc' },
+  { amount: 80, ratePct: 0.7, rarity: 'mythic', label: '80 Ngọc' },
 ];
 
 export const STARTER_HERO_ID: CharacterId = 'kazetsu';
 export const STARTER_EMERALDS = 0;
 
-export const HERO_RECRUIT_SINGLE_COST = 220;
-export const HERO_RECRUIT_TEN_COST = 1980;
+export const HERO_RECRUIT_SINGLE_COST = 280;
+export const HERO_RECRUIT_TEN_COST = 2520;
 export const HERO_S_PITY_THRESHOLD = 25;
 export const HERO_TOP_PITY_THRESHOLD = 70;
 
-export const EMERALD_GACHA_SINGLE_COST = 160;
-export const EMERALD_GACHA_TEN_COST = 1440;
+export const EMERALD_GACHA_SINGLE_COST = 200;
+export const EMERALD_GACHA_TEN_COST = 1800;
 export const EMERALD_RARE_PITY_THRESHOLD = 20;
 
 export const DEFAULT_HERO_GACHA_PITY: HeroGachaPityState = {
@@ -494,7 +494,7 @@ export function rollHeroRecruitBatch(
 }
 
 /**
- * Dedicated Emerald Gacha (1x = 160 Souls, 10x = 1,440 Souls):
+ * Dedicated Emerald Gacha (1x = 200 Xu Vàng, 10x = 1,800 Xu Vàng; 2x emerald yields):
  * Guarantees a high-tier reward after a streak of low rolls.
  */
 export function rollEmeraldGachaBatch(

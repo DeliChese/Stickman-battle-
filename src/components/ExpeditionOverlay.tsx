@@ -1,4 +1,5 @@
 import { GoldAmount } from './GoldAmount';
+import { useI18n } from '../i18n/I18nProvider';
 import {
   AlertTriangle,
   Crown,
@@ -64,6 +65,7 @@ export function ExpeditionOverlay({
   onRestartExpedition,
   onReturnLobby,
 }: ExpeditionOverlayProps) {
+  const { t } = useI18n();
   const exp = hud.expedition;
   if (!exp || !exp.active || exp.screen === 'combat') return null;
 
@@ -73,7 +75,7 @@ export function ExpeditionOverlay({
   // ==================== VICTORY OVERLAY ====================
   if (exp.screen === 'victory') {
     return (
-      <div className="exp-overlay" role="dialog" aria-label="Chiến Thắng Hành Trình Đột Kích">
+      <div className="exp-overlay" role="dialog" aria-label={t('expedition.title')}>
         <div className="exp-modal exp-victory">
           <div className="exp-kicker font-display">CHINH PHỤC 3 CHƯƠNG × 10 TẦNG</div>
           <h2 className="exp-victory-title font-display">

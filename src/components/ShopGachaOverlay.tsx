@@ -79,6 +79,7 @@ import type { GachaRevealBatch } from './GachaRevealOverlay';
 import { HeroRevealOverlay, HeroRevealPull } from './HeroRevealOverlay';
 import { HeroShardExchange } from './HeroShardExchange';
 import { TierBadge } from './TierBadge';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface ShopGachaOverlayProps {
   initialTab: 'heroes' | 'fixed';
@@ -188,6 +189,7 @@ export function ShopGachaOverlay({
   onOpenArmory,
   onClose,
 }: ShopGachaOverlayProps) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<ShopTab>(initialTab);
   const portraits = useHeroPortraits(tab === 'heroes' ? SHOP_IDS : tab === 'fixed' ? DIRECT_BUY_IDS : NO_PORTRAITS);
   const [shelf, setShelf] = useState<'hero' | 'gear' | 'rune'>('hero');
@@ -270,7 +272,7 @@ export function ShopGachaOverlay({
   const handleRoll = (count: 1 | 10) => {
     const res = onRollGacha(count);
     if (!res || res.length === 0) {
-      showToast('Không đủ Xu Vàng để đúc Cổ Vật!');
+      showToast(t('shop.notEnoughGoldGear'));
       return;
     }
     setPullResults(res);
@@ -296,19 +298,19 @@ export function ShopGachaOverlay({
         <div className="armory-header">
           <div>
             <div className="armory-title font-display" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ShoppingBag size={25} /> {['heroes', 'emerald', 'gacha', 'shards'].includes(tab) ? 'CHIÊU MỘ' : 'CỬA HÀNG'}
+              <ShoppingBag size={25} /> {['heroes', 'emerald', 'gacha', 'shards'].includes(tab) ? t('shop.titleRecruit') : t('shop.titleShop')}
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span className="souls-pill font-display"><GoldAmount>{souls} XU VÀNG</GoldAmount></span>
+            <span className="souls-pill font-display"><GoldAmount>{souls.toLocaleString('vi-VN')} {t('shop.goldUnit')}</GoldAmount></span>
             <span className="emerald-pill font-display">
-              <img src={emeraldIcon} alt="" width={16} height={16} /> {emeralds} NGỌC
+              <img src={emeraldIcon} alt="" width={16} height={16} /> {emeralds.toLocaleString('vi-VN')} {t('shop.emeraldUnit')}
             </span>
             <button className="util-btn armory-highlight" onClick={onOpenArmory}>
-              <Gem size={13} /> Kho Tướng
+              <Gem size={13} /> {t('shop.openArmory')}
             </button>
             <button className="util-btn active" onClick={onClose}>
-              <X size={14} /> Đóng
+              <X size={14} /> {t('common.close')}
             </button>
           </div>
         </div>
@@ -319,37 +321,37 @@ export function ShopGachaOverlay({
             className={`shop-tab-btn ${tab === 'heroes' ? 'active' : ''}`}
             aria-pressed={tab === 'heroes'} onClick={() => setTab('heroes')}
           >
-            <Users size={14} /> Chiêu Mộ Tướng
+            <Users size={14} /> {t('shop.tabHeroes')}
           </button>
           <button
             className={`shop-tab-btn ${tab === 'shards' ? 'active' : ''}`}
             aria-pressed={tab === 'shards'} onClick={() => setTab('shards')}
           >
-            <Layers size={14} /> Đổi mảnh
+            <Layers size={14} /> {t('shop.tabShards')}
           </button>
           <button
             className={`shop-tab-btn emerald-tab ${tab === 'emerald' ? 'active' : ''}`}
             aria-pressed={tab === 'emerald'} onClick={() => setTab('emerald')}
           >
-            <img src={emeraldIcon} alt="" width={16} height={16} /> Ngọc Lục Bảo
+            <img src={emeraldIcon} alt="" width={16} height={16} /> {t('shop.tabEmerald')}
           </button>
           <button
             className={`shop-tab-btn ${tab === 'gacha' ? 'active' : ''}`}
             aria-pressed={tab === 'gacha'} onClick={() => setTab('gacha')}
           >
-            <Sparkles size={14} /> Đúc Cổ Vật
+            <Sparkles size={14} /> {t('shop.tabGacha')}
           </button>
           <button
             className={`shop-tab-btn ${tab === 'fixed' ? 'active' : ''}`}
             aria-pressed={tab === 'fixed'} onClick={() => setTab('fixed')}
           >
-            <Store size={14} /> Cửa Hàng
+            <Store size={14} /> {t('shop.tabFixed')}
           </button>
           <button
             className={`shop-tab-btn ${tab === 'rotation' ? 'active' : ''}`}
             aria-pressed={tab === 'rotation'} onClick={() => setTab('rotation')}
           >
-            <Flame size={14} /> Kệ Hiếm (4)
+            <Flame size={14} /> {t('shop.tabRotation')}
           </button>
         </div>
 
@@ -365,7 +367,7 @@ export function ShopGachaOverlay({
                   className="font-display"
                   style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', marginBottom: 6 }}
                 >
-                  ĐÃ CHIÊU MỘ {heroGachaPity.totalPulls} LẦN
+                  {t('shop.pulledCount', { count: heroGachaPity.totalPulls })}
                 </div>
 
                 <h2>Chiêu Mộ Tướng</h2>
@@ -449,8 +451,8 @@ export function ShopGachaOverlay({
                 >
                   <Sparkles size={16} />
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 800 }}>CHIÊU MỘ ×1</div>
-                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{HERO_RECRUIT_SINGLE_COST}</GoldAmount></div>
+                    <div style={{ fontSize: 14, fontWeight: 800 }}>{t('shop.recruitX1')}</div>
+                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{HERO_RECRUIT_SINGLE_COST.toLocaleString('vi-VN')} {t('shop.goldUnit')}</GoldAmount></div>
                   </div>
                 </button>
                 <button
@@ -461,8 +463,8 @@ export function ShopGachaOverlay({
                 >
                   <Flame size={18} />
                   <div>
-                    <div style={{ fontSize: 15, fontWeight: 800 }}>CHIÊU MỘ ×10</div>
-                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{HERO_RECRUIT_TEN_COST}</GoldAmount> (-10%)</div>
+                    <div style={{ fontSize: 15, fontWeight: 800 }}>{t('shop.recruitX10')}</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{HERO_RECRUIT_TEN_COST.toLocaleString('vi-VN')} {t('shop.goldUnit')}</GoldAmount> (-10%)</div>
                   </div>
                 </button>
               </div>
@@ -565,11 +567,11 @@ export function ShopGachaOverlay({
                   className="font-display"
                   style={{ fontSize: 13.5, fontWeight: 700, color: '#6ee7b7', marginBottom: 6 }}
                 >
-                  ĐÃ QUAY {emeraldGachaPity.totalPulls} LẦN
+                  {t('shop.rolledCount', { count: emeraldGachaPity.totalPulls })}
                 </div>
                 <h2>Ngọc Lục Bảo</h2>
                 <div style={{ fontSize: 12, color: '#cbd5e1', marginBottom: 10 }}>
-                  Dùng Ngọc Lục Bảo cùng 1 bản sao trùng để nâng cấp tướng từ Cấp 1 lên Cấp 5 trong Kho Tướng.
+                  {t('shop.emeraldDesc')}
                 </div>
 
                 {/* Formal Emerald Drop Table */}
@@ -593,7 +595,7 @@ export function ShopGachaOverlay({
 
                 <div className="pity-row" style={{ marginTop: 12 }}>
                   <div className="pity-row-top font-display">
-                    <span style={{ color: '#34d399' }}>Bảo đảm ≥ {EMERALD_PITY_MIN_AMOUNT} Ngọc Lục Bảo</span>
+                    <span style={{ color: '#34d399' }}>{t('shop.pityEmerald', { min: EMERALD_PITY_MIN_AMOUNT })}</span>
                     <span style={{ color: '#a7f3d0' }}>
                       {emeraldGachaPity.pullsSinceRare}/{EMERALD_RARE_PITY_THRESHOLD} (còn{' '}
                       {Math.max(1, EMERALD_RARE_PITY_THRESHOLD - emeraldGachaPity.pullsSinceRare)})
@@ -617,8 +619,8 @@ export function ShopGachaOverlay({
                 >
                   <img src={emeraldIcon} alt="" width={20} height={20} />
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 800 }}>QUAY NGỌC ×1</div>
-                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{EMERALD_GACHA_SINGLE_COST}</GoldAmount></div>
+                    <div style={{ fontSize: 14, fontWeight: 800 }}>{t('shop.emeraldX1')}</div>
+                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{EMERALD_GACHA_SINGLE_COST.toLocaleString('vi-VN')} {t('shop.goldUnit')}</GoldAmount></div>
                   </div>
                 </button>
                 <button
@@ -629,8 +631,8 @@ export function ShopGachaOverlay({
                 >
                   <Sparkles size={18} />
                   <div>
-                    <div style={{ fontSize: 15, fontWeight: 800 }}>QUAY NGỌC ×10</div>
-                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{EMERALD_GACHA_TEN_COST}</GoldAmount> (-10%)</div>
+                    <div style={{ fontSize: 15, fontWeight: 800 }}>{t('shop.emeraldX10')}</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{EMERALD_GACHA_TEN_COST.toLocaleString('vi-VN')} {t('shop.goldUnit')}</GoldAmount> (-10%)</div>
                   </div>
                 </button>
               </div>
@@ -678,7 +680,7 @@ export function ShopGachaOverlay({
               <SummonPortal kind={tab} portraits={portraits} />
               <div className="gacha-pity-box">
                 <div className="font-display" style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', marginBottom: 8 }}>
-                  ĐÃ ĐÚC {gachaPity.totalPulls} LẦN
+                  {t('shop.forgedCount', { count: gachaPity.totalPulls })}
                 </div>
                 <h2>Đúc Cổ Vật</h2>
 
@@ -722,8 +724,8 @@ export function ShopGachaOverlay({
                 >
                   <Sparkles size={16} />
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 800 }}>ĐÚC x1</div>
-                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{GACHA_SINGLE_COST}</GoldAmount></div>
+                    <div style={{ fontSize: 14, fontWeight: 800 }}>{t('shop.forgeX1')}</div>
+                    <div style={{ fontSize: 11, opacity: 0.9 }}><GoldAmount>{GACHA_SINGLE_COST.toLocaleString('vi-VN')} {t('shop.goldUnit')}</GoldAmount></div>
                   </div>
                 </button>
                 <button
@@ -733,8 +735,8 @@ export function ShopGachaOverlay({
                 >
                   <Flame size={18} />
                   <div>
-                    <div style={{ fontSize: 15, fontWeight: 800 }}>ĐÚC x10 (≥ SỬ THI)</div>
-                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{GACHA_TEN_COST}</GoldAmount> (-10%)</div>
+                    <div style={{ fontSize: 15, fontWeight: 800 }}>{t('shop.forgeX10')}</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.95 }}><GoldAmount>{GACHA_TEN_COST.toLocaleString('vi-VN')} {t('shop.goldUnit')}</GoldAmount> (-10%)</div>
                   </div>
                 </button>
               </div>

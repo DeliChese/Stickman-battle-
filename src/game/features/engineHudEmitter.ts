@@ -256,6 +256,9 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     alive += 1;
     if (!boss && e.isBoss) boss = e;
   }
+  if (!boss && eng.mode === 'elite_battle') {
+    boss = eng.enemies.find((e) => e.state !== 'death' && e.isEliteCommander) ?? null;
+  }
   const curCharDef = CHARACTER_DEFINITIONS[eng.characterId];
   const baseCdE =
     eng.characterId === 'takayo' && eng.takayo.isRobotActive()
@@ -419,6 +422,15 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     bossHp: boss ? Math.ceil(boss.hp) : 0,
     bossMaxHp: boss ? boss.maxHp : 0,
     bossPhase2: Boolean(boss && boss.hp / boss.maxHp <= 0.5),
+    bossIsElite: Boolean(boss && !boss.isBoss && boss.isEliteCommander),
+    bossCallout: eng.activeBossCallout
+      ? {
+          id: eng.activeBossCallout.id,
+          speakerName: eng.activeBossCallout.speakerName,
+          textKey: eng.activeBossCallout.textKey,
+          accentHex: eng.activeBossCallout.accentHex,
+        }
+      : null,
     bossGuardRatio: boss ? Math.max(0, Math.min(1, boss.guardHp / Math.max(1, boss.maxGuardHp))) : 0,
     bossStaggered: Boolean(boss && boss.staggerTimer > 0),
     arenaTheme: eng.arenaTheme,
@@ -448,6 +460,8 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     campaignProgress: meta.campaignProgress,
     campaignVictory: eng.campaignVictory,
     expansionVictory: eng.expansionVictory,
+    eliteVictory: eng.eliteVictory,
+    activeEliteContract: eng.activeEliteContract ? { ...eng.activeEliteContract } : null,
     campaignJourney: eng.campaignJourney.getHud(),
     party: partyHud(eng),
     partyReserve: eng.party?.preset ?? null,
@@ -472,8 +486,11 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     skillLockRemaining: skillLockState.remainingSec,
     lockedSkills: skillLockState.lockedSkills,
     bestiaryProgress: meta.bestiaryProgress,
+    language: eng.language,
+    storyProgress: meta.storyProgress,
+    eliteProgress: meta.eliteProgress,
     matchSummary:
-      eng.phase === 'gameover' || eng.campaignVictory || eng.expansionVictory
+      eng.phase === 'gameover' || eng.campaignVictory || eng.expansionVictory || eng.eliteVictory
         ? eng.matchSummary.buildSnapshot(eng.getMatchSummaryLabels())
         : null,
     fps: eng.frameMonitor.stats.fps,

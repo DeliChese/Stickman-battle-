@@ -89,11 +89,12 @@ export function computeAsymptoticDamage(
  */
 export const HARDCORE_RULES = Object.freeze({
   enemyStatMultiplier: 1.35,
+  resourceMultiplier: 1.75,
   appliesTo: ['hp', 'atk', 'def'] as const,
   affectsMovementSpeed: false as const,
   affectsAttackSpeed: false as const,
   labelNormalVi: 'Chế độ thường',
-  labelHardcoreVi: 'Chế độ Hardcore (+35% chỉ số quái)',
+  labelHardcoreVi: 'Chế độ Hardcore (+35% chỉ số quái · ×1.75 tài nguyên & đồ Boss xịn hơn)',
 });
 
 /**

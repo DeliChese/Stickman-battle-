@@ -126,13 +126,13 @@ Mỗi trong 5 Map kinh điển có bố cục địa hình riêng sinh theo seed
   - Mọi tướng khai báo bắt buộc trong `HERO_PROGRESSION_REGISTRY` gồm đường cong tăng trưởng riêng (`HERO_LEVEL_GROWTH_COMPRESSION = 0.78`) và 4 nội tại thức tỉnh ở Cấp `2 → 5`.
   - **Sức Mạnh Tổng Thể (`Hiện tại / Trần`)** chỉ tính từ **Tướng + Cấp 1–5**, dao động quanh trần hạng: `B ~880`, `A ~905`, `A+ ~930`, `S ~955`, `S+ ~980`, `SS ~1005`.
   - Nâng cấp tốn **`1` Bản sao trùng + Ngọc Lục Bảo** (`B: 24/52/104/160 ◆` → `SS: 180/320/510/780 ◆`).
-- **Chiêu Mộ Tướng (`220 Xu Vàng ×1` / `1,980 Xu Vàng ×10`, Tổng `100%`):**
+- **Chiêu Mộ Tướng (`280 Xu Vàng ×1` / `2,520 Xu Vàng ×10`, Tổng `100%`):**
   - **16.0% Tướng Nguyên Con:** `SS 0.30% · S+ 0.80% · S 2.10% · A+ 2.75% · A 3.45% · B 6.60%` (`enader` có `gachaWeight = 0.25` trong bể S+; Pity `25` lượt `≥ S`, `70` lượt `≥ S+`).
   - **64.0% Mảnh Tướng (`1–5` mảnh/lượt):** `SS 1.80% · S+ 4.00% · S 9.00% · A+ 11.50% · A 14.20% · B 23.50%`; đủ **`40` mảnh ghép `1` tướng**.
   - **20.0% Ngọc Lục Bảo:** `3 (11%) / 6 (5.5%) / 12 (2.5%) / 25 (0.8%) / 50 (0.2%) ◆`.
-- **Gacha Ngọc Lục Bảo Riêng (`160 Xu Vàng ×1` / `1,440 Xu Vàng ×10`):** Rơi `1 / 3 / 4 / 9 / 17 / 40 ◆`; bảo đảm `≥ 9 ◆` ở lượt thứ `20` nếu 19 lượt liên tiếp dưới 9 ngọc.
+- **Gacha Ngọc Lục Bảo Riêng (`200 Xu Vàng ×1` / `1,800 Xu Vàng ×10` — ×2 lượng Ngọc):** Rơi `2 / 6 / 8 / 18 / 34 / 80 ◆`; bảo đảm `≥ 18 ◆` ở lượt thứ `20` nếu 19 lượt liên tiếp dưới 18 ngọc.
 - **Trang Bị (`58` món), Vòng Ngọc (`15` viên) & Thẻ Cầu Vồng (`2` thẻ):**
-  - **Đúc Cổ Vật:** `180 Xu Vàng ×1` / `1,620 Xu Vàng ×10` (Pity Sử Thi `10`, Huyền Thoại/Thần Thoại `30`). Mỗi lượt thử Cầu Vồng với tỷ lệ `0.01%` (`RAINBOW_DROP_RATE = 0.0001`) trước bảng rơi thường khi còn thiếu thẻ; mỗi thẻ Cầu Vồng sở hữu tối đa 1 bản, không mua/phân giải được và dùng chung giới hạn tối đa `1` món Thần Thoại/Cầu Vồng mỗi bộ đồ.
+  - **Đúc Cổ Vật:** `220 Xu Vàng ×1` / `1,980 Xu Vàng ×10` (Pity Sử Thi `10`, Huyền Thoại/Thần Thoại `30`). Mỗi lượt thử Cầu Vồng với tỷ lệ `0.01%` (`RAINBOW_DROP_RATE = 0.0001`) trước bảng rơi thường khi còn thiếu thẻ; mỗi thẻ Cầu Vồng sở hữu tối đa 1 bản, không mua/phân giải được và dùng chung giới hạn tối đa `1` món Thần Thoại/Cầu Vồng mỗi bộ đồ. **Luật rơi đồ & Hardcore:** Chỉ Boss (`Stage 15`, `Stage 20`, Boss Đột Kích, Boss Rush) gọi `rollBossGearDrop`; ải/đợt thường không rớt đồ. Chế độ Hardcore nhân `×1.75` tài nguyên (`HARDCORE_RULES.resourceMultiplier = 1.75`) và loại `common`/`rare` khỏi bể đồ Boss.
   - **Mua thẳng & Bán đồ trực tiếp trong Kho:** Tướng `B/A/A+/S` mua thẳng `1,800 / 3,900 / 7,200 / 12,750 Xu Vàng` (`S+`/`SS` chỉ qua Gacha/40 Mảnh); Đổi Kệ Shop `135 Xu Vàng`. Tab Phân Giải ở Cửa Hàng đã được thay bằng chế độ **Bán Đồ** (`sellSelectedItemsInEconomy`) ngay trong `ArmoryOverlay.tsx`: chọn nhiều trang bị/ngọc để bán hoàn `30%` Xu Vàng (`SALVAGE_REFUND_RATE = 0.3`), tự động khóa mọi bản sao đang lắp/khảm trên toàn bộ 27 tướng.
 
 ---
@@ -172,3 +172,10 @@ Bản lưu Khách dùng khóa **`stickman_battle_save_v1`** (`version: 2`) trong
 - **HUD Trong Trận Sạch Rối:** Không có thanh chú thích phím dưới đáy, không có nút `Rig [T]` hay nút `Lobby` ở thanh trên khi đang chiến đấu (dùng `Tạm Dừng [Esc]` để thoát về sảnh).
 - **Hash Routes:** `#/lobby` → `#/battle` (`BattleHubOverlay`) → `#/battle/maps` (`CampaignMapPage`).
 - **Phím tắt toàn cục:** `U` (Armory ở Lobby / Soi đồ trong trận), `B` (Sổ Tay Kẻ Địch ở Lobby), `Tab` (Soi đồ 2 bên), `M` (bản đồ nhỏ), `N` (tắt/bật âm thanh), `Esc` (đóng cửa sổ / tạm dừng).
+
+### Cốt Truyện, Elite Battle, Hybrid SFX & i18n
+- **i18n (`src/i18n/`):** `types.ts`, `i18n.ts` (`getLocale`, `setLocale`, `t` với fallback `vi`, an toàn môi trường Node), `I18nProvider.tsx` (`useI18n` qua `useSyncExternalStore`), từ điển `locales/vi.ts` và `locales/en.ts` đồng bộ 100% key.
+- **Cốt truyện & Biên Niên Sử:** `src/game/features/storyCatalog.ts` (`HERO_FACTION_BY_ID` cho 27 tướng, `ALL_STORY_SCENES`, `BOSS_PHASE_CALLOUT_KEYS`), `storyProgress.ts` (`deriveUnlockedStorySceneIds` tương thích save cũ). UI: `StoryDialogueOverlay.tsx`, `StoryChronicleModal.tsx`, `storyDialogue.css` (import trực tiếp từ component để giữ nguyên 9 `@import` của `src/index.css`).
+- **Elite Battle (`mode: 'elite_battle'`):** `src/game/features/eliteBattle.ts` (8 hợp đồng, `ELITE_BREAK_STAGGER_SECONDS = 3.5`, thưởng & mở khóa), `eliteBattleRuntime.ts` (`isBoss: false`, `isEliteCommander: true` để giữ nguyên bất biến Boss), `EliteBattleOverlay.tsx`, `eliteBattle.css`. Route `#/battle/elite`.
+- **Save v2 tương thích ngược (`stickman_battle_save_v1`):** Bổ sung các trường tùy chọn/có mặc định `language`, `storyProgress`, `eliteProgress` trong `PersistentSaveData` (`relicsAndSave.ts`); `HudMetaRawSource` để optional với fallback mặc định trong `HudMetaSliceCache`.
+- **Audio Hybrid:** `src/game/audio/storyEliteSfx.ts` + `sound.setDialogueDucking(boolean)` (hạ BGM còn `25%` khi mở hộp thoại, tuyệt đối không dùng TTS).

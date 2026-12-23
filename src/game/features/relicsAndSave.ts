@@ -22,6 +22,18 @@ import {
   BestiaryProgressData,
   sanitizeBestiaryProgress,
 } from './bestiaryCatalog';
+import type { Locale } from '../../i18n/types';
+import { normalizeLocale } from '../../i18n/i18n';
+import {
+  createDefaultStoryProgress,
+  sanitizeStoryProgress,
+  type StoryProgressData,
+} from './storyProgress';
+import {
+  createDefaultEliteProgress,
+  sanitizeEliteProgress,
+  type EliteProgressData,
+} from './eliteBattle';
 import {
   STARTER_SOULS,
   RAINBOW_CARDS,
@@ -220,6 +232,9 @@ export interface PersistentSaveData {
   campaignProgress: CampaignProgressData;
   expansionProgress: ExpansionProgressState;
   bestiaryProgress: BestiaryProgressData;
+  language: Locale;
+  storyProgress: StoryProgressData;
+  eliteProgress: EliteProgressData;
 }
 
 export interface ProgressStorage {
@@ -263,6 +278,9 @@ export function createDefaultSave(): PersistentSaveData {
     campaignProgress: createDefaultCampaignProgress(),
     expansionProgress: createDefaultExpansionProgress(),
     bestiaryProgress: {},
+    language: 'vi',
+    storyProgress: createDefaultStoryProgress(),
+    eliteProgress: createDefaultEliteProgress(),
   };
 }
 
@@ -521,6 +539,9 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
       campaignProgress: sanitizeCampaignProgress(parsed.campaignProgress),
       expansionProgress: sanitizeExpansionProgress(parsed.expansionProgress),
       bestiaryProgress: sanitizeBestiaryProgress(parsed.bestiaryProgress),
+      language: normalizeLocale(parsed.language),
+      storyProgress: sanitizeStoryProgress(parsed.storyProgress),
+      eliteProgress: sanitizeEliteProgress(parsed.eliteProgress),
     };
   } catch {
     return fallback;

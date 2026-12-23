@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 import { Check, Copy, Play, ShieldCheck, UserPlus, Users, Wifi, X } from 'lucide-react';
 import { ARENA_THEMES } from '../game/arena';
 import { EXPANSION_MAP_CONFIGS } from '../config/balanceRules';
@@ -58,6 +59,7 @@ export function CoopLanLobbyModal({
   onClearLaunch,
   onClose,
 }: CoopLanLobbyModalProps) {
+  const { t } = useI18n();
   const [netInfo, setNetInfo] = useState<CoopNetworkInfo | null>(null);
   const [copiedIp, setCopiedIp] = useState(false);
 
@@ -208,7 +210,7 @@ export function CoopLanLobbyModal({
                 justifyContent: 'center',
                 cursor: 'pointer',
               }}
-              aria-label="Đóng phòng Tổ Đội LAN"
+              aria-label={t('common.close')}
             >
               <X size={16} />
             </button>

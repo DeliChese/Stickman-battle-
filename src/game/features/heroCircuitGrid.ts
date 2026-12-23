@@ -1473,13 +1473,13 @@ export function computeSpecializationMaterialDrop(
     }
     const isBossStage = Boolean(params.isBoss) || (params.stage ?? 1) >= 15;
     if (isMap5 && isHardcore) {
-      return isBossStage ? { cores: 5, rubies: 4 } : { cores: 2, rubies: 2 };
+      return isBossStage ? { cores: 5, rubies: 5 } : { cores: 2, rubies: 2 };
     }
     if (isMap5) {
       return isBossStage ? { cores: 3, rubies: 3 } : { cores: 1, rubies: 1 };
     }
-    // Hardcore Map 3–4
-    return isBossStage ? { cores: 3, rubies: 2 } : { cores: 1, rubies: 1 };
+    // Hardcore Map 3–4 (x1.75 scaled)
+    return isBossStage ? { cores: 4, rubies: 3 } : { cores: 2, rubies: 2 };
   }
 
   // All non-campaign modes strictly require the global unlock gate (Map 5 Normal OR Hardcore Map 3+)
@@ -1493,27 +1493,33 @@ export function computeSpecializationMaterialDrop(
     if (isMilestone) {
       return isHardcore ? { cores: 5, rubies: 4 } : { cores: 3, rubies: 2 };
     }
-    return isHardcore ? { cores: 2, rubies: 1 } : { cores: 1, rubies: 1 };
+    return isHardcore ? { cores: 2, rubies: 2 } : { cores: 1, rubies: 1 };
   }
 
   if (params.source === 'expedition') {
     const act = params.act ?? 1;
     if (act < 2) return { cores: 0, rubies: 0 };
     if (act === 2) {
-      return params.isBoss ? { cores: 1, rubies: 1 } : { cores: 1, rubies: 0 };
+      const base = params.isBoss ? { cores: 1, rubies: 1 } : { cores: 1, rubies: 0 };
+      return isHardcore
+        ? { cores: Math.round(base.cores * 1.75), rubies: Math.round(base.rubies * 1.75) }
+        : base;
     }
-    return params.isBoss ? { cores: 2, rubies: 2 } : { cores: 1, rubies: 1 };
+    const base = params.isBoss ? { cores: 2, rubies: 2 } : { cores: 1, rubies: 1 };
+    return isHardcore
+      ? { cores: Math.round(base.cores * 1.75), rubies: Math.round(base.rubies * 1.75) }
+      : base;
   }
 
   if (params.source === 'boss_rush') {
-    return isHardcore ? { cores: 2, rubies: 1 } : { cores: 1, rubies: 1 };
+    return isHardcore ? { cores: 2, rubies: 2 } : { cores: 1, rubies: 1 };
   }
 
   if (params.source === 'survival') {
     const wave = params.wave ?? 1;
     if (wave < 6 || wave % 3 !== 0) return { cores: 0, rubies: 0 };
     if (isHardcore) {
-      return { cores: 2, rubies: 1 };
+      return wave >= 9 ? { cores: 2, rubies: 2 } : { cores: 2, rubies: 1 };
     }
     return wave >= 9 ? { cores: 1, rubies: 1 } : { cores: 1, rubies: 0 };
   }

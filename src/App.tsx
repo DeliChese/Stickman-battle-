@@ -16,6 +16,26 @@ import { BattleHubOverlay } from './components/BattleHubOverlay';
 import { CampaignMapPage } from './components/CampaignMapPage';
 import { BestiaryOverlay } from './components/BestiaryOverlay';
 import { CoopLanLobbyModal } from './components/CoopLanLobbyModal';
+import { EliteBattleOverlay } from './components/EliteBattleOverlay';
+import { StoryChronicleModal } from './components/StoryChronicleModal';
+import { StoryDialogueOverlay } from './components/StoryDialogueOverlay';
+import {
+  PROLOGUE_SCENE,
+  composeBossLaunchScene,
+  getCampaignPostScene,
+  getCampaignPreScene,
+  getElitePostScene,
+  getElitePreScene,
+  type StorySceneDef,
+} from './game/features/storyCatalog';
+import {
+  deriveUnlockedStorySceneIds,
+  hasSeenStoryScene,
+} from './game/features/storyProgress';
+import type { EliteContractId, EliteTier } from './game/features/eliteBattle';
+import { useI18n } from './i18n/I18nProvider';
+import type { ArenaThemeId } from './game/types';
+import type { ExpansionMapId } from './types/mapExpansion';
 import { Minimap } from './components/Minimap';
 import { AccountSaveNotice, ProfileDialog, SettingsDialog } from './components/LobbyDialogs';
 import { CombatHudOverlay } from './components/hud/CombatHudOverlay';
@@ -45,6 +65,8 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
     setLobbyDialog,
     bestiaryOpen,
     setBestiaryOpen,
+    chronicleOpen,
+    setChronicleOpen,
     matchInspectorOpen,
     setMatchInspectorOpen,
     coopModalOpen,
@@ -83,6 +105,127 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
   );
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
   const [partyOverlayOpen, setPartyOverlayOpen] = useState(false);
+  const { setLocale, t } = useI18n();
+  const [pendingStory, setPendingStory] = useState<{
+    scene: StorySceneDef;
+    onComplete: () => void;
+    markSeen?: boolean;
+  } | null>(null);
+  const [lastPostSceneKey, setLastPostSceneKey] = useState<string | null>(null);
+
+  const enqueueScenes = useCallback(
+    (scenes: StorySceneDef[], afterAll: () => void) => {
+      if (scenes.length === 0) {
+        afterAll();
+        return;
+      }
+      const [head, ...rest] = scenes;
+      setPendingStory({
+        scene: head,
+        markSeen: true,
+        onComplete: () => {
+          engineRef.current?.markStorySceneSeen(head.id);
+          if (rest.length > 0) {
+            enqueueScenes(rest, afterAll);
+          } else {
+            setPendingStory(null);
+            afterAll();
+          }
+        },
+      });
+    },
+    [engineRef]
+  );
+
+  const launchCampaignWithStory = useCallback(
+    (mapId: ArenaThemeId | ExpansionMapId, stage: number, customSeed?: number) => {
+      const queue: StorySceneDef[] = [];
+      if (!hasSeenStoryScene(hud.storyProgress, PROLOGUE_SCENE.id)) {
+        queue.push(PROLOGUE_SCENE);
+      }
+      const isBossStage =
+        (mapId === 'map6' || mapId === 'map7' || mapId === 'map8') ? stage === 20 : stage === 15;
+      const preScene = getCampaignPreScene(mapId, stage);
+      if (isBossStage) {
+        const alreadySeen = preScene ? hasSeenStoryScene(hud.storyProgress, preScene.id) : true;
+        const bossScene = composeBossLaunchScene(preScene, alreadySeen, `${mapId}_${stage}`);
+        if (bossScene) queue.push(bossScene);
+      } else if (preScene && !hasSeenStoryScene(hud.storyProgress, preScene.id)) {
+        queue.push(preScene);
+      }
+      const start = () => {
+        navigateLobby('home');
+        engineRef.current?.startCampaignStage(mapId, stage, customSeed);
+      };
+      enqueueScenes(queue, start);
+    },
+    [hud.storyProgress, navigateLobby, engineRef, enqueueScenes]
+  );
+
+  const launchEliteWithStory = useCallback(
+    (contractId: EliteContractId, tier: EliteTier) => {
+      const queue: StorySceneDef[] = [];
+      const preScene = getElitePreScene(contractId);
+      const alreadySeen = preScene ? hasSeenStoryScene(hud.storyProgress, preScene.id) : true;
+      const eliteScene = composeBossLaunchScene(preScene, alreadySeen, `elite_${contractId}`);
+      if (eliteScene) queue.push(eliteScene);
+      const start = () => {
+        navigateLobby('home');
+        engineRef.current?.startEliteContract(contractId, tier);
+      };
+      enqueueScenes(queue, start);
+    },
+    [hud.storyProgress, navigateLobby, engineRef, enqueueScenes]
+  );
+
+  // Trigger concise post-boss / post-elite epilogue once on first clear
+  useEffect(() => {
+    if (pendingStory) return;
+    if (hud.campaignVictory) {
+      const key = `cv:${hud.campaignVictory.mapId}:${hud.campaignVictory.stage}`;
+      if (key === lastPostSceneKey) return;
+      const postScene = getCampaignPostScene(hud.campaignVictory.mapId, hud.campaignVictory.stage);
+      if (postScene && !hasSeenStoryScene(hud.storyProgress, postScene.id)) {
+        setLastPostSceneKey(key);
+        enqueueScenes([postScene], () => {});
+      }
+    } else if (hud.expansionVictory) {
+      const key = `ev:${hud.expansionVictory.mapId}:${hud.expansionVictory.stage}`;
+      if (key === lastPostSceneKey) return;
+      const postScene = getCampaignPostScene(hud.expansionVictory.mapId, hud.expansionVictory.stage);
+      if (postScene && !hasSeenStoryScene(hud.storyProgress, postScene.id)) {
+        setLastPostSceneKey(key);
+        enqueueScenes([postScene], () => {});
+      }
+    } else if (hud.eliteVictory) {
+      const key = `elv:${hud.eliteVictory.contractId}:${hud.eliteVictory.tier}`;
+      if (key === lastPostSceneKey) return;
+      const postScene = getElitePostScene(hud.eliteVictory.contractId);
+      if (postScene && !hasSeenStoryScene(hud.storyProgress, postScene.id)) {
+        setLastPostSceneKey(key);
+        enqueueScenes([postScene], () => {});
+      }
+    }
+  }, [hud.campaignVictory, hud.expansionVictory, hud.eliteVictory, hud.storyProgress, pendingStory, lastPostSceneKey, enqueueScenes]);
+
+  const chronicleUnlockedCount = useMemo(
+    () =>
+      deriveUnlockedStorySceneIds(
+        hud.storyProgress,
+        hud.campaignProgress,
+        hud.expansionProgress,
+        hud.eliteProgress
+      ).size,
+    [hud.storyProgress, hud.campaignProgress, hud.expansionProgress, hud.eliteProgress]
+  );
+
+  const handleToggleLanguage = useCallback(() => {
+    const next = hud.language === 'vi' ? 'en' : 'vi';
+    setLocale(next);
+    engineRef.current?.setLanguage(next);
+  }, [hud.language, setLocale, engineRef]);
+
+  const handleOpenChronicle = useCallback(() => setChronicleOpen(true), [setChronicleOpen]);
 
   useEffect(() => {
     if (!armoryOpen || hud.phase !== 'lobby') setPartyOverlayOpen(false);
@@ -146,7 +289,7 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
               background: '#0f172a',
             }}
           >
-            <h1 style={{ fontSize: 20, marginBottom: 8, color: '#fde68a' }}>Không thể khởi tạo đồ họa</h1>
+            <h1 style={{ fontSize: 20, marginBottom: 8, color: '#fde68a' }}>{t('error.initTitle')}</h1>
             <p style={{ fontSize: 13, lineHeight: 1.5, color: '#cbd5e1', marginBottom: 14 }}>
               {initError}
             </p>
@@ -163,17 +306,17 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
                 cursor: 'pointer',
               }}
             >
-              Tải lại trang
+              {t('error.reload')}
             </button>
           </section>
         </main>
       )}
-      {hud.phase === 'playing' && !hud.campaignVictory && !hud.expansionVictory && (
+      {hud.phase === 'playing' && !hud.campaignVictory && !hud.expansionVictory && !hud.eliteVictory && (
         <Minimap map={hud.minimap} onToggle={() => engineRef.current?.toggleMinimap()} />
       )}
       {progress && <AccountSaveNotice progress={progress} />}
 
-      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && lobbyRoute === 'home' && (
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !bestiaryOpen && !chronicleOpen && lobbyRoute === 'home' && (
         <LobbyStageView
           activeChar={activeChar}
           activeHeroLevel={activeHeroLevel}
@@ -188,13 +331,16 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
           emeralds={hud.emeralds}
           username={progress?.profile.username ?? 'Khách'}
           bestiaryDiscoveredCount={bestiaryDiscoveredCount}
+          chronicleUnlockedCount={chronicleUnlockedCount}
           coopBadgeText={coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}
+          onToggleLanguage={handleToggleLanguage}
           onOpenProfile={handleOpenProfile}
           onOpenSettings={handleOpenSettings}
           onOpenArmory={handleOpenArmory}
           onOpenRecruit={handleOpenRecruit}
           onOpenShop={handleOpenShop}
           onOpenBestiary={handleOpenBestiary}
+          onOpenChronicle={handleOpenChronicle}
           onOpenCoop={handleOpenCoop}
           onPreviewSkill={handlePreviewSkill}
           onEnterBattleHub={handleEnterBattleHub}
@@ -208,6 +354,11 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
           bgmMuted={hud.bgmMuted}
           bgmLabel={hud.bgmLabel}
           trackCount={hud.bgmTrackCount}
+          language={hud.language}
+          onChangeLanguage={(next) => {
+            setLocale(next);
+            engineRef.current?.setLanguage(next);
+          }}
           onMute={() => engineRef.current?.toggleMute()}
           onBgm={() => engineRef.current?.toggleBgmMute()}
           onNext={() => engineRef.current?.nextBgmTrack()}
@@ -234,7 +385,7 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
           }}
         >
           <div style={{ fontWeight: 800, color: '#fef08a' }}>
-            Lời mời Tổ Đội LAN từ {coopPendingInvite.fromName}
+            {t('coop.inviteTitle', { name: coopPendingInvite.fromName })}
           </div>
           <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>
             {CHARACTER_DEFINITIONS[coopPendingInvite.fromHeroId]?.name ?? coopPendingInvite.fromHeroId} · {coopPendingInvite.fromCircuitPoints}/{CIRCUIT_MAX_POINTS}đ
@@ -249,7 +400,7 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
               }}
               style={{ flex: 1, padding: '5px', borderRadius: '7px', border: 'none', background: '#10b981', color: '#052e16', fontWeight: 800, cursor: 'pointer' }}
             >
-              Chấp nhận
+              {t('coop.accept')}
             </button>
             <button
               type="button"
@@ -259,7 +410,7 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
               }}
               style={{ padding: '5px 10px', borderRadius: '7px', border: '1px solid rgba(148,163,184,0.35)', background: 'rgba(30,41,59,0.8)', color: '#cbd5e1', fontWeight: 700, cursor: 'pointer' }}
             >
-              Từ chối
+              {t('coop.decline')}
             </button>
           </div>
         </div>
@@ -304,20 +455,40 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
         />
       )}
 
-      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && lobbyRoute === 'map_select' && (
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !chronicleOpen && lobbyRoute === 'map_select' && (
         <CampaignMapPage
           hud={hud}
           onBack={() => navigateLobby('battle_modes')}
           onSelectArena={(theme) => engineRef.current?.selectArenaTheme(theme)}
-          onStartCampaignStage={(mapId, stage, customSeed) => {
-            navigateLobby('home');
-            engineRef.current?.startCampaignStage(mapId, stage, customSeed);
-          }}
+          onStartCampaignStage={launchCampaignWithStory}
           onStartArenaMode={(mode, mapId) => {
             navigateLobby('home');
             engineRef.current?.startMatchWithMode(mode, mapId);
           }}
           onSetDifficultyMode={(mode) => engineRef.current?.setDifficultyMode(mode)}
+          onOpenChronicle={handleOpenChronicle}
+        />
+      )}
+
+      {hud.phase === 'lobby' && !armoryOpen && !shopOpen && !chronicleOpen && lobbyRoute === 'elite_battle' && (
+        <EliteBattleOverlay
+          hud={hud}
+          onBack={() => navigateLobby('battle_modes')}
+          onStartEliteContract={launchEliteWithStory}
+        />
+      )}
+
+      {hud.phase === 'lobby' && chronicleOpen && !pendingStory && (
+        <StoryChronicleModal
+          hud={hud}
+          onReplayScene={(scene) => {
+            setPendingStory({
+              scene,
+              markSeen: false,
+              onComplete: () => setPendingStory(null),
+            });
+          }}
+          onClose={() => setChronicleOpen(false)}
         />
       )}
 
@@ -483,6 +654,14 @@ export default function App({ progress, staticWebMode = false, onAccountExit }: 
         onClearError={() => setPvpError(null)}
         onClose={() => setPvpModalOpen(false)}
       />
+
+      {pendingStory && (
+        <StoryDialogueOverlay
+          scene={pendingStory.scene}
+          heroId={hud.characterId}
+          onComplete={pendingStory.onComplete}
+        />
+      )}
     </div>
   );
 }

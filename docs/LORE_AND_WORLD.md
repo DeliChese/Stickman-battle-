@@ -86,3 +86,21 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 ### Nhịp kiếm của Ronin
 
 Lãng khách hạ trọng tâm khi tiếp đất, khép tay thủ khi đỡ kiếm rồi xoay vai phản kích. Một nhát kiếm trúng đích cho phép chàng lướt tiếp hoặc né ngay khi lưỡi kiếm đi hết đường chém. Nếu chém hụt, chàng phải thu kiếm trước.
+
+---
+
+## 6. Cấu Trúc Tự Sự 2 Hồi & 8 Tướng Lĩnh Tinh Anh (Elite Battle)
+
+- **Cốt truyện kiệm lời (2–3 lượt thoại/cảnh, 2 ngôn ngữ `vi`/`en`):**
+  - **Hồi I (Map 1–5):** Phá vỡ Nhật Thực qua Tứ Đại Ma Tướng (`Kurogane`, `Vexa`, `Raiden-X`, `Ignis Titan`) tới `Eclipse Sovereign`.
+  - **Hồi II (Map 6–8):** Truy quét ba vết nứt biên giới tại *Pháo Đài Băng Giá*, *Thung Lũng Hủy Diệt* và *Điện Thờ Hư Vô*.
+  - Nhân vật chính là chính tướng người chơi đang chọn, thoại mở đầu thích ứng theo 5 phe phái ở mục 4.
+- **8 Tướng Lĩnh Nhật Thực (Elite Contracts):**
+  1. *Huyết Khiên Đô Thống* (`crimson_moon`, mở sẵn)
+  2. *Ảnh Ma Hoa Đêm* (`sakura_ruins`)
+  3. *Lôi Phán Quan* (`thunder_citadel`)
+  4. *Huyết Chùy Độc Tôn* (`obsidian_foundry`)
+  5. *Hư Không Chấp Pháp* (`astral_void_spire`)
+  6. *Hàn Thương Đao Phủ* (`map6`)
+  7. *Tro Tàn Phá Giáp* (`map7`)
+  8. *Thẩm Phán Hư Vô* (`map8`)

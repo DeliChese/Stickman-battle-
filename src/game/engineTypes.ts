@@ -201,6 +201,10 @@ export interface Fighter {
   isPlayer: boolean;
   isBoss: boolean;
   isDummy: boolean;
+  isEliteCommander?: boolean;
+  eliteContractId?: import('./features/eliteBattle').EliteContractId;
+  eliteTier?: import('./features/eliteBattle').EliteTier;
+  phaseCalloutTriggered?: boolean;
   archetype: EnemyArchetype;
   specialCooldown: number;
   phase2Announced: boolean;

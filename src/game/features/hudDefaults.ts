@@ -15,6 +15,8 @@ import {
 import { createDefaultCampaignProgress } from './campaignMode';
 import { createDefaultExpansionProgress } from '../../config/balanceRules';
 import { STARTER_CIRCUIT_CORES, STARTER_CRIMSON_RUBIES } from './heroCircuitGrid';
+import { createDefaultStoryProgress } from './storyProgress';
+import { createDefaultEliteProgress } from './eliteBattle';
 
 export const INITIAL_HUD: HudSnapshot = {
   minimap: { visible: true, left: 0, right: 5000, top: 0, bottom: 850,
@@ -127,6 +129,8 @@ export const INITIAL_HUD: HudSnapshot = {
   bossGuardRatio: 1,
   bossStaggered: false,
   bossPhase2: false,
+  bossIsElite: false,
+  bossCallout: null,
   arenaTheme: 'crimson_moon',
   activeRelics: [],
   pendingRelicChoices: null,
@@ -165,6 +169,8 @@ export const INITIAL_HUD: HudSnapshot = {
   campaignProgress: createDefaultCampaignProgress(),
   campaignVictory: null,
   expansionVictory: null,
+  eliteVictory: null,
+  activeEliteContract: null,
   activeExpansionStage: null,
   campaignJourney: null,
   party: null,
@@ -187,6 +193,9 @@ export const INITIAL_HUD: HudSnapshot = {
   skillLockRemaining: 0,
   lockedSkills: [],
   bestiaryProgress: {},
+  language: 'vi',
+  storyProgress: createDefaultStoryProgress(),
+  eliteProgress: createDefaultEliteProgress(),
   matchSummary: null,
   fps: INITIAL_FRAME_STATS.fps,
   frameStats: INITIAL_FRAME_STATS,

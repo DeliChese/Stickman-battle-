@@ -29,8 +29,8 @@ import {
 } from './heroCircuitGrid';
 
 // ==================== ECONOMY & GACHA CONSTANTS ====================
-export const GACHA_SINGLE_COST = 180;
-export const GACHA_TEN_COST = 1620; // 10% discount for x10 (x1.5 hardened economy)
+export const GACHA_SINGLE_COST = 220;
+export const GACHA_TEN_COST = 1980; // 10% discount for x10 (hardened economy)
 export const SHOP_REFRESH_COST = 135;
 export const SALVAGE_REFUND_RATE = 0.3;
 export const MAX_MYTHICS_PER_LOADOUT = 1;

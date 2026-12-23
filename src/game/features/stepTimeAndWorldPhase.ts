@@ -142,6 +142,7 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
     eng.phase === 'playing' &&
     !eng.campaignVictory &&
     !eng.expansionVictory &&
+    !eng.eliteVictory &&
     !(eng.mode === 'pvp_local' && eng.duelSession?.paused)
   ) {
     eng.matchSummary.tick(rawDt);

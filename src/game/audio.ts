@@ -6,8 +6,23 @@ import type { HeroSfxHost } from './audio/heroSfxTypes';
 import { playSkillE as w0_playSkillE, playUltimateCharge as w0_playUltimateCharge, playUltimateBlast as w0_playUltimateBlast, playSwordSummon as w0_playSwordSummon, playAlkoneStab as w0_playAlkoneStab, playDaggerThrow as w0_playDaggerThrow, playBlink as w0_playBlink, playAlkoneBloodRage as w0_playAlkoneBloodRage, playGunshot as w0_playGunshot, playCoinToss as w0_playCoinToss, playCoinRicochet as w0_playCoinRicochet, playHighNoonBell as w0_playHighNoonBell, playChainWhip as w0_playChainWhip, playFireSpear as w0_playFireSpear, playSakuraBurst as w0_playSakuraBurst, playChindPetalSlash as w0_playChindPetalSlash, playGrabThrow as w0_playGrabThrow, playPouchThrow as w0_playPouchThrow, playLightningBeam as w0_playLightningBeam, playStaffSlam as w0_playStaffSlam, playThunderStrike as w0_playThunderStrike } from './audio/heroSfxWave0';
 import { playKazetsuWindSlash as w1_playKazetsuWindSlash, playKazetsuWindDash as w1_playKazetsuWindDash, playKazetsuTyphoon as w1_playKazetsuTyphoon, playGNyxThreadWhip as w1_playGNyxThreadWhip, playGNyxPuppetYank as w1_playGNyxPuppetYank, playGNyxStageQ as w1_playGNyxStageQ, playJuraenLance as w1_playJuraenLance, playJuraenDagger as w1_playJuraenDagger, playJuraenPressureShot as w1_playJuraenPressureShot, playJuraenTransform as w1_playJuraenTransform, playJuraenHookBlast as w1_playJuraenHookBlast, playJuraenSpearQ as w1_playJuraenSpearQ, playMujinkafuVoidSlash as w1_playMujinkafuVoidSlash, playMujinkafuSheathe as w1_playMujinkafuSheathe, playMujinkafuVoidStep as w1_playMujinkafuVoidStep, playMujinkafuUltQ as w1_playMujinkafuUltQ, playTakayoPunch as w1_playTakayoPunch, playTakayoGrabSlam as w1_playTakayoGrabSlam, playTakayoMissile as w1_playTakayoMissile, playTakayoRobotRoar as w1_playTakayoRobotRoar, playOceanorTridentSlash as w1_playOceanorTridentSlash, playOceanorLightning as w1_playOceanorLightning, playOceanorSharkRoar as w1_playOceanorSharkRoar, playOceanorSplash as w1_playOceanorSplash } from './audio/heroSfxWave1';
 import { playFirecrackerPop as w2_playFirecrackerPop, playFireworkLaunch as w2_playFireworkLaunch, playFireworkBurst as w2_playFireworkBurst, playKenseiNodachi as w2_playKenseiNodachi, playKenseiVacuumSlash as w2_playKenseiVacuumSlash, playKenseiParry as w2_playKenseiParry, playKenseiDomain as w2_playKenseiDomain, playChronosCast as w2_playChronosCast, playChronosRewind as w2_playChronosRewind, playChronosTimeStop as w2_playChronosTimeStop, playChronosShatter as w2_playChronosShatter, playNagozaeShadowSlash as w2_playNagozaeShadowSlash, playNagozaeKunai as w2_playNagozaeKunai, playNagozaeSwap as w2_playNagozaeSwap, playNagozaeUlt as w2_playNagozaeUlt, playZhiMingSwordSlash as w2_playZhiMingSwordSlash, playZhiMingBreath as w2_playZhiMingBreath, playZhiMingIgnite as w2_playZhiMingIgnite, playZhiMingDragonRoar as w2_playZhiMingDragonRoar, playHeroBasicAttack as w2_playHeroBasicAttack, playHeroBurst as w2_playHeroBurst, playSwatRifle as w2_playSwatRifle, playSwatSmg as w2_playSwatSmg, playSwatShieldSlam as w2_playSwatShieldSlam, playSwatTaser as w2_playSwatTaser, playSwatReload as w2_playSwatReload, playWallCrash as w2_playWallCrash, playStyleUp as w2_playStyleUp, playFinisherCut as w2_playFinisherCut } from './audio/heroSfxWave2';
+import { playStoryBlip as se_playStoryBlip, playStoryAdvance as se_playStoryAdvance, playStorySkip as se_playStorySkip, playStorySceneOpen as se_playStorySceneOpen, playBossDread as se_playBossDread, playEnemyWhisper as se_playEnemyWhisper, playAbyssRoar as se_playAbyssRoar, playEliteHorn as se_playEliteHorn, playEliteGuardBreak as se_playEliteGuardBreak, playElitePhaseCallout as se_playElitePhaseCallout, playEliteVictory as se_playEliteVictory, type StoryBlipSpeaker } from './audio/storyEliteSfx';
 
 export type SoundKey =
+  | 'story/blip_hero'
+  | 'story/blip_narrator'
+  | 'story/blip_boss'
+  | 'story/blip_eclipse'
+  | 'story/advance'
+  | 'story/skip'
+  | 'story/scene_open'
+  | 'story/boss_dread'
+  | 'story/enemy_whisper'
+  | 'story/abyss_roar'
+  | 'elite/horn'
+  | 'elite/guard_break'
+  | 'elite/phase_callout'
+  | 'elite/victory'
   | `${'centone' | 'boeshoko'}/${'basic' | 'skill_e' | 'skill_q' | 'passive'}`
   | `${SonLamId}/${'basic' | 'skill_e' | 'skill_q'}`
   | 'common/hit_light'
@@ -171,6 +186,7 @@ export class SoundEngine {
   private desiredBgmScene: BgmScene = 'lobby';
   private currentBgm: ActiveBgmTrack | null = null;
   private bgmPaused = false;
+  private bgmDucked = false;
   private bgmPlaySeq = 0;
   private lastPlayedUrlByScene = new Map<BgmScene, string>();
   private unlockBound = false;
@@ -258,8 +274,14 @@ export class SoundEngine {
 
   private syncBgmGain(): void {
     if (!this.ctx || !this.masterBgmGain) return;
-    const target = this._muted || this.bgmMuted ? 0 : this.bgmPaused ? BGM_DEFAULT_VOLUME * 0.35 : BGM_DEFAULT_VOLUME;
+    const duckMult = this.bgmDucked ? 0.25 : this.bgmPaused ? 0.35 : 1;
+    const target = this._muted || this.bgmMuted ? 0 : BGM_DEFAULT_VOLUME * duckMult;
     this.masterBgmGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.08);
+  }
+
+  public setDialogueDucking(ducked: boolean): void {
+    this.bgmDucked = ducked;
+    this.syncBgmGain();
   }
 
   // ==================== CHANNEL LIFECYCLE & AUTO-CUTOFF ====================
@@ -1304,6 +1326,17 @@ export class SoundEngine {
   public playWallCrash(shattered: boolean): void { w2_playWallCrash(this.getHeroSfxHost(), shattered); }
   public playStyleUp(gradeIdx: number): void { w2_playStyleUp(this.getHeroSfxHost(), gradeIdx); }
   public playFinisherCut(climax: boolean): void { w2_playFinisherCut(this.getHeroSfxHost(), climax); }
+  public playStoryBlip(speaker: StoryBlipSpeaker): void { se_playStoryBlip(this.getHeroSfxHost(), speaker); }
+  public playStoryAdvance(): void { se_playStoryAdvance(this.getHeroSfxHost()); }
+  public playStorySkip(): void { se_playStorySkip(this.getHeroSfxHost()); }
+  public playStorySceneOpen(): void { se_playStorySceneOpen(this.getHeroSfxHost()); }
+  public playBossDread(): void { se_playBossDread(this.getHeroSfxHost()); }
+  public playEnemyWhisper(): void { se_playEnemyWhisper(this.getHeroSfxHost()); }
+  public playAbyssRoar(): void { se_playAbyssRoar(this.getHeroSfxHost()); }
+  public playEliteHorn(): void { se_playEliteHorn(this.getHeroSfxHost()); }
+  public playEliteGuardBreak(): void { se_playEliteGuardBreak(this.getHeroSfxHost()); }
+  public playElitePhaseCallout(): void { se_playElitePhaseCallout(this.getHeroSfxHost()); }
+  public playEliteVictory(): void { se_playEliteVictory(this.getHeroSfxHost()); }
 }
 
 export const sound = new SoundEngine();

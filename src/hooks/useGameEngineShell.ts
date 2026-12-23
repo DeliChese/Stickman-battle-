@@ -33,6 +33,7 @@ export function useGameEngineShell(progress: AccountProgress | null) {
   const [lobbyDialog, setLobbyDialog] = useState<'profile' | 'settings' | null>(null);
   const shopOpen = shopTab !== null;
   const [bestiaryOpen, setBestiaryOpen] = useState(false);
+  const [chronicleOpen, setChronicleOpen] = useState(false);
   const [matchInspectorOpen, setMatchInspectorOpen] = useState(false);
 
   const coopClientRef = useRef<CoopLanClient | null>(null);
@@ -49,6 +50,7 @@ export function useGameEngineShell(progress: AccountProgress | null) {
     if (typeof window === 'undefined') return 'home';
     const hash = window.location.hash;
     if (hash === '#/battle/maps') return 'map_select';
+    if (hash === '#/battle/elite') return 'elite_battle';
     if (hash === '#/battle') return 'battle_modes';
     return 'home';
   });
@@ -57,7 +59,13 @@ export function useGameEngineShell(progress: AccountProgress | null) {
     setLobbyRoute(next);
     try {
       const nextHash =
-        next === 'map_select' ? '#/battle/maps' : next === 'battle_modes' ? '#/battle' : '#/lobby';
+        next === 'map_select'
+          ? '#/battle/maps'
+          : next === 'elite_battle'
+          ? '#/battle/elite'
+          : next === 'battle_modes'
+          ? '#/battle'
+          : '#/lobby';
       if (window.location.hash !== nextHash) {
         window.history.replaceState(null, '', nextHash);
       }
@@ -70,6 +78,7 @@ export function useGameEngineShell(progress: AccountProgress | null) {
     const onHash = () => {
       const h = window.location.hash;
       if (h === '#/battle/maps') setLobbyRoute('map_select');
+      else if (h === '#/battle/elite') setLobbyRoute('elite_battle');
       else if (h === '#/battle') setLobbyRoute('battle_modes');
       else setLobbyRoute('home');
     };
@@ -334,6 +343,8 @@ export function useGameEngineShell(progress: AccountProgress | null) {
     setLobbyDialog,
     bestiaryOpen,
     setBestiaryOpen,
+    chronicleOpen,
+    setChronicleOpen,
     matchInspectorOpen,
     setMatchInspectorOpen,
     coopModalOpen,

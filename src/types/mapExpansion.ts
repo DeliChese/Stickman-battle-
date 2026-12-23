@@ -181,12 +181,12 @@ export interface NormalStageGearDrop {
 }
 
 export interface NormalStageRewardResult {
-  mode: 'NORMAL';
+  mode: DifficultyMode;
   mapId: ExpansionMapId;
   stage: number;
   soulsEarned: number;
   emeraldsEarned: 0;
-  gearDrop: NormalStageGearDrop;
+  gearDrop: NormalStageGearDrop | null;
 }
 
 export interface HardcoreMilestoneRewardResult {

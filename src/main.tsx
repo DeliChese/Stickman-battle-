@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import PlayerAccountGate from './components/PlayerAccountGate';
+import { I18nProvider } from './i18n/I18nProvider';
 import { sound } from './game/audio';
 import { preloadImpactFlare } from './game/vfx';
 import './index.css';
@@ -29,7 +30,9 @@ try {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <PlayerAccountGate />
+      <I18nProvider>
+        <PlayerAccountGate />
+      </I18nProvider>
     </ErrorBoundary>
   </StrictMode>
 );

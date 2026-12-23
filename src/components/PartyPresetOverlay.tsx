@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 import {
   ArrowLeftRight,
   Check,
@@ -64,6 +65,7 @@ export function PartyPresetOverlay({
   onEquipHero,
   onClose,
 }: PartyPresetOverlayProps) {
+  const { t } = useI18n();
   const safePresets = useMemo(
     () =>
       partyPresets.length >= 4
@@ -177,11 +179,11 @@ export function PartyPresetOverlay({
               <Users size={19} />
             </div>
             <div>
-              <h2 className="font-display">ĐỘI HÌNH 2 TƯỚNG &amp; BỘ PRESET</h2>
+              <h2 className="font-display">{t('party.title')}</h2>
               <p>Quản lý 4 bộ đội hình chơi đơn · Tính tổng sức mạnh thực chiến (Tướng + Đồ &amp; Ngọc + Chuyên Môn)</p>
             </div>
           </div>
-          <button type="button" className="ppo-close" aria-label="Đóng Đội Hình" onClick={onClose}>
+          <button type="button" className="ppo-close" aria-label={t('common.close')} onClick={onClose}>
             <X size={18} />
           </button>
         </header>

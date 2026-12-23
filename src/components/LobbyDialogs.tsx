@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { Download, KeyRound, LogOut, Music, Settings, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
+import { Download, Globe, KeyRound, LogOut, Music, Settings, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
 import { accountErrorMessage, accountRequest, AccountRequestError, type AccountProgress } from '../game/features/playerAccounts';
 import { loadSaveData, normalizeSaveData, saveProgress } from '../game/features/relicsAndSave';
+import { useI18n } from '../i18n/I18nProvider';
+import type { Locale } from '../i18n/types';
 import { PasswordField, RecoverySlip } from './AccountFields';
 
 function LobbyDialog({ title, icon, onClose, busy = false, children }: {
@@ -31,47 +33,71 @@ function LobbyDialog({ title, icon, onClose, busy = false, children }: {
   );
 }
 
-export function SettingsDialog({ muted, bgmMuted, bgmLabel, trackCount, onMute, onBgm, onNext, onReset, onClose }: {
+export function SettingsDialog({ muted, bgmMuted, bgmLabel, trackCount, language, onChangeLanguage, onMute, onBgm, onNext, onReset, onClose }: {
   muted: boolean;
   bgmMuted: boolean;
   bgmLabel: string | null;
   trackCount: number;
+  language: Locale;
+  onChangeLanguage: (locale: Locale) => void;
   onMute: () => void;
   onBgm: () => void;
   onNext: () => void;
   onReset: () => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [confirmReset, setConfirmReset] = useState(false);
   return (
-    <LobbyDialog title="Cài đặt" icon={<Settings size={21} />} onClose={onClose}>
+    <LobbyDialog title={t('settings.title')} icon={<Settings size={21} />} onClose={onClose}>
       <div className="account-form">
-        <h3>Âm thanh</h3>
+        <h3>{t('settings.audio')}</h3>
         <button type="button" className="settings-row account-button" onClick={onMute} aria-pressed={!muted}>
-          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />} Âm thanh <span>{muted ? 'Tắt' : 'Bật'}</span>
+          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />} {t('settings.sfx')} <span>{muted ? t('settings.off') : t('settings.on')}</span>
         </button>
         <button type="button" className="settings-row account-button" onClick={onBgm} aria-pressed={!bgmMuted}>
-          <Music size={18} /> Nhạc nền <span>{bgmMuted ? 'Tắt' : 'Bật'}</span>
+          <Music size={18} /> {t('settings.bgm')} <span>{bgmMuted ? t('settings.off') : t('settings.on')}</span>
         </button>
         {trackCount > 1 && <button type="button" className="settings-row account-button" onClick={onNext}>
-          <SkipForward size={18} /> Chuyển bài <span>{bgmLabel}</span>
+          <SkipForward size={18} /> {t('settings.nextTrack')} <span>{bgmLabel}</span>
         </button>}
         <div className="settings-progress">
-          <h3>Tiến trình</h3>
+          <h3>{t('settings.language')}</h3>
+          <div className="account-actions">
+            <button
+              type="button"
+              className={`account-button ${language === 'vi' ? 'primary' : ''}`}
+              aria-pressed={language === 'vi'}
+              onClick={() => onChangeLanguage('vi')}
+            >
+              <Globe size={16} /> {t('settings.langVi')}
+            </button>
+            <button
+              type="button"
+              className={`account-button ${language === 'en' ? 'primary' : ''}`}
+              aria-pressed={language === 'en'}
+              onClick={() => onChangeLanguage('en')}
+            >
+              <Globe size={16} /> {t('settings.langEn')}
+            </button>
+          </div>
+        </div>
+        <div className="settings-progress">
+          <h3>{t('settings.progress')}</h3>
           {confirmReset ? (
             <>
-              <p>Xóa tiền, tướng, trang bị và kỷ lục của hồ sơ đang chơi? Sau đó game bắt đầu lại từ đầu.</p>
+              <p>{t('settings.resetWarn')}</p>
               <div className="account-actions">
-                <button type="button" className="account-button" onClick={() => setConfirmReset(false)}>Hủy</button>
+                <button type="button" className="account-button" onClick={() => setConfirmReset(false)}>{t('common.cancel')}</button>
                 <button type="button" className="account-button danger" onClick={() => {
                   onReset();
                   setConfirmReset(false);
                   onClose();
-                }}>Xác nhận xóa tiến trình</button>
+                }}>{t('settings.resetConfirm')}</button>
               </div>
             </>
           ) : <button type="button" className="account-button danger" onClick={() => setConfirmReset(true)}>
-            <Trash2 size={17} /> Xóa tiến trình
+            <Trash2 size={17} /> {t('settings.reset')}
           </button>}
         </div>
       </div>

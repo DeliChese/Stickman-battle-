@@ -9,22 +9,22 @@ import {
 } from '../src/game/features/heroTierSystem.ts';
 import { createDefaultSave, loadSaveData } from '../src/game/features/relicsAndSave.ts';
 
-test('dedicated emerald gacha pays the configured tiers and resets pity on high drops', (t) => {
+test('dedicated emerald gacha pays the doubled 2x tiers and resets pity on high drops', (t) => {
   let roll = 0;
   t.mock.method(Math, 'random', () => roll);
   for (const [random, amount] of [
-    [0.1, 1], [0.5, 3], [0.8, 4], [0.9, 9], [0.98, 17], [0.999, 40],
+    [0.1, 2], [0.5, 6], [0.8, 8], [0.9, 18], [0.98, 34], [0.999, 80],
   ]) {
     roll = random;
     const result = rollEmeraldGachaBatch({ pullsSinceRare: 3, totalPulls: 10 }, 1);
     assert.equal(result.results[0].amount, amount);
     assert.equal(result.results[0].label, `${amount} Ngọc`);
     assert.equal(result.totalEmeralds, amount);
-    assert.equal(result.nextPity.pullsSinceRare, amount >= 9 ? 0 : 4);
+    assert.equal(result.nextPity.pullsSinceRare, amount >= 18 ? 0 : 4);
   }
 });
 
-test('a saved pity streak carries into a ten-pull and its rewards credit the existing wallet', (t) => {
+test('a saved pity streak carries into a ten-pull and its doubled rewards credit the existing wallet', (t) => {
   let save = JSON.stringify({
     ...createDefaultSave(),
     souls: EMERALD_GACHA_TEN_COST + EMERALD_GACHA_SINGLE_COST,
@@ -48,15 +48,16 @@ test('a saved pity streak carries into a ten-pull and its rewards credit the exi
   t.mock.method(Math, 'random', () => 0.5);
   const batch = game.rollEmeraldGacha(10);
   assert.equal(batch.length, 10);
-  assert.deepEqual(batch.filter((pull) => pull.pityTriggered).map((pull) => pull.amount), [9]);
+  assert.deepEqual(batch.filter((pull) => pull.pityTriggered).map((pull) => pull.amount), [18]);
   assert.equal(batch[1].pityTriggered, true);
   const savedBatch = loadSaveData();
-  assert.equal(savedBatch.emeralds, 64);
+  // 28 + (9 * 6) + 18 = 100
+  assert.equal(savedBatch.emeralds, 100);
   assert.equal(savedBatch.souls, EMERALD_GACHA_SINGLE_COST);
   assert.deepEqual(savedBatch.emeraldGachaPity, { pullsSinceRare: 8, totalPulls: 58 });
 
-  assert.equal(game.rollEmeraldGacha(1)[0].amount, 3);
-  assert.equal(loadSaveData().emeralds, 67);
+  assert.equal(game.rollEmeraldGacha(1)[0].amount, 6);
+  assert.equal(loadSaveData().emeralds, 106);
   assert.equal(loadSaveData().souls, 0);
   assert.equal(game.rollEmeraldGacha(1), null);
   assert.equal(loadSaveData().emeraldGachaPity.totalPulls, 59);

@@ -264,7 +264,7 @@ export function switchPartyHero(eng: Engine, index: 1 | 2): boolean {
       eng.phase !== 'playing' || eng.paused || eng.campaignCheckpointRestoring ||
       (eng.mode === 'expedition' && eng.expedition.screen !== 'combat') ||
       eng.hitstopTimer > 0 || eng.entryPortal?.isWalkLocked() || eng.styleFinisher.finisher.active ||
-      eng.campaignVictory || eng.expansionVictory || team.reserve.player.hp <= 0 || eng.player.hp <= 0 ||
+      eng.campaignVictory || eng.expansionVictory || eng.eliteVictory || team.reserve.player.hp <= 0 || eng.player.hp <= 0 ||
       eng.player.currentAttack || eng.isPlayerActionLocked(eng.player) ||
       !['idle', 'run', 'walk', 'jump', 'fall'].includes(eng.player.state) ||
       eng.combatFeel.guardHoldTimer > 0 || channeling(eng)) return false;

@@ -1,5 +1,6 @@
-import { BALANCE_RULES, EXPANSION_MAP_BY_ID } from '../../config/balanceRules';
+import { BALANCE_RULES, EXPANSION_MAP_BY_ID, HARDCORE_RULES } from '../../config/balanceRules';
 import type {
+  DifficultyMode,
   DuplicateHeroTier,
   ExpansionMapId,
   ExpansionMapNumber,
@@ -10,7 +11,7 @@ import type {
   RewardRange,
 } from '../../types/mapExpansion';
 import { CHARACTER_LIST } from '../classes';
-import type { CharacterDefinition, CharacterId } from '../types';
+import type { ArenaThemeId, CharacterDefinition, CharacterId } from '../types';
 import { GEAR_CATALOG_LIST } from './gearCatalog';
 import type { InventoryState } from './gearTypes';
 import { isHeroOwned } from './heroTierSystem';
@@ -67,27 +68,44 @@ export function formatDuplicateHeroConversionVi(
 }
 
 /**
- * Picks a gear drop appropriate for Normal Mode clear on Maps 6–8 (never grants Emeralds).
+ * Boss-only gear drop table across Classic Campaign, Maps 6–8, Expedition, and Boss Rush.
+ * Hardcore mode drops strictly Epic/Legendary/Mythic with significantly higher high-tier rates.
+ * Normal non-boss stages never call this function.
  */
-export function rollNormalStageGearDrop(
-  mapId: ExpansionMapId,
-  stage: number,
+export function rollBossGearDrop(
+  regionKey: ArenaThemeId | ExpansionMapId | 'boss_rush' | 'expedition',
+  difficulty: DifficultyMode,
   rng: () => number = Math.random
 ): NormalStageGearDrop {
-  const mapNum = getMapNumber(mapId);
+  const isLate = regionKey === 'map6' || regionKey === 'map7' || regionKey === 'map8';
+  const isEarly =
+    regionKey === 'crimson_moon' ||
+    regionKey === 'sakura_ruins' ||
+    regionKey === 'thunder_citadel';
+
   const r = Math.min(0.999999999, Math.max(0, rng()));
-  let preferredRarities: string[];
-  if (mapNum === 8 || stage >= 16) {
-    preferredRarities = r < 0.12 ? ['legendary'] : r < 0.48 ? ['epic'] : ['rare'];
-  } else if (mapNum === 7 || stage >= 10) {
-    preferredRarities = r < 0.06 ? ['legendary'] : r < 0.34 ? ['epic'] : ['rare'];
+  let rarity: 'rare' | 'epic' | 'legendary' | 'mythic';
+  if (difficulty === 'HARDCORE') {
+    if (isLate) {
+      rarity = r < 0.22 ? 'mythic' : r < 0.74 ? 'legendary' : 'epic';
+    } else if (isEarly) {
+      rarity = r < 0.08 ? 'mythic' : r < 0.38 ? 'legendary' : 'epic';
+    } else {
+      rarity = r < 0.14 ? 'mythic' : r < 0.58 ? 'legendary' : 'epic';
+    }
   } else {
-    preferredRarities = r < 0.22 ? ['epic'] : r < 0.72 ? ['rare'] : ['common'];
+    if (isLate) {
+      rarity = r < 0.04 ? 'mythic' : r < 0.28 ? 'legendary' : r < 0.80 ? 'epic' : 'rare';
+    } else if (isEarly) {
+      rarity = r < 0.08 ? 'legendary' : r < 0.40 ? 'epic' : 'rare';
+    } else {
+      rarity = r < 0.02 ? 'mythic' : r < 0.17 ? 'legendary' : r < 0.65 ? 'epic' : 'rare';
+    }
   }
 
-  let pool = GEAR_CATALOG_LIST.filter((g) => preferredRarities.includes(g.rarity));
+  let pool = GEAR_CATALOG_LIST.filter((g) => g.rarity !== 'rainbow' && g.rarity === rarity);
   if (pool.length === 0) {
-    pool = GEAR_CATALOG_LIST;
+    pool = GEAR_CATALOG_LIST.filter((g) => g.rarity !== 'rainbow');
   }
   const pickIdx = Math.floor(Math.min(0.999999999, Math.max(0, rng())) * pool.length);
   const item = pool[pickIdx];
@@ -99,25 +117,40 @@ export function rollNormalStageGearDrop(
 }
 
 /**
- * Normal Mode clear reward for Maps 6–8 (also used for non-milestone Hardcore stages).
- * Hard Invariant: NEVER grants Emeralds.
+ * Legacy helper alias retained for compatibility; delegates to Boss-only drop logic.
+ */
+export function rollNormalStageGearDrop(
+  mapId: ExpansionMapId,
+  _stage: number,
+  rng: () => number = Math.random
+): NormalStageGearDrop {
+  return rollBossGearDrop(mapId, 'NORMAL', rng);
+}
+
+/**
+ * Expansion stage clear reward for Maps 6–8 (also used for non-milestone Hardcore stages).
+ * - Gear drops ONLY on Boss stages (Stage 20); Stages 1–19 drop zero gear.
+ * - Hardcore awards x1.75 Xu Vàng compared to Normal.
+ * - Hard Invariant: NEVER grants Emeralds outside Hardcore milestones.
  */
 export function rollNormalExpansionClearReward(
   mapId: ExpansionMapId,
   stage: number,
+  difficulty: DifficultyMode = 'NORMAL',
   rng: () => number = Math.random
 ): NormalStageRewardResult {
   const mapNum = getMapNumber(mapId);
   const baseSouls = mapNum === 6 ? 260 : mapNum === 7 ? 380 : 520;
   const stageBonus = Math.max(0, stage - 1) * (mapNum === 6 ? 18 : mapNum === 7 ? 26 : 36);
   const variance = 1 + (Math.min(1, Math.max(0, rng())) * 0.16 - 0.08);
+  const hcMult = difficulty === 'HARDCORE' ? HARDCORE_RULES.resourceMultiplier : 1;
   const soulsEarned = Math.round(
-    (baseSouls + stageBonus) * variance * PVE_BALANCE.stageSoulsMultiplier * PVE_BALANCE.nonPvpSoulsMult
+    (baseSouls + stageBonus) * variance * PVE_BALANCE.stageSoulsMultiplier * PVE_BALANCE.nonPvpSoulsMult * hcMult
   );
-  const gearDrop = rollNormalStageGearDrop(mapId, stage, rng);
+  const gearDrop = stage >= 20 ? rollBossGearDrop(mapId, difficulty, rng) : null;
 
   return {
-    mode: 'NORMAL',
+    mode: difficulty,
     mapId,
     stage,
     soulsEarned,
@@ -289,9 +322,11 @@ export function applyNormalRewardToState(
   reward: NormalStageRewardResult
 ): void {
   state.souls += Math.max(0, Math.round(reward.soulsEarned));
-  // Hard invariant: Normal mode never adds Emeralds.
-  const gearId = reward.gearDrop.gearId;
-  state.inventory.gear[gearId] = (state.inventory.gear[gearId] ?? 0) + 1;
+  // Hard invariant: Normal mode never adds Emeralds. Gear drops ONLY on Boss stages.
+  if (reward.gearDrop) {
+    const gearId = reward.gearDrop.gearId;
+    state.inventory.gear[gearId] = (state.inventory.gear[gearId] ?? 0) + 1;
+  }
 }
 
 /**

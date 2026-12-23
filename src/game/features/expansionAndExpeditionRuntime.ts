@@ -3,7 +3,7 @@ import type { ExpansionMapId, DifficultyMode, ExpansionVictorySummary } from '..
 import { isExpansionStageUnlocked, EXPANSION_MAP_BY_ID, getExpansionStageKey } from '../../config/balanceRules';
 import { clampWideMapEntityX } from './wideMapCamera';
 import { compareStyleGrades, FinisherCandidate } from './styleAndFinisher';
-import { isHardcoreMilestoneStage, rollHardcoreMilestoneReward, applyHardcoreMilestoneRewardToState, rollNormalExpansionClearReward, applyNormalRewardToState } from './rewardSystem';
+import { isHardcoreMilestoneStage, rollHardcoreMilestoneReward, applyHardcoreMilestoneRewardToState, rollNormalExpansionClearReward, applyNormalRewardToState, rollBossGearDrop } from './rewardSystem';
 import { COOP_COMBAT_CONFIG } from './coopCombatSync';
 import { PVE_BALANCE } from './pveBalance';
 import { computeSpecializationMaterialDrop, isSpecializationMaterialUnlocked } from './heroCircuitGrid';
@@ -101,6 +101,10 @@ export function expRt_resolveExpansionStageVictory(eng: StickmanGameEngine, mapI
     );
     if (extraMilestoneSouls > 0) eng.souls += extraMilestoneSouls;
     const totalMilestoneSouls = milestone.soulsEarned + extraMilestoneSouls;
+    const bossGear = stage >= 20 ? rollBossGearDrop(mapId, 'HARDCORE') : null;
+    if (bossGear) {
+      eng.inventory.gear[bossGear.gearId] = (eng.inventory.gear[bossGear.gearId] ?? 0) + 1;
+    }
     summary = {
       mapId,
       stage,
@@ -110,12 +114,12 @@ export function expRt_resolveExpansionStageVictory(eng: StickmanGameEngine, mapI
       unlockedNextStage,
       soulsEarned: totalMilestoneSouls,
       emeraldsEarned: milestone.emeraldsEarned,
-      gearDrop: null,
+      gearDrop: bossGear,
       milestoneReward: milestone,
       duplicateMessageVi: milestone.duplicateMessageVi ?? null,
     };
   } else {
-    const normalReward = rollNormalExpansionClearReward(mapId, stage);
+    const normalReward = rollNormalExpansionClearReward(mapId, stage, mode);
     applyNormalRewardToState(rewardState, normalReward);
     eng.souls = rewardState.souls;
     eng.emeralds = rewardState.emeralds;

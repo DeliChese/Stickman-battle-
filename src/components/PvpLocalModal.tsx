@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 import { TierBadge } from './TierBadge';
 import { publicUrl } from '../utils/publicUrl';
 import {
@@ -88,6 +89,7 @@ export function PvpLocalModal({
   onClearError,
   onClose,
 }: PvpLocalModalProps) {
+  const { t } = useI18n();
   const [playerName, setPlayerName] = useState<string>(() => loadSavedPlayerName());
   const [joinCode, setJoinCode] = useState<string>(initialJoinRoomId ?? '');
   const [selectedArena, setSelectedArena] = useState<ArenaThemeId>(defaultArenaTheme);
@@ -541,7 +543,7 @@ export function PvpLocalModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {transportBadge}
             <button className="util-btn" onClick={handleLeaveOrClose}>
-              <X size={15} /> {room ? 'Rời phòng' : 'Đóng'}
+              <X size={15} /> {room ? t('common.back') : t('common.close')}
             </button>
           </div>
         </div>

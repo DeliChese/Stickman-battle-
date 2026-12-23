@@ -24,6 +24,7 @@ import { CHARACTER_DEFINITIONS } from '../../game/classes';
 import { EXPANSION_MAP_BY_ID } from '../../config/balanceRules';
 import type { StickmanGameEngine } from '../../game/engine';
 import { STAGES_PER_MAP } from '../../game/features/campaignMode';
+import { useI18n } from '../../i18n/I18nProvider';
 import { PVP_SLOT_COLORS, type PvpTransportKind } from '../../game/features/localPvpTypes';
 import { RELIC_CATALOG } from '../../game/features/relicsAndSave';
 import type { CharacterDefinition, HudSnapshot, SkillExtraIcon } from '../../game/types';
@@ -31,6 +32,7 @@ import { HudGearStrip } from '../MatchGearInspector';
 import { NewHeroStatusPills } from '../NewHeroStatusPills';
 import { StyleRankHud } from '../StyleRankHud';
 import { TrainingTelemetryCard } from './TrainingTelemetryCard';
+import '../storyDialogue.css';
 
 const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
   shield: Shield,
@@ -68,6 +70,7 @@ export function CombatHudOverlay({
   onToggleMatchInspector,
   onOpenMatchInspector,
 }: CombatHudOverlayProps) {
+  const { t } = useI18n();
   const { skillHint } = hud;
   const isDenrai = hud.characterId === 'denrai' || hud.characterId === 'veldris';
   const isAether = hud.characterId === 'aether';
@@ -470,6 +473,21 @@ export function CombatHudOverlay({
           >
             <div className="boss-title font-display">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                {hud.bossIsElite && hud.activeEliteContract && (
+                  <span
+                    style={{
+                      padding: '1px 7px',
+                      borderRadius: 999,
+                      fontSize: 10,
+                      fontWeight: 800,
+                      background: 'linear-gradient(135deg, #f43f5e, #fb923c)',
+                      color: '#fff',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {t('hud.eliteBadge', { tier: hud.activeEliteContract.tier })}
+                  </span>
+                )}
                 {hud.bossName}
                 {hud.bossPhase2 && (
                   <span
@@ -483,7 +501,7 @@ export function CombatHudOverlay({
                       letterSpacing: '0.06em',
                     }}
                   >
-                    ⚡ PHASE 2
+                    {t('hud.bossPhase2')}
                   </span>
                 )}
               </span>
@@ -512,11 +530,25 @@ export function CombatHudOverlay({
                 className="boss-posture-label font-display"
                 style={{ color: hud.bossStaggered ? '#fef08a' : '#f59e0b' }}
               >
-                {hud.bossStaggered
-                  ? '✦ PHÁ THẾ! +35% SÁT THƯƠNG'
-                  : `GIÁP THẾ ${Math.round(hud.bossGuardRatio * 100)}%`}
+                {hud.bossIsElite
+                  ? hud.bossStaggered
+                    ? t('hud.eliteStaggered')
+                    : t('hud.elitePosture', { pct: Math.round(hud.bossGuardRatio * 100) })
+                  : hud.bossStaggered
+                  ? t('hud.bossStaggered')
+                  : t('hud.bossPosture', { pct: Math.round(hud.bossGuardRatio * 100) })}
               </span>
             </div>
+            {hud.bossCallout && (
+              <div
+                key={hud.bossCallout.id}
+                className="boss-callout-banner"
+                style={{ '--callout-accent': hud.bossCallout.accentHex } as React.CSSProperties}
+              >
+                <strong className="font-display">{hud.bossCallout.speakerName}</strong>
+                <span>“{t(hud.bossCallout.textKey)}”</span>
+              </div>
+            )}
           </div>
         ) : hud.mode === 'training' ? (
           <div className="training-bar font-display">
@@ -527,7 +559,7 @@ export function CombatHudOverlay({
                 className={`util-btn ${hud.trainingDummyMode === dm ? 'active' : ''}`}
                 onClick={() => engineRef.current?.setTrainingDummyMode(dm)}
               >
-                {dm === 'stand' ? 'Đứng yên' : dm === 'guard' ? 'Đỡ đòn' : 'Đánh thật'}
+                {dm === 'stand' ? t('hud.dummyStand') : dm === 'guard' ? t('hud.dummyGuard') : t('hud.dummyCombat')}
               </button>
             ))}
             <button
@@ -537,9 +569,9 @@ export function CombatHudOverlay({
                 color: isAberrantTheme ? '#e0f2fe' : '#e9d5ff',
               }}
               onClick={() => engineRef.current?.toggleLowHpTest()}
-              title="Bật/tắt máu dưới 20% để test Dị Thể (Nón Kasa + Mắt Xanh của ChinD)"
+              title={t('hud.testLowHp')}
             >
-              Test &lt;20% HP
+              {t('hud.testLowHp')}
             </button>
             <button
               className={`util-btn ${hud.trainingSandbox ? 'active' : ''}`}
@@ -548,16 +580,16 @@ export function CombatHudOverlay({
                 color: hud.trainingSandbox ? '#e0f2fe' : '#bae6fd',
               }}
               onClick={() => engineRef.current?.setTrainingSandbox(!hud.trainingSandbox)}
-              title="Giữ đầy 100% Năng Lượng & xóa hồi chiêu E/Q/Dodge (giữ nguyên khung hoạt ảnh)"
+              title={t('hud.infiniteCd')}
             >
-              Vô hạn NL &amp; CD
+              {t('hud.infiniteCd')}
             </button>
             <button
               className="util-btn"
               onClick={() => engineRef.current?.resetTrainingSession()}
-              title="Xóa số liệu DPS, hồi đầy máu người chơi và giáp thế Dummy"
+              title={t('hud.resetTraining')}
             >
-              Reset Tập
+              {t('hud.resetTraining')}
             </button>
           </div>
         ) : null}

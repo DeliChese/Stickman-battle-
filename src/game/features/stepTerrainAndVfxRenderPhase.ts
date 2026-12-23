@@ -5,6 +5,11 @@ import { getCampaignStageDefinition, recordCampaignStageClear } from './campaign
 import { PVE_BALANCE } from './pveBalance';
 import { computeSpecializationMaterialDrop, isSpecializationMaterialUnlocked } from './heroCircuitGrid';
 import { compareStyleGrades } from './styleAndFinisher';
+import { BOSS_PHASE_CALLOUT_KEYS, ENEMY_DREAD_CALLOUT_KEYS } from './storyCatalog';
+import { ELITE_CONTRACT_BY_ID } from './eliteBattle';
+import { resolveEliteBattleVictory } from './eliteBattleRuntime';
+import { rollBossGearDrop } from './rewardSystem';
+import { HARDCORE_RULES } from '../../config/balanceRules';
 import { ARENA_CENTER_X, CHIND_E_RANGE_PX } from '../engineTypes';
 import { sound } from '../audio';
 import { EXPEDITION_HAZARD_COMBOS, rollMutationChoices } from './expeditionMutations';
@@ -300,12 +305,78 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
     eng.flyingTelegraphGfx.clear();
   }
 
+  // Track Elite Battle timer & non-blocking 50% HP Boss/Elite callout banner
+  if (eng.phase === 'playing') {
+    if (eng.activeBossCallout) {
+      eng.activeBossCallout.remainingSec -= rawDt;
+      if (eng.activeBossCallout.remainingSec <= 0) {
+        eng.activeBossCallout = null;
+      }
+    }
+    if (!eng.paused && !eng.eliteVictory && eng.mode === 'elite_battle') {
+      eng.eliteRunTimer += dt;
+    }
+    if (!eng.paused && !eng.campaignVictory && !eng.expansionVictory && !eng.eliteVictory) {
+      for (const e of eng.enemies) {
+        if (e.killed || e.state === 'death' || e.phaseCalloutTriggered) continue;
+        if (!e.isBoss && !e.isEliteCommander) continue;
+        if (e.hp > 0 && e.hp / Math.max(1, e.maxHp) <= 0.5) {
+          e.phaseCalloutTriggered = true;
+          const calloutKey = e.eliteContractId
+            ? BOSS_PHASE_CALLOUT_KEYS[e.eliteContractId]
+            : BOSS_PHASE_CALLOUT_KEYS[e.archetype];
+          if (calloutKey) {
+            const accentHex = e.eliteContractId
+              ? ELITE_CONTRACT_BY_ID[e.eliteContractId].accentHex
+              : '#f97316';
+            eng.activeBossCallout = {
+              id: ++eng.bossCalloutSeq,
+              speakerName: e.name,
+              textKey: calloutKey,
+              accentHex,
+              remainingSec: 3.2,
+            };
+            sound.playAbyssRoar();
+          }
+          break;
+        }
+      }
+      // Periodic eerie Boss/NPC dread whisper during Boss stages or Elite Battle
+      const bossOrElite = eng.enemies.find((en) => !en.killed && en.state !== 'death' && (en.isBoss || en.isEliteCommander));
+      if (bossOrElite && !eng.activeBossCallout) {
+        eng.bossDreadTimer -= rawDt;
+        if (eng.bossDreadTimer <= 0) {
+          eng.bossDreadTimer = 7.5 + Math.random() * 5.0;
+          const living = eng.enemies.filter((en) => !en.killed && en.state !== 'death');
+          const speaker = living.length > 0 ? living[Math.floor(Math.random() * living.length)] : bossOrElite;
+          const textKey = ENEMY_DREAD_CALLOUT_KEYS[Math.floor(Math.random() * ENEMY_DREAD_CALLOUT_KEYS.length)];
+          eng.activeBossCallout = {
+            id: ++eng.bossCalloutSeq,
+            speakerName: speaker.name,
+            textKey,
+            accentHex: speaker.isEliteCommander && speaker.eliteContractId
+              ? ELITE_CONTRACT_BY_ID[speaker.eliteContractId].accentHex
+              : '#dc2626',
+            remainingSec: 3.2,
+          };
+          if (Math.random() < 0.5) sound.playEnemyWhisper();
+          else sound.playBossDread();
+        }
+      }
+    }
+  }
+
   if (eng.phase === 'playing' && !eng.coopCombat?.isGuestActive() && eng.mode !== 'training' && eng.mode !== 'duel' && eng.mode !== 'pvp_local') {
     const alive = eng.enemies.filter((e) => e.state !== 'death' && !e.killed).length;
     if (alive === 0) {
       eng.waveClearDelay += dt;
       if (eng.waveClearDelay >= 1.15) {
         eng.waveClearDelay = 0;
+
+        if (eng.mode === 'elite_battle') {
+          resolveEliteBattleVictory(eng);
+          return;
+        }
 
         if (eng.activeExpansionMap) {
           if (!eng.triggerZones.areAllZonesTriggered() || eng.spawnVortex.hasPendingSpawns()) {
@@ -334,16 +405,22 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           );
           eng.campaignProgress = rec.nextProgress;
           const styleMult = eng.styleFinisher.getSoulsBonusMult();
+          const hcResourceMult = eng.runDifficulty === 'HARDCORE' ? HARDCORE_RULES.resourceMultiplier : 1;
           const baseReward = rec.isFirstClear ? stageDef.firstClearSouls : stageDef.repeatSouls;
           const soulsEarned = Math.round(
-            baseReward * styleMult * PVE_BALANCE.stageSoulsMultiplier * eng.getNonPvpSoulsMult()
+            baseReward * styleMult * PVE_BALANCE.stageSoulsMultiplier * eng.getNonPvpSoulsMult() * hcResourceMult
           );
           eng.souls += soulsEarned;
+          const isBossClear = eng.campaignStage >= 15;
+          const bossGearDrop = isBossClear ? rollBossGearDrop(eng.campaignMapId, eng.runDifficulty) : null;
+          if (bossGearDrop) {
+            eng.inventory.gear[bossGearDrop.gearId] = (eng.inventory.gear[bossGearDrop.gearId] ?? 0) + 1;
+          }
           const campDrop = computeSpecializationMaterialDrop({
             source: 'campaign',
             mapId: eng.campaignMapId,
             stage: eng.campaignStage,
-            isBoss: eng.campaignStage >= 15,
+            isBoss: isBossClear,
             isHardcore: eng.runDifficulty === 'HARDCORE',
             materialsUnlocked: isSpecializationMaterialUnlocked(eng.campaignProgress),
           });
@@ -369,6 +446,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
             unlockedNextStage: rec.unlockedNextStage,
             unlockedNextMapId: rec.unlockedNextMapId,
             isFirstClear: rec.isFirstClear,
+            gearDrop: bossGearDrop,
             materialDrop: campDrop,
           };
           eng.paused = true;
@@ -400,12 +478,18 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
             eng.styleFinisher.getSoulsBonusMult() *
             eng.cursedMods.soulsMult *
             (comboMeta ? comboMeta.soulsBonusMult : 1);
+          const hcExpMult = eng.runDifficulty === 'HARDCORE' ? HARDCORE_RULES.resourceMultiplier : 1;
           const roomSouls = Math.round(
             ((isBossNode ? 120 : isEliteNode ? 72 : 45) + eng.expedition.act * 18) *
               styleMult *
-              eng.getNonPvpSoulsMult()
+              eng.getNonPvpSoulsMult() *
+              hcExpMult
           );
           eng.souls += roomSouls;
+          const expBossGear = isBossNode ? rollBossGearDrop('expedition', eng.runDifficulty) : null;
+          if (expBossGear) {
+            eng.inventory.gear[expBossGear.gearId] = (eng.inventory.gear[expBossGear.gearId] ?? 0) + 1;
+          }
           const matsUnlocked = isSpecializationMaterialUnlocked(eng.campaignProgress);
           const raidDrop = computeSpecializationMaterialDrop({
             source: 'expedition',
@@ -482,10 +566,15 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           eng.highestStyleRank = eng.styleFinisher.peakGrade;
         }
         const styleMult = eng.styleFinisher.getSoulsBonusMult();
+        const hcWaveMult = eng.runDifficulty === 'HARDCORE' ? HARDCORE_RULES.resourceMultiplier : 1;
         const waveBonus = Math.round(
-          ((eng.mode === 'boss_rush' ? 68 : 34) + eng.wave * 11) * styleMult * eng.getNonPvpSoulsMult()
+          ((eng.mode === 'boss_rush' ? 68 : 34) + eng.wave * 11) * styleMult * eng.getNonPvpSoulsMult() * hcWaveMult
         );
         eng.souls += waveBonus;
+        if (eng.mode === 'boss_rush') {
+          const brGear = rollBossGearDrop('boss_rush', eng.runDifficulty);
+          eng.inventory.gear[brGear.gearId] = (eng.inventory.gear[brGear.gearId] ?? 0) + 1;
+        }
         const matsUnlockedNow = isSpecializationMaterialUnlocked(eng.campaignProgress);
         if (eng.mode === 'boss_rush') {
           const brDrop = computeSpecializationMaterialDrop({

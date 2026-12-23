@@ -225,7 +225,7 @@
 - **Build Đồ (`4` Slot Trang Bị + `3` Ô Vòng Ngọc):** `weapon`, `armor`, `mobility`, `core` + `crimson`, `azure`, `amber`. Tổng cộng **`58` trang bị**, **`15` vòng ngọc** và **`2` thẻ Cầu Vồng** (*Lăng Kính Hồi Sinh* & *Ấn Phổ Quang*). Giới hạn tối đa **`1` món Thần Thoại hoặc Cầu Vồng** mỗi bộ đồ; mỗi bản sao trong kho chỉ lắp cho một tướng tại một thời điểm. Bổ sung 6 món chống sốc ST, chống CRIT và hồi năng lượng/mana tự động.
 - **Xu Vàng:** Tên tiền tệ hiển thị mới của Souls, tỷ lệ **1:1**. `GoldAmount.tsx` dùng chung hình đồng xu cho số dư, giá và phần thưởng trên UI; nhãn/toast combat dùng Xu Vàng. Dữ liệu vẫn lưu ở `souls` trong save v2 (`stickman_battle_save_v1`) và tài khoản LAN SQLite; giữ nguyên giá, tỷ lệ rơi, thưởng và tiến độ. Từ chỉ linh hồn trong cốt truyện/tên kỹ năng giữ nguyên.
 - **Khởi Đầu Tài Khoản Mới:** Mở khóa miễn phí **Kazetsu (Hạng `B`, Lv.1/5)**, **`180 Xu Vàng`** (`STARTER_SOULS`), `0 Ngọc Lục Bảo` và bộ đồ Thường khởi đầu.
-- **Chiêu Mộ Tướng (`220` ×1 / `1,980` ×10 · `3 SS · 5 S+ · 6 S · 6 A+ · 4 A · 3 B` — Phương án A giảm lạm phát):**
+- **Chiêu Mộ Tướng (`280` ×1 / `2,520` ×10 · `3 SS · 5 S+ · 6 S · 6 A+ · 4 A · 3 B` — Phương án A giảm lạm phát):**
   - **16.0% Tướng Nguyên Con:** `SS 0.30% · S+ 0.80% · S 2.10% · A+ 2.75% · A 3.45% · B 6.60%` (`enader` trọng số `0.25×` trong bể S+).
   - **64.0% Mảnh Tướng (`1–5` mảnh):** `SS 1.80% · S+ 4.00% · S 9.00% · A+ 11.50% · A 14.20% · B 23.50%` (`40` mảnh ghép 1 tướng).
   - **20.0% Ngọc Lục Bảo:** `3 / 6 / 12 / 25 / 50 ◆`.
@@ -258,8 +258,8 @@
   - *Map 6 (`map6`):* **Sàn băng trơn thật** + **Hàn Khí Tích Tụ** (đứng yên `≥ 2.2s` bị `-28%` tốc chạy, `-15%` tốc đánh).
   - *Map 7 (`map7`):* **Khe Tro Phun** mỗi `8.5s` gây **Thiêu Rụi** (`-35%` hồi máu + đốt).
   - *Map 8 (`map8`):* **Trọng Lực Hư Vô** đảo chu kỳ `16s` (**Nặng `×1.45`** / **Nhẹ `×0.68`**) + **Xoáy Hư Vô** kéo nhẹ trước lúc đổi pha.
-- **Gacha Ngọc Lục Bảo (`160` ×1 / `1,440` ×10):** Rơi `1 / 3 / 4 / 9 / 17 / 40 ◆`, Pity `≥ 9 ◆` ở lượt `20`.
-- **Đúc Cổ Vật (`180` ×1 / `1,620` ×10) & Cửa Hàng:** Pity Sử Thi `10`, Huyền Thoại/Thần Thoại `30`; mỗi lượt thử Cầu Vồng `0.01%` (`0.0001`). Đổi kệ Shop tốn **`135 Xu Vàng`**, Phân giải hoàn **`30%` Xu Vàng**.
+- **Gacha Ngọc Lục Bảo (`200` ×1 / `1,800` ×10 — đã tăng ×2 lượng Ngọc):** Rơi `2 / 6 / 8 / 18 / 34 / 80 ◆`, Pity `≥ 18 ◆` ở lượt `20`.
+- **Đúc Cổ Vật (`220` ×1 / `1,980` ×10) & Cửa Hàng:** Pity Sử Thi `10`, Huyền Thoại/Thần Thoại `30`; mỗi lượt thử Cầu Vồng `0.01%` (`0.0001`). Đổi kệ Shop tốn **`135 Xu Vàng`**, Phân giải hoàn **`30%` Xu Vàng**. **Rơi đồ chiến đấu:** chỉ **đánh Boss** mới rớt trang bị (ả/đợt thường không rớt đồ); **Hardcore** tăng **`×1.75` tài nguyên** (Xu Vàng & nguyên liệu) và tỉ lệ rớt đồ xịn cao hơn (`Epic/Legendary/Mythic`).
 - **Đột Kích Roguelite Biến Dị & Đa Hiệu Ứng Map (`expeditionMutations.ts`, `MapPhysicsController.setupDual`):**
   - Mỗi lượt Đột Kích (`3×10`) mở khóa **8 Biến Dị Kỹ Năng** chạy riêng trong lượt (*Phản Chấn Sóng Nổ, Tàn Ảnh Nổ Tung, Cú Đẩy Chiến Thần, Lưỡi Kiếm Lôi Điện, Băng Ấn Vỡ Vụn, Hỏa Ấn Chặt Xác, Không Chiến Bất Tận, Xúc Tác Nghịch Cảnh*), chọn 1/3 sau phòng Tinh Anh, Boss, Ấn Nguyền hoặc phòng Đa Hiệu Ứng.
   - **6 Tổ Hợp Đa Hiệu Ứng Map** (*Huyết Nguyệt Băng Hà, Bão Tố Lôi Vũ, Lò Trọng Lực Nặng, Tro Tàn Huyết Nguyệt, Băng Lôi Quá Tải, Phong Hỏa Hủy Diệt*) chạy song song 2 cơ chế bản đồ cùng lúc, gắn nhãn rõ trên từng cửa phòng và thưởng thêm **Thạch Anh, Hồng Ngọc & `+35%..45%` Xu Vàng**.
@@ -268,3 +268,20 @@
 - **Armory (`ArmoryOverlay.tsx`) & Soi Đồ (`MatchGearInspector.tsx`):** Sân khấu solo 52% bên trái, thẻ Chọn Tướng hiển thị **27 tướng** với tướng đã sở hữu xếp trước và biểu tượng khóa cho tướng chưa có. Thẻ Nâng Cấp & Chỉ Số cho xem trước chỉ số `trước → sau (+/-)` bên phải 48% và nâng cấp Lv.1→Lv.5 trực tiếp. **Hiển thị đủ toàn bộ đồ/ngọc đang sở hữu**; món đã lắp hết ở tướng khác hiện khóa (`Đã lắp: <Tên Tướng>`) kèm nút **Đi tới `<Tên Tướng> →`** (`getEquippedHoldersForItem`) thay vì ẩn khỏi kho.
 - **Lưu Trữ & Tài Khoản LAN (`relicsAndSave.ts`, `server/playerAccountsPlugin.mjs`):** Khách lưu tại `localStorage` khóa **`stickman_battle_save_v1`** (`version: 2`); tài khoản LAN lưu trong SQLite trên máy chủ (`scrypt` + mã khôi phục 1 lần + phiên 30 ngày).
 - **Âm Thanh Hybrid (`src/game/audio.ts`, `public/audio/README.md`):** Ưu tiên file `.mp3`/`.wav`/`.ogg` trong `public/audio/` (có `pitchJitter`) và tự dự phòng sang Web Audio API synth.
+
+
+---
+
+## Cốt Truyện Kiệm Lời, SFX Thoại/Elite, Elite Battle & i18n (`vi`/`en`)
+
+- **Cốt truyện kiệm lời (2 Hồi — gắn thẳng vào Chiến Dịch 8 Map):**
+  - Mỗi cảnh chỉ **2 lượt thoại ngắn**, dùng chính tướng người chơi đang chọn (chân dung + tên thật, lời thề mở đầu thích ứng theo **5 phe phái Lore**), tự phát **1 lần duy nhất lần đầu** ở: Mở đầu game (Prologue), Ải 1 mỗi Map, Ải giữa/Miniboss (Ải 5 Map 1–5 · Ải 10 Map 6–8), Trước & Sau Boss cuối Map (Ải 15 / Ải 20).
+  - Trong trận: 1 dòng callout **không chặn gameplay (`3.2s`)** khi Boss hoặc Tướng Lĩnh Tinh Anh xuống **50% HP**.
+  - **Biên Niên Sử (`StoryChronicleModal`):** Mở từ Sảnh Chính và Bản Đồ Chiến Dịch để xem lại mọi cảnh đã mở. Save cũ tự mở sẵn cảnh tương ứng với các ải đã vượt.
+- **SFX Hybrid (`src/game/audio/storyEliteSfx.ts`):** Tổng hợp Web Audio + hỗ trợ ghi đè `.mp3` (`story/blip_*`, `story/advance`, `story/skip`, `story/scene_open`, `elite/horn`, `elite/guard_break`, `elite/phase_callout`, `elite/victory`) kèm tự động hạ nhẹ BGM khi đang thoại (`setDialogueDucking`). **Không dùng Web Speech API / TTS.**
+- **Elite Battle (`Truy Nã Tinh Anh`, `mode: 'elite_battle'`):**
+  - **8 Hợp Đồng Tinh Anh** theo 8 vùng đất (**#1 `crimson_vanguard` mở sẵn từ đầu**, #2–#8 mở theo Map tương ứng), **3 Bậc Độ Khó (I / II / III)**, có thoại trước/sau trận.
+  - Đội hình Tướng Lĩnh mang **2–3 Trait cố định** (Bậc III thêm Trait thứ 3) và **Arena Modifier** ở Bậc II–III.
+  - **Phá Giáp Tinh Anh (`3.5s`):** Tướng Lĩnh mang cờ `isEliteCommander: true`, `isBoss: false` (giữ nguyên luật miễn khống chế cứng của Boss). Phá thanh Giáp gây Choáng Phá Giáp **`3.5s`** (`+35% ST`) kèm SFX/VFX.
+  - **Thưởng:** Lần đầu mỗi bậc thưởng **Xu Vàng (`souls`) + Ngọc Lục Bảo (`emeralds`) + Mảnh Tướng (`heroShards` của tướng đang chọn)**; đánh lại chỉ thưởng **Xu Vàng** vừa phải.
+- **Đa ngôn ngữ i18n (`vi` mặc định / `en`):** Khung `src/i18n/` chuyển ngôn ngữ ngay không cần reload từ góc phải Sảnh Chính hoặc trong Cài Đặt; đồng bộ lưu `language` trong Save v2 và `localStorage`.

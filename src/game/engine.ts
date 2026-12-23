@@ -204,6 +204,21 @@ import { StageTerrainCallbacks, StageTerrainManager } from './features/stageTerr
 import { FinisherCandidate, StyleAndFinisherManager } from './features/styleAndFinisher';
 import { ComputedCursedMods, ExpeditionRunManager, computeCursedBoonMods } from './features/expeditionMode';
 import { STAGES_PER_MAP, createDefaultCampaignProgress, getCampaignStageDefinition, isCampaignStageUnlocked } from './features/campaignMode';
+import type { Locale } from '../i18n/types';
+import { setLocale as setGlobalLocale, normalizeLocale } from '../i18n/i18n';
+import {
+  createDefaultStoryProgress,
+  markStorySceneSeen as markStorySceneSeenPure,
+  type StoryProgressData,
+} from './features/storyProgress';
+import {
+  createDefaultEliteProgress,
+  isEliteContractUnlocked,
+  type EliteContractId,
+  type EliteProgressData,
+  type EliteTier,
+  type EliteVictorySummary,
+} from './features/eliteBattle';
 import {
   ArenaModifierId,
   CampaignProgressData,
@@ -411,6 +426,15 @@ export class StickmanGameEngine {
   /** @internal */ campaignCustomSeed: number | null = null;
   /** @internal */ campaignVictory: CampaignVictorySummary | null = null;
   /** @internal */ expansionVictory: ExpansionVictorySummary | null = null;
+  /** @internal */ eliteVictory: EliteVictorySummary | null = null;
+  /** @internal */ language: Locale = 'vi';
+  /** @internal */ storyProgress: StoryProgressData = createDefaultStoryProgress();
+  /** @internal */ eliteProgress: EliteProgressData = createDefaultEliteProgress();
+  /** @internal */ activeEliteContract: { contractId: EliteContractId; tier: EliteTier } | null = null;
+  /** @internal */ eliteRunTimer = 0;
+  /** @internal */ activeBossCallout: { id: number; speakerName: string; textKey: string; accentHex: string; remainingSec: number } | null = null;
+  /** @internal */ bossCalloutSeq = 0;
+  /** @internal */ bossDreadTimer = 5.5;
   /** @internal */ runMaterialDrop: { cores: number; rubies: number } = { cores: 0, rubies: 0 };
   /** @internal */ activeExpansionStage = 1;
   /** @internal */ activeExpansionMode: DifficultyMode = 'NORMAL';
@@ -591,6 +615,10 @@ export class StickmanGameEngine {
     this.campaignProgress = saved.campaignProgress;
     this.expansionProgress = saved.expansionProgress;
     this.bestiaryProgress = saved.bestiaryProgress ?? {};
+    this.language = normalizeLocale(saved.language);
+    setGlobalLocale(this.language);
+    this.storyProgress = saved.storyProgress ?? createDefaultStoryProgress();
+    this.eliteProgress = saved.eliteProgress ?? createDefaultEliteProgress();
     this.stats = computeHeroStatsWithLoadout(
       this.characterId,
       this.getHeroLoadout(this.characterId),
@@ -1006,6 +1034,46 @@ export class StickmanGameEngine {
     this.returnToLobby();
   }
 
+  public setLanguage(locale: Locale): void {
+    const safe = normalizeLocale(locale);
+    this.language = safe;
+    setGlobalLocale(safe);
+    this.persistSave();
+    this.emitHud(true);
+  }
+
+  public markStorySceneSeen(sceneId: string): void {
+    const next = markStorySceneSeenPure(this.storyProgress, sceneId);
+    if (next === this.storyProgress) return;
+    this.storyProgress = next;
+    this.persistSave();
+    this.emitHud(true);
+  }
+
+  public startEliteContract(contractId: EliteContractId, tier: EliteTier): boolean {
+    if (!isEliteContractUnlocked(contractId, this.campaignProgress, this.expansionProgress)) {
+      return false;
+    }
+    this.activeExpansionMap = null;
+    this.mode = 'elite_battle';
+    this.activeEliteContract = { contractId, tier };
+    this.eliteVictory = null;
+    this.campaignVictory = null;
+    this.expansionVictory = null;
+    this.activeBossCallout = null;
+    this.eliteRunTimer = 0;
+    this.persistSave();
+    this.startGame();
+    return true;
+  }
+
+  public dismissEliteVictory(): void {
+    this.eliteVictory = null;
+    this.activeEliteContract = null;
+    this.activeBossCallout = null;
+    this.returnToLobby();
+  }
+
   public setDifficultyMode(mode: DifficultyMode): void {
     if (this.expansionProgress.selectedDifficultyMode === mode) return;
     this.expansionProgress = {
@@ -1158,6 +1226,13 @@ export class StickmanGameEngine {
     this.expansionProgress = fresh.expansionProgress;
     this.campaignVictory = null;
     this.expansionVictory = null;
+    this.eliteVictory = null;
+    this.activeEliteContract = null;
+    this.activeBossCallout = null;
+    this.storyProgress = fresh.storyProgress;
+    this.eliteProgress = fresh.eliteProgress;
+    this.language = fresh.language;
+    setGlobalLocale(this.language);
     this.bestiaryProgress = fresh.bestiaryProgress ?? {};
     this.stats = computeHeroStatsWithLoadout(
       this.characterId,
@@ -1213,6 +1288,9 @@ export class StickmanGameEngine {
       campaignProgress: this.campaignProgress,
       expansionProgress: this.expansionProgress,
       bestiaryProgress: this.bestiaryProgress,
+      language: this.language,
+      storyProgress: this.storyProgress,
+      eliteProgress: this.eliteProgress,
     });
   }
 
@@ -1672,7 +1750,8 @@ export class StickmanGameEngine {
       !p &&
       ((this.pendingRelicChoices && this.pendingRelicChoices.length > 0) ||
         this.campaignVictory ||
-        this.expansionVictory)
+        this.expansionVictory ||
+        this.eliteVictory)
     ) {
       return;
     }
@@ -2958,6 +3037,8 @@ export class StickmanGameEngine {
       campaignProgress: this.campaignProgress,
       expansionProgress: this.expansionProgress,
       bestiaryProgress: this.bestiaryProgress,
+      storyProgress: this.storyProgress,
+      eliteProgress: this.eliteProgress,
     }));
   }
 

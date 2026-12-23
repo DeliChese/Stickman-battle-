@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 import { useGsapOverlayEntrance } from '../hooks/useGsapOverlayEntrance';
 import {
   BookOpen,
@@ -236,6 +237,7 @@ function EnemySilhouetteSvg({
 }
 
 export function BestiaryOverlay({ progress, onClose }: BestiaryOverlayProps) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<FilterMode>('all');
   const shellRef = useRef<HTMLDivElement>(null);
   useGsapOverlayEntrance(shellRef, true);
@@ -273,7 +275,7 @@ export function BestiaryOverlay({ progress, onClose }: BestiaryOverlayProps) {
               <BookOpen size={20} color="#facc15" />
             </div>
             <div>
-              <h2 className="bestiary-title font-display">SỔ TAY KẺ ĐỊCH</h2>
+              <h2 className="bestiary-title font-display">{t('bestiary.title')}</h2>
               <p className="bestiary-sub">
                 Tự mở khóa hồ sơ sau lần chạm trán thực chiến đầu tiên
               </p>
@@ -297,7 +299,7 @@ export function BestiaryOverlay({ progress, onClose }: BestiaryOverlayProps) {
               type="button"
               className="bestiary-close-btn font-display"
               onClick={onClose}
-              aria-label="Đóng Sổ Tay"
+              aria-label={t('common.close')}
             >
               <X size={18} />
             </button>

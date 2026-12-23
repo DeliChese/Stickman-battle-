@@ -16,6 +16,7 @@ import { computeStageTerrainSeed } from './terrainGenerator';
 import { getCampaignStageDefinition, buildCampaignStageSpawns } from './campaignMode';
 import { computePortalEntrySpawn } from './stageEntryPortal';
 import { DUEL_BOT_BALANCE } from './pveBalance';
+import { setupEliteBattleArenaAndSpawns } from './eliteBattleRuntime';
 
 export function lifeRt_previewSkill(eng: StickmanGameEngine, kind: 'basic' | 'skillE' | 'skillQ') : void {
 
@@ -539,6 +540,15 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
 
   eng.campaignVictory = null;
   eng.expansionVictory = null;
+  eng.eliteVictory = null;
+  eng.activeBossCallout = null;
+  eng.bossDreadTimer = 4.5 + Math.random() * 3.0;
+  eng.eliteRunTimer = 0;
+  if (eng.mode === 'elite_battle') {
+    eng.expedition.stop();
+    setupEliteBattleArenaAndSpawns(eng);
+    return;
+  }
   if (eng.mode === 'campaign') {
     eng.expedition.stop();
     if (expansion) {

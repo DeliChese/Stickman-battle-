@@ -12,6 +12,7 @@ import {
   Layers,
   Lock,
   Play,
+  ScrollText,
   ShieldAlert,
   Skull,
   Sparkles,
@@ -61,6 +62,7 @@ import {
 import { parseTerrainSeedInput } from '../game/features/terrainGenerator';
 import { ArenaThemeId, GameMode, HudSnapshot } from '../game/types';
 import type { DifficultyMode, ExpansionMapId } from '../types/mapExpansion';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface CampaignMapPageProps {
   hud: HudSnapshot;
@@ -69,6 +71,7 @@ interface CampaignMapPageProps {
   onStartCampaignStage: (mapId: ArenaThemeId | ExpansionMapId, stage: number, customSeed?: number) => void;
   onStartArenaMode: (mode: Extract<GameMode, 'survival' | 'boss_rush'>, mapId: ArenaThemeId) => void;
   onSetDifficultyMode: (mode: DifficultyMode) => void;
+  onOpenChronicle?: () => void;
 }
 
 type MapPlayTab = 'campaign' | 'survival' | 'boss_rush';
@@ -98,7 +101,9 @@ export function CampaignMapPage({
   onStartCampaignStage,
   onStartArenaMode,
   onSetDifficultyMode,
+  onOpenChronicle,
 }: CampaignMapPageProps) {
+  const { t } = useI18n();
   const [selectedMapId, setSelectedMapId] = useState<ArenaThemeId>(() => {
     if (isCampaignMapUnlocked(hud.campaignProgress, hud.campaignMapId)) {
       return hud.campaignMapId;
@@ -218,21 +223,21 @@ export function CampaignMapPage({
         <header className="cmp-topbar">
           <div className="cmp-topbar-left">
             <button type="button" className="cmp-back-btn font-display" onClick={onBack}>
-              <ArrowLeft size={16} /> Chế Độ Đấu
+              <ArrowLeft size={16} /> {t('campaign.backModes')}
             </button>
             <div className="cmp-title-group">
-              <h1 className="cmp-page-title font-display">CHIẾN DỊCH</h1>
+              <h1 className="cmp-page-title font-display">{t('campaign.title')}</h1>
               <div className="cmp-page-meta font-display">
                 <span>
                   <strong style={{ color: activeChar.accentHex }}>{activeChar.name}</strong>
                 </span>
                 <span>·</span>
                 <span>
-                  <strong>{maps.unlocked}/{maps.total} bản đồ</strong>
+                  <strong>{t('campaign.mapsCount', { unlocked: maps.unlocked, total: maps.total })}</strong>
                 </span>
                 <span>·</span>
                 <span>
-                  <strong>{stageCounts.cleared}/{stageCounts.total} ải</strong>
+                  <strong>{t('campaign.stagesCount', { cleared: stageCounts.cleared, total: stageCounts.total })}</strong>
                 </span>
                 <span>·</span>
                 <GoldAmount>{hud.souls}</GoldAmount>
@@ -242,28 +247,37 @@ export function CampaignMapPage({
 
           {/* Segmented Play Mode Tabs for Selected Map + Dedicated Difficulty Toggle */}
           <div className="cmp-topbar-right">
-            <div className="cmp-difficulty-toggle font-display" role="group" aria-label="Chế độ độ khó">
+            {onOpenChronicle && (
+              <button
+                type="button"
+                className="cmp-back-btn font-display"
+                onClick={onOpenChronicle}
+              >
+                <ScrollText size={15} /> {t('campaign.chronicleBtn')}
+              </button>
+            )}
+            <div className="cmp-difficulty-toggle font-display" role="group" aria-label={t('campaign.difficultyGroup')}>
               <button
                 type="button"
                 className={`cmp-diff-btn normal ${difficultyMode === 'NORMAL' ? 'active' : ''}`}
                 aria-pressed={difficultyMode === 'NORMAL'}
                 onClick={() => onSetDifficultyMode('NORMAL')}
               >
-                {HARDCORE_RULES.labelNormalVi}
+                {t('common.normal')}
               </button>
               <button
                 type="button"
                 className={`cmp-diff-btn hardcore ${difficultyMode === 'HARDCORE' ? 'active' : ''}`}
-                title={HARDCORE_RULES.labelHardcoreVi}
+                title={t('campaign.hcBadge')}
                 aria-pressed={difficultyMode === 'HARDCORE'}
                 onClick={() => onSetDifficultyMode('HARDCORE')}
               >
-                <ShieldAlert size={14} /> Hardcore
+                <ShieldAlert size={14} /> {t('common.hardcore')}
               </button>
             </div>
 
             {!activeExpansion && (
-              <div className="cmp-mode-tabs font-display" role="tablist" aria-label="Chế độ chơi theo bản đồ">
+              <div className="cmp-mode-tabs font-display" role="tablist" aria-label={t('campaign.mapModeTabs')}>
                 <button
                   type="button"
                   role="tab"
@@ -271,7 +285,7 @@ export function CampaignMapPage({
                   className={`cmp-tab-btn ${playTab === 'campaign' ? 'active' : ''}`}
                   onClick={() => setPlayTab('campaign')}
                 >
-                  <Trophy size={14} /> {STAGES_PER_MAP} Ải
+                  <Trophy size={14} /> {t('campaign.stagesShort', { count: STAGES_PER_MAP })}
                 </button>
                 <button
                   type="button"
@@ -280,7 +294,7 @@ export function CampaignMapPage({
                   className={`cmp-tab-btn ${playTab === 'survival' ? 'active' : ''}`}
                   onClick={() => setPlayTab('survival')}
                 >
-                  <Flame size={14} /> Sinh Tồn
+                  <Flame size={14} /> {t('campaign.survivalTab')}
                 </button>
                 <button
                   type="button"
@@ -289,7 +303,7 @@ export function CampaignMapPage({
                   className={`cmp-tab-btn boss ${playTab === 'boss_rush' ? 'active' : ''}`}
                   onClick={() => setPlayTab('boss_rush')}
                 >
-                  <Crown size={14} /> Boss Rush
+                  <Crown size={14} /> {t('campaign.bossRushTab')}
                 </button>
               </div>
             )}

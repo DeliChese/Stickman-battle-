@@ -3,7 +3,9 @@ import React from 'react';
 import {
   BookOpen,
   Flame,
+  Globe,
   Play,
+  ScrollText,
   Settings,
   ShoppingBag,
   Star,
@@ -23,6 +25,8 @@ import type { HeroLoadout } from '../game/features/gearTypes';
 import { MAX_HERO_LEVEL } from '../game/features/heroProgression';
 import { ComputedPlayerStats } from '../game/features/gearEngine';
 import { BESTIARY_LIST } from '../game/features/bestiaryCatalog';
+import { ALL_STORY_SCENES } from '../game/features/storyCatalog';
+import { useI18n } from '../i18n/I18nProvider';
 import emeraldIcon from '../assets/images/emerald.webp';
 
 export interface LobbyStageViewProps {
@@ -39,13 +43,16 @@ export interface LobbyStageViewProps {
   emeralds: number;
   username: string;
   bestiaryDiscoveredCount: number;
+  chronicleUnlockedCount: number;
   coopBadgeText: string | number;
+  onToggleLanguage: () => void;
   onOpenProfile: () => void;
   onOpenSettings: () => void;
   onOpenArmory: () => void;
   onOpenRecruit: () => void;
   onOpenShop: () => void;
   onOpenBestiary: () => void;
+  onOpenChronicle: () => void;
   onOpenCoop: () => void;
   onPreviewSkill: (kind: 'basic' | 'skillE' | 'skillQ') => void;
   onEnterBattleHub: () => void;
@@ -57,6 +64,7 @@ export interface LobbyStageViewProps {
  * ticks never trigger unnecessary lobby reconciliation.
  */
 export const LobbyStageView = React.memo(function LobbyStageView(props: LobbyStageViewProps) {
+  const { t, locale } = useI18n();
   const {
     activeChar,
     activeHeroLevel,
@@ -71,13 +79,16 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
     emeralds,
     username,
     bestiaryDiscoveredCount,
+    chronicleUnlockedCount,
     coopBadgeText,
+    onToggleLanguage,
     onOpenProfile,
     onOpenSettings,
     onOpenArmory,
     onOpenRecruit,
     onOpenShop,
     onOpenBestiary,
+    onOpenChronicle,
     onOpenCoop,
     onPreviewSkill,
     onEnterBattleHub,
@@ -88,20 +99,30 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
       <header className="home-bar">
         <BattleMark />
         <div className="home-record">
-          <Trophy size={16} /> Đợt {bestWave} <i /> Chương {bestExpeditionAct} <i /> Hạng {highestStyleRank}
+          <Trophy size={16} /> {t('lobby.recordWave', { wave: bestWave })} <i /> {t('lobby.recordAct', { act: bestExpeditionAct })} <i /> {t('lobby.recordStyle', { grade: highestStyleRank })}
         </div>
-        <div className="home-money" title="Xu Vàng">
+        <div className="home-money" title={t('common.gold')}>
           <GoldAmount>{souls.toLocaleString('vi-VN')}</GoldAmount>
         </div>
-        <div className="home-money" title="Ngọc Lục Bảo">
-          <img src={emeraldIcon} alt="Ngọc" />
+        <div className="home-money" title={t('common.emeralds')}>
+          <img src={emeraldIcon} alt={t('common.emeralds')} />
           {emeralds.toLocaleString('vi-VN')}
         </div>
-        <button type="button" title="Hồ sơ" onClick={onOpenProfile}>
+        <button type="button" title={t('lobby.profile')} onClick={onOpenProfile}>
           <UserRound size={18} />
           <span>{username}</span>
         </button>
-        <button type="button" aria-label="Cài đặt" onClick={onOpenSettings}>
+        <button
+          type="button"
+          title={t('common.langToggleTitle')}
+          aria-label={t('common.langToggleTitle')}
+          onClick={onToggleLanguage}
+          style={{ gap: 5, fontWeight: 800, fontSize: 12 }}
+        >
+          <Globe size={16} />
+          <span>{locale === 'vi' ? 'VI' : 'EN'}</span>
+        </button>
+        <button type="button" aria-label={t('lobby.settings')} onClick={onOpenSettings}>
           <Settings size={21} />
         </button>
       </header>
@@ -111,7 +132,7 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
           <TierBadge tier={activeChar.tier} size="sm" /> {activeChar.roleLabelVi}
           <span
             className="diff-stars"
-            title={`Độ khó ${activeChar.difficultyStars}/${MAX_DIFFICULTY_STARS} sao`}
+            title={t('lobby.difficultyTitle', { stars: activeChar.difficultyStars, max: MAX_DIFFICULTY_STARS })}
           >
             {Array.from({ length: MAX_DIFFICULTY_STARS }).map((_, i) => (
               <Star
@@ -127,11 +148,9 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
         <h1 className={activeChar.name.length > 8 ? 'long-name' : undefined}>{activeChar.name}</h1>
         <p>{activeChar.titleVi}</p>
         <div className="hero-power">
-          <b>
-            Cấp {activeHeroLevel}/{MAX_HERO_LEVEL}
-          </b>
+          <b>{t('lobby.level', { lv: activeHeroLevel, max: MAX_HERO_LEVEL })}</b>
           <span>
-            Lực Chiến <strong>{activeHeroPowerCurrent}</strong> / {activeHeroPowerCap}
+            {t('lobby.power')} <strong>{activeHeroPowerCurrent}</strong> / {activeHeroPowerCap}
           </span>
         </div>
         <div className="hero-stats">
@@ -164,43 +183,49 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
         />
 
         <button className="home-armory" onClick={onOpenArmory}>
-          <Users size={20} /> Tướng &amp; Trang Bị <kbd>U</kbd>
+          <Users size={20} /> {t('lobby.armory')} <kbd>U</kbd>
         </button>
       </section>
 
-      <nav className="home-links" aria-label="Tiện ích">
+      <nav className="home-links" aria-label={t('lobby.utilsAria')}>
         <button onClick={onOpenRecruit}>
-          <UserRoundPlus /> Chiêu Mộ
+          <UserRoundPlus /> {t('lobby.recruit')}
         </button>
         <button onClick={onOpenShop}>
-          <ShoppingBag /> Cửa Hàng
+          <ShoppingBag /> {t('lobby.shop')}
         </button>
         <button
-          title={`Sổ Tay Kẻ Địch · ${bestiaryDiscoveredCount}/${BESTIARY_LIST.length}`}
+          title={`${t('lobby.bestiary')} · ${bestiaryDiscoveredCount}/${BESTIARY_LIST.length}`}
           onClick={onOpenBestiary}
         >
-          <BookOpen /> Sổ Tay Địch <kbd>B</kbd>
+          <BookOpen /> {t('lobby.bestiary')} <kbd>B</kbd>
         </button>
-        <button onClick={onOpenCoop} title="Lập tổ đội Co-op LAN 2 người">
-          <Users /> Tổ Đội LAN <small>{coopBadgeText}</small>
+        <button
+          title={`${t('lobby.chronicle')} · ${chronicleUnlockedCount}/${ALL_STORY_SCENES.length}`}
+          onClick={onOpenChronicle}
+        >
+          <ScrollText /> {t('lobby.chronicle')} <small>{chronicleUnlockedCount}/{ALL_STORY_SCENES.length}</small>
+        </button>
+        <button onClick={onOpenCoop} title={t('lobby.coopTitle')}>
+          <Users /> {t('lobby.coop')} <small>{coopBadgeText}</small>
         </button>
       </nav>
 
       <footer className="home-floor">
         <div className="home-preview">
-          <span>Thử chiêu</span>
+          <span>{t('lobby.preview')}</span>
           <button title={activeChar.skills.basic} onClick={() => onPreviewSkill('basic')}>
-            <Swords /> Đánh
+            <Swords /> {t('lobby.basic')}
           </button>
           <button title={activeChar.skills.skillE} onClick={() => onPreviewSkill('skillE')}>
-            <Zap /> Chiêu E
+            <Zap /> {t('lobby.skillE')}
           </button>
           <button title={activeChar.skills.skillQ} onClick={() => onPreviewSkill('skillQ')}>
-            <Flame /> Chiêu Q
+            <Flame /> {t('lobby.skillQ')}
           </button>
         </div>
         <button className="battle-entry-cta" onClick={onEnterBattleHub}>
-          Chiến Đấu <Play size={24} fill="currentColor" />
+          {t('lobby.battle')} <Play size={24} fill="currentColor" />
         </button>
       </footer>
     </main>

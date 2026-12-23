@@ -9,6 +9,8 @@ import type {
 } from '../types';
 import type { ExpansionProgressState } from '../../types/mapExpansion';
 import type { BestiaryProgressData } from './bestiaryCatalog';
+import { createDefaultStoryProgress, type StoryProgressData } from './storyProgress';
+import { createDefaultEliteProgress, type EliteProgressData } from './eliteBattle';
 import type {
   GachaPityState,
   HeroLoadout,
@@ -41,6 +43,8 @@ export interface HudMetaSlice {
   campaignProgress: CampaignProgressData;
   expansionProgress: ExpansionProgressState;
   bestiaryProgress: BestiaryProgressData;
+  storyProgress: StoryProgressData;
+  eliteProgress: EliteProgressData;
 }
 
 export interface HudMetaRawSource {
@@ -58,6 +62,8 @@ export interface HudMetaRawSource {
   campaignProgress: CampaignProgressData;
   expansionProgress: ExpansionProgressState;
   bestiaryProgress: BestiaryProgressData;
+  storyProgress?: StoryProgressData;
+  eliteProgress?: EliteProgressData;
 }
 
 /**
@@ -112,6 +118,8 @@ export class HudMetaSliceCache {
       campaignProgress: raw.campaignProgress,
       expansionProgress: raw.expansionProgress,
       bestiaryProgress: raw.bestiaryProgress,
+      storyProgress: raw.storyProgress ?? createDefaultStoryProgress(),
+      eliteProgress: raw.eliteProgress ?? createDefaultEliteProgress(),
     };
     this.dirty = false;
     return this.cached;
