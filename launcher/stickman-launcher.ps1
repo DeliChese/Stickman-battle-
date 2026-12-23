@@ -10,7 +10,15 @@ $ReleaseTag    = "client-latest"
 $ManifestUrl   = "https://github.com/$RepoSlug/releases/download/$ReleaseTag/release-manifest.json"
 $NodeVersion   = "22.14.0"
 $NodeZipUrl    = "https://nodejs.org/dist/v$NodeVersion/node-v$NodeVersion-win-x64.zip"
-$Port          = 47200
+
+$Port = 47200
+if ($env:STICKMAN_PORT -and ($env:STICKMAN_PORT -match '^\d+$')) {
+    $parsedPort = [int]$env:STICKMAN_PORT
+    if ($parsedPort -ge 1024 -and $parsedPort -le 65535) {
+        $Port = $parsedPort
+    }
+}
+
 $GameUrl       = "http://stickman.localhost:$Port"
 $HealthUrl     = "http://127.0.0.1:$Port/api/health"
 $InstallRoot   = Join-Path $env:LOCALAPPDATA "StickmanBattle"
@@ -21,6 +29,22 @@ $NodeExe       = Join-Path $NodeDir "node.exe"
 $AppDir        = Join-Path $InstallRoot "app"
 $VersionFile   = Join-Path $InstallRoot "version.json"
 $TempDir       = Join-Path $InstallRoot "temp"
+$LogFile       = Join-Path $InstallRoot "launcher.log"
+
+$SkipShortcut        = ($env:STICKMAN_SKIP_SHORTCUT -eq "1")
+$SkipBrowser         = ($env:STICKMAN_SKIP_BROWSER -eq "1")
+$TestExitAfterHealth = ($env:STICKMAN_TEST_EXIT_AFTER_HEALTH -eq "1")
+
+function Write-LauncherLog {
+    param([string]$Message)
+    try {
+        Ensure-Directory $InstallRoot
+        $stamp = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
+        [System.IO.File]::AppendAllText($LogFile, "[$stamp] $Message`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    } catch {
+        # Never fail launcher because of logging
+    }
+}
 
 function Write-Banner {
     Write-Host "==================================================" -ForegroundColor DarkRed
@@ -28,6 +52,103 @@ function Write-Banner {
     Write-Host "   Địa chỉ game: $GameUrl" -ForegroundColor Gray
     Write-Host "==================================================" -ForegroundColor DarkRed
     Write-Host ""
+}
+
+function Ensure-Directory {
+    param([string]$Path)
+    if (-not (Test-Path $Path)) {
+        New-Item -ItemType Directory -Path $Path -Force | Out-Null
+    }
+}
+
+function Unblock-PathSafe {
+    param([string]$Path)
+    try {
+        if (Test-Path $Path) {
+            Unblock-File -Path $Path -ErrorAction SilentlyContinue
+        }
+    } catch {
+        # ignore
+    }
+}
+
+function Download-FileWithProgress {
+    param(
+        [Parameter(Mandatory = $true)][string]$Url,
+        [Parameter(Mandatory = $true)][string]$OutFile,
+        [string]$Label = "Đang tải",
+        [int]$TimeoutMs = 60000
+    )
+
+    $response = $null
+    $inStream = $null
+    $outStream = $null
+    $lastUpdate = [DateTime]::UtcNow.AddSeconds(-1)
+    try {
+        $req = [System.Net.HttpWebRequest]::Create($Url)
+        $req.Method = "GET"
+        $req.AllowAutoRedirect = $true
+        $req.MaximumAutomaticRedirections = 10
+        $req.Timeout = $TimeoutMs
+        $req.ReadWriteTimeout = $TimeoutMs
+        $req.UserAgent = "StickmanBattleLauncher/1.0"
+
+        $response = $req.GetResponse()
+        $totalBytes = $response.ContentLength
+        $inStream = $response.GetResponseStream()
+        $outStream = [System.IO.File]::Open($OutFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+
+        $buffer = New-Object byte[] 65536
+        $downloaded = [long]0
+        $interactive = $true
+        try {
+            $null = [Console]::IsOutputRedirected
+            if ([Console]::IsOutputRedirected) { $interactive = $false }
+        } catch {
+            $interactive = $false
+        }
+        $lastLoggedPct = -25
+
+        while (($read = $inStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            $outStream.Write($buffer, 0, $read)
+            $downloaded += $read
+            $now = [DateTime]::UtcNow
+            if (($now - $lastUpdate).TotalMilliseconds -ge 200) {
+                $lastUpdate = $now
+                $dlMb = [Math]::Round($downloaded / 1MB, 1)
+                if ($totalBytes -gt 0) {
+                    $totMb = [Math]::Round($totalBytes / 1MB, 1)
+                    $pct = [Math]::Min(100, [Math]::Floor(($downloaded * 100.0) / $totalBytes))
+                    if ($interactive) {
+                        Write-Host -NoNewline ("`r      {0}: {1:N1} / {2:N1} MB ({3}%)   " -f $Label, $dlMb, $totMb, $pct)
+                    } elseif ($pct -ge ($lastLoggedPct + 25)) {
+                        $lastLoggedPct = $pct
+                        Write-Host ("      {0}: {1:N1} / {2:N1} MB ({3}%)" -f $Label, $dlMb, $totMb, $pct)
+                    }
+                } else {
+                    if ($interactive) {
+                        Write-Host -NoNewline ("`r      {0}: {1:N1} MB   " -f $Label, $dlMb)
+                    }
+                }
+            }
+        }
+
+        $finalMb = [Math]::Round($downloaded / 1MB, 1)
+        if ($interactive) {
+            if ($totalBytes -gt 0) {
+                $totMb = [Math]::Round($totalBytes / 1MB, 1)
+                Write-Host ("`r      {0}: {1:N1} / {2:N1} MB (100%)   " -f $Label, $finalMb, $totMb) -ForegroundColor Green
+            } else {
+                Write-Host ("`r      {0}: {1:N1} MB (xong)   " -f $Label, $finalMb) -ForegroundColor Green
+            }
+        } else {
+            Write-Host ("      {0}: {1:N1} MB (100%)" -f $Label, $finalMb) -ForegroundColor Green
+        }
+    } finally {
+        if ($outStream) { $outStream.Dispose() }
+        if ($inStream) { $inStream.Dispose() }
+        if ($response) { $response.Close() }
+    }
 }
 
 function Test-GameServerRunning {
@@ -41,6 +162,7 @@ function Test-GameServerRunning {
 
 function Open-GameWindow {
     param([string]$Url)
+    if ($SkipBrowser) { return }
     $candidates = @(
         (Join-Path $env:ProgramFiles "Microsoft\Edge\Application\msedge.exe"),
         (Join-Path ${env:ProgramFiles(x86)} "Microsoft\Edge\Application\msedge.exe"),
@@ -58,13 +180,6 @@ function Open-GameWindow {
     }
 }
 
-function Ensure-Directory {
-    param([string]$Path)
-    if (-not (Test-Path $Path)) {
-        New-Item -ItemType Directory -Path $Path -Force | Out-Null
-    }
-}
-
 function Ensure-LauncherInstalled {
     $currentDir = Split-Path -Parent $PSCommandPath
     Ensure-Directory $LauncherDir
@@ -74,26 +189,36 @@ function Ensure-LauncherInstalled {
         foreach ($name in @("StickmanBattle.bat", "stickman-launcher.ps1", "HUONG_DAN_CHOI.txt")) {
             $src = Join-Path $currentDir $name
             if (Test-Path $src) {
-                Copy-Item -Path $src -Destination (Join-Path $LauncherDir $name) -Force
+                $dst = Join-Path $LauncherDir $name
+                Copy-Item -Path $src -Destination $dst -Force
+                Unblock-PathSafe $dst
             }
         }
     }
+    Unblock-PathSafe (Join-Path $LauncherDir "StickmanBattle.bat")
+    Unblock-PathSafe (Join-Path $LauncherDir "stickman-launcher.ps1")
 }
 
 function Test-NodeRuntimeReady {
     if (-not (Test-Path $NodeExe)) { return $false }
     try {
-        & $NodeExe -e "require('node:sqlite')" *> $null
-        return ($LASTEXITCODE -eq 0)
+        # Start-Process prevents Node 22 ExperimentalWarning on stderr from triggering
+        # a terminating NativeCommandError under PowerShell 5.1 $ErrorActionPreference = "Stop".
+        $p = Start-Process -FilePath $NodeExe -ArgumentList "--no-warnings", "-e", "require('node:sqlite')" -NoNewWindow -Wait -PassThru
+        return ($p.ExitCode -eq 0)
     } catch {
+        Write-LauncherLog "Test-NodeRuntimeReady failed: $($_.Exception.Message)"
         return $false
     }
 }
 
 function Ensure-NodeRuntime {
-    if (Test-NodeRuntimeReady) { return }
+    if (Test-NodeRuntimeReady) {
+        Write-Host "[1/3] Node.js Portable đã sẵn sàng." -ForegroundColor Green
+        return
+    }
 
-    Write-Host "[1/3] Lần đầu chạy: Đang tải Node.js $NodeVersion Portable (~30MB)..." -ForegroundColor Cyan
+    Write-Host "[1/3] Lần đầu chạy: Đang tải Node.js $NodeVersion Portable (~33 MB)..." -ForegroundColor Cyan
     Write-Host "      (Không cần quyền Admin, chỉ cài riêng cho game)" -ForegroundColor DarkGray
 
     Ensure-Directory $RuntimeDir
@@ -104,7 +229,7 @@ function Ensure-NodeRuntime {
     if (Test-Path $extractPath) { Remove-Item $extractPath -Recurse -Force }
 
     try {
-        Invoke-WebRequest -Uri $NodeZipUrl -OutFile $zipPath -UseBasicParsing -TimeoutSec 180
+        Download-FileWithProgress -Url $NodeZipUrl -OutFile $zipPath -Label "Đang tải Node.js" -TimeoutMs 180000
         Write-Host "      Đang giải nén Node.js Portable..." -ForegroundColor Cyan
         Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
 
@@ -115,12 +240,13 @@ function Ensure-NodeRuntime {
 
         if (Test-Path $NodeDir) { Remove-Item $NodeDir -Recurse -Force }
         Move-Item -Path $innerDir.FullName -Destination $NodeDir -Force
+        Unblock-PathSafe $NodeExe
         if (-not (Test-NodeRuntimeReady)) {
-            throw "Node.js Portable không hỗ trợ node:sqlite."
+            throw "Node.js Portable không hỗ trợ node:sqlite hoặc bị chặn chạy bởi antivirus."
         }
         Write-Host "      Hoàn tất cài Node.js Portable!" -ForegroundColor Green
     } catch {
-        throw "Không thể tải Node.js Portable. Hãy kiểm tra kết nối mạng ở lần cài đầu tiên. Chi tiết: $($_.Exception.Message)"
+        throw "Không thể tải hoặc cài Node.js Portable. Hãy kiểm tra kết nối mạng ở lần cài đầu tiên. Chi tiết: $($_.Exception.Message)"
     } finally {
         if (Test-Path $zipPath) { Remove-Item $zipPath -Force -ErrorAction SilentlyContinue }
         if (Test-Path $extractPath) { Remove-Item $extractPath -Recurse -Force -ErrorAction SilentlyContinue }
@@ -145,10 +271,17 @@ function Update-GameIfAvailable {
     }
 
     Write-Host "[2/3] Đang kiểm tra bản cập nhật từ GitHub..." -ForegroundColor Cyan
+    $manifestTimeout = if ($installed) { 6 } else { 20 }
     $remote = $null
     try {
-        $remote = Invoke-RestMethod -Uri $ManifestUrl -UseBasicParsing -TimeoutSec 4 -ErrorAction Stop
+        $rawRemote = Invoke-RestMethod -Uri $ManifestUrl -UseBasicParsing -TimeoutSec $manifestTimeout -ErrorAction Stop
+        if ($rawRemote -is [string]) {
+            $remote = $rawRemote | ConvertFrom-Json
+        } else {
+            $remote = $rawRemote
+        }
     } catch {
+        Write-LauncherLog "Manifest check failed (installed=$installed): $($_.Exception.Message)"
         if ($installed) {
             Write-Host "      Đang chạy chế độ Offline (giữ nguyên bản đã cài và tài khoản)." -ForegroundColor Yellow
             return
@@ -194,7 +327,7 @@ function Update-GameIfAvailable {
     if (Test-Path $oldDir) { Remove-Item $oldDir -Recurse -Force }
 
     try {
-        Invoke-WebRequest -Uri $remote.bundleUrl -OutFile $bundleZip -UseBasicParsing -TimeoutSec 240
+        Download-FileWithProgress -Url $remote.bundleUrl -OutFile $bundleZip -Label "Đang tải game" -TimeoutMs 240000
         $actualHash = (Get-FileHash -Path $bundleZip -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($actualHash -ne $remote.sha256.ToLowerInvariant()) {
             throw "Kiểm tra toàn vẹn SHA-256 thất bại (file tải về có thể bị lỗi mạng)."
@@ -233,6 +366,7 @@ function Update-GameIfAvailable {
         if (Test-Path $oldDir) { Remove-Item $oldDir -Recurse -Force -ErrorAction SilentlyContinue }
         Write-Host "      Cập nhật thành công!" -ForegroundColor Green
     } catch {
+        Write-LauncherLog "Update failed (installed=$installed): $($_.Exception.Message)"
         if ($installed) {
             Write-Host "      [Cảnh báo] Cập nhật thất bại: $($_.Exception.Message)" -ForegroundColor Yellow
             Write-Host "      Tiếp tục mở bản hiện tại để bạn vẫn chơi bình thường." -ForegroundColor Yellow
@@ -246,6 +380,7 @@ function Update-GameIfAvailable {
 }
 
 function Ensure-DesktopShortcut {
+    if ($SkipShortcut) { return }
     try {
         $desktop = [Environment]::GetFolderPath("Desktop")
         $lnkPath = Join-Path $desktop "Stickman Battle.lnk"
@@ -267,56 +402,73 @@ function Ensure-DesktopShortcut {
 }
 
 # ─── Luồng chạy chính ────────────────────────────────────────────────────────
-Write-Banner
-
-if (Test-GameServerRunning) {
-    Write-Host "Game đang chạy sẵn tại $GameUrl — mở cửa sổ game ngay!" -ForegroundColor Green
-    Open-GameWindow -Url $GameUrl
-    Start-Sleep -Seconds 1
-    exit 0
-}
-
-Ensure-LauncherInstalled
-Ensure-NodeRuntime
-Update-GameIfAvailable
-Ensure-DesktopShortcut
-
-Write-Host "[3/3] Đang khởi động Stickman Battle..." -ForegroundColor Cyan
-
-$env:STICKMAN_PORT    = "$Port"
-$env:STICKMAN_HOST    = "0.0.0.0"
-$env:STICKMAN_APP_DIR = $AppDir
-
-$serverScript = Join-Path $AppDir "server\standaloneServer.mjs"
-$serverProc = Start-Process -FilePath $NodeExe -ArgumentList "`"$serverScript`"" -WorkingDirectory $AppDir -NoNewWindow -PassThru
-
-$ready = $false
-for ($i = 0; $i -lt 60; $i++) {
-    if ($serverProc.HasExited) {
-        throw "Máy chủ game đã tắt bất ngờ (mã thoát: $($serverProc.ExitCode))."
-    }
-    if (Test-GameServerRunning) {
-        $ready = $true
-        break
-    }
-    Start-Sleep -Milliseconds 250
-}
-
-if (-not $ready) {
-    Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
-    throw "Hết thời gian chờ máy chủ game khởi động tại $GameUrl."
-}
-
-Open-GameWindow -Url $GameUrl
-Write-Host ""
-Write-Host "Sẵn sàng! Game đã mở tại: $GameUrl" -ForegroundColor Green
-Write-Host "Đóng cửa sổ này (hoặc nhấn Ctrl+C) khi chơi xong để tắt server." -ForegroundColor Gray
-Write-Host ""
-
 try {
-    Wait-Process -Id $serverProc.Id
-} finally {
-    if (-not $serverProc.HasExited) {
-        Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+    Write-Banner
+
+    if (Test-GameServerRunning) {
+        Write-Host "Game đang chạy sẵn tại $GameUrl — mở cửa sổ game ngay!" -ForegroundColor Green
+        Open-GameWindow -Url $GameUrl
+        if (-not $TestExitAfterHealth) {
+            Start-Sleep -Seconds 1
+        }
+        exit 0
     }
+
+    Ensure-LauncherInstalled
+    Ensure-NodeRuntime
+    Update-GameIfAvailable
+    Ensure-DesktopShortcut
+
+    Write-Host "[3/3] Đang khởi động Stickman Battle..." -ForegroundColor Cyan
+
+    $env:STICKMAN_PORT    = "$Port"
+    $env:STICKMAN_HOST    = "0.0.0.0"
+    $env:STICKMAN_APP_DIR = $AppDir
+
+    $serverScript = Join-Path $AppDir "server\standaloneServer.mjs"
+    $serverProc = Start-Process -FilePath $NodeExe -ArgumentList "--no-warnings", "`"$serverScript`"" -WorkingDirectory $AppDir -NoNewWindow -PassThru
+
+    $ready = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        if ($serverProc.HasExited) {
+            throw "Máy chủ game đã tắt bất ngờ (mã thoát: $($serverProc.ExitCode))."
+        }
+        if (Test-GameServerRunning) {
+            $ready = $true
+            break
+        }
+        Start-Sleep -Milliseconds 250
+    }
+
+    if (-not $ready) {
+        Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+        throw "Hết thời gian chờ máy chủ game khởi động tại $GameUrl."
+    }
+
+    if ($TestExitAfterHealth) {
+        Write-Host "      [TEST] Máy chủ đã phản hồi /api/health OK tại $GameUrl — dừng sạch." -ForegroundColor Green
+        Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+        exit 0
+    }
+
+    Open-GameWindow -Url $GameUrl
+    Write-Host ""
+    Write-Host "Sẵn sàng! Game đã mở tại: $GameUrl" -ForegroundColor Green
+    Write-Host "Đóng cửa sổ này (hoặc nhấn Ctrl+C) khi chơi xong để tắt server." -ForegroundColor Gray
+    Write-Host ""
+
+    try {
+        Wait-Process -Id $serverProc.Id
+    } finally {
+        if (-not $serverProc.HasExited) {
+            Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+        }
+    }
+} catch {
+    $errMsg = $_.Exception.Message
+    Write-LauncherLog "FATAL: $errMsg"
+    Write-Host ""
+    Write-Host "[LỖI] $errMsg" -ForegroundColor Red
+    Write-Host "Nhật ký lỗi đã lưu tại: $LogFile" -ForegroundColor DarkGray
+    exit 1
 }

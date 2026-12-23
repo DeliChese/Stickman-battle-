@@ -13,6 +13,7 @@
     "docs:sync-tables": "node --import ./tests/registerTypeScript.mjs scripts/syncDocTables.mjs",
     "ai:index": "node scripts/generateAiIndex.mjs",
     "brand:generate": "node scripts/generateBrandAssets.mjs",
+    "launcher:build": "node scripts/buildLauncherBat.mjs",
     "release:pack": "node scripts/packClientRelease.mjs",
     "start:standalone": "node server/standaloneServer.mjs",
     "test": "node --import ./tests/registerTypeScript.mjs --test tests/*.test.mjs",

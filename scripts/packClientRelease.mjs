@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildLauncherBat } from './buildLauncherBat.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -138,11 +139,12 @@ function main() {
   const manifestPath = path.join(releaseDir, 'release-manifest.json');
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 
-  // 7. Pack tiny launcher zip to share with friends
+  // 7. Build self-contained StickmanBattle.bat and pack tiny launcher zip to share with friends
+  buildLauncherBat();
   const launcherStage = path.join(releaseDir, 'launcher-stage');
   rmSync(launcherStage, { recursive: true, force: true });
   mkdirSync(launcherStage, { recursive: true });
-  for (const name of ['StickmanBattle.bat', 'stickman-launcher.ps1', 'HUONG_DAN_CHOI.txt']) {
+  for (const name of ['StickmanBattle.bat', 'HUONG_DAN_CHOI.txt']) {
     cpSync(path.join(launcherSrcDir, name), path.join(launcherStage, name));
   }
   const launcherZipPath = path.join(releaseDir, 'StickmanBattle-Launcher.zip');
