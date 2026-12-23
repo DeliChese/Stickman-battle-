@@ -57,6 +57,7 @@ import { CircuitGridPanel } from './CircuitGridPanel';
 import { TierBadge } from './TierBadge';
 import emeraldIcon from '../assets/images/emerald.webp';
 import {
+  CircuitAdvisorStyleId,
   CircuitNodeId,
   HeroCircuitState,
   createEmptyHeroCircuitState,
@@ -108,6 +109,12 @@ interface ArmoryOverlayProps {
   onUnlockCircuitNode: (id: CharacterId, nodeId: CircuitNodeId) => { ok: boolean; reason?: string };
   onEditCircuit: (id: CharacterId, action: CircuitNodeId | number | 'clear') => { ok: boolean; reason?: string };
   onForgeCircuitCore: () => { ok: boolean; cost: number; reason?: string };
+  onConsultCircuitAdvisor?: (id: CharacterId) => { ok: boolean; cost: number; reason?: string };
+  onSaveCircuitBlueprint?: (id: CharacterId, styleId: CircuitAdvisorStyleId) => { ok: boolean; reason?: string };
+  onApplyCircuitBlueprintOwned?: (
+    id: CharacterId,
+    target: CircuitAdvisorStyleId | 'saved'
+  ) => { ok: boolean; appliedCount: number; totalCount: number; reason?: string };
   onSellSelectedItems?: (selections: readonly SellItemSelection[]) => { soulsGained: number; itemsSold: number; skippedLocked: number };
   onPreviewSkill: (kind: 'basic' | 'skillE' | 'skillQ') => void;
   onOpenPartyOverlay?: () => void;
@@ -142,6 +149,9 @@ export function ArmoryOverlay({
   onUnlockCircuitNode,
   onEditCircuit,
   onForgeCircuitCore,
+  onConsultCircuitAdvisor,
+  onSaveCircuitBlueprint,
+  onApplyCircuitBlueprintOwned,
   onSellSelectedItems,
   onPreviewSkill,
   onOpenPartyOverlay,
@@ -526,6 +536,9 @@ export function ArmoryOverlay({
             library={getHeroOwnedCircuitNodes(activeCircuitState)}
             onEditCircuit={onEditCircuit}
             onForgeCore={onForgeCircuitCore}
+            onConsultAdvisor={onConsultCircuitAdvisor}
+            onSaveBlueprint={onSaveCircuitBlueprint}
+            onApplyBlueprintOwned={onApplyCircuitBlueprintOwned}
             onClose={() => setCircuitOpen(false)}
           />
         </div>

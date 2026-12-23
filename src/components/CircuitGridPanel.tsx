@@ -5,11 +5,15 @@ import {
   AlertTriangle,
   Anchor,
   ArrowLeft,
+  BookmarkCheck,
   Check,
   ChevronsRight,
+  Compass,
   Crosshair,
   Crown,
   Droplets,
+  Eye,
+  EyeOff,
   Flame,
   Footprints,
   Gem,
@@ -18,6 +22,7 @@ import {
   HeartPulse,
   Lock,
   Maximize2,
+  Navigation,
   Orbit,
   RotateCcw,
   Shield,
@@ -42,6 +47,7 @@ import {
   CIRCUIT_NODES,
   CIRCUIT_NODE_BY_ID,
   CIRCUIT_TACTIC_LIMIT,
+  CircuitAdvisorStyleId,
   CircuitNodeDefinition,
   CircuitNodeId,
   HeroCircuitState,
@@ -53,7 +59,14 @@ import {
   getCircuitSpentPoints,
   sanitizeHeroCircuitState,
 } from '../game/features/heroCircuitGrid';
-import { computeHeroStatCapAudit } from '../game/features/gearEngine';
+import {
+  CIRCUIT_ADVISOR_COST_SOULS,
+  computeBlueprintMissingCost,
+  computeCircuitAdvisorContextHash,
+  computeQuickApplyOwnedNodes,
+  findNextBlueprintFocusNode,
+} from '../game/features/heroCircuitAdvisor';
+import { computeHeroStatCapAudit, computeHeroStatsWithLoadout } from '../game/features/gearEngine';
 import type { HeroLoadout } from '../game/features/gearTypes';
 import type { CharacterId } from '../game/types';
 
@@ -73,6 +86,12 @@ interface CircuitGridPanelProps {
   library: CircuitNodeId[];
   onEditCircuit: (heroId: CharacterId, action: CircuitNodeId | number | 'clear') => { ok: boolean; reason?: string };
   onForgeCore: () => { ok: boolean; cost: number; reason?: string };
+  onConsultAdvisor?: (heroId: CharacterId) => { ok: boolean; cost: number; reason?: string };
+  onSaveBlueprint?: (heroId: CharacterId, styleId: CircuitAdvisorStyleId) => { ok: boolean; reason?: string };
+  onApplyBlueprintOwned?: (
+    heroId: CharacterId,
+    target: CircuitAdvisorStyleId | 'saved'
+  ) => { ok: boolean; appliedCount: number; totalCount: number; reason?: string };
   onClose: () => void;
 }
 
@@ -347,13 +366,21 @@ export function CircuitGridPanel({
   onUnlockNode,
   onEditCircuit,
   onForgeCore,
+  onConsultAdvisor,
+  onSaveBlueprint,
+  onApplyBlueprintOwned,
   onClose,
 }: CircuitGridPanelProps) {
   const [layer, setLayer] = useState<'core' | 'tactical'>('core');
   const [selection, select] = useState<CircuitNodeId>('v_1');
-  const [summary, showSummary] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<'detail' | 'summary' | 'advisor'>('detail');
+  const [showOverlay, setShowOverlay] = useState(true);
+  const [selectedStyleId, setSelectedStyleId] = useState<CircuitAdvisorStyleId>('max_dps');
+  const [confirmConsult, setConfirmConsult] = useState(false);
   const [notice, notify] = useState('');
   const [clearing, confirmClear] = useState(false);
+  const summary = sidebarTab === 'summary';
+  const advisorOpen = sidebarTab === 'advisor';
 
   // Interactive pan & zoom state for the large 4-branch radial canvas
   const [zoom, setZoom] = useState(0.52);
@@ -409,17 +436,128 @@ export function CircuitGridPanel({
     [currentCapAudit]
   );
 
+  // Blueprint Advisor derived state
+  const advisor = state.advisor;
+  const advisorLines = advisor?.lines ?? [];
+  const currentContextHash = useMemo(
+    () => computeCircuitAdvisorContextHash(characterId, heroLevel, activeLoadout),
+    [characterId, heroLevel, activeLoadout]
+  );
+  const isContextStale = Boolean(advisor && advisor.contextHash && advisor.contextHash !== currentContextHash);
+  const hasSavedBlueprint = Boolean(advisor && advisor.savedNodes.length > 0);
+  const activePreviewLine = useMemo(() => {
+    if (advisorLines.length === 0) return null;
+    return (
+      advisorLines.find((l) => l.styleId === selectedStyleId) ??
+      (advisor?.savedStyleId ? advisorLines.find((l) => l.styleId === advisor.savedStyleId) : null) ??
+      advisorLines[0]
+    );
+  }, [advisorLines, selectedStyleId, advisor?.savedStyleId]);
+
+  const overlayNodes = useMemo<CircuitNodeId[]>(() => {
+    if (!showOverlay) return [];
+    if (advisorOpen && activePreviewLine) return activePreviewLine.nodes;
+    if (advisor?.savedNodes?.length) return advisor.savedNodes;
+    if (advisorOpen && advisorLines[0]) return advisorLines[0].nodes;
+    return [];
+  }, [showOverlay, advisorOpen, activePreviewLine, advisor?.savedNodes, advisorLines]);
+
+  const overlaySet = useMemo(() => new Set(overlayNodes), [overlayNodes]);
+  const overlayLayerOrder = useMemo(() => {
+    const map = new Map<CircuitNodeId, number>();
+    let idx = 1;
+    for (const id of overlayNodes) {
+      const def = CIRCUIT_NODE_BY_ID[id];
+      if (!def) continue;
+      const nodeLayer = def.tactical ? 'tactical' : 'core';
+      if (nodeLayer !== layer) continue;
+      map.set(id, idx);
+      idx += 1;
+    }
+    return map;
+  }, [overlayNodes, layer]);
+
+  const advisorInspectNodes = useMemo<CircuitNodeId[]>(() => {
+    if (activePreviewLine) return activePreviewLine.nodes;
+    return advisor?.savedNodes ?? [];
+  }, [activePreviewLine, advisor?.savedNodes]);
+
+  const advisorMissingCost = useMemo(
+    () => computeBlueprintMissingCost(advisorInspectNodes, library),
+    [advisorInspectNodes, library]
+  );
+
+  const advisorEquippedCount = useMemo(
+    () => advisorInspectNodes.filter((id) => activeSet.has(id)).length,
+    [advisorInspectNodes, activeSet]
+  );
+
+  const advisorQuickApplyNodes = useMemo(
+    () => computeQuickApplyOwnedNodes(advisorInspectNodes, library),
+    [advisorInspectNodes, library]
+  );
+
+  const advisorNextNode = useMemo(
+    () => findNextBlueprintFocusNode(advisorInspectNodes, active, library),
+    [advisorInspectNodes, active, library]
+  );
+
+  const advisorStatCompare = useMemo(() => {
+    if (advisorInspectNodes.length === 0) return null;
+    const now = computeHeroStatsWithLoadout(characterId, activeLoadout, heroLevel, state);
+    const future = computeHeroStatsWithLoadout(characterId, activeLoadout, heroLevel, {
+      unlockedNodes: advisorInspectNodes,
+      resetCount: 0,
+    });
+    const futureAudit = computeHeroStatCapAudit(characterId, activeLoadout, heroLevel, {
+      unlockedNodes: advisorInspectNodes,
+      resetCount: 0,
+    });
+    return {
+      now,
+      future,
+      overcapped: futureAudit.filter((e) => e.status === 'overcapped'),
+    };
+  }, [advisorInspectNodes, characterId, activeLoadout, heroLevel, state]);
+
   const visibleNodes = useMemo(
     () => CIRCUIT_NODES.filter((n) => (layer === 'tactical' ? Boolean(n.tactical) : !n.tactical)),
     [layer]
   );
   const posMap = layer === 'tactical' ? TACTICAL_NODE_POS : CORE_NODE_POS;
 
+  const panToNode = (id: CircuitNodeId, targetLayer: 'core' | 'tactical') => {
+    const map = targetLayer === 'tactical' ? TACTICAL_NODE_POS : CORE_NODE_POS;
+    const pos = map[id];
+    const targetZoom = targetLayer === 'core' ? 0.72 : 0.92;
+    setLayer(targetLayer);
+    setZoom(targetZoom);
+    if (pos) {
+      setPan({
+        x: Math.max(-960, Math.min(960, Math.round((CENTER.x - pos.x) * targetZoom))),
+        y: Math.max(-760, Math.min(760, Math.round((CENTER.y - pos.y) * targetZoom))),
+      });
+    } else {
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
   const focusNode = (id: CircuitNodeId) => {
     select(id);
-    showSummary(false);
+    setSidebarTab('detail');
+    setConfirmConsult(false);
     notify('');
     confirmClear(false);
+  };
+
+  const jumpToNode = (id: CircuitNodeId) => {
+    const def = CIRCUIT_NODE_BY_ID[id];
+    if (!def) return;
+    const targetLayer = def.tactical ? 'tactical' : 'core';
+    panToNode(id, targetLayer);
+    select(id);
+    setSidebarTab('detail');
+    notify('');
   };
 
   const switchLayer = (next: 'core' | 'tactical') => {
@@ -427,7 +565,7 @@ export function CircuitGridPanel({
     setPan({ x: 0, y: 0 });
     setZoom(next === 'core' ? 0.52 : 0.78);
     select(next === 'core' ? 'v_1' : 'c_1');
-    showSummary(false);
+    if (sidebarTab === 'detail') setSidebarTab('detail');
     notify('');
     confirmClear(false);
   };
@@ -435,6 +573,7 @@ export function CircuitGridPanel({
   const report = (result: { ok: boolean; reason?: string }, success = '') => {
     notify(result.ok ? success : result.reason ?? 'Không thể thực hiện.');
     confirmClear(false);
+    setConfirmConsult(false);
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -555,6 +694,18 @@ export function CircuitGridPanel({
           </div>
 
           <div className="cg-canvas-controls">
+            {(hasSavedBlueprint || advisorLines.length > 0) && (
+              <button
+                type="button"
+                className={`cg-overlay-toggle ${showOverlay ? 'is-on' : ''}`}
+                aria-pressed={showOverlay}
+                title="Bật/tắt lớp phủ lộ trình gợi ý trên bản đồ 77 nút"
+                onClick={() => setShowOverlay((v) => !v)}
+              >
+                {showOverlay ? <Eye size={13} /> : <EyeOff size={13} />}
+                <span>Lớp phủ gợi ý</span>
+              </button>
+            )}
             <span className="cg-lib-count">
               Tiến độ {heroName}: <b>{library.length}/{CIRCUIT_NODES.length}</b> nút
             </span>
@@ -636,8 +787,22 @@ export function CircuitGridPanel({
                 const def = CIRCUIT_NODE_BY_ID[rid];
                 const color = CIRCUIT_AXIS_META[def.axis].accentHex;
                 const lit = activeSet.has(rid);
+                const rec = overlaySet.has(rid);
                 return (
                   <g key={`root-${rid}`}>
+                    {rec && (
+                      <line
+                        x1={CENTER.x}
+                        y1={CENTER.y}
+                        x2={pos.x}
+                        y2={pos.y}
+                        stroke="#facc15"
+                        strokeWidth={lit ? 9 : 7}
+                        strokeOpacity={0.55}
+                        strokeDasharray={lit ? undefined : '10 6'}
+                        filter="url(#cgGlow)"
+                      />
+                    )}
                     <line
                       x1={CENTER.x}
                       y1={CENTER.y}
@@ -661,19 +826,32 @@ export function CircuitGridPanel({
                   const parentPos = posMap[pid];
                   if (!parentPos) return null;
                   const bothActive = activeSet.has(pid) && activeSet.has(n.id);
+                  const bothRec = overlaySet.has(pid) && overlaySet.has(n.id);
                   const parentActive = activeSet.has(pid);
                   const d = buildCircuitPath(parentPos.x, parentPos.y, childPos.x, childPos.y);
                   return (
-                    <path
-                      key={`${pid}-${n.id}`}
-                      d={d}
-                      fill="none"
-                      stroke={color}
-                      strokeWidth={bothActive ? 4 : parentActive ? 2.4 : 1.5}
-                      strokeOpacity={bothActive ? 0.95 : parentActive ? 0.55 : 0.24}
-                      strokeDasharray={bothActive ? undefined : parentActive ? '8 4' : '4 5'}
-                      filter={bothActive ? 'url(#cgGlow)' : undefined}
-                    />
+                    <g key={`${pid}-${n.id}`}>
+                      {bothRec && (
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke="#facc15"
+                          strokeWidth={bothActive ? 8 : 6.5}
+                          strokeOpacity={bothActive ? 0.45 : 0.72}
+                          strokeDasharray={bothActive ? undefined : '10 6'}
+                          filter="url(#cgGlow)"
+                        />
+                      )}
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth={bothActive ? 4 : parentActive ? 2.4 : 1.5}
+                        strokeOpacity={bothActive ? 0.95 : parentActive ? 0.55 : 0.24}
+                        strokeDasharray={bothActive ? undefined : parentActive ? '8 4' : '4 5'}
+                        filter={bothActive ? 'url(#cgGlow)' : undefined}
+                      />
+                    </g>
                   );
                 });
               })}
@@ -736,7 +914,9 @@ export function CircuitGridPanel({
               const owned = librarySet.has(n.id);
               const canPick = !on && canUnlockCircuitNode(state, n.id, circuitCores, crimsonRubies, souls, library).allowed;
               const axisColor = CIRCUIT_AXIS_META[n.axis].accentHex;
-              const isSelected = n.id === node.id && !summary;
+              const isSelected = n.id === node.id && sidebarTab === 'detail';
+              const recOrder = overlayLayerOrder.get(n.id);
+              const isRec = recOrder !== undefined;
               const tierClass = n.tier === 1 ? 'tier-root' : n.tier === 4 ? 'tier-apex' : `tier-${n.tier}`;
               return (
                 <button
@@ -744,17 +924,19 @@ export function CircuitGridPanel({
                   type="button"
                   data-node={n.id}
                   aria-pressed={on}
-                  title={`${n.name} · ${n.effectLines.join(' · ')}`}
+                  title={`${n.name}${isRec ? ` [Gợi ý #${recOrder}]` : ''} · ${n.effectLines.join(' · ')}`}
                   onClick={() => focusNode(n.id)}
                   className={[
                     'cg-hex-node',
                     tierClass,
                     on ? 'is-active' : owned ? 'is-owned' : canPick ? 'is-ready' : 'is-locked',
+                    isRec ? (on ? 'is-recommended is-recommended-done' : 'is-recommended') : '',
                     isSelected ? 'is-selected' : '',
                   ].join(' ')}
                   style={{ left: pos.x, top: pos.y, '--ink': axisColor } as CSSProperties}
                 >
                   <span className="cg-hex-shell">
+                    {isRec && <span className="cg-rec-order">#{recOrder}</span>}
                     <Icon strokeWidth={1.75} />
                     <b className="cg-hex-badge">{on ? <Check size={11} /> : n.pointCost}</b>
                   </span>
@@ -799,21 +981,328 @@ export function CircuitGridPanel({
               Bộ {i + 1}
             </button>
           ))}
+        </div>
+
+        <div className="cg-mode-tabs">
           <button
             type="button"
-            aria-pressed={summary}
+            aria-pressed={sidebarTab === 'detail'}
             onClick={() => {
-              showSummary(!summary);
+              setSidebarTab('detail');
+              confirmClear(false);
+              setConfirmConsult(false);
+              notify('');
+            }}
+          >
+            Chi tiết
+          </button>
+          <button
+            type="button"
+            aria-pressed={sidebarTab === 'summary'}
+            onClick={() => {
+              setSidebarTab('summary');
+              confirmClear(false);
+              setConfirmConsult(false);
+              notify('');
+            }}
+          >
+            Tổng hợp
+          </button>
+          <button
+            type="button"
+            aria-pressed={sidebarTab === 'advisor'}
+            onClick={() => {
+              setSidebarTab('advisor');
+              if (advisor?.savedStyleId) setSelectedStyleId(advisor.savedStyleId);
               confirmClear(false);
               notify('');
             }}
           >
-            {summary ? 'Chi tiết' : 'Tổng hợp'}
+            <Compass size={13} />
+            <span>Gợi Ý</span>
+            {(hasSavedBlueprint || isContextStale) && (
+              <span
+                className={`cg-tab-dot ${isContextStale ? 'is-stale' : 'is-saved'}`}
+                title={isContextStale ? 'Cấu hình đã đổi (Cấp/Đồ mới)' : 'Đã lưu lộ trình'}
+              />
+            )}
           </button>
         </div>
 
         <div className="cg-inspect">
-          {summary ? (
+          {advisorOpen ? (
+            <div className="cg-advisor">
+              {advisorLines.length === 0 && !hasSavedBlueprint ? (
+                <div className="cg-advisor-empty">
+                  <div className="cg-advisor-badge">
+                    <Compass size={15} />
+                    <span>CỐ VẤN CHUYÊN MÔN</span>
+                  </div>
+                  <h3>Phân tích 3 hướng build cho {heroName}</h3>
+                  <p className="cg-hint">
+                    Hệ thống đánh giá chất tướng, cấp <strong>Lv.{heroLevel}</strong>, trang bị &amp; ngọc đang mặc để
+                    đề xuất <strong>3 lộ trình 24+5 điểm</strong> (Sát Thương Cực Hạn · Công Thủ Toàn Diện · Chiêu Thức/Cơ Động),
+                    tối ưu chống tràn trần chỉ số.
+                  </p>
+                  {!materialsUnlocked && (
+                    <div className="cg-advisor-warn">
+                      <AlertTriangle size={14} />
+                      <span>
+                        Lưu ý: Tài khoản chưa mở rơi nguyên liệu (Map 5 Thường hoặc Hardcore Map 3+). Bạn vẫn có thể
+                        mua lộ trình để định hướng sớm, nhưng chưa thể mở nút cho đến khi đạt mốc.
+                      </span>
+                    </div>
+                  )}
+                  <div className="cg-advisor-fee-row">
+                    <span>Phí triển khai 3 lộ trình</span>
+                    <strong className="cg-souls-text">
+                      <GoldAmount>{CIRCUIT_ADVISOR_COST_SOULS.toLocaleString('en-US')}</GoldAmount>
+                    </strong>
+                  </div>
+                  {confirmConsult ? (
+                    <div className="cg-advisor-confirm">
+                      <p>
+                        Xác nhận trả <strong>{CIRCUIT_ADVISOR_COST_SOULS.toLocaleString('en-US')} Xu Vàng</strong> để phân
+                        tích cho {heroName} (Lv.{heroLevel})?
+                      </p>
+                      <div className="cg-advisor-confirm-btns">
+                        <button
+                          type="button"
+                          className="cg-apply"
+                          disabled={souls < CIRCUIT_ADVISOR_COST_SOULS || !onConsultAdvisor}
+                          onClick={() => {
+                            if (!onConsultAdvisor) return;
+                            const res = onConsultAdvisor(characterId);
+                            report(res, 'Đã phân tích 3 lộ trình tối ưu. Hãy bấm chọn & lưu lộ trình chính!');
+                            if (res.ok) setShowOverlay(true);
+                          }}
+                        >
+                          Xác nhận trừ 1,000 Xu
+                        </button>
+                        <button
+                          type="button"
+                          className="cg-clear"
+                          onClick={() => setConfirmConsult(false)}
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cg-apply"
+                      disabled={souls < CIRCUIT_ADVISOR_COST_SOULS || !onConsultAdvisor}
+                      onClick={() => setConfirmConsult(true)}
+                    >
+                      PHÂN TÍCH BUILD · 1,000 Xu
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Context staleness / re-analyze bar */}
+                  <div className={`cg-advisor-status ${isContextStale ? 'is-stale' : 'is-synced'}`}>
+                    <div>
+                      <strong>
+                        {isContextStale ? 'Cấu hình đã đổi (Cấp/Đồ mới)' : `Khớp Lv.${advisor?.heroLevelAtAnalysis ?? heroLevel} & đồ hiện tại`}
+                      </strong>
+                      <small>
+                        {isContextStale
+                          ? 'Gợi ý bên dưới dựa trên bộ đồ/cấp cũ.'
+                          : 'Bấm qua lại 3 hướng bên dưới để xem sáng trên bản đồ.'}
+                      </small>
+                    </div>
+                    {!confirmConsult ? (
+                      <button
+                        type="button"
+                        className="cg-reanalyze-btn"
+                        disabled={souls < CIRCUIT_ADVISOR_COST_SOULS || !onConsultAdvisor}
+                        onClick={() => setConfirmConsult(true)}
+                      >
+                        Tính lại · 1,000 Xu
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {confirmConsult && (
+                    <div className="cg-advisor-confirm">
+                      {!materialsUnlocked && (
+                        <small className="cg-advisor-inline-warn">
+                          Tài khoản chưa mở rơi nguyên liệu (Map 5 Thường / Hardcore Map 3+).
+                        </small>
+                      )}
+                      <p>
+                        Trả <strong>{CIRCUIT_ADVISOR_COST_SOULS.toLocaleString('en-US')} Xu Vàng</strong> để phân tích
+                        lại 3 hướng theo đồ &amp; cấp mới?
+                      </p>
+                      <div className="cg-advisor-confirm-btns">
+                        <button
+                          type="button"
+                          className="cg-apply"
+                          disabled={souls < CIRCUIT_ADVISOR_COST_SOULS || !onConsultAdvisor}
+                          onClick={() => {
+                            if (!onConsultAdvisor) return;
+                            const res = onConsultAdvisor(characterId);
+                            report(res, 'Đã cập nhật 3 lộ trình mới theo cấp & trang bị hiện tại.');
+                            if (res.ok) setShowOverlay(true);
+                          }}
+                        >
+                          Xác nhận · 1,000 Xu
+                        </button>
+                        <button type="button" className="cg-clear" onClick={() => setConfirmConsult(false)}>
+                          Hủy
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3 Style Selector Cards */}
+                  {advisorLines.length > 0 && (
+                    <div className="cg-line-picker">
+                      {advisorLines.map((line) => {
+                        const isPicked = activePreviewLine?.styleId === line.styleId;
+                        const isSaved = advisor?.savedStyleId === line.styleId;
+                        return (
+                          <button
+                            key={line.styleId}
+                            type="button"
+                            className={`cg-line-btn ${isPicked ? 'is-picked' : ''} ${isSaved ? 'is-saved' : ''}`}
+                            aria-pressed={isPicked}
+                            onClick={() => {
+                              setSelectedStyleId(line.styleId);
+                              setShowOverlay(true);
+                              notify('');
+                            }}
+                          >
+                            <span className="cg-line-btn-head">
+                              <strong>{line.title}</strong>
+                              {isSaved && (
+                                <em className="cg-saved-tag">
+                                  <BookmarkCheck size={11} />
+                                  ĐÃ LƯU
+                                </em>
+                              )}
+                            </span>
+                            <small>{line.subtitle}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Selected Line Details */}
+                  {activePreviewLine && (
+                    <>
+                      <div className="cg-advisor-progress">
+                        <div className="cg-advisor-progress-head">
+                          <span>
+                            Đã sở hữu <b>{advisorMissingCost.ownedCount}/{advisorMissingCost.totalCount}</b>
+                          </span>
+                          <span>
+                            Đang gắn <b>{advisorEquippedCount}/{advisorInspectNodes.length}</b>
+                          </span>
+                        </div>
+                        <div className="cg-progress-track">
+                          <div
+                            className="cg-progress-fill"
+                            style={{
+                              width: `${advisorMissingCost.totalCount > 0 ? Math.round((advisorMissingCost.ownedCount / advisorMissingCost.totalCount) * 100) : 0}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="cg-effect-box">
+                        {activePreviewLine.reasons.map((r) => (
+                          <p key={r} className="cg-advisor-reason">• {r}</p>
+                        ))}
+                        <p className={activePreviewLine.tradeoffSummary.includes('Không có') ? 'cg-effect-pos' : 'cg-effect-neg'}>
+                          {activePreviewLine.tradeoffSummary}
+                        </p>
+                      </div>
+
+                      {advisorStatCompare && (
+                        <div className="cg-advisor-stats">
+                          <h4>Dự báo chỉ số (Hiện tại → Đủ lộ trình)</h4>
+                          <div className="cg-compare-grid">
+                            <span>ATK</span>
+                            <strong>{advisorStatCompare.now.effectiveAtk} → {advisorStatCompare.future.effectiveAtk}</strong>
+                            <span>Max HP</span>
+                            <strong>{advisorStatCompare.now.maxHp} → {advisorStatCompare.future.maxHp}</strong>
+                            <span>CRIT</span>
+                            <strong>{Math.round(advisorStatCompare.now.critRate * 100)}% → {Math.round(advisorStatCompare.future.critRate * 100)}%</strong>
+                            <span>CDR</span>
+                            <strong>{Math.round(advisorStatCompare.now.cdrPct * 100)}% → {Math.round(advisorStatCompare.future.cdrPct * 100)}%</strong>
+                            <span>Xuyên VL/GP</span>
+                            <strong>
+                              {Math.round(advisorStatCompare.now.armorPenPct * 100)}%/{Math.round(advisorStatCompare.now.magicPenPct * 100)}% →{' '}
+                              {Math.round(advisorStatCompare.future.armorPenPct * 100)}%/{Math.round(advisorStatCompare.future.magicPenPct * 100)}%
+                            </strong>
+                            <span>Tốc Đánh</span>
+                            <strong>{advisorStatCompare.now.attackSpeedMult.toFixed(2)}× → {advisorStatCompare.future.attackSpeedMult.toFixed(2)}×</strong>
+                          </div>
+                          {advisorStatCompare.overcapped.length > 0 && (
+                            <p className="cg-advisor-inline-warn">
+                              Còn dư trần: {advisorStatCompare.overcapped.map((e) => `${e.shortLabel} (${e.overcapText})`).join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="cg-price-card">
+                        <div className="cg-price-card-label">
+                          {advisorMissingCost.missingCount > 0
+                            ? `Nguyên liệu còn thiếu (${advisorMissingCost.missingCount} nút)`
+                            : 'Đã sở hữu đủ toàn bộ nút của lộ trình!'}
+                        </div>
+                        {advisorMissingCost.missingCount > 0 && (
+                          <div className="cg-price-row">
+                            <span title="Thạch Anh Hư Không">
+                              <img src={SPECIALIZATION_MATERIAL_ASSETS.cores} alt="Thạch Anh" className="cg-mat-icon-sm" />
+                              <b>{advisorMissingCost.cores}</b>
+                            </span>
+                            <span title="Hồng Ngọc Chiến Trận">
+                              <img src={SPECIALIZATION_MATERIAL_ASSETS.rubies} alt="Hồng Ngọc" className="cg-mat-icon-sm" />
+                              <b>{advisorMissingCost.rubies}</b>
+                            </span>
+                            <span className="cg-price-souls">
+                              <GoldAmount>{advisorMissingCost.souls.toLocaleString('en-US')}</GoldAmount>
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="cg-advisor-chips">
+                        <h4>Thứ tự ưu tiên nâng (bấm để tới nút)</h4>
+                        <div className="cg-chip-list">
+                          {activePreviewLine.nodes.map((nid, idx) => {
+                            const nd = CIRCUIT_NODE_BY_ID[nid];
+                            if (!nd) return null;
+                            const isEq = activeSet.has(nid);
+                            const isOw = librarySet.has(nid);
+                            return (
+                              <button
+                                key={nid}
+                                type="button"
+                                className={`cg-node-chip ${isEq ? 'is-active' : isOw ? 'is-owned' : ''}`}
+                                title={`${nd.name} (${nd.tactical ? 'PvE' : 'Nền Tảng'})`}
+                                onClick={() => jumpToNode(nid)}
+                              >
+                                <span className="cg-chip-idx">#{idx + 1}</span>
+                                <span>{getShortNodeLabel(nd)}</span>
+                                {nd.tactical && <em>PvE</em>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          ) : summary ? (
             <>
               <h3>Tổng chỉ số Chuyên Môn</h3>
               {!active.length && <p className="cg-muted">Bộ này chưa kích hoạt nút nào.</p>}
@@ -935,7 +1424,61 @@ export function CircuitGridPanel({
         </div>
 
         <div className="cg-actions">
-          {!summary && (
+          {advisorOpen && activePreviewLine && (
+            <>
+              <button
+                type="button"
+                className="cg-apply"
+                disabled={advisor?.savedStyleId === activePreviewLine.styleId || !onSaveBlueprint}
+                onClick={() => {
+                  if (!onSaveBlueprint) return;
+                  report(
+                    onSaveBlueprint(characterId, activePreviewLine.styleId),
+                    `Đã lưu "${activePreviewLine.title}" làm Lộ Trình Chính cho ${heroName}.`
+                  );
+                }}
+              >
+                <BookmarkCheck size={15} />
+                <span>
+                  {advisor?.savedStyleId === activePreviewLine.styleId
+                    ? 'ĐÃ LƯU LỘ TRÌNH CHÍNH'
+                    : 'LƯU LỘ TRÌNH CHÍNH'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="cg-quick-apply"
+                disabled={advisorQuickApplyNodes.length === 0 || !onApplyBlueprintOwned}
+                title="Thay thế sạch Bộ hiện tại bằng đúng các nút đã sở hữu hợp lệ thuộc lộ trình này"
+                onClick={() => {
+                  if (!onApplyBlueprintOwned) return;
+                  const res = onApplyBlueprintOwned(characterId, activePreviewLine.styleId);
+                  report(
+                    res,
+                    `Đã gắn nhanh ${res.appliedCount}/${res.totalCount} nút đã sở hữu vào Bộ ${(state.slot ?? 0) + 1}.`
+                  );
+                }}
+              >
+                <Sparkles size={14} />
+                <span>
+                  Gắn nhanh đã sở hữu ({advisorQuickApplyNodes.length}/{advisorInspectNodes.length})
+                </span>
+              </button>
+              {advisorNextNode && (
+                <button
+                  type="button"
+                  className="cg-clear"
+                  onClick={() => jumpToNode(advisorNextNode.nodeId)}
+                >
+                  <Navigation size={13} />
+                  <span>
+                    Đi tới nút kế tiếp: {getShortNodeLabel(CIRCUIT_NODE_BY_ID[advisorNextNode.nodeId])}
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+          {!summary && !advisorOpen && (
             <button
               type="button"
               className="cg-apply"
@@ -950,19 +1493,21 @@ export function CircuitGridPanel({
               {equipped ? 'GỠ KHỎI BỘ' : paid ? 'GẮN VÀO BỘ' : 'MỞ KHÓA & GẮN'}
             </button>
           )}
-          <button
-            type="button"
-            className="cg-clear"
-            disabled={!active.length}
-            onClick={() =>
-              clearing
-                ? report(onEditCircuit(characterId, 'clear'), 'Đã gỡ toàn bộ nút khỏi bộ hiện tại.')
-                : confirmClear(true)
-            }
-          >
-            <RotateCcw size={14} />
-            <span>{clearing ? 'Xác nhận gỡ toàn bộ bộ này' : 'Đặt lại bộ hiện tại'}</span>
-          </button>
+          {!advisorOpen && (
+            <button
+              type="button"
+              className="cg-clear"
+              disabled={!active.length}
+              onClick={() =>
+                clearing
+                  ? report(onEditCircuit(characterId, 'clear'), 'Đã gỡ toàn bộ nút khỏi bộ hiện tại.')
+                  : confirmClear(true)
+              }
+            >
+              <RotateCcw size={14} />
+              <span>{clearing ? 'Xác nhận gỡ toàn bộ bộ này' : 'Đặt lại bộ hiện tại'}</span>
+            </button>
+          )}
         </div>
       </aside>
     </section>

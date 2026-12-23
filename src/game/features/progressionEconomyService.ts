@@ -30,13 +30,21 @@ import {
 } from './gearEngine';
 import {
   CIRCUIT_NODE_BY_ID,
+  CircuitAdvisorStyleId,
   CircuitNodeId,
+  HeroCircuitAdvisorState,
   HeroCircuitState,
   canUnlockCircuitNode,
   getCircuitForgeCost,
   getHeroOwnedCircuitNodes,
   sanitizeHeroCircuitState,
 } from './heroCircuitGrid';
+import {
+  CIRCUIT_ADVISOR_COST_SOULS,
+  computeCircuitAdvisorContextHash,
+  computeQuickApplyOwnedNodes,
+  generateHeroCircuitRecommendations,
+} from './heroCircuitAdvisor';
 import {
   MAX_HERO_LEVEL,
   SHARDS_PER_HERO,
@@ -183,6 +191,122 @@ export function forgeCircuitCoreInEconomy(
   state.circuitCores += 1;
   state.circuitForges += 1;
   return { ok: true, cost };
+}
+
+export function consultCircuitAdvisorInEconomy(
+  state: EconomyStateBag,
+  heroId: CharacterId,
+  inCombat: boolean
+): { ok: boolean; cost: number; advisor?: HeroCircuitAdvisorState; reason?: string } {
+  const cost = CIRCUIT_ADVISOR_COST_SOULS;
+  if (inCombat) {
+    return { ok: false, cost, reason: 'Đã khóa cố vấn chuyên môn khi đang trong trận.' };
+  }
+  if (state.souls < cost) {
+    return {
+      ok: false,
+      cost,
+      reason: `Thiếu Xu Vàng để phân tích chuyên môn (cần ${cost.toLocaleString('en-US')}).`,
+    };
+  }
+  const cur = sanitizeHeroCircuitState(state.heroCircuits[heroId]);
+  const heroLevel = Math.max(1, getHeroLevel(heroId, state.heroLevels));
+  const loadout = state.heroLoadouts[heroId] ?? null;
+  const contextHash = computeCircuitAdvisorContextHash(heroId, heroLevel, loadout);
+  const lines = generateHeroCircuitRecommendations(heroId, heroLevel, loadout);
+
+  const nextAdvisor: HeroCircuitAdvisorState = {
+    contextHash,
+    heroLevelAtAnalysis: heroLevel,
+    generatedAt: Date.now(),
+    lines,
+    savedStyleId: cur.advisor?.savedStyleId ?? null,
+    savedNodes: cur.advisor?.savedNodes ? [...cur.advisor.savedNodes] : [],
+  };
+
+  state.souls -= cost;
+  state.heroCircuits = {
+    ...state.heroCircuits,
+    [heroId]: sanitizeHeroCircuitState({
+      ...cur,
+      advisor: nextAdvisor,
+    }),
+  };
+  return { ok: true, cost, advisor: state.heroCircuits[heroId]?.advisor ?? nextAdvisor };
+}
+
+export function saveCircuitAdvisorBlueprintInEconomy(
+  state: EconomyStateBag,
+  heroId: CharacterId,
+  styleId: CircuitAdvisorStyleId,
+  inCombat: boolean
+): { ok: boolean; reason?: string } {
+  if (inCombat) {
+    return { ok: false, reason: 'Đã khóa lưu lộ trình khi đang trong trận.' };
+  }
+  const cur = sanitizeHeroCircuitState(state.heroCircuits[heroId]);
+  const advisor = cur.advisor;
+  if (!advisor || advisor.lines.length === 0) {
+    return { ok: false, reason: 'Chưa có kết quả phân tích để lưu.' };
+  }
+  const picked = advisor.lines.find((l) => l.styleId === styleId);
+  if (!picked || picked.nodes.length === 0) {
+    return { ok: false, reason: 'Không tìm thấy hướng build đã chọn.' };
+  }
+  state.heroCircuits = {
+    ...state.heroCircuits,
+    [heroId]: sanitizeHeroCircuitState({
+      ...cur,
+      advisor: {
+        ...advisor,
+        savedStyleId: styleId,
+        savedNodes: [...picked.nodes],
+      },
+    }),
+  };
+  return { ok: true };
+}
+
+export function applyCircuitAdvisorOwnedNodesInEconomy(
+  state: EconomyStateBag,
+  heroId: CharacterId,
+  target: CircuitAdvisorStyleId | 'saved',
+  inCombat: boolean
+): { ok: boolean; appliedCount: number; totalCount: number; reason?: string } {
+  if (inCombat) {
+    return { ok: false, appliedCount: 0, totalCount: 0, reason: 'Đã khóa chuyên môn trong trận.' };
+  }
+  const cur = sanitizeHeroCircuitState(state.heroCircuits[heroId]);
+  const advisor = cur.advisor;
+  if (!advisor) {
+    return { ok: false, appliedCount: 0, totalCount: 0, reason: 'Chưa có lộ trình gợi ý cho tướng này.' };
+  }
+  const targetNodes =
+    target === 'saved'
+      ? advisor.savedNodes
+      : advisor.lines.find((l) => l.styleId === target)?.nodes ?? [];
+  if (targetNodes.length === 0) {
+    return { ok: false, appliedCount: 0, totalCount: 0, reason: 'Lộ trình mục tiêu đang trống.' };
+  }
+  const heroOwned = getHeroOwnedCircuitNodes(cur);
+  const applicable = computeQuickApplyOwnedNodes(targetNodes, heroOwned);
+  if (applicable.length === 0) {
+    return {
+      ok: false,
+      appliedCount: 0,
+      totalCount: targetNodes.length,
+      reason: 'Tướng này chưa sở hữu nút đầu tiên nào thuộc lộ trình gợi ý.',
+    };
+  }
+  state.heroCircuits = {
+    ...state.heroCircuits,
+    [heroId]: sanitizeHeroCircuitState({
+      ...cur,
+      ownedNodes: heroOwned,
+      unlockedNodes: applicable,
+    }),
+  };
+  return { ok: true, appliedCount: applicable.length, totalCount: targetNodes.length };
 }
 
 export function buyShopGearInEconomy(state: EconomyStateBag, itemId: string): boolean {

@@ -353,6 +353,15 @@ export default function App({ progress, onAccountExit }: {
           onForgeCircuitCore={() =>
             engineRef.current?.forgeCircuitCore() ?? { ok: false, cost: 0 }
           }
+          onConsultCircuitAdvisor={(id) =>
+            engineRef.current?.consultHeroCircuitAdvisor(id) ?? { ok: false, cost: 1000 }
+          }
+          onSaveCircuitBlueprint={(id, styleId) =>
+            engineRef.current?.saveHeroCircuitBlueprint(id, styleId) ?? { ok: false }
+          }
+          onApplyCircuitBlueprintOwned={(id, target) =>
+            engineRef.current?.applyHeroCircuitBlueprintOwned(id, target) ?? { ok: false, appliedCount: 0, totalCount: 0 }
+          }
           onSellSelectedItems={(selections) =>
             engineRef.current?.sellSelectedItems(selections) ?? { soulsGained: 0, itemsSold: 0, skippedLocked: 0 }
           }

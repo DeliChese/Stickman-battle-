@@ -67,7 +67,7 @@ import type { CoopCombatEndPacket, CoopEnemyNetState, CoopLaunchPayload } from '
 import { StageEntryPortalController } from './features/stageEntryPortal';
 import { SquadAiDirector } from './features/squadAiDirector';
 import { EXPEDITION_MUTATION_BY_ID, ExpeditionMutationDefinition, ExpeditionMutationId, computeMutationMods } from './features/expeditionMutations';
-import { CIRCUIT_NODE_BY_ID, CircuitNodeId, HeroCircuitState, STARTER_CIRCUIT_CORES, STARTER_CRIMSON_RUBIES, circuitLibraryFromSave, isSpecializationMaterialUnlocked, sanitizeHeroCircuitState, sanitizeHeroCircuitsMap } from './features/heroCircuitGrid';
+import { CIRCUIT_NODE_BY_ID, CircuitAdvisorStyleId, CircuitNodeId, HeroCircuitState, STARTER_CIRCUIT_CORES, STARTER_CRIMSON_RUBIES, circuitLibraryFromSave, isSpecializationMaterialUnlocked, sanitizeHeroCircuitState, sanitizeHeroCircuitsMap } from './features/heroCircuitGrid';
 import { Application, Assets, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { FrameClock, FrameMonitor, STEP_SECONDS } from './features/frameTiming';
 import 'pixi.js/prepare';
@@ -117,11 +117,13 @@ import {
 } from './features/heroTierSystem';
 import { getHeroLevel } from './features/heroProgression';
 import {
+  applyCircuitAdvisorOwnedNodesInEconomy,
   applyHeroLoadoutToEconomy,
   bulkSalvageExtrasInEconomy,
   buyHeroDirectInEconomy,
   buyShopGearInEconomy,
   buyShopRuneInEconomy,
+  consultCircuitAdvisorInEconomy,
   EconomyStateBag,
   editCircuitInEconomy,
   forgeCircuitCoreInEconomy,
@@ -132,6 +134,7 @@ import {
   rollGearGachaInEconomy,
   salvageGearInEconomy,
   salvageRuneInEconomy,
+  saveCircuitAdvisorBlueprintInEconomy,
   SellItemSelection,
   sellSelectedItemsInEconomy,
   unlockCircuitNodeInEconomy,
@@ -851,6 +854,27 @@ export class StickmanGameEngine {
     const unlocked = isSpecializationMaterialUnlocked(this.campaignProgress);
     const res = forgeCircuitCoreInEconomy(this.economyState, unlocked);
     if (res.ok) this.commitEconomyMutation();
+    return res;
+  }
+
+  public consultHeroCircuitAdvisor(id: CharacterId): { ok: boolean; cost: number; reason?: string } {
+    const res = consultCircuitAdvisorInEconomy(this.economyState, id, this.phase === 'playing');
+    if (res.ok) this.commitEconomyMutation();
+    return { ok: res.ok, cost: res.cost, reason: res.reason };
+  }
+
+  public saveHeroCircuitBlueprint(id: CharacterId, styleId: CircuitAdvisorStyleId): { ok: boolean; reason?: string } {
+    const res = saveCircuitAdvisorBlueprintInEconomy(this.economyState, id, styleId, this.phase === 'playing');
+    if (res.ok) this.commitEconomyMutation();
+    return res;
+  }
+
+  public applyHeroCircuitBlueprintOwned(
+    id: CharacterId,
+    target: CircuitAdvisorStyleId | 'saved' = 'saved'
+  ): { ok: boolean; appliedCount: number; totalCount: number; reason?: string } {
+    const res = applyCircuitAdvisorOwnedNodesInEconomy(this.economyState, id, target, this.phase === 'playing');
+    if (res.ok) this.commitEconomyMutation(id);
     return res;
   }
 

@@ -164,6 +164,26 @@ export interface CircuitAxisMeta {
   desc: string;
 }
 
+export type CircuitAdvisorStyleId = 'max_dps' | 'balanced' | 'skill_tempo';
+
+export interface CircuitAdvisorLine {
+  styleId: CircuitAdvisorStyleId;
+  title: string;
+  subtitle: string;
+  nodes: CircuitNodeId[];
+  reasons: string[];
+  tradeoffSummary: string;
+}
+
+export interface HeroCircuitAdvisorState {
+  contextHash: string;
+  heroLevelAtAnalysis: number;
+  generatedAt: number;
+  lines: CircuitAdvisorLine[];
+  savedStyleId: CircuitAdvisorStyleId | null;
+  savedNodes: CircuitNodeId[];
+}
+
 export interface HeroCircuitState {
   unlockedNodes: CircuitNodeId[];
   /** Per-hero permanently purchased nodes (each hero has independent progression). */
@@ -171,6 +191,7 @@ export interface HeroCircuitState {
   resetCount: number;
   slot?: number;
   presets?: CircuitNodeId[][];
+  advisor?: HeroCircuitAdvisorState;
 }
 
 export interface CircuitComputedMods {
@@ -1601,6 +1622,89 @@ export function getHeroOwnedCircuitNodes(state?: HeroCircuitState | null): Circu
   return CIRCUIT_NODES.filter((n) => owned.has(n.id)).map((n) => n.id);
 }
 
+const VALID_ADVISOR_STYLES: ReadonlySet<CircuitAdvisorStyleId> = new Set<CircuitAdvisorStyleId>([
+  'max_dps',
+  'balanced',
+  'skill_tempo',
+]);
+
+function sanitizeAdvisorNodeSequence(rawNodes: unknown): CircuitNodeId[] {
+  if (!Array.isArray(rawNodes)) return [];
+  const cleanSet = new Set(cleanBoard({ unlockedNodes: rawNodes }).unlockedNodes);
+  const ordered: CircuitNodeId[] = [];
+  const added = new Set<CircuitNodeId>();
+  for (const rawId of rawNodes) {
+    if (typeof rawId !== 'string') continue;
+    const mapped = (LEGACY_NODE_ID_MAP[rawId] ?? rawId) as CircuitNodeId;
+    if (!cleanSet.has(mapped) || added.has(mapped)) continue;
+    const def = CIRCUIT_NODE_BY_ID[mapped];
+    if (!def || !areNodePrerequisitesMet(def, added)) continue;
+    added.add(mapped);
+    ordered.push(mapped);
+  }
+  for (const id of cleanSet) {
+    if (!added.has(id)) {
+      added.add(id);
+      ordered.push(id);
+    }
+  }
+  return ordered;
+}
+
+function sanitizeHeroCircuitAdvisorState(raw: unknown): HeroCircuitAdvisorState | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const contextHash = typeof obj.contextHash === 'string' ? obj.contextHash.slice(0, 240) : '';
+  const heroLevelAtAnalysis =
+    typeof obj.heroLevelAtAnalysis === 'number' && Number.isFinite(obj.heroLevelAtAnalysis)
+      ? Math.max(1, Math.min(5, Math.floor(obj.heroLevelAtAnalysis)))
+      : 1;
+  const generatedAt =
+    typeof obj.generatedAt === 'number' && Number.isFinite(obj.generatedAt)
+      ? Math.max(0, Math.floor(obj.generatedAt))
+      : 0;
+
+  const lines: CircuitAdvisorLine[] = [];
+  const seenStyles = new Set<CircuitAdvisorStyleId>();
+  if (Array.isArray(obj.lines)) {
+    for (const item of obj.lines) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const lineObj = item as Record<string, unknown>;
+      const styleId = lineObj.styleId as CircuitAdvisorStyleId;
+      if (!VALID_ADVISOR_STYLES.has(styleId) || seenStyles.has(styleId)) continue;
+      const nodes = sanitizeAdvisorNodeSequence(lineObj.nodes);
+      if (nodes.length === 0) continue;
+      seenStyles.add(styleId);
+      const reasons = Array.isArray(lineObj.reasons)
+        ? lineObj.reasons.filter((r): r is string => typeof r === 'string' && r.trim().length > 0).slice(0, 5)
+        : [];
+      lines.push({
+        styleId,
+        title: typeof lineObj.title === 'string' ? lineObj.title.slice(0, 80) : styleId,
+        subtitle: typeof lineObj.subtitle === 'string' ? lineObj.subtitle.slice(0, 140) : '',
+        nodes,
+        reasons,
+        tradeoffSummary: typeof lineObj.tradeoffSummary === 'string' ? lineObj.tradeoffSummary.slice(0, 180) : '',
+      });
+      if (lines.length >= 3) break;
+    }
+  }
+
+  const rawSavedStyle = obj.savedStyleId as CircuitAdvisorStyleId | null | undefined;
+  const savedStyleId = rawSavedStyle && VALID_ADVISOR_STYLES.has(rawSavedStyle) ? rawSavedStyle : null;
+  const savedNodes = sanitizeAdvisorNodeSequence(obj.savedNodes);
+
+  if (lines.length === 0 && savedNodes.length === 0) return undefined;
+  return {
+    contextHash,
+    heroLevelAtAnalysis,
+    generatedAt,
+    lines,
+    savedStyleId,
+    savedNodes,
+  };
+}
+
 export function sanitizeHeroCircuitState(raw: unknown): HeroCircuitState {
   const clean = cleanBoard(raw);
   const data = raw as Partial<HeroCircuitState> | null;
@@ -1617,10 +1721,12 @@ export function sanitizeHeroCircuitState(raw: unknown): HeroCircuitState {
     presets,
     resetCount: clean.resetCount,
   });
+  const advisor = sanitizeHeroCircuitAdvisorState(data?.advisor);
   const result: HeroCircuitState = {
     ...clean,
     ...(ownedNodes.length > 0 ? { ownedNodes } : {}),
     ...(presets ? { slot, presets } : {}),
+    ...(advisor ? { advisor } : {}),
   };
   return result;
 }
@@ -1670,7 +1776,8 @@ export function sanitizeHeroCircuitsMap(
       clean.unlockedNodes.length > 0 ||
       (clean.ownedNodes?.length ?? 0) > 0 ||
       clean.resetCount > 0 ||
-      clean.presets
+      clean.presets ||
+      clean.advisor
     ) {
       out[heroId as CharacterId] = clean;
     }
