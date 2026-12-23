@@ -1,6 +1,6 @@
 # Dự kiến — Chiến dịch 8 map, đội 2 tướng và Xu Vàng
 
-> Đặc tả thiết kế từ trao đổi với chủ dự án. **Đã triển khai mốc 1: luồng Chiến Dịch 8 map và cách hiển thị Xu Vàng**; trạng thái chi tiết ở mục 6. Các phần còn lại chưa phải tính năng đã có trong runtime. Các mục “Đề xuất” và “Chưa chốt” chưa được xem là quyết định của chủ dự án.
+> Đặc tả thiết kế từ trao đổi với chủ dự án. **Đã triển khai mốc 1 và mốc 2 cho Chiến Dịch chơi đơn: 8 map, Xu Vàng, seed, cửa khóa và checkpoint**; trạng thái chi tiết ở mục 6. Các phần còn lại chưa phải tính năng đã có trong runtime. Các mục “Đề xuất” và “Chưa chốt” chưa được xem là quyết định của chủ dự án.
 
 ## 1. Quyết định đã chốt
 
@@ -54,7 +54,7 @@
 
 Chủ dự án yêu cầu: phục hồi như lúc mở cổng, cộng thêm 20%; nếu tài nguyên hiện tại trên 80% thì giữ nguyên.
 
-Đề xuất diễn giải công thức, chưa được xác nhận riêng:
+Công thức đã được chủ dự án xác nhận ngày 2026-12-23:
 
 - Xét độc lập HP và năng lượng của từng tướng.
 - Khi mở cổng: tài nguyên đang ở mức ≤80% được cộng 20% mức tối đa, giới hạn ở mức tối đa; mức >80% giữ nguyên.
@@ -163,6 +163,18 @@ Mỗi phần phải có test hành vi tương ứng trước khi ghép phần ti
 
 ### Các mốc tiếp theo
 
-- Mốc 2: seed, chìa/cửa khóa, checkpoint và chống nhận thưởng lặp. Công thức hồi checkpoint ở mục 2 vẫn cần chốt trước khi tích hợp phần hồi tài nguyên.
 - Mốc 3: đội tối đa hai tướng, preset, chuyển tướng và quyền sở hữu chiêu còn trên sân; tắt trong PvP/Co-op.
 - Mốc 4–5: chốt hồ sơ quái, Bestiary, xoáy sinh quái hữu hạn, phát triển động đất và cân bằng qua playtest. Các ý tưởng quái ở mục 3 chưa được coi là hồ sơ đã duyệt.
+
+### Mốc 2 — Seed, cửa khóa và checkpoint chơi đơn
+
+- Sửa phần bị sót ở thẻ Chiến Dịch trong `BattleHubOverlay`: dùng cùng `getCampaignStageCounts` với màn chọn map, cộng đúng tiến độ Map 6–8 và phân biệt độ khó đang chọn; không còn tổng 75 ải chính.
+- `campaignJourney.ts` giữ seed, cửa/chìa, snapshot checkpoint và sổ thưởng trong lượt. `campaignJourneyRuntime.ts` nối vào sinh quái, vật lý, HUD, render và đánh lại; không thêm logic lớn vào engine.
+- Mỗi lượt mới của Map 6–8 có seed mới, hoặc dùng seed nhập trong màn chọn map. Dùng lại seed khi thất bại. Có thể sinh 0–3 cửa theo các ranh giới khu hiện có; xác suất kỹ thuật ban đầu là 55% mỗi ranh giới, còn cần playtest. Quái giữ chìa có biểu tượng vàng; hạ quái luôn thả chìa xuống điểm an toàn trong khu. Đến gần để nhặt, mang chìa tới gần cửa để tự mở; không thêm phím điều khiển.
+- Cửa khóa chặn di chuyển, lướt, đích ngắm/dịch chuyển và ngăn sinh khu phía sau khi chưa mở. HUD ghi cổng/chìa/checkpoint; cửa, chìa và quái giữ chìa có dấu hiệu trong chiến trường.
+- Mở cổng hồi đúng công thức mục 2 một lần rồi lưu snapshot. Bấm thử lại sau khi thất bại trở về cổng gần nhất; nếu chưa mở cổng thì trở về đầu ải cùng seed. HP, năng lượng và hồi chiêu cơ bản/E/Q/né khôi phục từ snapshot. Đi qua lại hoặc chết nhiều lần không cộng hồi tiếp.
+- Snapshot hỗ trợ tối đa hai tướng và giữ trạng thái chết; adapter runtime hiện lưu tướng duy nhất đang có. Mốc 3 sẽ nối tướng dự bị vào cùng snapshot. Snapshot còn giữ các khu đã kích hoạt và quái còn sống với chỉ số cuối, gồm liên kết quái triệu hồi/chủ sở hữu. Quái đã chết trước checkpoint không sinh lại. Sổ thưởng giữ qua thử lại, nên hạ lại quái sau checkpoint không cộng lặp tiền, Bestiary hoặc thưởng hạ quái.
+- Tải lại checkpoint dọn thực thể/đạn/kỹ năng và callback cũ qua vòng đời trận, chặn sát thương trong lúc phục hồi; có 1 giây bảo vệ lúc trở lại. Trạng thái này nằm trong lượt đang mở, **chưa lưu để tiếp tục sau khi đóng/tải lại trang**; save v2 và LAN SQLite giữ nguyên schema.
+- Cửa/checkpoint mới **chưa áp dụng trong Co-op/LAN hoặc PvP**; những phiên đó giữ luồng mạng/hồi sinh hiện có, tránh tạo cửa khác nhau giữa hai máy. Chưa có đồng bộ mạng cho cửa/checkpoint.
+- Test: `tests/campaignJourney.test.mjs` và test thẻ chế độ trong `tests/campaignGold.test.mjs`. Chưa playtest thủ công bố cục hoặc cảm giác vượt cửa trên desktop.
+- Kiểm chứng tự động: `docs:sync-tables` và `ai:index` hoàn tất; `check:docs` đạt 197/197; `test:quiet` đạt 228 test/38 file; `build` thành công (Vite còn cảnh báo chunk lớn).

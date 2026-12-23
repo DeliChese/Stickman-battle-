@@ -649,6 +649,20 @@ export function CombatHudOverlay({
           </div>
         )}
         <div className="hud-alerts">
+          {hud.campaignJourney && (
+            <div className="map-debuff-hud-strip font-display" role="status" aria-label="Cửa khóa và checkpoint">
+              <span className="map-debuff-chip" title={`Seed #${hud.campaignJourney.seed}`}>
+                {hud.campaignJourney.nextGate
+                  ? `CỔNG ${hud.campaignJourney.nextGate}/${hud.campaignJourney.gateTotal} · ${
+                      hud.campaignJourney.keyState === 'held' ? 'HẠ QUÁI GIỮ CHÌA'
+                      : hud.campaignJourney.keyState === 'dropped' ? 'NHẶT CHÌA VÀNG' : 'ĐẾN CỔNG ĐỂ MỞ'}`
+                  : hud.campaignJourney.gateTotal ? 'ĐÃ MỞ TOÀN BỘ CỔNG' : 'LỐI ĐI KHÔNG CỬA KHÓA'}
+              </span>
+              {hud.campaignJourney.checkpointGate && (
+                <span className="map-debuff-chip">CHECKPOINT · CỔNG {hud.campaignJourney.checkpointGate}</span>
+              )}
+            </div>
+          )}
           {hud.mapPhysicsAlert && (
             <div
               style={{

@@ -166,6 +166,7 @@ export const INITIAL_HUD: HudSnapshot = {
   campaignVictory: null,
   expansionVictory: null,
   activeExpansionStage: null,
+  campaignJourney: null,
   specializationMaterialsUnlocked: false,
   runMaterialDrop: { cores: 0, rubies: 0 },
   expansionProgress: createDefaultExpansionProgress(),

@@ -168,6 +168,11 @@ export class TriggerZoneSpawner {
     return this.zones;
   }
 
+  public restoreTriggeredZones(ids: readonly string[]): void {
+    const triggered = new Set(ids);
+    for (const zone of this.zones) zone.triggered = triggered.has(zone.id);
+  }
+
   public registerEntity(entity: GsapTrackableEntity): void {
     this.trackedEntities.add(entity);
   }

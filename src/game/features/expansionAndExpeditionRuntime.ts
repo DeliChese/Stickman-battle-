@@ -19,6 +19,8 @@ import { computeStageTerrainSeed } from './terrainGenerator';
 import { EXPEDITION_HAZARD_COMBOS } from './expeditionMutations';
 import { ECLIPSE_BOSS_PROFILE, BOSS_PROFILES, SHIELD_ENEMY_PALETTE, RANGER_ENEMY_PALETTE } from './enemiesAndBosses';
 import { generateBossLoadout } from './gearEngine';
+import { campaignEnemyKey } from './campaignJourney';
+import { setupCampaignJourney } from './campaignJourneyRuntime';
 
 export function expRt_activateExpansionStage(eng: StickmanGameEngine, mapId: ExpansionMapId, stage: number, mode?: DifficultyMode) : void {
 
@@ -43,6 +45,7 @@ export function expRt_activateExpansionStage(eng: StickmanGameEngine, mapId: Exp
   eng.mapPhysics.setup(config.id, eng.arena.groundY, 0, config.worldWidth, config.worldWidth * 0.5);
   eng.configureBattleArenaGeometry(config.id, true);
   eng.triggerPvEPortalEntry(config.id, true);
+  setupCampaignJourney(eng);
   eng.lastHazardAlert = { active: false, label: null, type: null, countdownSec: 0 };
   eng.lastToxicCloudPlayerFlag = false;
   if (config.aiPacing === 'TACTICAL_SLOW') {
@@ -239,6 +242,10 @@ export function expRt_buildEnemyTraitContext(eng: StickmanGameEngine) : EnemyTra
         'striker'
       );
       const spawned = eng.enemies[prevCount];
+      if (spawned && eng.campaignJourney.active) {
+        const parentKey = eng.enemies.find((enemy) => enemy.id === summoner.id)?.campaignSpawnKey;
+        if (parentKey) spawned.campaignSpawnKey = eng.campaignJourney.nextSummonKey(parentKey);
+      }
       return spawned ? (spawned as unknown as EnemyTraitEntity) : null;
     },
     onRemoveEnemyImmediate: (enemyId) => {
@@ -270,7 +277,9 @@ export function expRt_buildEnemyTraitContext(eng: StickmanGameEngine) : EnemyTra
 
 export function expRt_spawnExpansionTriggerZone(eng: StickmanGameEngine, zone: TriggerZoneDefinition) : void {
 
-  for (const spec of zone.enemies) {
+  for (const [index, spec] of zone.enemies.entries()) {
+    const spawnKey = campaignEnemyKey(zone.id, index);
+    if (eng.campaignJourney.active && eng.campaignJourney.defeatedKeys.has(spawnKey)) continue;
     const clampedX = clampWideMapEntityX(spec.spawnX, eng.activeExpansionMap?.worldWidth ?? eng.arena.arenaRight);
     const lateEnemy = spec.archetype === 'slag_guard' || spec.archetype === 'void_archer'
       ? BESTIARY_CATALOG[spec.archetype] : undefined;
@@ -296,6 +305,7 @@ export function expRt_spawnExpansionTriggerZone(eng: StickmanGameEngine, zone: T
     );
     const spawned = eng.enemies[prevCount];
     if (spawned) {
+      if (eng.campaignJourney.active) spawned.campaignSpawnKey = spawnKey;
       eng.triggerZones.registerEntity(spawned as unknown as { view?: unknown });
       eng.enemyTraits.attachTraits(
         spawned as unknown as EnemyTraitEntity,

@@ -184,6 +184,8 @@ export interface StormStrike {
 }
 
 export interface Fighter {
+  /** Stable run-local identity for checkpoint rewards and key keepers. */
+  campaignSpawnKey?: string;
   boeshokoCharge?: number;
   shockTimer?: number;
   shockTickAcc?: number;

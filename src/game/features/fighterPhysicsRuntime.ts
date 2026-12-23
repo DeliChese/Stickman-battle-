@@ -704,6 +704,11 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   f.x = eng.activeExpansionMap
     ? clampWideMapEntityX(f.x, eng.activeExpansionMap.worldWidth)
     : Math.max(eng.arena.arenaLeft + 44, Math.min(eng.arena.arenaRight - 44, f.x));
+  if (eng.campaignJourney?.active) {
+    const boundedX = eng.campaignJourney.constrainX(f.x);
+    if (boundedX !== f.x) f.vx = 0;
+    f.x = boundedX;
+  }
 
   const chindSwordDrawn = f.isPlayer
     ? f.stance === 'chind' && eng.sakuraPetals.length > 0

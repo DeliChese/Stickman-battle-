@@ -756,7 +756,9 @@ export function PostMatchModals({
                     {hud.mode === 'expedition'
                       ? `C${hud.expedition?.act ?? 1}-${Math.max(1, hud.expedition?.stage ?? 1)}`
                       : hud.mode === 'campaign'
-                      ? `S${hud.campaignStage}/${STAGES_PER_MAP}`
+                      ? hud.activeExpansionStage
+                        ? `S${hud.activeExpansionStage.stage}/${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].stageCount}`
+                        : `S${hud.campaignStage}/${STAGES_PER_MAP}`
                       : hud.wave}
                   </div>
                   <div className="stat-label">{hud.mode === 'expedition' ? 'CHƯƠNG - TẦNG' : 'STAGE'}</div>
@@ -846,7 +848,10 @@ export function PostMatchModals({
             ) : (
               <>
                 <button className="cta-btn" onClick={() => engineRef.current?.restartGame()}>
-                  <RotateCcw size={19} /> {hud.mode === 'duel' ? 'TÁI ĐẤU NGAY' : 'ĐÁNH LẠI NGAY'}
+                  <RotateCcw size={19} /> {hud.campaignJourney
+                    ? hud.campaignJourney.checkpointGate
+                      ? `TRỞ LẠI CHECKPOINT CỔNG ${hud.campaignJourney.checkpointGate}` : 'THỬ LẠI CÙNG SEED'
+                    : hud.mode === 'duel' ? 'TÁI ĐẤU NGAY' : 'ĐÁNH LẠI NGAY'}
                 </button>
                 {hud.mode === 'campaign' && (
                   <button

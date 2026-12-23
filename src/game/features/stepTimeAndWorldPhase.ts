@@ -386,7 +386,8 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
   // Phase 2 expansion systems (Maps 6–8 ONLY; zero overhead and zero behavior change on Maps 1–5)
   if (!chronosTimeStopped && eng.activeExpansionMap && eng.phase === 'playing') {
     if (eng.triggerZones.isActive()) {
-      eng.triggerZones.update(eng.player.x, (zone) => eng.spawnExpansionTriggerZone(zone));
+      const playerX = eng.campaignJourney.active ? eng.campaignJourney.constrainX(eng.player.x) : eng.player.x;
+      eng.triggerZones.update(playerX, (zone) => eng.spawnExpansionTriggerZone(zone));
     }
     if (eng.tacticalAi.isActive()) {
       eng.tacticalAi.refreshTokens(eng.enemies, eng.player.x, dt);

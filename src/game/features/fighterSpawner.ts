@@ -152,9 +152,10 @@ export function spawnRt_createFighter(eng: StickmanGameEngine, cfg: { isPlayer: 
 
 export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: number, palette: FighterPalette, maxHp: number, scale: number, isBoss: boolean, dodgeChance: number, blockChance: number, maxGuardHp: number, isDummy = false, archetype: EnemyArchetype = 'striker', armorOverride?: number, magicArmorOverride?: number) : void {
 
-  const clampedX = eng.activeExpansionMap
+  const arenaX = eng.activeExpansionMap
     ? clampWideMapEntityX(x, eng.activeExpansionMap.worldWidth)
     : Math.max(eng.arena.arenaLeft + 90, Math.min(eng.arena.arenaRight - 90, x));
+  const clampedX = eng.campaignJourney?.active ? eng.campaignJourney.constrainX(arenaX, 90) : arenaX;
   const hasCustomWeaponVisual =
     archetype === 'berserker' ||
     archetype === 'cryomancer' ||

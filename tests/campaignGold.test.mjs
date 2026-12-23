@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GoldAmount } from '../src/components/GoldAmount.tsx';
 import { CampaignMapPage } from '../src/components/CampaignMapPage.tsx';
+import { BattleHubOverlay } from '../src/components/BattleHubOverlay.tsx';
 import { INITIAL_HUD } from '../src/game/features/hudDefaults.ts';
 import { StickmanGameEngine } from '../src/game/engine.ts';
 import { sound } from '../src/game/audio.ts';
@@ -146,6 +147,7 @@ test('Co-op expansion launch keeps the session and its unlock bypass without spa
   for (const clientId of ['host', 'guest']) {
     game.startCoopLanSession(payload, clientId, client);
     assert.equal(game.coopCombat.active, true);
+    assert.equal(game.campaignJourney.active, false, 'solo checkpoint state cannot run inside a LAN session');
     assert.equal(game.coopCombat.sessionId, payload.sessionId);
     assert.equal(game.activeExpansionMap.id, 'map8');
     assert.equal(game.activeExpansionStage, 3);
@@ -191,4 +193,20 @@ test('campaign and currency rendering expose 135 stages, eight maps and a labele
   assert.match(markup, /0\/135 ải/);
   assert.match(markup, /1\/8 bản đồ/);
   assert.match(markup, /PHÁO ĐÀI BĂNG GIÁ/);
+});
+
+test('battle-mode card uses actual late-map progress and the selected difficulty', () => {
+  const hud = structuredClone(INITIAL_HUD);
+  hud.campaignProgress = sanitizeCampaignProgress({
+    clearedStages: Object.fromEntries(CAMPAIGN_MAP_ORDER.map((id) => [id, 15])),
+  });
+  hud.expansionProgress.map6_normal_stage = 20;
+  hud.expansionProgress.map7_normal_stage = 4;
+  hud.expansionProgress.map6_hardcore_stage = 3;
+  const render = () => renderToStaticMarkup(createElement(BattleHubOverlay, {
+    hud, onNavigate() {}, onLaunchMode() {}, onOpenPvpModal() {},
+  }));
+  assert.match(render(), /99\/135 Ải · Thường/);
+  hud.selectedDifficultyMode = 'HARDCORE';
+  assert.match(render(), /3\/135 Ải · Hardcore/);
 });

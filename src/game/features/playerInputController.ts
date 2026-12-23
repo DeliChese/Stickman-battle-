@@ -286,7 +286,9 @@ export function inpgetMouseWorldPos(eng: StickmanGameEngine, clampToArena = true
     const { x, y } = eng.duelAim;
     return { x: clampToArena ? Math.max(55, Math.min(eng.arena.arenaRight - 55, x)) : x, y };
   }
-  return screenToWorldPos(eng, eng.mouseScreenX, eng.mouseScreenY, clampToArena);
+  const point = screenToWorldPos(eng, eng.mouseScreenX, eng.mouseScreenY, clampToArena);
+  if (eng.campaignJourney?.active) point.x = eng.campaignJourney.constrainX(point.x, 55);
+  return point;
 }
 
 export function screenToWorldPos(eng: StickmanGameEngine, x: number, y: number, clampToArena: boolean): Vec2 {

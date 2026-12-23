@@ -25,9 +25,11 @@ import { classifySkillBucket } from './matchSummary';
 import { KENSEI_DOMAIN_STUN_CHANCE, KENSEI_DOMAIN_STUN_SECONDS } from '../heroes/kensei';
 import { KOHANO_CONFIG } from '../heroes/kohano';
 import { compareStyleGrades } from './styleAndFinisher';
+import { enforceCampaignGateBounds } from './campaignJourneyRuntime';
 
 export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, target: Fighter, spec: AttackSpec, fromGuardBreak: boolean) : void {
-
+  if (eng.campaignCheckpointRestoring) return;
+  enforceCampaignGateBounds(eng);
   if (eng.isDenraiStealthed(target)) return;
   if (attacker.isPlayer && spec.state === 'aodawaCleave') {
     eng.sonLam.onMeleeHit(spec.state, eng.buildSonLamContext());
@@ -831,7 +833,7 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
 }
 
 export function cmbHit_handleEnemyKilled(eng: StickmanGameEngine, attacker: Fighter, target: Fighter, dir: 1 | -1) : void {
-
+  if (eng.campaignCheckpointRestoring) return;
   if (eng.mode === 'pvp_local' || target.isDummy || target.isPlayer || target.killed) return;
   target.hp = 0;
   target.killed = true;
@@ -849,6 +851,7 @@ export function cmbHit_handleEnemyKilled(eng: StickmanGameEngine, attacker: Figh
   }
 
   eng.defeated++;
+  if (eng.campaignJourney?.onEnemyKilled(target.campaignSpawnKey, target.x) === false) return;
   if (eng.hasTactic('p_1')) eng.energy = Math.min(eng.maxEnergy, eng.energy + 2);
   if (!target.isDummy) {
     eng.recordBestiaryKill(target.archetype);

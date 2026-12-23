@@ -6,6 +6,7 @@ import { CHARACTER_LIST } from '../src/game/classes.ts';
 import { BESTIARY_LIST } from '../src/game/features/bestiaryCatalog.ts';
 import { CAMPAIGN_MAP_ORDER, STAGES_PER_MAP } from '../src/game/features/campaignMode.ts';
 import { EXPANSION_MAP_CONFIGS } from '../src/config/balanceRules.ts';
+import { CAMPAIGN_JOURNEY_RULES } from '../src/game/features/campaignJourney.ts';
 import {
   GEAR_CATALOG_LIST,
   RAINBOW_CARDS,
@@ -205,6 +206,15 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
     'gold-presentation-save-compatibility',
     [gdd, arch].every((doc) => doc.includes('Xu Vàng') && doc.includes('1:1') && doc.includes('`souls`')),
     'Expected Xu Vàng presentation, 1:1 conversion and preserved souls save field in GDD and architecture.',
+  );
+  check(
+    'campaign-checkpoint-recovery-sync',
+    [gdd, arch].every((doc) => doc.includes('checkpoint')
+      && doc.includes(`≤${CAMPAIGN_JOURNEY_RULES.recoveryThreshold * 100}%`)
+      && doc.includes(`${CAMPAIGN_JOURNEY_RULES.recoveryFraction * 100}%`)
+      && doc.includes(`${Math.round(CAMPAIGN_JOURNEY_RULES.gateChance * 100)}%`)
+      && doc.includes('Co-op')),
+    'Expected checkpoint recovery threshold, recovery amount, seeded gate chance and Co-op scope in current docs.',
   );
 
   const hasExpeditionSpec = (doc) =>

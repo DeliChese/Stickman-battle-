@@ -2,6 +2,8 @@
 
 > Nguồn chân lý về toàn bộ **11 chủng kẻ địch (`4` Quái Thường + `7` Tinh Nhuệ)** và **5 Boss độc quyền** (tổng **16 thực thể** trong Sổ Tay Kẻ Địch). Dữ liệu đồng bộ trực tiếp với `src/data/enemies/*.json`, `src/game/features/bestiaryCatalog.ts`, `src/game/attacks/enemyAttacks.ts`, `src/game/rig/enemyPoses.ts`, `src/game/render/enemyVisuals.ts`, `src/game/features/enemiesAndBosses.ts`, `src/game/features/enemyAiController.ts` và `src/game/features/enemyTraits.ts`.
 
+Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ số cuối đã chụp, không nhân hệ số PvE lần nữa. `restoreSummonedMinion` nối lại chủ sở hữu sau khi actor nhận ID mới, nên hạ Summoner vẫn dọn hết tay sai. Thử lại không nhân thưởng hạ quái hoặc số lần hạ trong Bestiary; quái giữ chìa có biểu tượng vàng và luôn thả chìa khi chết. Không thêm chủng mới và giữ nguyên miễn khống chế cứng của Boss.
+
 ---
 
 ## 1. Bảng Chỉ Số Gốc & Phân Loại (16 Thực Thể)

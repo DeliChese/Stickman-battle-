@@ -396,6 +396,7 @@ export function CampaignMapPage({
                   onClick={() => {
                     if (isExpansionMapId(exp.id)) {
                       setSelectedExpansionId(exp.id);
+                      setCustomSeedInput('');
                       setSelectedExpansionStage(
                         Math.min(EXPANSION_STAGE_SCALING.stagesPerMap, Math.max(1, expCleared + 1))
                       );
@@ -635,11 +636,17 @@ export function CampaignMapPage({
                     </div>
 
                     <div className="cmp-launch-cluster">
+                      <label className="cmp-seed-box font-display" title="Để trống để chọn seed mới; checkpoint giữ nguyên seed">
+                        <Hash size={13} color="#94a3b8" />
+                        <input type="text" className="cmp-seed-input font-display" placeholder="Seed ngẫu nhiên"
+                          value={customSeedInput} onChange={(e) => setCustomSeedInput(e.target.value.slice(0, 16))}
+                          aria-label="Seed cửa khóa tùy chọn" />
+                      </label>
                       <button
                         type="button"
                         className="cmp-launch-btn font-display"
                         disabled={!isExpansionStageUnlocked(hud.campaignProgress, hud.expansionProgress, activeExpansion.id, selectedExpansionStage)}
-                        onClick={() => onStartCampaignStage(activeExpansion.id, selectedExpansionStage)}
+                        onClick={() => onStartCampaignStage(activeExpansion.id, selectedExpansionStage, parsedCustomSeed ?? undefined)}
                       >
                         <Play size={16} /> VÀO ẢI {selectedExpansionStage}
                       </button>

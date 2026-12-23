@@ -7,6 +7,7 @@ import type {
 } from './features/gearTypes';
 import type { BestiaryProgressData } from './features/bestiaryCatalog';
 import type { FrameStats } from './features/frameTiming';
+import type { CampaignJourneyHud } from './features/campaignJourney';
 import type { PvpMatchReward } from './features/localPvpRewards';
 import type {
   ActiveMapDebuffHudItem,
@@ -867,6 +868,7 @@ export interface HudSnapshot {
   campaignVictory: CampaignVictorySummary | null;
   expansionVictory: ExpansionVictorySummary | null;
   activeExpansionStage: { mapId: ExpansionMapId; stage: number } | null;
+  campaignJourney: CampaignJourneyHud | null;
   expansionProgress: ExpansionProgressState;
   selectedDifficultyMode: DifficultyMode;
   activeMapDebuffs: ActiveMapDebuffHudItem[];

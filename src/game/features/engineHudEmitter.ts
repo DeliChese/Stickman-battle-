@@ -438,7 +438,7 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     activeModifierDesc: eng.activeModifier ? ARENA_MODIFIERS[eng.activeModifier].shortDesc : null,
     terrainPillarsIntact: pillarCounts.intact,
     terrainPillarsTotal: pillarCounts.total,
-    terrainSeed: eng.terrain.currentSeed,
+    terrainSeed: eng.campaignJourney.active ? eng.campaignJourney.seed : eng.terrain.currentSeed,
     voidLives: eng.voidLives,
     voidMaxLives: eng.voidMaxLives,
     expedition: eng.expedition.getHudSnapshot(),
@@ -447,6 +447,7 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     campaignProgress: meta.campaignProgress,
     campaignVictory: eng.campaignVictory,
     expansionVictory: eng.expansionVictory,
+    campaignJourney: eng.campaignJourney.getHud(),
     activeExpansionStage: eng.activeExpansionMap
       ? { mapId: eng.activeExpansionMap.id, stage: eng.activeExpansionStage } : null,
     specializationMaterialsUnlocked: isSpecializationMaterialUnlocked(eng.campaignProgress),

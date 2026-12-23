@@ -16,24 +16,24 @@
 | Chiêu tướng | `heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}` |
 | Audio & Rig | `src/game/audio.ts + audio/*, src/game/rig.ts + rig/*` |
 
-## 2. `src/game/engine.ts` (2876 dòng — đọc theo khoảng dòng)
+## 2. `src/game/engine.ts` (2889 dòng — đọc theo khoảng dòng)
 
 | Dòng | Vùng / Hàm mốc |
 | ---: | :--- |
-| L745 | Public Lobby & UI Controls |
-| L760 | EconomyState facade & Progression methods |
-| L1390 | Player Command Dispatch & Virtual Controls API |
-| L2048 | clearProjectiles & Wave-0 legacy reset |
-| L2314 | resetRun (match lifecycle reset) |
-| L2438 | Input Handling |
-| L2462 | Player Actions |
-| L2654 | Main Step |
-| L2656 | step() fixed-timestep simulation loop |
-| L2664 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
-| L2799 | applyHit() combat damage pipeline |
-| L2805 | Enemy AI |
-| L2817 | Camera & Screen Flash |
-| L2874 | emitHud() lazy 27-hero HUD snapshot |
+| L750 | Public Lobby & UI Controls |
+| L765 | EconomyState facade & Progression methods |
+| L1397 | Player Command Dispatch & Virtual Controls API |
+| L2056 | clearProjectiles & Wave-0 legacy reset |
+| L2323 | resetRun (match lifecycle reset) |
+| L2447 | Input Handling |
+| L2471 | Player Actions |
+| L2663 | Main Step |
+| L2665 | step() fixed-timestep simulation loop |
+| L2677 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
+| L2812 | applyHit() combat damage pipeline |
+| L2818 | Enemy AI |
+| L2830 | Camera & Screen Flash |
+| L2887 | emitHud() lazy 27-hero HUD snapshot |
 
 ## 3. CSS (`src/index.css` theo thứ tự)
 
@@ -53,7 +53,7 @@
 
 | Tệp | Dòng | KB |
 | :--- | ---: | ---: |
-| `src/game/engine.ts` | 2876 | 138.6 |
+| `src/game/engine.ts` | 2889 | 139.5 |
 | `src/data/attacks/coreHeroes.json` | 2064 | 46.8 |
 | `src/game/vfx.ts` | 2004 | 66.2 |
 | `src/data/attacks/wave2Heroes.json` | 1706 | 37.9 |

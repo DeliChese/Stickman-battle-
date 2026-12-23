@@ -569,6 +569,11 @@ export class EnemyTraitSystem {
     this.emitSkillLockIfChanged(onSkillLockChange);
   }
 
+  /** Rebind ownership after checkpoint actors receive new runtime IDs. */
+  public restoreSummonedMinion(summonerId: number, minionId: number): void {
+    this.runtimes.get(summonerId)?.activeMinionIds.add(minionId);
+  }
+
   /**
    * Handles death-time traits:
    * - SUMMONER: immediately destroy all active minions to prevent softlocks

@@ -63,6 +63,8 @@ import { FrameClock, FrameMonitor, STEP_SECONDS } from './features/frameTiming';
 import 'pixi.js/prepare';
 import { ARENA_THEMES, ArenaScene } from './arena';
 import { BALANCE_RULES, EXPANSION_MAP_BY_ID, createDefaultExpansionProgress, isExpansionMapId, isExpansionStageUnlocked } from '../config/balanceRules';
+import { CampaignJourney } from './features/campaignJourney';
+import { enforceCampaignGateBounds, renderCampaignJourney, restoreCampaignCheckpoint, updateCampaignJourney, type CampaignEnemyCheckpoint } from './features/campaignJourneyRuntime';
 import type {
   DifficultyMode,
   ExpansionMapConfig,
@@ -398,6 +400,9 @@ export class StickmanGameEngine {
   /** @internal */ runMaterialDrop: { cores: number; rubies: number } = { cores: 0, rubies: 0 };
   /** @internal */ activeExpansionStage = 1;
   /** @internal */ activeExpansionMode: DifficultyMode = 'NORMAL';
+  /** @internal */ readonly campaignJourney = new CampaignJourney<CampaignEnemyCheckpoint>();
+  /** @internal */ readonly campaignJourneyGraphics = new Graphics();
+  /** @internal */ campaignCheckpointRestoring = false;
   /** @internal */ runDifficulty: DifficultyMode = 'NORMAL';
   private bestiaryProgress: BestiaryProgressData = {};
   /** @internal */ showcaseMode = false;
@@ -974,6 +979,8 @@ export class StickmanGameEngine {
   }
 
   public disposeExpansionSystems(): void {
+    this.campaignJourney.clear();
+    this.campaignJourneyGraphics.clear();
     for (const enemy of this.enemies) {
       killEntityTweens(enemy as unknown as { view?: unknown });
     }
@@ -1573,6 +1580,7 @@ export class StickmanGameEngine {
 
   public restartGame(): void {
     sound.stopAllSkillAudio(0.06);
+    if (this.phase === 'gameover' && restoreCampaignCheckpoint(this)) return;
     this.phase = 'playing';
     this.paused = false;
     this.resetRun();
@@ -2152,6 +2160,7 @@ export class StickmanGameEngine {
   }
 
   /** @internal */ subtractFighterHp(target: Fighter, damage: number): void {
+    if (this.campaignCheckpointRestoring) return;
     if (this.isDenraiStealthed(target)) return;
     if (this.mode === 'duel' && !target.isPlayer && target.stance === 'moutte') damage = this.duelMoutte.absorb(damage);
     if (this.phase === 'playing' && damage > 0) {
@@ -2654,10 +2663,14 @@ export class StickmanGameEngine {
   // --- Main Step ---
 
   /** @internal */ step(rawDt: number, draw: boolean): void {
+    if (this.campaignCheckpointRestoring) return;
+    enforceCampaignGateBounds(this);
     const ctx = runStepTimeAndWorldPhase(this, rawDt, draw);
     if (!ctx) return;
     runStepTerrainAndVfxRenderPhase(this, ctx);
     runStepHeroControllersPhase(this, ctx);
+    updateCampaignJourney(this);
+    if (draw) renderCampaignJourney(this);
     runStepPostSimAndPvpSyncPhase(this, ctx);
   }
 
