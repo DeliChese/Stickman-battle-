@@ -56,6 +56,8 @@ test('LAN accounts retain independent progress across restart and password recov
   const firstLogin = { username: 'Forest_01', password: 'Forest-01 pass' };
   const secondLogin = { username: 'Moon-02', password: 'Moon-02 pass' };
   const oldGuestSave = normalizeSaveData({ version: 1, souls: 2800, upgrades: { blade: 2 } });
+  oldGuestSave.heroLevels.denrai = 1;
+  oldGuestSave.partyReserve = 'denrai';
   oldGuestSave.expansionProgress.map6_normal_stage = 20;
   oldGuestSave.expansionProgress.map7_normal_stage = 8;
   oldGuestSave.expansionProgress.map6_hardcore_stage = 11;
@@ -79,6 +81,7 @@ test('LAN accounts retain independent progress across restart and password recov
   assert.equal(restored.data.profile.progress.souls, 3150);
   const loaded = normalizeSaveData(restored.data.profile.progress);
   assert.equal(loaded.souls, 3150); // Xu Vàng reads the same balance after LAN SQLite reload.
+  assert.equal(loaded.partyReserve, 'denrai');
   assert.deepEqual(loaded.expansionProgress, oldGuestSave.expansionProgress);
   assert.deepEqual(loaded.inventory, oldGuestSave.inventory);
   assert.deepEqual(loaded.heroLoadouts, oldGuestSave.heroLoadouts);

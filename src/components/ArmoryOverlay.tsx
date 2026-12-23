@@ -8,6 +8,7 @@ import {
   Package,
   ShoppingBag,
   Star,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -93,6 +94,8 @@ interface ArmoryOverlayProps {
   specializationMaterialsUnlocked?: boolean;
   circuitLibrary: CircuitNodeId[];
   heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
+  partyReserve?: CharacterId | null;
+  teamTotalPower?: number;
   inventory: InventoryState;
   fullInventory?: InventoryState;
   heroLoadouts?: Partial<Record<CharacterId, HeroLoadout>>;
@@ -107,6 +110,7 @@ interface ArmoryOverlayProps {
   onForgeCircuitCore: () => { ok: boolean; cost: number; reason?: string };
   onSellSelectedItems?: (selections: readonly SellItemSelection[]) => { soulsGained: number; itemsSold: number; skippedLocked: number };
   onPreviewSkill: (kind: 'basic' | 'skillE' | 'skillQ') => void;
+  onOpenPartyOverlay?: () => void;
   onOpenShop: () => void;
   onClose: () => void;
 }
@@ -125,6 +129,8 @@ export function ArmoryOverlay({
   specializationMaterialsUnlocked = false,
   circuitLibrary: _circuitLibrary,
   heroCircuits,
+  partyReserve = null,
+  teamTotalPower = 0,
   inventory,
   fullInventory,
   heroLoadouts,
@@ -138,6 +144,7 @@ export function ArmoryOverlay({
   onForgeCircuitCore,
   onSellSelectedItems,
   onPreviewSkill,
+  onOpenPartyOverlay,
   onOpenShop,
   onClose,
 }: ArmoryOverlayProps) {
@@ -531,12 +538,15 @@ export function ArmoryOverlay({
               activeCircuitPoints={activeCircuitPoints}
               circuitCores={circuitCores}
               crimsonRubies={crimsonRubies}
+              partyCount={partyReserve ? 2 : 1}
+              teamTotalPower={teamTotalPower}
               mythicCount={mythicCount}
               canCycleHeroes={playableHeroes.length > 1}
               activeLoadout={activeLoadout}
               draftLoadout={draftLoadout}
               hasDraftChanges={hasDraftChanges}
               onOpenCircuit={() => setCircuitOpen(true)}
+              onOpenPartyOverlay={onOpenPartyOverlay}
               onCycleHero={cycleHero}
               onOpenSlot={openInventoryForSlot}
               onOpenRune={openInventoryForRune}
@@ -644,6 +654,16 @@ export function ArmoryOverlay({
                 <span className="arm-emerald-readout font-display">
                   <img src={emeraldIcon} alt="" /> {emeralds}
                 </span>
+                {onOpenPartyOverlay && (
+                  <button
+                    type="button"
+                    className="arm-action-btn font-display"
+                    title="Mở Overlay Đội Hình 2 Tướng"
+                    onClick={onOpenPartyOverlay}
+                  >
+                    <Users size={15} /> Đội Hình {partyReserve ? '2/2' : '1/2'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className={`arm-action-btn font-display ${inventoryOpen ? 'active' : ''}`}

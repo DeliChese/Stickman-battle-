@@ -114,7 +114,11 @@ export const PostMatchSummaryChart: React.FC<PostMatchSummaryChartProps> = ({
         <div>
           <h3 className="pm-summary-title font-display">
             THỐNG KÊ CHIẾN ĐẤU
-            {heroName ? <span className="pm-summary-hero"> · {heroName.toUpperCase()}</span> : null}
+            {summary.partyDamage ? (
+              <span className="pm-summary-hero">
+                {summary.partyDamage.map(member => ` · ${member.name} ${fmt(member.damage)}`)}
+              </span>
+            ) : heroName ? <span className="pm-summary-hero"> · {heroName.toUpperCase()}</span> : null}
           </h3>
         </div>
         <div className="pm-summary-meta">

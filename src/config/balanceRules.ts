@@ -373,7 +373,7 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
         ]),
       }),
     ]),
-    hazardSummary: 'Khe Tro Phun 8.5s (Thiêu Rụi -35% hồi máu) · Động Đất 14s & Khói tro · Trụ Đá sập đè (15s / phá đế)',
+    hazardSummary: 'Khe Tro Phun 8.5s (Thiêu Rụi -35% hồi máu) · Động Đất 14s (nhảy né choáng!) & Khói tro · Trụ Đá sập đè (15s / phá đế)',
     terrainSummary: '144m (7200px) · Sàn mở gồ ghề nhiều tuyến né khe lửa & đá sập',
     tierSummary: 'Sàn phẳng mở rộng · Khe tro & trụ sập hai chiều',
     pillarEffectSummary: 'Cột đá nứt sập đè cả địch lẫn người chơi, ngắt chiêu Boss 0.4s',

@@ -128,6 +128,10 @@ export function applyKeyDownInput(eng: StickmanGameEngine, code: string): void {
   if (eng.phase !== 'playing' || eng.paused) return;
   if (eng.mode === 'pvp_local' && eng.pvpSync.isInputLocked()) return;
 
+  if (code === 'Digit1' || code === 'Digit2') {
+    eng.switchPartyHero(code === 'Digit1' ? 1 : 2);
+    return;
+  }
   if (code === 'KeyJ') {
     if (eng.hitstopTimer > 0) eng.combatFeel.queueInput('attack');
     else eng.tryPlayerAttack();

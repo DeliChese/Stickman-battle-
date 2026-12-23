@@ -1,3 +1,4 @@
+import { partyHud } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import { HeroHudLazyReaders, buildActiveHeroHud } from './heroHudRegistry';
 import { PIXELS_PER_METER } from '../arena';
@@ -317,8 +318,8 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
         : null,
     playerHp: Math.ceil(eng.player?.hp ?? eng.stats.maxHp),
     playerMaxHp: eng.player?.maxHp ?? eng.stats.maxHp,
-    playerShield: Math.ceil(eng.playerShield + eng.moutte.shield),
-    playerMaxShield: Math.ceil(eng.playerMaxShield + (eng.moutte.shieldTime ? eng.player.maxHp * MOUTTE.shieldRatio : 0)),
+    playerShield: Math.ceil(eng.playerShield + (eng.characterId === 'moutte' ? eng.moutte.shield : 0)),
+    playerMaxShield: Math.ceil(eng.playerMaxShield + (eng.characterId === 'moutte' && eng.moutte.shieldTime ? eng.player.maxHp * MOUTTE.shieldRatio : 0)),
     playerArmor: eng.getEffectivePlayerArmor(),
     playerMagicArmor: eng.getEffectivePlayerMagicArmor(),
     activeLoadout: eng.pvpMatchPayload
@@ -448,6 +449,10 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     campaignVictory: eng.campaignVictory,
     expansionVictory: eng.expansionVictory,
     campaignJourney: eng.campaignJourney.getHud(),
+    party: partyHud(eng),
+    partyReserve: eng.party?.preset ?? null,
+    partyPresets: eng.party?.presets ?? [],
+    activePartyPresetIndex: eng.party?.activePresetIndex ?? 0,
     activeExpansionStage: eng.activeExpansionMap
       ? { mapId: eng.activeExpansionMap.id, stage: eng.activeExpansionStage } : null,
     specializationMaterialsUnlocked: isSpecializationMaterialUnlocked(eng.campaignProgress),

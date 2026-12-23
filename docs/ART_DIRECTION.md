@@ -18,6 +18,11 @@
 2. Nhìn rõ hướng, điểm chạm và thời điểm đòn có hiệu lực. Ép nền và lớp trang trí xuống khi chúng cạnh tranh với thông tin combat.
 3. Dành độ sáng, độ phủ và chuyển động mạnh nhất cho cao trào như Q, đổi pha Boss và finisher. Mỗi chiêu giữ một mô-típ chính qua cả chuẩn bị, tác động và tan hiệu ứng.
 
+## Nền map rộng và HUD
+
+- Map 6 có cực quang, trăng khuyết và tháp băng xanh ngọc. Map 7 có vành mặt trời, miệng núi lửa và tro đồng. Map 8 dùng nhật thực, quỹ đạo tím, cổng và đá nổi. Ba lớp chạy ở tốc độ parallax cũ. Chi tiết nền dựng theo seed khi tạo cảnh, giữ làn giao tranh tối và tách màu vàng của chìa khỏi nền.
+- HUD desktop có sinh lực và ô dự bị trên trái, Boss hoặc công cụ tập ở giữa, tiện ích trên phải. Cảnh báo ở trái dưới, kỹ năng ở giữa dưới và minimap bên phải. Sinh lực chuyển đỏ khi còn tối đa 25%. Q sẵn sàng có cả chữ và viền vàng.
+
 ## Cập nhật mỹ thuật tướng SS/S+ (2026-12)
 
 - **ChinD & Mujinkafu (`src/game/render/ssAssassinVisuals.ts`):** Chuyển hướng sắc thái lạnh và sắc nét hơn — áo choác/haori cắt đa giác nhiều tầng, dải mắt xếch lạnh, bao kiếm trang trí có vòng hư không/đốm băng nhẹ, giữ nguyên nhận diện ở thang xám và đồng bộ giữa lobby, preview và chiến đấu.

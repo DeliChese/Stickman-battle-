@@ -433,7 +433,9 @@ test('spawn applies the shared HP buff once to every PvE archetype, including bo
   engine.recordBestiaryEncounter = noop;
   engine.createFighter = (config) => ({ ...config, hp: config.maxHp, palette: {}, y: 560 });
   for (const archetype of ['striker', 'assassin', 'shield', 'ranger', 'berserker', 'cryomancer',
-    'chrono_warden', 'necro_summoner', 'sky_stalker', 'slag_guard', 'void_archer', 'boss_kurogane', 'boss_vexa', 'boss_raiden', 'boss_ignis', 'boss_eclipse', 'duelist']) {
+    'chrono_warden', 'necro_summoner', 'sky_stalker', 'slag_guard', 'void_archer',
+    'armor_breaker', 'pressure_sniper', 'frost_hunter', 'trap_setter', 'mutant_cocoon',
+    'boss_kurogane', 'boss_vexa', 'boss_raiden', 'boss_ignis', 'boss_eclipse', 'duelist']) {
     engine.spawnEnemy(archetype, 2800, {}, 100, 1, archetype.startsWith('boss_'), 0, 0, 100, false, archetype);
     assert.equal(
       engine.enemies.at(-1).maxHp,

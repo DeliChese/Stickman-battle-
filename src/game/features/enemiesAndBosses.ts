@@ -13,10 +13,12 @@ export interface EnemyProjectile {
   damage: number;
   colorOuter: number;
   colorCore: number;
-  kind: 'orb' | 'groundWave' | 'homingWraith' | 'voidWave' | 'voidArrow';
+  kind: 'orb' | 'groundWave' | 'homingWraith' | 'voidWave' | 'voidArrow' | 'sniperCritBolt' | 'frostShard';
   life: number;
   hitPlayer: boolean;
   homingStrength?: number;
+  isCrit?: boolean;
+  appliesFrostMark?: boolean;
 }
 
 export interface HazardTelegraph {
@@ -30,7 +32,8 @@ export interface HazardTelegraph {
     | 'gravityWell'
     | 'lavaPool'
     | 'cursedSigil'
-    | 'frostNova';
+    | 'frostNova'
+    | 'slowTrap';
   x: number;
   y: number;
   width: number; // pillar radius OR laser span
@@ -42,6 +45,7 @@ export interface HazardTelegraph {
   color: number;
   hitPlayer: boolean;
   tickAcc?: number;
+  hp?: number;
   healTriggered?: boolean;
   pierceStormDome?: boolean; // Boss Phase 2 aerial thunder can challenge Aether's W/S flight!
 }
@@ -200,7 +204,8 @@ export interface BossHazardContext {
   arenaLeft: number;
   arenaRight: number;
   clock: number;
-  damagePlayer: (rawDmg: number, knockbackDir: 1 | -1, label: string, sourceId?: number) => void;
+  damagePlayer: (rawDmg: number, knockbackDir: 1 | -1, label: string, sourceId?: number, isCrit?: boolean) => void;
+  applyFrostMarkToPlayer?: (sourceX: number) => void;
   pullPlayer?: (dx: number) => void;
   slowPlayer?: (duration: number) => void;
   healEnemiesNear?: (x: number, radius: number, healPct: number) => void;
@@ -264,6 +269,71 @@ export class EnemyHazardsManager {
       radius: 8, damage, colorOuter: 0xa78bfa, colorCore: 0xf5eaff,
       kind: 'voidArrow', life: 1.35, hitPlayer: false,
     });
+  }
+
+  public spawnSniperCritBolt(sourceId: number, from: Vec2, target: Vec2, damage: number): void {
+    const dx = target.x - from.x;
+    const dy = target.y - from.y;
+    const length = Math.hypot(dx, dy) || 1;
+    this.projectiles.push({
+      sourceId, ...from, vx: (dx / length) * 1120, vy: (dy / length) * 1120,
+      radius: 9, damage, colorOuter: 0xf59e0b, colorCore: 0xfef08a,
+      kind: 'sniperCritBolt', life: 1.4, hitPlayer: false, isCrit: true,
+    });
+  }
+
+  public spawnFrostShard(sourceId: number, from: Vec2, target: Vec2, damage: number): void {
+    const dx = target.x - from.x;
+    const dy = target.y - from.y;
+    const length = Math.hypot(dx, dy) || 1;
+    this.projectiles.push({
+      sourceId, ...from, vx: (dx / length) * 640, vy: (dy / length) * 640,
+      radius: 10, damage, colorOuter: 0x38bdf8, colorCore: 0xe0f2fe,
+      kind: 'frostShard', life: 1.9, hitPlayer: false, appliesFrostMark: true,
+    });
+  }
+
+  public spawnSlowTrap(sourceId: number, x: number, groundY: number, damage: number, duration = 9.0): void {
+    const existing = this.hazards.filter((h) => h.kind === 'slowTrap' && h.sourceId === sourceId);
+    if (existing.length >= 2) {
+      const oldestIdx = this.hazards.indexOf(existing[0]);
+      if (oldestIdx >= 0) this.hazards.splice(oldestIdx, 1);
+    }
+    this.hazards.push({
+      sourceId,
+      kind: 'slowTrap',
+      x,
+      y: groundY,
+      width: 78,
+      dir: 1,
+      timer: 0,
+      warnDuration: 0.55,
+      activeDuration: duration,
+      damage,
+      color: 0xa3e635,
+      hitPlayer: false,
+      tickAcc: 0.9,
+      hp: 1,
+    });
+  }
+
+  public damageSlowTrapsInRadius(
+    x: number,
+    y: number,
+    radius: number,
+    onDestroyed?: (tx: number, ty: number) => void
+  ): number {
+    let broken = 0;
+    for (let i = this.hazards.length - 1; i >= 0; i--) {
+      const h = this.hazards[i];
+      if (h.kind !== 'slowTrap') continue;
+      if (Math.abs(h.x - x) <= radius + h.width * 0.65 && Math.abs(h.y - y) <= 130) {
+        this.hazards.splice(i, 1);
+        broken++;
+        onDestroyed?.(h.x, h.y);
+      }
+    }
+    return broken;
   }
 
   public spawnHomingWraith(
@@ -753,10 +823,21 @@ export class EnemyHazardsManager {
                 ? 'OAN HỒN!'
                 : p.kind === 'voidWave'
                 ? 'SÓNG HƯ KHÔNG!'
-                : p.kind === 'voidArrow' ? 'TIỄN HƯ KHÔNG!' : 'ĐẠN PHÉP!';
-            ctx.damagePlayer(p.damage, Math.sign(p.vx) >= 0 ? 1 : -1, lbl, p.sourceId);
+                : p.kind === 'voidArrow'
+                ? 'TIỄN HƯ KHÔNG!'
+                : p.kind === 'sniperCritBolt'
+                ? 'CHÍ MẠNG ĐIỂM HUYỆT!'
+                : p.kind === 'frostShard'
+                ? 'MẢNH BĂNG!'
+                : 'ĐẠN PHÉP!';
+            ctx.damagePlayer(p.damage, Math.sign(p.vx) >= 0 ? 1 : -1, lbl, p.sourceId, Boolean(p.isCrit));
+            if (p.kind === 'frostShard' || p.appliesFrostMark) {
+              ctx.applyFrostMarkToPlayer?.(p.x);
+            }
           }
-          if (p.kind === 'orb' || p.kind === 'homingWraith' || p.kind === 'voidArrow') p.life = 0;
+          if (p.kind === 'orb' || p.kind === 'homingWraith' || p.kind === 'voidArrow' || p.kind === 'sniperCritBolt' || p.kind === 'frostShard') {
+            p.life = 0;
+          }
         }
       }
 
@@ -791,8 +872,22 @@ export class EnemyHazardsManager {
         }
       }
 
-      // Continuous ground tick for Lava Pool!
-      if (h.kind === 'lavaPool' && h.timer >= h.warnDuration && h.timer <= h.warnDuration + h.activeDuration) {
+      // Continuous ground snare & periodic chip damage for Slow Trap!
+      if (h.kind === 'slowTrap' && h.timer >= h.warnDuration && h.timer <= h.warnDuration + h.activeDuration) {
+        const onFloor = ctx.groundY - ctx.playerY < 32;
+        if (onFloor && Math.abs(ctx.playerX - h.x) <= h.width) {
+          if (!ctx.playerIntangible && !ctx.playerDodging && !ctx.playerInvincible) {
+            ctx.slowPlayer?.(0.85);
+            h.tickAcc = (h.tickAcc ?? 0) + dt;
+            if (h.tickAcc >= 0.9) {
+              h.tickAcc -= 0.9;
+              ctx.damagePlayer(h.damage, ctx.playerX >= h.x ? 1 : -1, 'BẪY LÀM CHẬM!', h.sourceId);
+            }
+          }
+        } else {
+          h.tickAcc = Math.min(0.9, (h.tickAcc ?? 0) + dt * 0.5);
+        }
+      } else if (h.kind === 'lavaPool' && h.timer >= h.warnDuration && h.timer <= h.warnDuration + h.activeDuration) {
         h.tickAcc = (h.tickAcc ?? 0) + dt;
         if (h.tickAcc >= 0.55) {
           h.tickAcc -= 0.55;
@@ -869,6 +964,38 @@ export class EnemyHazardsManager {
 
     // Render Projectiles
     for (const p of this.projectiles) {
+      if (p.kind === 'sniperCritBolt') {
+        const speed = Math.hypot(p.vx, p.vy) || 1;
+        const ux = p.vx / speed;
+        const uy = p.vy / speed;
+        g.moveTo(p.x - ux * 74, p.y - uy * 74).lineTo(p.x + ux * 8, p.y + uy * 8)
+          .stroke({ color: 0xef4444, width: 10, alpha: 0.45, cap: 'round' });
+        g.moveTo(p.x - ux * 58, p.y - uy * 58).lineTo(p.x + ux * 10, p.y + uy * 10)
+          .stroke({ color: p.colorOuter, width: 5.5, alpha: 0.9, cap: 'round' });
+        g.moveTo(p.x - ux * 32, p.y - uy * 32).lineTo(p.x + ux * 12, p.y + uy * 12)
+          .stroke({ color: p.colorCore, width: 2.6, alpha: 1, cap: 'round' });
+        continue;
+      }
+      if (p.kind === 'frostShard') {
+        const speed = Math.hypot(p.vx, p.vy) || 1;
+        const ux = p.vx / speed;
+        const uy = p.vy / speed;
+        const nx = -uy;
+        const ny = ux;
+        g.poly([
+          p.x + ux * 16, p.y + uy * 16,
+          p.x + nx * 7, p.y + ny * 7,
+          p.x - ux * 18, p.y - uy * 18,
+          p.x - nx * 7, p.y - ny * 7,
+        ]).fill({ color: p.colorOuter, alpha: 0.85 });
+        g.poly([
+          p.x + ux * 11, p.y + uy * 11,
+          p.x + nx * 3.5, p.y + ny * 3.5,
+          p.x - ux * 10, p.y - uy * 10,
+          p.x - nx * 3.5, p.y - ny * 3.5,
+        ]).fill({ color: p.colorCore, alpha: 0.98 });
+        continue;
+      }
       if (p.kind === 'voidArrow') {
         const speed = Math.hypot(p.vx, p.vy) || 1;
         const ux = p.vx / speed, uy = p.vy / speed;
@@ -937,6 +1064,9 @@ export class EnemyHazardsManager {
         } else if (h.kind === 'frostNova') {
           g.circle(h.x, h.y, h.width).stroke({ width: 2.5, color: h.color, alpha: blink });
           g.circle(h.x, h.y, h.width * frac).fill({ color: h.color, alpha: 0.22 });
+        } else if (h.kind === 'slowTrap') {
+          g.ellipse(h.x, h.y - 3, h.width, 13).stroke({ width: 2.5, color: 0xa3e635, alpha: blink });
+          g.ellipse(h.x, h.y - 3, h.width * frac, 13 * frac).fill({ color: 0x65a30d, alpha: 0.22 });
         } else if (h.kind === 'lavaPool') {
           g.ellipse(h.x, h.y - 2, h.width, 16).stroke({ width: 3, color: 0xf97316, alpha: blink });
           g.ellipse(h.x, h.y - 2, h.width * frac, 16 * frac).fill({ color: 0xdc2626, alpha: 0.25 });
@@ -978,6 +1108,16 @@ export class EnemyHazardsManager {
         } else if (h.kind === 'gravityWell' || h.kind === 'frostNova') {
           g.circle(h.x, h.y, h.width * (1.15 - a * 0.15)).fill({ color: h.color, alpha: 0.34 * a });
           g.circle(h.x, h.y, h.width).stroke({ width: 6 * a, color: 0xffffff, alpha: 0.92 * a });
+        } else if (h.kind === 'slowTrap') {
+          const fade = Math.min(1, a * 4);
+          g.ellipse(h.x, h.y - 3, h.width, 14).fill({ color: 0x365314, alpha: 0.34 * fade });
+          g.ellipse(h.x, h.y - 3, h.width, 14).stroke({ width: 2.8, color: 0xa3e635, alpha: 0.92 * fade });
+          g.ellipse(h.x, h.y - 3, h.width * 0.56, 8).stroke({ width: 1.8, color: 0xfde047, alpha: 0.72 * fade });
+          for (let t = -3; t <= 3; t++) {
+            const tx = h.x + t * (h.width * 0.26);
+            g.poly([tx - 4, h.y - 2, tx, h.y - 14, tx + 4, h.y - 2])
+              .fill({ color: 0xd9f99d, alpha: 0.88 * fade });
+          }
         } else if (h.kind === 'lavaPool') {
           const boil = 0.86 + Math.sin(clock * 14) * 0.14;
           const fade = Math.min(1, a * 4);

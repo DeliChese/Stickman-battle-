@@ -1,3 +1,13 @@
+import {
+  SoloParty,
+  rescueParty,
+  selectPartyPreset,
+  setPartyReserve,
+  stepReserve,
+  switchPartyHero,
+  updatePartyPreset,
+} from './features/soloParty';
+import { createDefaultPartyPresets } from './features/partyPresets';
 import { hudRt_buildLazyHeroHudReaders, hudRt_emitHud } from './features/engineHudEmitter';
 import { runStepTimeAndWorldPhase } from './features/stepTimeAndWorldPhase';
 import { runStepTerrainAndVfxRenderPhase } from './features/stepTerrainAndVfxRenderPhase';
@@ -65,6 +75,7 @@ import { ARENA_THEMES, ArenaScene } from './arena';
 import { BALANCE_RULES, EXPANSION_MAP_BY_ID, createDefaultExpansionProgress, isExpansionMapId, isExpansionStageUnlocked } from '../config/balanceRules';
 import { CampaignJourney } from './features/campaignJourney';
 import { enforceCampaignGateBounds, renderCampaignJourney, restoreCampaignCheckpoint, updateCampaignJourney, type CampaignEnemyCheckpoint } from './features/campaignJourneyRuntime';
+import { SpawnVortexController } from './features/spawnVortex';
 import type {
   DifficultyMode,
   ExpansionMapConfig,
@@ -296,7 +307,7 @@ export class StickmanGameEngine {
   /** @internal */ readonly pvpEnaderNpcRenderers = new Map<number, FighterRenderer>();
   /** @internal */ readonly moutte = new MoutteController();
   /** @internal */ readonly duelMoutte = new MoutteController();
-  /** @internal */ readonly sonLam = new SonLamController();
+  /** @internal */ sonLam = new SonLamController();
   /** @internal */ aodawaStoneSteps: AodawaStoneStep[] = [];
   /** @internal */ pvpAodawaImpact?: SonLamHit['aodawa'];
   /** @internal */ readonly pvpAodawaRidgeAges = new Map<AodawaRidge, number>();
@@ -402,6 +413,7 @@ export class StickmanGameEngine {
   /** @internal */ activeExpansionMode: DifficultyMode = 'NORMAL';
   /** @internal */ readonly campaignJourney = new CampaignJourney<CampaignEnemyCheckpoint>();
   /** @internal */ readonly campaignJourneyGraphics = new Graphics();
+  /** @internal */ readonly spawnVortex = new SpawnVortexController();
   /** @internal */ campaignCheckpointRestoring = false;
   /** @internal */ runDifficulty: DifficultyMode = 'NORMAL';
   private bestiaryProgress: BestiaryProgressData = {};
@@ -491,7 +503,7 @@ export class StickmanGameEngine {
   /** @internal */ waveClearDelay = 0;
 
   // Juice, Game-Feel & Camera
-  /** @internal */ readonly combatFeel = new CombatFeelController();
+  /** @internal */ combatFeel = new CombatFeelController();
   /** @internal */ lastFeelOffsets = { shakeX: 0, shakeY: 0, punchX: 0, punchY: 0 };
   /** @internal */ hitstopTimer = 0;
   /** @internal */ slowMoTimer = 0;
@@ -562,6 +574,11 @@ export class StickmanGameEngine {
     } else {
       this.characterId = STARTER_HERO_ID;
     }
+    this.party.preset = saved.partyReserve ?? null;
+    this.party.presets = saved.partyPresets?.length
+      ? saved.partyPresets.map((s) => ({ ...s }))
+      : createDefaultPartyPresets(this.characterId, this.party.preset);
+    this.party.activePresetIndex = saved.activePartyPresetIndex ?? 0;
     this.arenaTheme = saved.selectedArena;
     this.bestWave = saved.bestWave;
     this.bestBossKills = saved.bestBossKills;
@@ -645,6 +662,7 @@ export class StickmanGameEngine {
     this.world.addChild(this.arena.root);
     this.attachFighterLayers();
     this.world.addChild(this.hazards.container);
+    this.world.addChild(this.spawnVortex.container);
     this.world.addChild(this.hazardManager.container);
     this.world.addChild(this.mapPhysics.container);
     this.world.addChild(this.arenaEnv.worldContainer);
@@ -849,11 +867,33 @@ export class StickmanGameEngine {
     return base;
   }
 
+  readonly party = new SoloParty();
+  public setPartyReserve(id: CharacterId | null): void { setPartyReserve(this, id); }
+  public selectPartyPreset(index: number): void { selectPartyPreset(this, index); }
+  public updatePartyPreset(
+    index: number,
+    patch: Partial<import('./features/partyPresets').SoloPartyPresetSlot> & { swap?: boolean }
+  ): void { updatePartyPreset(this, index, patch); }
+  public switchPartyHero(slot: 1 | 2): boolean { return switchPartyHero(this, slot); }
+
   public selectCharacter(id: CharacterId): void {
     const def = CHARACTER_DEFINITIONS[id];
     if (!def || !def.playable) return;
     if (!isHeroOwned(id, this.heroLevels, this.heroCopies, def.tier)) return;
+    if (id === this.party.preset) this.party.preset = this.characterId;
     this.characterId = id;
+    const activeIdx = this.party.activePresetIndex;
+    if (this.party.presets[activeIdx]) {
+      this.party.presets = this.party.presets.map((slot, i) =>
+        i === activeIdx
+          ? {
+              ...slot,
+              leader: id,
+              reserve: this.party.preset && this.party.preset !== id ? this.party.preset : null,
+            }
+          : slot
+      );
+    }
     if (!this.heroLoadouts[id]) {
       this.heroLoadouts[id] = this.getHeroLoadout(id);
     }
@@ -981,6 +1021,7 @@ export class StickmanGameEngine {
   public disposeExpansionSystems(): void {
     this.campaignJourney.clear();
     this.campaignJourneyGraphics.clear();
+    this.spawnVortex.clear();
     for (const enemy of this.enemies) {
       killEntityTweens(enemy as unknown as { view?: unknown });
     }
@@ -992,6 +1033,7 @@ export class StickmanGameEngine {
     this.triggerZones.dispose();
     this.tacticalAi.dispose();
     this.wideMapCamera.dispose();
+    if (this.activeExpansionMap) this.arena.setTheme(this.arenaTheme);
     this.activeExpansionMap = null;
     this.expansionVictory = null;
     this.lastHazardAlert = { active: false, label: null, type: null, countdownSec: 0 };
@@ -1073,6 +1115,9 @@ export class StickmanGameEngine {
     this.emeraldGachaPity = { ...fresh.emeraldGachaPity };
     this.gachaPity = { ...fresh.gachaPity };
     this.characterId = STARTER_HERO_ID;
+    this.party.preset = null;
+    this.party.presets = createDefaultPartyPresets(STARTER_HERO_ID, null);
+    this.party.activePresetIndex = 0;
     this.arenaTheme = fresh.selectedArena;
     this.arena.setTheme(this.arenaTheme);
     this.shopRotation = {
@@ -1131,7 +1176,10 @@ export class StickmanGameEngine {
         runeIds: [...this.shopRotation.runeIds],
         refreshCount: this.shopRotation.refreshCount,
       },
-      selectedCharacter: this.prePvpSelection?.character ?? this.characterId,
+      selectedCharacter: this.prePvpSelection?.character ?? this.party.leader ?? this.characterId,
+      partyReserve: this.party.preset,
+      partyPresets: this.party.presets.map((slot) => ({ ...slot })),
+      activePartyPresetIndex: this.party.activePresetIndex,
       selectedArena: this.prePvpSelection?.arena ?? this.arenaTheme,
       bestWave: this.bestWave,
       bestBossKills: this.bestBossKills,
@@ -1921,7 +1969,7 @@ export class StickmanGameEngine {
     }
     this.clearChindPetalsOnHit();
     dmg = this.mitigateCombatResolveDamage(this.player, dmg);
-    dmg = this.moutte.absorb(dmg);
+    if (this.characterId === 'moutte') dmg = this.moutte.absorb(dmg);
     if (this.playerShield <= 0 || dmg <= 0) return dmg;
     const absorbed = Math.min(this.playerShield, dmg);
     this.playerShield -= absorbed;
@@ -2141,7 +2189,7 @@ export class StickmanGameEngine {
     if (this.phase !== 'playing' || damage <= 0) return;
     if (target.isPlayer || target === this.coopAlly) return;
     const bucket = this.inferPlayerDamageBucket(sourceHint);
-    this.matchSummary?.recordDamage(damage, bucket);
+    this.matchSummary?.recordDamage(damage, bucket, this.player?.name);
     if (this.mode === 'training') {
       this.trainingTelemetry.recordHit(damage, bucket, this.clock);
     }
@@ -2156,6 +2204,7 @@ export class StickmanGameEngine {
   }
 
   /** @internal */ getMatchSummaryLabels(): Partial<Record<SkillDamageBucket, string>> {
+    if (this.party?.reserve) return {};
     return buildMatchSummaryLabels(CHARACTER_DEFINITIONS[this.characterId].skills);
   }
 
@@ -2167,7 +2216,7 @@ export class StickmanGameEngine {
       if (target === this.player) {
         this.matchSummary?.recordDamageTaken(damage);
       } else if (this.activeDamageBucket !== null && !target.isPlayer && target !== this.coopAlly) {
-        this.matchSummary?.recordDamage(damage, this.activeDamageBucket);
+        this.matchSummary?.recordDamage(damage, this.activeDamageBucket, this.player?.name);
         if (this.mode === 'training') {
           this.trainingTelemetry.recordHit(damage, this.activeDamageBucket, this.clock);
         }
@@ -2668,7 +2717,11 @@ export class StickmanGameEngine {
     const ctx = runStepTimeAndWorldPhase(this, rawDt, draw);
     if (!ctx) return;
     runStepTerrainAndVfxRenderPhase(this, ctx);
+    stepReserve(this, ctx);
     runStepHeroControllersPhase(this, ctx);
+    if (this.party.reserve && this.player.hp <= 0 && this.phase === 'playing' && !rescueParty(this)) {
+      this.handleCoopOrSoloPlayerDeath();
+    }
     updateCampaignJourney(this);
     if (draw) renderCampaignJourney(this);
     runStepPostSimAndPvpSyncPhase(this, ctx);
@@ -2884,5 +2937,5 @@ export class StickmanGameEngine {
     }));
   }
 
-  /** @internal */ emitHud(force: boolean) : void { hudRt_emitHud(this, force); }
+  /** @internal */ emitHud(force: boolean): void { if (!this.party?.updatingReserve) hudRt_emitHud(this, force); }
 }

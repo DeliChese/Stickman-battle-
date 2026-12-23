@@ -164,11 +164,24 @@ export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: num
     archetype === 'sky_stalker' ||
     archetype === 'slag_guard' ||
     archetype === 'void_archer' ||
+    archetype === 'armor_breaker' ||
+    archetype === 'pressure_sniper' ||
+    archetype === 'frost_hunter' ||
+    archetype === 'trap_setter' ||
+    archetype === 'mutant_cocoon' ||
     archetype === 'boss_ignis' ||
     archetype === 'boss_vexa';
   const isRealPveEnemy = isPveEnemy({ isPlayer: false, isDummy, archetype });
+  const newEnemyStats = (
+    archetype === 'void_archer' ||
+    archetype === 'slag_guard' ||
+    archetype === 'armor_breaker' ||
+    archetype === 'pressure_sniper' ||
+    archetype === 'frost_hunter' ||
+    archetype === 'trap_setter' ||
+    archetype === 'mutant_cocoon'
+  ) ? BESTIARY_CATALOG[archetype].baseStats : undefined;
   const hcMult = eng.isClassicHardcoreActive() && isRealPveEnemy ? HARDCORE_RULES.enemyStatMultiplier : 1;
-  const newEnemyStats = archetype === 'void_archer' || archetype === 'slag_guard' ? BESTIARY_CATALOG[archetype].baseStats : undefined;
   const baseArmor =
     armorOverride ?? newEnemyStats?.armor ??
     (isBoss
@@ -203,7 +216,7 @@ export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: num
       : archetype === 'sky_stalker'
       ? 18
       : 10);
-  const mapMult = isRealPveEnemy ? getMapEnemyPowerMult(eng.arenaTheme) : 1;
+  const mapMult = isRealPveEnemy ? getMapEnemyPowerMult(eng.activeExpansionMap?.id ?? eng.arenaTheme) : 1;
   const enemy = eng.createFighter({
     isPlayer: false,
     isBoss,
@@ -250,6 +263,9 @@ export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: num
       enemy.x = rockSpawn.x;
       enemy.y = rockSpawn.y;
     }
+  }
+  if (archetype === 'mutant_cocoon') {
+    enemy.mutantForm = 'cocoon';
   }
   eng.enemies.push(enemy);
   if (

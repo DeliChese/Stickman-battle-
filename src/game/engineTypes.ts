@@ -186,6 +186,13 @@ export interface StormStrike {
 export interface Fighter {
   /** Stable run-local identity for checkpoint rewards and key keepers. */
   campaignSpawnKey?: string;
+  frostStacks?: number;
+  frostStackDecayTimer?: number;
+  freezeTimer?: number;
+  freezeImmuneTimer?: number;
+  sniperAimX?: number;
+  sniperAimY?: number;
+  mutantForm?: 'cocoon' | 'predator';
   boeshokoCharge?: number;
   shockTimer?: number;
   shockTickAcc?: number;
@@ -237,6 +244,8 @@ export interface Fighter {
   burnTimer: number;
   burnTickAcc: number;
   burnDps: number;
+  burnOwner?: CharacterId;
+  poisonOwner?: CharacterId;
   achikoBleed?: { remaining: number; dps: number; tick: number };
   aodawaLeap?: { from: Vec2; to: Vec2; range: number; blocked: boolean; trackAim: boolean };
   aodawaSlamSlow?: number;

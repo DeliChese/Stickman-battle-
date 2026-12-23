@@ -5,7 +5,7 @@ export type BestiaryCategory = 'common' | 'advanced' | 'boss';
 
 export interface EnemySkillEntry {
   name: string;
-  tag: 'Cận Chiến' | 'Tầm Xa' | 'Địa Hình' | 'Khống Chế' | 'Hỗ Trợ' | 'Phase 2';
+  tag: 'Cận Chiến' | 'Tầm Xa' | 'Địa Hình' | 'Khống Chế' | 'Hỗ Trợ' | 'Nội Tại' | 'Phase 2';
   description: string;
 }
 

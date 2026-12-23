@@ -26,6 +26,12 @@ import { KENSEI_DOMAIN_STUN_CHANCE, KENSEI_DOMAIN_STUN_SECONDS } from '../heroes
 import { KOHANO_CONFIG } from '../heroes/kohano';
 import { compareStyleGrades } from './styleAndFinisher';
 import { enforceCampaignGateBounds } from './campaignJourneyRuntime';
+import {
+  MUTANT_COCOON_HEAVY_MULT,
+  MUTANT_COCOON_LIGHT_MULT,
+  applyPlayerFrostMark,
+  tryTransformMutantCocoon,
+} from './newEnemyMechanics';
 
 export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, target: Fighter, spec: AttackSpec, fromGuardBreak: boolean) : void {
   if (eng.campaignCheckpointRestoring) return;
@@ -48,7 +54,7 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     (eng.squadAi?.getEliteAtkMult(attacker.id) ?? 1) *
     (target.isPlayer ? eng.mapPhysics.getPlayerIncomingDamageMult() : 1) *
     (isPveEnemy(attacker)
-      ? PVE_BALANCE.damage * getMapEnemyPowerMult(eng.arenaTheme) * (attacker.isBoss ? PVE_BALANCE.bossOverallPowerMult : 1)
+      ? PVE_BALANCE.damage * getMapEnemyPowerMult(eng.activeExpansionMap?.id ?? eng.arenaTheme) * (attacker.isBoss ? PVE_BALANCE.bossOverallPowerMult : 1)
       : attacker.archetype === 'duelist' && eng.mode === 'duel'
       ? DUEL_BOT_BALANCE.damage
       : 1);
@@ -247,9 +253,11 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     }
     if (eng.stats.onHitBurnDps > 0) {
       target.burnTimer = Math.max(target.burnTimer, 2.5);
+      if (eng.stats.onHitBurnDps >= target.burnDps) target.burnOwner = eng.characterId;
       target.burnDps = Math.max(target.burnDps, eng.stats.onHitBurnDps);
     }
     if (eng.relicMods.hasPlagueVial && (spec.heavy || fromGuardBreak)) {
+      target.poisonOwner = eng.characterId;
       target.poisonTimer = Math.max(target.poisonTimer, 3.0);
     }
     if (eng.relicMods.hasStormConduit && eng.relicStormConduitCd <= 0) {
@@ -379,7 +387,7 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
       rawDamage: dmg,
       effectiveArmor: effArmor,
       piercesArmor: Boolean(spec.piercesArmor),
-      roninDmgResistActive: eng.roninDmgResistTimer > 0,
+      roninDmgResistActive: false,
       alkoneBloodRageActive: false,
       kazetsuStormReduced: false,
       tfuneonDmgMult: 1,
@@ -406,7 +414,7 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
       rawDamage: dmg,
       effectiveArmor: effArmor,
       piercesArmor: Boolean(spec.piercesArmor),
-      roninDmgResistActive: eng.roninDmgResistTimer > 0,
+      roninDmgResistActive: eng.characterId === 'ronin' && eng.roninDmgResistTimer > 0,
       alkoneBloodRageActive: eng.characterId === 'alkone' && eng.alkoneBloodRageTimer > 0,
       kazetsuStormReduced: eng.characterId === 'kazetsu' && eng.kazetsu.isStormDamageReduced(),
       tfuneonDmgMult,
@@ -459,6 +467,9 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     }
   }
 
+  if (!target.isPlayer && target.archetype === 'mutant_cocoon' && (target.mutantForm ?? 'cocoon') === 'cocoon') {
+    dmg = Math.round(dmg * (spec.heavy || fromGuardBreak ? MUTANT_COCOON_HEAVY_MULT : MUTANT_COCOON_LIGHT_MULT));
+  }
   if (!target.isPlayer && eng.mode !== 'pvp_local') {
     dmg = eng.mitigateRobotBonus(dmg, target, baseCharStats.damageType !== 'magic');
     if (eng.enemyTraits.isEnemyInvulnerable(target.id)) {
@@ -577,6 +588,9 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     );
   }
   if (target.isPlayer && !attacker.isPlayer && finalDmg > 0) {
+    if (attacker.archetype === 'frost_hunter') {
+      applyPlayerFrostMark(eng, target);
+    }
     eng.enemyTraits.onEnemyDealtDamageToPlayer(
       attacker as unknown as EnemyTraitEntity,
       finalDmg,
@@ -680,6 +694,7 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
       ),
       dir
     );
+    tryTransformMutantCocoon(eng, target);
   }
 
   if (attacker.isPlayer) {

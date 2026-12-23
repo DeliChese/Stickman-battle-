@@ -36,11 +36,14 @@ export const ARENA_ENV_CONFIG = Object.freeze({
 
   // Động Đất Sạt Lở (Seismic Earthquake) — Map 4 & Map 7
   quakeCycleSec: 14.0,
-  quakeWarningSec: 1.5,
+  quakeWarningSec: 1.8,
   quakePlayerHpRatio: 0.07,
   quakePlayerStaggerSec: 0.55,
+  quakePlayerStunSec: 1.05,
   quakeEnemyHpRatio: 0.10,
+  quakeEnemyStunSec: 1.25,
   quakeBossHpRatio: 0.03,
+  quakeBossSlowSec: 1.8,
   quakeEnemyLaunchVy: -310,
 
   // Visibility Weather (Mưa Giảm Tầm Nhìn / Khói / Bão Tuyết)
@@ -157,7 +160,8 @@ export interface ArenaEnvCallbacks {
     launchVy: number | null,
     staggerSec: number,
     label: string,
-    color: number
+    color: number,
+    stunSec?: number
   ) => void;
   onDamageEnemy: (
     enemyId: number,
@@ -166,7 +170,8 @@ export interface ArenaEnvCallbacks {
     guardDmg: number,
     slowSec: number,
     label: string,
-    color: number
+    color: number,
+    stunSec?: number
   ) => void;
   onCameraShake?: (intensity: number) => void;
   onFloatingText?: (x: number, y: number, text: string, color: number, size?: number) => void;
@@ -460,7 +465,7 @@ export class ArenaEnvironmentController {
     if (!this.active) return null;
     if (this.quakeEnabled && this.quakeWarning) {
       return {
-        label: 'ĐỘNG ĐẤT SẮP NỔ — NHẢY / NÉ!',
+        label: 'ĐỘNG ĐẤT SẮP NỔ — NHẢY / NÉ TRÁNH CHOÁNG!',
         color: '#f97316',
         countdownSec: Math.max(0.1, ARENA_ENV_CONFIG.quakeCycleSec - this.quakeTimer),
       };
@@ -588,22 +593,23 @@ export class ArenaEnvironmentController {
     this.quakeTimer += dt;
     const warningStart = cfg.quakeCycleSec - cfg.quakeWarningSec;
     if (this.quakeTimer >= warningStart && this.quakeTimer < cfg.quakeCycleSec) {
+      const progress = (this.quakeTimer - warningStart) / Math.max(0.01, cfg.quakeWarningSec);
       if (!this.quakeWarning) {
         this.quakeWarning = true;
-        cb.onFloatingText?.(player.x, player.y - 148, 'ĐỘNG ĐẤT! NHẢY / NÉ NGAY!', 0xf97316, 20);
+        cb.onFloatingText?.(player.x, player.y - 148, 'ĐỘNG ĐẤT! NHẢY / NÉ TRÁNH CHOÁNG!', 0xf97316, 20);
       }
-      cb.onCameraShake?.(2.5);
+      cb.onCameraShake?.(2.0 + progress * 2.5);
     }
 
     if (this.quakeTimer >= cfg.quakeCycleSec) {
       this.quakeTimer = 0;
       this.quakeWarning = false;
-      this.quakeFlashTimer = 0.6;
+      this.quakeFlashTimer = 0.65;
       cb.onCameraShake?.(13);
 
       if (player.grounded && !player.invincible) {
         const dmg = Math.max(8, Math.round(player.maxHp * cfg.quakePlayerHpRatio));
-        cb.onDamagePlayer(dmg, -200, cfg.quakePlayerStaggerSec, 'ĐỘNG ĐẤT!', 0xf97316);
+        cb.onDamagePlayer(dmg, -200, cfg.quakePlayerStaggerSec, 'ĐỘNG ĐẤT!', 0xf97316, cfg.quakePlayerStunSec);
       } else {
         cb.onFloatingText?.(player.x, player.y - 120, 'NÉ ĐỘNG ĐẤT!', 0x67e8f9, 17);
       }
@@ -620,9 +626,10 @@ export class ArenaEnvironmentController {
             dmg,
             e.isBoss ? null : cfg.quakeEnemyLaunchVy,
             e.isBoss ? 18 : 24,
-            e.isBoss ? 1.8 : 0.7,
+            e.isBoss ? cfg.quakeBossSlowSec : 0.7,
             'ĐỘNG ĐẤT!',
-            0xfb923c
+            0xfb923c,
+            e.isBoss ? 0 : cfg.quakeEnemyStunSec
           );
         }
       }
@@ -700,19 +707,26 @@ export class ArenaEnvironmentController {
 
     // 3. Seismic Earthquake fissure telegraph & eruption glow
     if (this.quakeEnabled && (this.quakeWarning || this.quakeFlashTimer > 0)) {
-      const intensity = this.quakeFlashTimer > 0 ? 0.95 : 0.45 + 0.35 * Math.abs(Math.sin(this.clock * 18));
+      const intensity = this.quakeFlashTimer > 0 ? 0.95 : 0.48 + 0.36 * Math.abs(Math.sin(this.clock * 18));
       const step = 190;
       for (let x = this.arenaLeft + 140; x < this.arenaRight - 140; x += step) {
         const gy = this.getGroundYAt(x);
-        g.moveTo(x - 36, gy + 2);
-        g.lineTo(x - 8, gy + 16);
-        g.lineTo(x + 14, gy + 8);
-        g.lineTo(x + 42, gy + 22);
-        g.stroke({ color: 0xf97316, width: this.quakeFlashTimer > 0 ? 4.5 : 2.5, alpha: intensity });
+        g.moveTo(x - 42, gy + 2);
+        g.lineTo(x - 14, gy + 18);
+        g.lineTo(x + 8, gy + 6);
+        g.lineTo(x + 28, gy + 24);
+        g.lineTo(x + 48, gy + 12);
+        g.stroke({ color: 0xf97316, width: this.quakeFlashTimer > 0 ? 5 : 2.8, alpha: intensity });
+        // Rising seismic warning pebbles during warning
+        if (this.quakeWarning) {
+          const hop = Math.abs(Math.sin(this.clock * 14 + x * 0.03)) * 18;
+          g.rect(x - 4, gy - 6 - hop, 5, 5).fill({ color: 0xfbbf24, alpha: intensity * 0.9 });
+          g.rect(x + 22, gy - 4 - hop * 0.7, 4, 4).fill({ color: 0xf97316, alpha: intensity * 0.85 });
+        }
         if (this.quakeFlashTimer > 0) {
           g.moveTo(x, gy);
-          g.lineTo(x + Math.sin(x) * 12, gy - 72);
-          g.stroke({ color: 0xfde047, width: 3, alpha: this.quakeFlashTimer * 0.9 });
+          g.lineTo(x + Math.sin(x) * 14, gy - 84);
+          g.stroke({ color: 0xfde047, width: 3.4, alpha: this.quakeFlashTimer * 0.95 });
         }
       }
     }
@@ -760,14 +774,19 @@ export class ArenaEnvironmentController {
     } else if (this.weatherMode === 'blizzard_fog') {
       const sideW = width * 0.22;
       const topH = height * 0.16;
-      g.rect(0, 0, sideW, height).fill({ color: 0xe0f2fe, alpha: cfg.blizzardVignetteAlpha * 0.45 });
-      g.rect(width - sideW, 0, sideW, height).fill({ color: 0xe0f2fe, alpha: cfg.blizzardVignetteAlpha * 0.45 });
-      g.rect(0, 0, width, topH).fill({ color: 0xcbd5e1, alpha: cfg.blizzardVignetteAlpha * 0.32 });
+      for (let i = 0; i < 18; i++) {
+        const depth = 1 - i / 18;
+        const alpha = cfg.blizzardVignetteAlpha * depth * depth;
+        const w = sideW / 18;
+        g.rect(i * w, 0, w + 0.5, height).rect(width - (i+1)*w, 0, w + 0.5, height)
+          .fill({ color: 0xe0f2fe, alpha: alpha * 0.48 });
+        g.rect(0, i * topH / 18, width, topH / 18 + 0.5).fill({ color: 0xcbd5e1, alpha: alpha * 0.32 });
+      }
 
       for (const st of this.streaks) {
         const sx = st.xNorm * width;
         const sy = st.yNorm * height;
-        g.circle(sx, sy, st.len);
+        g.circle(sx, sy, st.len * 0.52);
         g.fill({ color: 0xf8fafc, alpha: 0.65 });
       }
     } else {
@@ -779,9 +798,13 @@ export class ArenaEnvironmentController {
           ? 0x1c1917
           : 0x27272a;
       const sideW = width * 0.14;
-      g.rect(0, 0, sideW, height).fill({ color: edgeCol, alpha: cfg.smokeHazeAlpha });
-      g.rect(width - sideW, 0, sideW, height).fill({ color: edgeCol, alpha: cfg.smokeHazeAlpha });
-      g.rect(0, height - height * 0.09, width, height * 0.09).fill({ color: edgeCol, alpha: cfg.smokeHazeAlpha * 0.65 });
+      for (let i = 0; i < 12; i++) {
+        const w = sideW / 12;
+        const h = height * 0.09 / 12;
+        const alpha = cfg.smokeHazeAlpha * (1 - i / 12);
+        g.rect(i*w, 0, w+0.5, height).rect(width - (i+1)*w, 0, w+0.5, height).fill({ color: edgeCol, alpha });
+        g.rect(0, height - (i+1)*h, width, h+0.5).fill({ color: edgeCol, alpha: alpha * 0.65 });
+      }
     }
   }
 }

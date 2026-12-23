@@ -141,6 +141,21 @@ export function rndRt_renderFighterFrame(
         f.stance === 'aether' &&
         (f.isPlayer ? eng.aetherStormTimer > 0 : eng.duelAi.isBuffActive('aether')),
       isSlowed: Boolean(f.slowTimer || f.aodawaSlamSlow || f.bossControlSlowTimer || f.aodawaWeaken),
+      isFrozen: (f.freezeTimer ?? 0) > 0,
+      frostStacks: f.frostStacks ?? 0,
+      mutantForm: f.mutantForm,
+      sniperAimLine:
+        f.archetype === 'pressure_sniper' &&
+        f.pendingEnemyAttack?.state === 'enemySniperCritShot' &&
+        f.sniperAimX !== undefined &&
+        f.sniperAimY !== undefined
+          ? {
+              toX: f.sniperAimX,
+              toY: f.sniperAimY,
+              locked: f.telegraphTimer <= 0.3,
+              progress: Math.max(0, Math.min(1, 1 - f.telegraphTimer / Math.max(0.01, f.telegraphMax))),
+            }
+          : undefined,
       isElectrified: f.electrifiedTimer > 0 || (f.shockTimer ?? 0) > 0,
       isAtkDebuffed: Boolean(f.atkDebuffTimer || f.aodawaWeaken),
       isBurning: f.burnTimer > 0,
@@ -238,7 +253,7 @@ export function rndRt_renderFighterFrame(
         f.state === 'denraiHighNoon' &&
         f.stateTime < f.stateDuration * 0.8, // Holsters 2nd revolver mid-backflip!
       aberrationActive: f.isPlayer && eng.isChindAberration(),
-      substituteActive: f.isPlayer && eng.chindSubstituteTimer > 0,
+      substituteActive: f.isPlayer && eng.characterId === 'chind' && eng.chindSubstituteTimer > 0,
       hatGlint:
         f.stance === 'denrai' &&
         (f.isPlayer ? eng.denraiHatGlintTimer > 0 : eng.duelAi.isBuffActive('denrai')),

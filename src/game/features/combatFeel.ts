@@ -31,6 +31,9 @@ const UNBLOCKABLE_STATES = new Set<string>([
   'bossMeteorSlam',
   'bossMagmaSlam',
   'enemyShieldBash',
+  'enemyArmorBreakChop',
+  'enemySniperCritShot',
+  'enemyPredatorPounce',
 ]);
 
 /**
@@ -50,15 +53,24 @@ export function classifyEnemyAttackTelegraph(
 
   if (isUnblockable) {
     const duration =
-      spec.state === 'bossMeteorSlam' || spec.state === 'bossMagmaSlam'
+      spec.state === 'enemySniperCritShot'
+        ? 0.95
+        : spec.state === 'enemyArmorBreakChop'
+        ? 0.64
+        : spec.state === 'bossMeteorSlam' || spec.state === 'bossMagmaSlam'
         ? 0.58
         : spec.state === 'enemyBerserkerSlam'
         ? 0.54
+        : spec.state === 'enemyPredatorPounce'
+        ? 0.5
         : 0.48;
     return { kind: 'unblockable', duration };
   }
 
   // Parryable strikes: crisp, fair telegraph window so skilled players can read & deflect
+  if (spec.state === 'enemyFrostSpear') {
+    return { kind: 'parryable', duration: 0.42 };
+  }
   if (spec.state === 'enemyAssassinBlink' || spec.state === 'bossSpinCleave') {
     return { kind: 'parryable', duration: 0.38 };
   }

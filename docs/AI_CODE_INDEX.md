@@ -16,31 +16,31 @@
 | Chiêu tướng | `heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}` |
 | Audio & Rig | `src/game/audio.ts + audio/*, src/game/rig.ts + rig/*` |
 
-## 2. `src/game/engine.ts` (2889 dòng — đọc theo khoảng dòng)
+## 2. `src/game/engine.ts` (2942 dòng — đọc theo khoảng dòng)
 
 | Dòng | Vùng / Hàm mốc |
 | ---: | :--- |
-| L750 | Public Lobby & UI Controls |
-| L765 | EconomyState facade & Progression methods |
-| L1397 | Player Command Dispatch & Virtual Controls API |
-| L2056 | clearProjectiles & Wave-0 legacy reset |
-| L2323 | resetRun (match lifecycle reset) |
-| L2447 | Input Handling |
-| L2471 | Player Actions |
-| L2663 | Main Step |
-| L2665 | step() fixed-timestep simulation loop |
-| L2677 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
-| L2812 | applyHit() combat damage pipeline |
-| L2818 | Enemy AI |
-| L2830 | Camera & Screen Flash |
-| L2887 | emitHud() lazy 27-hero HUD snapshot |
+| L768 | Public Lobby & UI Controls |
+| L783 | EconomyState facade & Progression methods |
+| L1445 | Player Command Dispatch & Virtual Controls API |
+| L2104 | clearProjectiles & Wave-0 legacy reset |
+| L2372 | resetRun (match lifecycle reset) |
+| L2496 | Input Handling |
+| L2520 | Player Actions |
+| L2712 | Main Step |
+| L2714 | step() fixed-timestep simulation loop |
+| L2730 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
+| L2865 | applyHit() combat damage pipeline |
+| L2871 | Enemy AI |
+| L2883 | Camera & Screen Flash |
+| L2940 | emitHud() lazy 27-hero HUD snapshot |
 
 ## 3. CSS (`src/index.css` theo thứ tự)
 
 | Tệp | Dòng | Phạm vi |
 | :--- | ---: | :--- |
 | `src/styles/01-base-and-lobby.css` | 344 | ALL-IN-ONE LIVE LOBBY |
-| `src/styles/02-combat-hud.css` | 482 | LIVE COMBAT HUD |
+| `src/styles/02-combat-hud.css` | 576 | LIVE COMBAT HUD |
 | `src/styles/03-hero-vault.css` | 810 | SLIM LOBBY HERO CARD & HERO VAULT MODAL |
 | `src/styles/04-armory-and-shop.css` | 1056 | 3-COLUMN ARMORY OVERLAY (LIVE STAGE + P... |
 | `src/styles/05-pvp-and-expedition.css` | 1575 | LOCAL REALTIME PVP ROOM HUB & MINI-LOL ... |
@@ -53,9 +53,9 @@
 
 | Tệp | Dòng | KB |
 | :--- | ---: | ---: |
-| `src/game/engine.ts` | 2889 | 139.5 |
+| `src/game/engine.ts` | 2942 | 139 |
 | `src/data/attacks/coreHeroes.json` | 2064 | 46.8 |
 | `src/game/vfx.ts` | 2004 | 66.2 |
+| `src/game/features/heroCircuitGrid.ts` | 1824 | 58.7 |
 | `src/data/attacks/wave2Heroes.json` | 1706 | 37.9 |
-| `src/game/fighterRenderer.ts` | 1620 | 66.2 |
-| `src/styles/06b-radial-armory.css` | 1608 | 31.7 |
+| `src/game/fighterRenderer.ts` | 1645 | 67.4 |

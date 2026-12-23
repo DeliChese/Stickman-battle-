@@ -1,3 +1,4 @@
+import { setupSoloParty, clearSoloParty } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import { LOBBY_DUMMY_X, LOBBY_PLAYER_X, ARENA_CENTER_X, DUMMY_PALETTE } from '../engineTypes';
 import { isSonLam, sonLamAttack } from '../heroes/sonLamAttacks';
@@ -287,6 +288,7 @@ export function lifeRt_clearProjectiles(eng: StickmanGameEngine) : void {
 }
 
 export function lifeRt_setupLobbyStage(eng: StickmanGameEngine) : void {
+  clearSoloParty(eng);
 
   eng.clearFighters();
   lifeRt_clearProjectiles(eng);
@@ -339,6 +341,7 @@ export function lifeRt_setupLobbyStage(eng: StickmanGameEngine) : void {
   eng.arena.setOverrideScene(null);
   eng.chindMarks.reset();
   eng.hazards.clear();
+  eng.spawnVortex.clear();
   eng.duelAi.clearAll();
   eng.pendingRelicChoices = null;
   eng.paused = false;
@@ -397,6 +400,7 @@ export function lifeRt_setupLobbyStage(eng: StickmanGameEngine) : void {
 }
 
 export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
+  clearSoloParty(eng);
   const expansion = eng.mode === 'campaign' && eng.activeExpansionMap
     ? { id: eng.activeExpansionMap.id, stage: eng.activeExpansionStage, mode: eng.activeExpansionMode }
     : null;
@@ -441,6 +445,7 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
   eng.arena.setOverrideScene(null);
   eng.chindMarks.reset();
   eng.hazards.clear();
+  eng.spawnVortex.clear();
   eng.duelAi.clearAll();
 
   eng.stats = computeHeroStatsWithLoadout(
@@ -449,8 +454,6 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
     getHeroLevel(eng.characterId, eng.heroLevels),
     eng.getHeroCircuit(eng.characterId)
   );
-  const char = CHARACTER_DEFINITIONS[eng.characterId];
-
   eng.energy = eng.characterId === 'chind' ? 80 : eng.mode === 'duel' || eng.mode === 'pvp_local' ? 50 : 100;
   eng.attackCooldown = 0;
   eng.skillECooldown = 0;
@@ -482,29 +485,34 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
   eng.finisherSigilGfx.clear();
   eng.playerDropThroughTimer = 0;
 
-  eng.player = eng.createFighter({
-    isPlayer: true,
-    isBoss: false,
-    isDummy: false,
-    stance: eng.getCharacterStance(),
-    hasDualKatanas: char.weaponStyle === 'dual_katana',
-    hasSingleDagger: char.weaponStyle === 'throwing_daggers',
-    hasLongsword: char.weaponStyle === 'longsword',
-    hasRevolver: char.weaponStyle === 'revolver',
-    hasMagicStaff: char.weaponStyle === 'magic_staff',
-    name: char.name,
-    x: eng.mode === 'duel' ? ARENA_CENTER_X - 240 : ARENA_CENTER_X,
-    facing: 1,
-    scale: 1.06,
-    maxHp: eng.mode === 'duel' ? Math.round(eng.stats.maxHp * 3.2) : eng.stats.maxHp,
-    armor: eng.stats.armor,
-    magicArmor: eng.stats.magicArmor,
-    maxGuardHp: 100,
-    palette: char.palette,
-    dodgeChance: 0,
-    blockChance: 0,
-  });
-  eng.refreshOpeningShield();
+  const createPlayer = () => {
+    const char = CHARACTER_DEFINITIONS[eng.characterId];
+    eng.player = eng.createFighter({
+      isPlayer: true,
+      isBoss: false,
+      isDummy: false,
+      stance: eng.getCharacterStance(),
+      hasDualKatanas: char.weaponStyle === 'dual_katana',
+      hasSingleDagger: char.weaponStyle === 'throwing_daggers',
+      hasLongsword: char.weaponStyle === 'longsword',
+      hasRevolver: char.weaponStyle === 'revolver',
+      hasMagicStaff: char.weaponStyle === 'magic_staff',
+      name: char.name,
+      x: eng.mode === 'duel' ? ARENA_CENTER_X - 240 : ARENA_CENTER_X,
+      facing: 1,
+      scale: 1.06,
+      maxHp: eng.mode === 'duel' ? Math.round(eng.stats.maxHp * 3.2) : eng.stats.maxHp,
+      armor: eng.stats.armor,
+      magicArmor: eng.stats.magicArmor,
+      maxGuardHp: 100,
+      palette: char.palette,
+      dodgeChance: 0,
+      blockChance: 0,
+    });
+    eng.refreshOpeningShield();
+  };
+  createPlayer();
+  setupSoloParty(eng, createPlayer);
 
   if (eng.mode === 'expedition') {
     eng.expedition.startNewRun();
@@ -583,6 +591,20 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
       eng.opponentGearDamageScale = 1.0;
     }
     eng.wave = eng.campaignStage;
+    if (!eng.coopCombat?.isGuestActive()) {
+      eng.spawnVortex.setupClassicCampaignStage({
+        mapId: eng.campaignMapId,
+        stage: eng.campaignStage,
+        seed: stageSeed,
+        arenaLeft: eng.arena.arenaLeft,
+        arenaRight: eng.arena.arenaRight,
+        groundY: eng.arena.groundY,
+        playerX: eng.player.x,
+        resolveSafeX: eng.terrain.isVoidFloatingMode()
+          ? (x) => eng.terrain.voidRocks.getSpawnSurfaceNear(x)?.x ?? x
+          : undefined,
+      });
+    }
     eng.squadAi?.clear();
     eng.squadAi?.assignEliteToSquad(
       eng.enemies,

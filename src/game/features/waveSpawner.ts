@@ -6,6 +6,7 @@ import {
 } from '../engineTypes';
 import {
   BERSERKER_ENEMY_PALETTE,
+  BESTIARY_CATALOG,
   CHRONO_WARDEN_PALETTE,
   CRYOMANCER_ENEMY_PALETTE,
   NECRO_SUMMONER_PALETTE,
@@ -78,6 +79,31 @@ function spawnEscalatedEnemy(
     case 'sky_stalker':
       spawnEnemy('VOID NIGHTWING', x, SKY_STALKER_PALETTE, 150 + waveNum * 24, 1.02, false, 0.22, 0.1, 80, false, 'sky_stalker', 9, 18);
       break;
+    case 'armor_breaker': {
+      const e = BESTIARY_CATALOG.armor_breaker;
+      spawnEnemy('ĐAO PHỦ PHÁ GIÁP', x, e.palette, e.baseStats.hp + waveNum * 28, 1.12, false, e.baseStats.dodgePct / 100, e.baseStats.blockPct / 100, e.baseStats.guardHp, false, 'armor_breaker', e.baseStats.armor, e.baseStats.magicArmor);
+      break;
+    }
+    case 'pressure_sniper': {
+      const e = BESTIARY_CATALOG.pressure_sniper;
+      spawnEnemy('XẠ THỦ ĐIỂM HUYỆT', x, e.palette, e.baseStats.hp + waveNum * 20, 1.02, false, e.baseStats.dodgePct / 100, e.baseStats.blockPct / 100, e.baseStats.guardHp, false, 'pressure_sniper', e.baseStats.armor, e.baseStats.magicArmor);
+      break;
+    }
+    case 'frost_hunter': {
+      const e = BESTIARY_CATALOG.frost_hunter;
+      spawnEnemy('THỢ SĂN BĂNG', x, e.palette, e.baseStats.hp + waveNum * 24, 1.04, false, e.baseStats.dodgePct / 100, e.baseStats.blockPct / 100, e.baseStats.guardHp, false, 'frost_hunter', e.baseStats.armor, e.baseStats.magicArmor);
+      break;
+    }
+    case 'trap_setter': {
+      const e = BESTIARY_CATALOG.trap_setter;
+      spawnEnemy('KẺ GÀI BẪY', x, e.palette, e.baseStats.hp + waveNum * 22, 1.03, false, e.baseStats.dodgePct / 100, e.baseStats.blockPct / 100, e.baseStats.guardHp, false, 'trap_setter', e.baseStats.armor, e.baseStats.magicArmor);
+      break;
+    }
+    case 'mutant_cocoon': {
+      const e = BESTIARY_CATALOG.mutant_cocoon;
+      spawnEnemy('KÉN DỊ THỂ', x, e.palette, e.baseStats.hp + waveNum * 30, 1.12, false, e.baseStats.dodgePct / 100, e.baseStats.blockPct / 100, e.baseStats.guardHp, false, 'mutant_cocoon', e.baseStats.armor, e.baseStats.magicArmor);
+      break;
+    }
     default:
       spawnEnemy('SHADOW DUELIST', x, ENEMY_STRIKER_PALETTE, 175 + waveNum * 30, 1.08, false, 0.24, 0.44, 130, false, 'striker');
       break;
@@ -166,9 +192,9 @@ export function spawnWaveEnemies(ctx: WaveSpawnContext): void {
   const pool: EnemyArchetype[] = ['striker', 'assassin', 'shield', 'ranger'];
   if (waveNum >= 2) pool.push('berserker');
   if (waveNum >= 3) pool.push('sky_stalker');
-  if (waveNum >= 4) pool.push('cryomancer');
-  if (waveNum >= 5) pool.push('chrono_warden');
-  if (waveNum >= 7) pool.push('necro_summoner');
+  if (waveNum >= 4) pool.push('cryomancer', 'frost_hunter', 'trap_setter');
+  if (waveNum >= 5) pool.push('chrono_warden', 'armor_breaker', 'pressure_sniper');
+  if (waveNum >= 7) pool.push('necro_summoner', 'mutant_cocoon');
 
   const count = waveNum === 1 ? 1 : waveNum <= 4 ? 2 : 3;
   for (let i = 0; i < count; i++) {

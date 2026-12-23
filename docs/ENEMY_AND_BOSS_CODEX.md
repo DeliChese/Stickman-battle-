@@ -1,12 +1,12 @@
 # STICKMAN BATTLE — Bách Khoa Kẻ Địch & Boss (Enemy & Boss Codex)
 
-> Nguồn chân lý về toàn bộ **11 chủng kẻ địch (`4` Quái Thường + `7` Tinh Nhuệ)** và **5 Boss độc quyền** (tổng **16 thực thể** trong Sổ Tay Kẻ Địch). Dữ liệu đồng bộ trực tiếp với `src/data/enemies/*.json`, `src/game/features/bestiaryCatalog.ts`, `src/game/attacks/enemyAttacks.ts`, `src/game/rig/enemyPoses.ts`, `src/game/render/enemyVisuals.ts`, `src/game/features/enemiesAndBosses.ts`, `src/game/features/enemyAiController.ts` và `src/game/features/enemyTraits.ts`.
+> Nguồn chân lý về toàn bộ **16 chủng kẻ địch (`4` Quái Thường + `12` Tinh Nhuệ)** và **5 Boss độc quyền** (tổng **21 thực thể** trong Sổ Tay Kẻ Địch). Dữ liệu đồng bộ trực tiếp với `src/data/enemies/*.json`, `src/game/features/bestiaryCatalog.ts`, `src/game/attacks/enemyAttacks.ts`, `src/game/rig/enemyPoses.ts`, `src/game/render/enemyVisuals.ts`, `src/game/features/enemiesAndBosses.ts`, `src/game/features/enemyAiController.ts` và `src/game/features/enemyTraits.ts`.
 
 Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ số cuối đã chụp, không nhân hệ số PvE lần nữa. `restoreSummonedMinion` nối lại chủ sở hữu sau khi actor nhận ID mới, nên hạ Summoner vẫn dọn hết tay sai. Thử lại không nhân thưởng hạ quái hoặc số lần hạ trong Bestiary; quái giữ chìa có biểu tượng vàng và luôn thả chìa khi chết. Không thêm chủng mới và giữ nguyên miễn khống chế cứng của Boss.
 
 ---
 
-## 1. Bảng Chỉ Số Gốc & Phân Loại (16 Thực Thể)
+## 1. Bảng Chỉ Số Gốc & Phân Loại (21 Thực Thể)
 
 | Mã | Archetype | Tên Hiển Thị | Phân Loại | Sao Nguy Hiểm | HP Gốc | ATK Gốc | Giáp / GP | Speed | Né / Đỡ | Guard HP | Xuất Hiện Lần Đầu (`firstSeenHint`) |
 | :-: | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
@@ -21,6 +21,11 @@ Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ s�
 | `E-09` | `sky_stalker` | Dạ Ưng Hư Không | Tinh Nhuệ | 4★ | 150 | 22 | 9 / 18 | 310 | 22% / 10% | 75 | Map 2+ · Tháp Hư Không · Wave 3+ |
 | `E-10` | `slag_guard` | Vệ Binh Xỉ Lửa | Tinh Nhuệ | 4★ | 260 | 31 | 28 / 16 | 209 | 19% / 27% | 150 | Map 4 · Ải 11 và 14 |
 | `E-11` | `void_archer` | Ảnh Tiễn Hư Không | Tinh Nhuệ | 4★ | 180 | 22 | 8 / 20 | 238 | 23% / 14% | 120 | Map 5 · Ải 9 và 12 |
+| `E-12` | `armor_breaker` | Đao Phủ Phá Giáp | Tinh Nhuệ | 4★ | 245 | 34 | 22 / 12 | 218 | 14% / 24% | 145 | Map 3 · Ải 8 & 11 · Map 6–7 |
+| `E-13` | `pressure_sniper` | Xạ Thủ Điểm Huyệt | Tinh Nhuệ | 4★ | 168 | 24 | 8 / 18 | 232 | 24% / 12% | 105 | Map 3 · Ải 9 & 13 · Map 7–8 |
+| `E-14` | `frost_hunter` | Thợ Săn Băng | Tinh Nhuệ | 4★ | 185 | 20 | 12 / 20 | 278 | 26% / 18% | 110 | Map 2 · Ải 9 & 12 · Map 6 |
+| `E-15` | `trap_setter` | Kẻ Gài Bẫy | Tinh Nhuệ | 3★ | 176 | 19 | 13 / 16 | 244 | 22% / 20% | 115 | Map 2 · Ải 8 & 13 · Map 6–7 |
+| `E-16` | `mutant_cocoon` | Kén Dị Thể | Tinh Nhuệ | 4★ | 265 | 27 | 34 / 26 | 168 | 8% / 38% | 120 | Map 4 · Ải 9 & 13 · Map 7–8 |
 | `B-01` | `boss_kurogane` | **SHOGUN KUROGANE** | Boss | 4★ | 560 | 26 | 22 / 10 | 275 | 14% / 48% | 180 | Map 1 Stage 15 · Survival Wave 3 · Boss Rush 1 |
 | `B-02` | `boss_vexa` | **VEXA** | Boss | 4★ | 520 | 25 | 8 / 24 | 280 | 28% / 25% | 155 | Map 2 Stage 15 · Survival Wave 6 · Boss Rush 2 |
 | `B-03` | `boss_raiden` | **RAIDEN-X** | Boss | 5★ | 580 | 27 | 14 / 18 | 305 | 36% / 34% | 170 | Map 3 Stage 15 · Survival Wave 9 · Boss Rush 3 |
@@ -47,7 +52,7 @@ Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ s�
   - *Visual:* Mũ trùm bóng tím + 2 dải ruy-băng bay + Song Đoản Kiếm Hư Vô.
   - *Rig & Skill:* Tư thế sát thủ cúi thấp cực linh hoạt. Chiêu **`enemyAssassinBlink`** (*Ảnh Bộ Ám Sát*) tan vào khói tím dịch chuyển sau lưng người chơi và chém X-Cross.
 
-### B. 7 Quái Tinh Nhuệ Màn Sau
+### B. 12 Quái Tinh Nhuệ Màn Sau
 - **`berserker` (E-05):**
   - *Visual:* Sừng bò lửa + giáp vai gai + Đại Cưa Hỏa Đao khổng lồ. Dưới 50% HP bùng phát **Hào Quang Huyết Cuồng** (`enemyFrenzyActive`).
   - *Rig & Skill:* Dáng khom nặng vác đại đao. Chiêu **`enemyBerserkerSlam`** (*Nộ Trảm Vỡ Đất*, báo Đỏ ⚠) nhảy bổ đại đao tạo sóng lửa lăn dọc sàn đấu; dưới 50% HP tăng `+28%` tốc độ chạy và spam đòn áp sát.
@@ -75,6 +80,21 @@ Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ s�
 - **`void_archer` (E-11 — Ảnh Tiễn Hư Không):**
   - *Visual:* Mũ chóp tím (`#b28eff`), cầm Cung Lưỡi Liềm.
   - *Rig & Skill:* Chiêu **`enemyVoidArrow`** giương cung báo đỏ rồi bắn mũi tên bay thẳng xuyên khe đảo đá (không tự bẻ lái sau khi rời dây).
+- **`armor_breaker` (E-12 — Đao Phủ Phá Giáp):**
+  - *Visual:* Giáp vai gai sắt đỏ sẫm, mặt nạ khe mắt, Đại Phủ hai đầu.
+  - *Rig & Skill:* Chiêu **`enemyArmorBreakChop`** báo đỏ `0.64s`, không thể đỡ, xuyên giáp gây sốc sát thương; hồi thế chậm `0.95s` để phản công.
+- **`pressure_sniper` (E-13 — Xạ Thủ Điểm Huyệt):**
+  - *Visual:* Nỏ dài vàng đồng, ống ngắm đơn sắc rực sáng cùng đường tia laser báo hướng.
+  - *Rig & Skill:* Chiêu **`enemySniperCritShot`** chiếu tia ngắm `0.95s` (khóa hướng ở `0.30s` cuối) rồi bắn đòn chí mạng `1.85×` báo trước rõ ràng; ngắt được khi đánh khựng.
+- **`frost_hunter` (E-14 — Thợ Săn Băng):**
+  - *Visual:* Mào băng nhọn, Hàn Thương pha lê, mảnh băng xoay quanh thân.
+  - *Rig & Skill:* Chiêu **`enemyFrostSpear`** và mảnh băng tích **Dấu Hàn** (tan sau `4s`); đủ `3` dấu đóng băng `1.1s`, sau đó cấp `5s` kháng đóng băng.
+- **`trap_setter` (E-15 — Kẻ Gài Bẫy):**
+  - *Visual:* Liềm móc xanh vàng, cuộn dây bẫy sau lưng và đèn lồng bẫy bên hông.
+  - *Rig & Skill:* Đặt tối đa `2` **Bẫy Lưới Giam** thấy rõ trên sàn sau `0.55s` báo trước, tồn tại `9s`, làm chậm và rỉa máu; có thể nhảy né hoặc đánh phá bẫy.
+- **`mutant_cocoon` (E-16 — Kén Dị Thể):**
+  - *Visual:* Hai dạng nhận diện rõ — *Dạng 1 (Vỏ Kén Giáp)* bọc mai tím dày với vết nứt sáng; *Dạng 2 (Săn Mồi)* song vuốt lưỡi hái dài và gai lưng.
+  - *Rig & Skill:* Dạng 1 chậm nhưng giáp dày (`-25%` đòn nhẹ, `+15%` đòn nặng/phá thế). Khi vỡ thế hoặc `≤55% HP` sẽ hóa Dạng 2 (tốc độ `335`, giảm mạnh giáp, **không hồi máu hay nhân thưởng**, mở chiêu vồ **`enemyPredatorPounce`** báo đỏ `0.50s`).
 
 ### C. 5 Boss Độc Quyền (Multi-Skill + Phase 2 `<50% HP`)
 1. **SHOGUN KUROGANE (`boss_kurogane` — Map 1 Stage 15):**
@@ -133,7 +153,7 @@ Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ s�
   - Lần 2: `50%` thời lượng.
   - Lần 3: Miễn nhiễm trong `6s`.
 
-### D. Phân Bổ Mặc Định Theo Archetype (Đủ 16 Thực Thể)
+### D. Phân Bổ Mặc Định Theo Archetype (Đủ 21 Thực Thể)
 | Archetype | Traits Mặc Định (`+ HARDCORE_SKILL_LOCK` ở Hardcore cho Boss & 5 Tinh Nhuệ `berserker..sky_stalker`) |
 | :--- | :--- |
 | `striker` | `FAST_TEMPO` |
@@ -147,6 +167,11 @@ Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ s�
 | `sky_stalker` | `AERIAL_GRAB`, `STEALTH` |
 | `slag_guard` | `FAST_TEMPO` *(mặc định fallback)* |
 | `void_archer` | `FAST_TEMPO` *(mặc định fallback)* |
+| `armor_breaker` | `LIFESTEAL` |
+| `pressure_sniper` | `FAST_TEMPO` |
+| `frost_hunter` | `FAST_TEMPO` |
+| `trap_setter` | `ROOT_BIND` |
+| `mutant_cocoon` | `VOLATILE_DEATH` |
 | `boss_kurogane` | `COUNTER_SHIELD`, `FAST_TEMPO`, `LIFESTEAL` |
 | `boss_vexa` | `LIFESTEAL`, `ROOT_BIND`, `SUMMONER` |
 | `boss_raiden` | `FAST_TEMPO`, `AERIAL_GRAB`, `COUNTER_SHIELD` |

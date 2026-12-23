@@ -6,6 +6,7 @@ import { CHARACTER_LIST } from '../src/game/classes.ts';
 import { BESTIARY_LIST } from '../src/game/features/bestiaryCatalog.ts';
 import { CAMPAIGN_MAP_ORDER, STAGES_PER_MAP } from '../src/game/features/campaignMode.ts';
 import { EXPANSION_MAP_CONFIGS } from '../src/config/balanceRules.ts';
+import { SWITCH_SECONDS } from '../src/game/features/soloParty.ts';
 import { CAMPAIGN_JOURNEY_RULES } from '../src/game/features/campaignJourney.ts';
 import {
   GEAR_CATALOG_LIST,
@@ -215,6 +216,13 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
       && doc.includes(`${Math.round(CAMPAIGN_JOURNEY_RULES.gateChance * 100)}%`)
       && doc.includes('Co-op')),
     'Expected checkpoint recovery threshold, recovery amount, seeded gate chance and Co-op scope in current docs.',
+  );
+
+  check(
+    'solo-party-controls-and-save',
+    [gdd, arch].every(doc => doc.includes('partyReserve') && doc.includes('1/2')
+      && doc.includes(`${SWITCH_SECONDS} giây`) && doc.includes('Co-op')),
+    'Expected solo party save key, key bindings, cooldown and Co-op scope in both docs.',
   );
 
   const hasExpeditionSpec = (doc) =>

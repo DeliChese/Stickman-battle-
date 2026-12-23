@@ -1,6 +1,6 @@
 import type { CharacterId } from '../types';
 import type { TriggerZoneDefinition } from './triggerZoneSpawner';
-import { createSeededRng } from './terrainGenerator';
+import { createSeededRng, expansionSeed } from './terrainGenerator';
 
 export const CAMPAIGN_JOURNEY_RULES = Object.freeze({
   gateChance: 0.55,
@@ -38,6 +38,7 @@ export interface JourneyCheckpoint<Enemy = unknown> {
   defeatedKeys: string[];
   openedGates: string[];
   summonCounters: [string, number][];
+  completedVortexIds?: string[];
   defeatedCount: number;
 }
 
@@ -96,7 +97,7 @@ export class CampaignJourney<Enemy = unknown> {
     this.active = true;
     this.seed = (seed >>> 0) || 1;
     this.worldWidth = worldWidth;
-    const rng = createSeededRng(this.seed);
+    const rng = createSeededRng(expansionSeed(this.seed, 'gates/' + zones[0]?.id));
     for (let index = 0; index < zones.length - 1; index++) {
       const zone = zones[index];
       // Some seeds have no gates; keeper drops never use a probability roll.
@@ -165,7 +166,7 @@ export class CampaignJourney<Enemy = unknown> {
     return gate;
   }
 
-  saveCheckpoint(input: Pick<JourneyCheckpoint<Enemy>, 'x' | 'members' | 'enemies' | 'triggeredZones' | 'defeatedCount'>,
+  saveCheckpoint(input: Pick<JourneyCheckpoint<Enemy>, 'x' | 'members' | 'enemies' | 'triggeredZones' | 'defeatedCount' | 'completedVortexIds'>,
     gateId: string | null): JourneyCheckpoint<Enemy> {
     if (this.checkpoint && (this.checkpoint.gateId === gateId
       || (gateId !== null && this.checkpoint.openedGates.includes(gateId)))) return structuredClone(this.checkpoint);

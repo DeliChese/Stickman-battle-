@@ -4,6 +4,8 @@ import { EnemyArchetype, FighterPalette, SkeletonJoints } from '../types';
 export interface EnemyVisualOptions {
   enemyArchetype?: EnemyArchetype;
   enemyFrenzyActive?: boolean; // Berserker <50% HP / Boss Phase 2 enraged visuals!
+  mutantForm?: 'cocoon' | 'predator';
+  sniperAimLine?: { toX: number; toY: number; locked: boolean; progress: number };
 }
 
 /**
@@ -78,6 +80,158 @@ export function renderEnemyVisuals(
         head.x + facing * headR * 1.14, head.y - headR * 0.28])
         .fill({ color: palette.core, alpha: alphaMult })
         .stroke({ color: palette.outline, width: 1.5 * scale, alpha: alphaMult });
+      break;
+    }
+    case 'armor_breaker': {
+      // Double-headed executioner greataxe on Right Hand + spiked pauldrons + iron mask
+      const dx = handR.x - elbowR.x;
+      const dy = handR.y - elbowR.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy * facing;
+      const ny = ux * facing;
+      const topX = handR.x + ux * 58 * scale;
+      const topY = handR.y + uy * 58 * scale;
+      const botX = handR.x - ux * 20 * scale;
+      const botY = handR.y - uy * 20 * scale;
+      bd.moveTo(botX, botY).lineTo(topX, topY)
+        .stroke({ color: palette.bladeHilt, width: 5.5 * scale, alpha: alphaMult, cap: 'round' });
+      const axeX = handR.x + ux * 42 * scale;
+      const axeY = handR.y + uy * 42 * scale;
+      const bladePoly = [
+        axeX - ux * 16 * scale + nx * 24 * scale, axeY - uy * 16 * scale + ny * 24 * scale,
+        axeX + ux * 18 * scale + nx * 28 * scale, axeY + uy * 18 * scale + ny * 28 * scale,
+        axeX + ux * 8 * scale, axeY + uy * 8 * scale,
+        axeX + ux * 16 * scale - nx * 20 * scale, axeY + uy * 16 * scale - ny * 20 * scale,
+        axeX - ux * 12 * scale - nx * 18 * scale, axeY - uy * 12 * scale - ny * 18 * scale,
+      ];
+      gl.poly(bladePoly).stroke({ width: 7 * scale, color: palette.glow, alpha: 0.35 * alphaMult, join: 'round' });
+      bd.poly(bladePoly).fill({ color: palette.core, alpha: alphaMult })
+        .stroke({ width: 2.5 * scale, color: palette.outline, alpha: alphaMult, join: 'round' });
+      // Spiked pauldrons
+      bd.poly([
+        chest.x - 20 * scale, chest.y - 6 * scale,
+        chest.x - 24 * scale, chest.y - 22 * scale,
+        chest.x - 8 * scale, chest.y - 11 * scale,
+      ]).fill({ color: palette.core, alpha: alphaMult }).stroke({ width: 2 * scale, color: palette.outline, alpha: alphaMult });
+      bd.poly([
+        chest.x + 20 * scale, chest.y - 6 * scale,
+        chest.x + 24 * scale, chest.y - 22 * scale,
+        chest.x + 8 * scale, chest.y - 11 * scale,
+      ]).fill({ color: palette.core, alpha: alphaMult }).stroke({ width: 2 * scale, color: palette.outline, alpha: alphaMult });
+      // Slotted executioner visor
+      bd.moveTo(head.x - headR * 0.9, head.y + 1 * scale).lineTo(head.x + headR * 0.9, head.y + 1 * scale)
+        .stroke({ width: 2.6 * scale, color: palette.eye, alpha: alphaMult });
+      break;
+    }
+    case 'pressure_sniper': {
+      // Long amber rail-crossbow held across hands + glowing targeting monocular
+      const bx = handL.x + facing * 34 * scale;
+      const by = handL.y - 2 * scale;
+      bd.moveTo(handR.x - facing * 12 * scale, handR.y).lineTo(bx, by)
+        .stroke({ color: palette.bladeHilt, width: 5.5 * scale, alpha: alphaMult, cap: 'round' });
+      bd.moveTo(handL.x, handL.y - 14 * scale).lineTo(handL.x + facing * 12 * scale, handL.y)
+        .lineTo(handL.x, handL.y + 14 * scale)
+        .stroke({ color: palette.outline, width: 2.8 * scale, alpha: alphaMult, join: 'round' });
+      gl.circle(head.x + facing * headR * 0.55, head.y - 1 * scale, 4.2 * scale)
+        .fill({ color: palette.eye, alpha: alphaMult });
+      if (options.sniperAimLine) {
+        const aim = options.sniperAimLine;
+        const lineColor = aim.locked ? 0xef4444 : 0xfbbf24;
+        const pulse = aim.locked ? 0.96 : 0.48 + Math.sin(clock * 28) * 0.25;
+        gl.moveTo(bx, by).lineTo(aim.toX, aim.toY)
+          .stroke({ color: lineColor, width: aim.locked ? 5.5 : 2.8, alpha: pulse * 0.42 * alphaMult, cap: 'round' });
+        gl.moveTo(bx, by).lineTo(aim.toX, aim.toY)
+          .stroke({ color: aim.locked ? 0xfef08a : 0xfde68a, width: aim.locked ? 2.2 : 1.4, alpha: pulse * alphaMult, cap: 'round' });
+        const r = (aim.locked ? 13 : 18 - aim.progress * 6) * scale;
+        gl.poly([aim.toX, aim.toY - r, aim.toX + r, aim.toY, aim.toX, aim.toY + r, aim.toX - r, aim.toY])
+          .stroke({ color: lineColor, width: 2.4, alpha: pulse * alphaMult });
+      }
+      break;
+    }
+    case 'frost_hunter': {
+      // Long crystalline ice spear on Right Hand + jagged frost crest + orbiting diamond
+      const dx = handR.x - elbowR.x;
+      const dy = handR.y - elbowR.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+      const backX = handR.x - ux * 28 * scale;
+      const backY = handR.y - uy * 28 * scale;
+      const tipX = handR.x + ux * 64 * scale;
+      const tipY = handR.y + uy * 64 * scale;
+      bd.moveTo(backX, backY).lineTo(tipX - ux * 16 * scale, tipY - uy * 16 * scale)
+        .stroke({ color: palette.bladeHilt, width: 3.8 * scale, alpha: alphaMult, cap: 'round' });
+      gl.poly([
+        tipX, tipY,
+        tipX - ux * 22 * scale + nx * 8 * scale, tipY - uy * 22 * scale + ny * 8 * scale,
+        tipX - ux * 22 * scale - nx * 8 * scale, tipY - uy * 22 * scale - ny * 8 * scale,
+      ]).fill({ color: palette.outline, alpha: 0.92 * alphaMult })
+        .stroke({ color: palette.slashCore, width: 1.8 * scale, alpha: alphaMult });
+      bd.poly([
+        head.x - headR * 0.6, head.y - headR * 0.65,
+        head.x, head.y - headR * 1.65,
+        head.x + headR * 0.6, head.y - headR * 0.65,
+      ]).fill({ color: palette.outline, alpha: 0.9 * alphaMult });
+      const oa = clock * 3.6;
+      const ox = chest.x + Math.cos(oa) * 20 * scale;
+      const oy = chest.y - 8 * scale + Math.sin(oa) * 8 * scale;
+      gl.poly([ox, oy - 5 * scale, ox + 4 * scale, oy, ox, oy + 5 * scale, ox - 4 * scale, oy])
+        .fill({ color: palette.slashCore, alpha: 0.9 * alphaMult });
+      break;
+    }
+    case 'trap_setter': {
+      // Curved jagged snare sickle + trap lantern on hip + coil ring on back
+      const hx = handR.x;
+      const hy = handR.y;
+      bd.moveTo(hx, hy).quadraticCurveTo(hx + facing * 26 * scale, hy - 18 * scale, hx + facing * 12 * scale, hy - 34 * scale)
+        .stroke({ color: palette.outline, width: 3.5 * scale, alpha: alphaMult, cap: 'round' });
+      gl.circle(joints.hip.x - facing * 14 * scale, joints.hip.y - 2 * scale, 6 * scale)
+        .fill({ color: palette.glow, alpha: 0.4 * alphaMult })
+        .stroke({ color: palette.outline, width: 2 * scale, alpha: alphaMult });
+      bd.circle(chest.x - facing * 15 * scale, chest.y - 4 * scale, 10 * scale)
+        .stroke({ color: palette.bladeEdge, width: 2.2 * scale, alpha: 0.85 * alphaMult });
+      break;
+    }
+    case 'mutant_cocoon': {
+      if (options.mutantForm === 'predator') {
+        // Bio-violet dual scythe claws + flared dorsal spines
+        for (const [hand, elbow] of [[handR, elbowR], [handL, elbowL]] as const) {
+          const dx = hand.x - elbow.x;
+          const dy = hand.y - elbow.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len;
+          const uy = dy / len;
+          gl.moveTo(hand.x, hand.y)
+            .quadraticCurveTo(hand.x + ux * 24 * scale + facing * 10 * scale, hand.y + uy * 24 * scale - 10 * scale, hand.x + ux * 42 * scale, hand.y + uy * 42 * scale)
+            .stroke({ color: palette.outline, width: 4.2 * scale, alpha: 0.95 * alphaMult, cap: 'round' });
+        }
+        for (let s = 0; s < 3; s++) {
+          const sx = chest.x - facing * (10 + s * 6) * scale;
+          const sy = chest.y - (8 - s * 10) * scale;
+          bd.poly([sx, sy, sx - facing * 14 * scale, sy - 10 * scale, sx - facing * 2 * scale, sy + 6 * scale])
+            .fill({ color: palette.outline, alpha: 0.9 * alphaMult });
+        }
+        gl.circle(head.x + facing * 5 * scale, head.y - 1 * scale, 4.4 * scale).fill({ color: 0xfef08a, alpha: alphaMult });
+      } else {
+        // Thick armored carapace shell enclosing chest/shoulders with glowing fissure lines
+        const shell = [
+          chest.x - 24 * scale, chest.y - 16 * scale,
+          chest.x, chest.y - 26 * scale,
+          chest.x + 24 * scale, chest.y - 16 * scale,
+          chest.x + 26 * scale, chest.y + 18 * scale,
+          chest.x, chest.y + 28 * scale,
+          chest.x - 26 * scale, chest.y + 18 * scale,
+        ];
+        gl.poly(shell).stroke({ width: 7 * scale, color: palette.glow, alpha: 0.34 * alphaMult, join: 'round' });
+        bd.poly(shell).fill({ color: palette.core, alpha: alphaMult })
+          .stroke({ width: 2.8 * scale, color: palette.outline, alpha: alphaMult, join: 'round' });
+        gl.moveTo(chest.x - 10 * scale, chest.y - 12 * scale).lineTo(chest.x + 4 * scale, chest.y + 2 * scale).lineTo(chest.x - 8 * scale, chest.y + 16 * scale)
+          .stroke({ width: 2.2 * scale, color: palette.eye, alpha: 0.9 * alphaMult });
+      }
       break;
     }
     case 'shield': {

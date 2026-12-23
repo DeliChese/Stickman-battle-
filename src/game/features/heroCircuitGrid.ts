@@ -26,7 +26,10 @@ export type CircuitNodeId =
   | 'v_3d'
   | 'v_3e'
   | 'v_3f'
-  | 'v_4'
+  | 'v_4a'
+  | 'v_4b'
+  | 'v_4c'
+  | 'v_4d'
   // Axis 2 (East · Xanh Lam): Huyền Thuật (Kỹ Năng & Phép)
   | 'o_1'
   | 'o_2a'
@@ -41,7 +44,10 @@ export type CircuitNodeId =
   | 'o_3d'
   | 'o_3e'
   | 'o_3f'
-  | 'o_4'
+  | 'o_4a'
+  | 'o_4b'
+  | 'o_4c'
+  | 'o_4d'
   // Axis 3 (South · Ngọc Lục): Bất Khuất (Sinh Tồn & Phản Đòn)
   | 'b_1'
   | 'b_2a'
@@ -56,7 +62,10 @@ export type CircuitNodeId =
   | 'b_3d'
   | 'b_3e'
   | 'b_3f'
-  | 'b_4'
+  | 'b_4a'
+  | 'b_4b'
+  | 'b_4c'
+  | 'b_4d'
   // Axis 4 (West · Vàng Kim): Thân Pháp (Tốc Độ & Cơ Động)
   | 'g_1'
   | 'g_2a'
@@ -71,7 +80,10 @@ export type CircuitNodeId =
   | 'g_3d'
   | 'g_3e'
   | 'g_3f'
-  | 'g_4'
+  | 'g_4a'
+  | 'g_4b'
+  | 'g_4c'
+  | 'g_4d'
   // PvE Tactical Axes (Thích Ứng · Phản Kích · Chinh Phạt)
   | 'a_1'
   | 'a_2a'
@@ -217,7 +229,7 @@ export const SPECIALIZATION_MATERIAL_ASSETS = Object.freeze({
   rubies: '/assets/materials/crimson_ruby.jpg',
 });
 
-export const CIRCUIT_CORE_LIMIT = 12;
+export const CIRCUIT_CORE_LIMIT = 24;
 export const CIRCUIT_TACTIC_LIMIT = 5;
 export const CIRCUIT_MAX_POINTS = CIRCUIT_CORE_LIMIT + CIRCUIT_TACTIC_LIMIT;
 /** Starters are strictly 0 — players must unlock Map 5 Normal or Hardcore Map 3+. */
@@ -345,6 +357,52 @@ const LEGACY_NODE_ID_MAP: Record<string, CircuitNodeId> = {
   h_bo: 'b_2a',
   h_ov: 'g_2d',
 };
+
+function resolveLegacyApexCandidates(rawId: string): CircuitNodeId[] | null {
+  if (rawId === 'v_4') return ['v_4a', 'v_4b', 'v_4c', 'v_4d'];
+  if (rawId === 'o_4') return ['o_4a', 'o_4b', 'o_4c', 'o_4d'];
+  if (rawId === 'b_4') return ['b_4a', 'b_4b', 'b_4c', 'b_4d'];
+  if (rawId === 'g_4') return ['g_4a', 'g_4b', 'g_4c', 'g_4d'];
+  return null;
+}
+
+function resolveLegacyNodeId(
+  rawId: string,
+  contextIds: ReadonlySet<string>
+): CircuitNodeId | null {
+  if (rawId === 'v_4') {
+    if (contextIds.has('v_3a') || contextIds.has('v_3c')) return 'v_4a';
+    if (contextIds.has('v_3b')) return 'v_4b';
+    if (contextIds.has('v_3d')) return 'v_4c';
+    if (contextIds.has('v_3e') || contextIds.has('v_3f')) return 'v_4d';
+    return 'v_4a';
+  }
+  if (rawId === 'o_4') {
+    if (contextIds.has('o_3a') || contextIds.has('o_3b')) return 'o_4a';
+    if (contextIds.has('o_3c')) return 'o_4b';
+    if (contextIds.has('o_3d')) return 'o_4c';
+    if (contextIds.has('o_3e') || contextIds.has('o_3f')) return 'o_4d';
+    return 'o_4a';
+  }
+  if (rawId === 'b_4') {
+    if (contextIds.has('b_3b') || contextIds.has('b_3c')) return 'b_4a';
+    if (contextIds.has('b_3a')) return 'b_4b';
+    if (contextIds.has('b_3d')) return 'b_4c';
+    if (contextIds.has('b_3e') || contextIds.has('b_3f')) return 'b_4d';
+    return 'b_4a';
+  }
+  if (rawId === 'g_4') {
+    if (contextIds.has('g_3a') || contextIds.has('g_3d')) return 'g_4a';
+    if (contextIds.has('g_3b')) return 'g_4b';
+    if (contextIds.has('g_3c')) return 'g_4c';
+    if (contextIds.has('g_3e') || contextIds.has('g_3f')) return 'g_4d';
+    return 'g_4a';
+  }
+  const migrated = LEGACY_NODE_ID_MAP[rawId] ?? rawId;
+  return Object.prototype.hasOwnProperty.call(CIRCUIT_NODE_BY_ID, migrated)
+    ? (migrated as CircuitNodeId)
+    : null;
+}
 
 const COST_T1: CircuitNodeCost = Object.freeze({ cores: 3, rubies: 2, souls: 500 });
 const COST_T2: CircuitNodeCost = Object.freeze({ cores: 4, rubies: 3, souls: 950 });
@@ -559,16 +617,56 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effects: { trueDamageChance: 0.14, atkPct: 0.08, hpPct: -0.06 },
   }),
   Object.freeze({
-    id: 'v_4',
+    id: 'v_4a',
     axis: 'vanguard',
     tier: 4,
-    requiresAny: Object.freeze(['v_3a', 'v_3b', 'v_3c', 'v_3d', 'v_3e', 'v_3f'] as const),
-    name: 'Đỉnh Chiến Ý: Hủy Diệt',
+    branch: 'a',
+    requiresAny: Object.freeze(['v_3a', 'v_3c'] as const),
+    name: 'Đỉnh Chiến Ý: Tuyệt Mệnh Bạo Kích',
     pointCost: 3,
     cost: COST_T4,
-    effectLines: ['+11% ATK', '+6% CRIT', '+10% ST Kỹ Năng'],
-    tradeoffLine: 'Đánh đổi: -6 Giáp & -7% Max HP',
-    effects: { atkPct: 0.11, critRate: 0.06, skillDmgPct: 0.1, armor: -6, hpPct: -0.07 },
+    effectLines: ['+10% ATK', '+8% CRIT', '+22% ST CRIT'],
+    tradeoffLine: 'Đánh đổi: -7% Max HP & -5 Giáp',
+    effects: { atkPct: 0.10, critRate: 0.08, critDamage: 0.22, hpPct: -0.07, armor: -5 },
+  }),
+  Object.freeze({
+    id: 'v_4b',
+    axis: 'vanguard',
+    tier: 4,
+    branch: 'b',
+    requires: 'v_3b',
+    name: 'Đỉnh Chiến Ý: Toái Giáp Thiên Uy',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+16% Xuyên Giáp', '+24% Phá Giáp Thế', '+8% ATK'],
+    tradeoffLine: 'Đánh đổi: -6% Tốc Chạy',
+    effects: { armorPenPct: 0.16, guardBreakPct: 0.24, atkPct: 0.08, moveSpeedPct: -0.06 },
+  }),
+  Object.freeze({
+    id: 'v_4c',
+    axis: 'vanguard',
+    tier: 4,
+    branch: 'd',
+    requires: 'v_3d',
+    name: 'Đỉnh Chiến Ý: Khai Thiên Sát Chiêu',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+16% ST Kỹ Năng', '+10% Xuyên Giáp & GP', '+6% ATK'],
+    tradeoffLine: 'Đánh đổi: -6% Tốc Đánh & -5% Max HP',
+    effects: { skillDmgPct: 0.16, armorPenPct: 0.10, magicPenPct: 0.10, atkPct: 0.06, attackSpeedPct: -0.06, hpPct: -0.05 },
+  }),
+  Object.freeze({
+    id: 'v_4d',
+    axis: 'vanguard',
+    tier: 4,
+    branch: 'e',
+    requiresAny: Object.freeze(['v_3e', 'v_3f'] as const),
+    name: 'Đỉnh Chiến Ý: Chân Đạo Cuồng Trảm',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+12% Tốc Đánh', '+14% Tỉ Lệ ST Chuẩn', '+7% ATK'],
+    tradeoffLine: 'Đánh đổi: -7 Giáp & -5% Max HP',
+    effects: { attackSpeedPct: 0.12, trueDamageChance: 0.14, atkPct: 0.07, armor: -7, hpPct: -0.05 },
   }),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -763,22 +861,56 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effects: { openingShieldPct: 0.12, trueDamageChance: 0.1, skillDmgPct: 0.08, moveSpeedPct: -0.06 },
   }),
   Object.freeze({
-    id: 'o_4',
+    id: 'o_4a',
     axis: 'overclock',
     tier: 4,
-    requiresAny: Object.freeze(['o_3a', 'o_3b', 'o_3c', 'o_3d', 'o_3e', 'o_3f'] as const),
-    name: 'Đỉnh Huyền Thuật: Đột Phá Nhịp',
+    branch: 'a',
+    requiresAny: Object.freeze(['o_3a', 'o_3b'] as const),
+    name: 'Đỉnh Huyền Thuật: Vô Tận Luân Hồi',
     pointCost: 3,
     cost: COST_T4,
-    effectLines: ['+9% Giảm Hồi Chiêu', '+14% Tích NL', '+12% ST Kỹ Năng'],
-    tradeoffLine: 'Đánh đổi: -8% Max HP & +1.5% HP khi dùng E/Q',
-    effects: {
-      cdrPct: 0.09,
-      energyGainPct: 0.14,
-      skillDmgPct: 0.12,
-      hpPct: -0.08,
-      skillHpCostPct: 0.015,
-    },
+    effectLines: ['+10% Giảm Hồi Chiêu', '+18% Tích NL', '+8% ST Kỹ Năng'],
+    tradeoffLine: 'Đánh đổi: -7% Max HP & +1.5% HP khi dùng E/Q',
+    effects: { cdrPct: 0.10, energyGainPct: 0.18, skillDmgPct: 0.08, hpPct: -0.07, skillHpCostPct: 0.015 },
+  }),
+  Object.freeze({
+    id: 'o_4b',
+    axis: 'overclock',
+    tier: 4,
+    branch: 'c',
+    requires: 'o_3c',
+    name: 'Đỉnh Huyền Thuật: Lôi Pháp Diệt Ma',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+16% Xuyên GP', '+16% ST Kỹ Năng', '+8% Tích NL'],
+    tradeoffLine: 'Đánh đổi: -7 Giáp Phép & -5% Max HP',
+    effects: { magicPenPct: 0.16, skillDmgPct: 0.16, energyGainPct: 0.08, magicArmor: -7, hpPct: -0.05 },
+  }),
+  Object.freeze({
+    id: 'o_4c',
+    axis: 'overclock',
+    tier: 4,
+    branch: 'd',
+    requires: 'o_3d',
+    name: 'Đỉnh Huyền Thuật: Cấm Huyết Pháp Đế',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+18% ST Kỹ Năng', '+8% Hút Máu', '+6% Giảm Hồi Chiêu'],
+    tradeoffLine: 'Đánh đổi: +3.5% HP khi dùng E/Q',
+    effects: { skillDmgPct: 0.18, lifestealPct: 0.08, cdrPct: 0.06, skillHpCostPct: 0.035 },
+  }),
+  Object.freeze({
+    id: 'o_4d',
+    axis: 'overclock',
+    tier: 4,
+    branch: 'e',
+    requiresAny: Object.freeze(['o_3e', 'o_3f'] as const),
+    name: 'Đỉnh Huyền Thuật: Linh Nguyên Hộ Pháp',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+3.5/s Hồi NL/Mana', '+14% Giáp Ảo Khởi Trận', '+10% Tỉ Lệ ST Chuẩn'],
+    tradeoffLine: 'Đánh đổi: -6% Tốc Chạy & -5 Giáp',
+    effects: { energyRegenPerSec: 3.5, openingShieldPct: 0.14, trueDamageChance: 0.10, moveSpeedPct: -0.06, armor: -5 },
   }),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -972,23 +1104,56 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effects: { critResistPct: 0.2, hpRegenPctPerSec: 0.011, openingShieldPct: 0.08, attackSpeedPct: -0.05 },
   }),
   Object.freeze({
-    id: 'b_4',
+    id: 'b_4a',
     axis: 'bastion',
     tier: 4,
-    requiresAny: Object.freeze(['b_3a', 'b_3b', 'b_3c', 'b_3d', 'b_3e', 'b_3f'] as const),
-    name: 'Đỉnh Bất Khuất: Thiết Bích',
+    branch: 'a',
+    requiresAny: Object.freeze(['b_3b', 'b_3c'] as const),
+    name: 'Đỉnh Bất Khuất: Cự Thần Thiết Bích',
     pointCost: 3,
     cost: COST_T4,
-    effectLines: ['+12% Max HP', '+10 Giáp', '+10 Giáp Phép', '+8% Phản ST'],
+    effectLines: ['+15% Max HP', '+12 Giáp', '+12 Giáp Phép', '+10% Khiên Khởi Trận'],
     tradeoffLine: 'Đánh đổi: -6% Tốc Chạy & -5% Tốc Đánh',
-    effects: {
-      hpPct: 0.12,
-      armor: 10,
-      magicArmor: 10,
-      reflectPct: 0.08,
-      moveSpeedPct: -0.06,
-      attackSpeedPct: -0.05,
-    },
+    effects: { hpPct: 0.15, armor: 12, magicArmor: 12, openingShieldPct: 0.10, moveSpeedPct: -0.06, attackSpeedPct: -0.05 },
+  }),
+  Object.freeze({
+    id: 'b_4b',
+    axis: 'bastion',
+    tier: 4,
+    branch: 'b',
+    requires: 'b_3a',
+    name: 'Đỉnh Bất Khuất: Kim Cang Phản Phệ',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+30% Phá Giáp Phản Đòn', '+8 NL khi Phản Đòn', '+10% Phản ST', '+8 Giáp'],
+    tradeoffLine: 'Đánh đổi: -5% ATK',
+    effects: { deflectPostureBonusPct: 0.30, deflectEnergyBonus: 8, reflectPct: 0.10, armor: 8, atkPct: -0.05 },
+  }),
+  Object.freeze({
+    id: 'b_4c',
+    axis: 'bastion',
+    tier: 4,
+    branch: 'd',
+    requires: 'b_3d',
+    name: 'Đỉnh Bất Khuất: Bất Diệt Huyết Tâm',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+12% Hồi Máu khi Hạ', '+7% Hút Máu', '+1.0%/s Hồi Máu'],
+    tradeoffLine: 'Đánh đổi: -6% CRIT',
+    effects: { killHealPct: 0.12, lifestealPct: 0.07, hpRegenPctPerSec: 0.01, critRate: -0.06 },
+  }),
+  Object.freeze({
+    id: 'b_4d',
+    axis: 'bastion',
+    tier: 4,
+    branch: 'e',
+    requiresAny: Object.freeze(['b_3e', 'b_3f'] as const),
+    name: 'Đỉnh Bất Khuất: Bất Động Minh Vương',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+20% Chống Sốc ST', '+22% Chống CRIT', '+24% Kháng Choáng'],
+    tradeoffLine: 'Đánh đổi: -5% ATK & -5% Tốc Đánh',
+    effects: { burstMitigationPct: 0.20, critResistPct: 0.22, stunResistPct: 0.24, atkPct: -0.05, attackSpeedPct: -0.05 },
   }),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1173,29 +1338,62 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
     effects: { trueDamageChance: 0.12, energyRegenPerSec: 2.0, attackSpeedPct: 0.08, magicArmor: -6 },
   }),
   Object.freeze({
-    id: 'g_4',
+    id: 'g_4a',
     axis: 'agility',
     tier: 4,
-    requiresAny: Object.freeze(['g_3a', 'g_3b', 'g_3c', 'g_3d', 'g_3e', 'g_3f'] as const),
-    name: 'Đỉnh Thân Pháp: Vô Ảnh',
+    branch: 'a',
+    requiresAny: Object.freeze(['g_3a', 'g_3d'] as const),
+    name: 'Đỉnh Thân Pháp: Ảnh Kiếm Cuồng Phong',
     pointCost: 3,
     cost: COST_T4,
-    effectLines: ['+12% Tốc Đánh', '+26 Tốc Chạy', '+12% Tốc Né', '+6% CRIT'],
-    tradeoffLine: 'Đánh đổi: -8 Giáp & -6% Max HP',
-    effects: {
-      attackSpeedPct: 0.12,
-      moveSpeedFlat: 26,
-      dodgeSpeedPct: 0.12,
-      critRate: 0.06,
-      armor: -8,
-      hpPct: -0.06,
-    },
+    effectLines: ['+14% Tốc Đánh', '+9% CRIT', '+12% Phá Giáp Thế'],
+    tradeoffLine: 'Đánh đổi: -7 Giáp & -5% Max HP',
+    effects: { attackSpeedPct: 0.14, critRate: 0.09, guardBreakPct: 0.12, armor: -7, hpPct: -0.05 },
+  }),
+  Object.freeze({
+    id: 'g_4b',
+    axis: 'agility',
+    tier: 4,
+    branch: 'b',
+    requires: 'g_3b',
+    name: 'Đỉnh Thân Pháp: Lưu Quang Vô Ảnh',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+32 Tốc Chạy', '+18% Tốc Né', '+8% Giảm Hồi Chiêu'],
+    tradeoffLine: 'Đánh đổi: -7% Max HP',
+    effects: { moveSpeedFlat: 32, dodgeSpeedPct: 0.18, cdrPct: 0.08, hpPct: -0.07 },
+  }),
+  Object.freeze({
+    id: 'g_4c',
+    axis: 'agility',
+    tier: 4,
+    branch: 'c',
+    requires: 'g_3c',
+    name: 'Đỉnh Thân Pháp: Huyết Ảnh Quỷ Bộ',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+9% Hút Máu', '+22 Tốc Chạy', '+12% Tốc Né', '+6% ATK'],
+    tradeoffLine: 'Đánh đổi: -7 Giáp & -5 Giáp Phép',
+    effects: { lifestealPct: 0.09, moveSpeedFlat: 22, dodgeSpeedPct: 0.12, atkPct: 0.06, armor: -7, magicArmor: -5 },
+  }),
+  Object.freeze({
+    id: 'g_4d',
+    axis: 'agility',
+    tier: 4,
+    branch: 'e',
+    requiresAny: Object.freeze(['g_3e', 'g_3f'] as const),
+    name: 'Đỉnh Thân Pháp: Hư Ảnh Xuyên Tâm',
+    pointCost: 3,
+    cost: COST_T4,
+    effectLines: ['+24% Kháng Choáng', '+14% Tỉ Lệ ST Chuẩn', '+2.4/s Hồi NL/Mana'],
+    tradeoffLine: 'Đánh đổi: -6 Giáp Phép & -5% Max HP',
+    effects: { stunResistPct: 0.24, trueDamageChance: 0.14, energyRegenPerSec: 2.4, magicArmor: -6, hpPct: -0.05 },
   }),
 
   // ═══════════════════════════════════════════════════════════════════════════
   // PvE TACTICAL AXES (Only active in PvE modes — separate 5-point budget)
   // ═══════════════════════════════════════════════════════════════════════════
-  tactic('a_1', 'adapt', 'Hộ Thể', 'Giảm 10% sát thương thiên tai và hiểm họa bản đồ 6–8.'),
+  tactic('a_1', 'adapt', 'Hộ Thể', 'Giảm 10% sát thương thiên tai và hiểm họa môi trường trong PvE.'),
   tactic('a_2a', 'adapt', 'Tĩnh Khí', 'Giảm 30% năng lượng hoặc mana mất do thiên tai.', 'a_1'),
   tactic('a_2b', 'adapt', 'Sinh Tồn', 'Dưới 40% máu, Hộ Thể giảm tổng cộng 25% sát thương.', 'a_1'),
   tactic('c_1', 'counter', 'Hồi Khí', 'Né hoàn hảo nhận thêm 3 năng lượng, một lần mỗi lượt né.'),
@@ -1323,8 +1521,13 @@ function cleanBoard(raw: unknown): HeroCircuitState {
 
   const candidateIds = Array.isArray(obj.unlockedNodes) ? obj.unlockedNodes : [];
   const mapped: CircuitNodeId[] = [];
+  const legacyApexQueue: string[] = [];
   for (const rawId of candidateIds) {
     if (typeof rawId !== 'string') continue;
+    if (resolveLegacyApexCandidates(rawId)) {
+      legacyApexQueue.push(rawId);
+      continue;
+    }
     const migrated = LEGACY_NODE_ID_MAP[rawId] ?? rawId;
     if (Object.prototype.hasOwnProperty.call(CIRCUIT_NODE_BY_ID, migrated)) {
       mapped.push(migrated as CircuitNodeId);
@@ -1337,18 +1540,30 @@ function cleanBoard(raw: unknown): HeroCircuitState {
   let core = 0;
   let tactical = 0;
 
-  for (const id of ordered) {
-    if (seen.has(id)) continue;
+  const tryAccept = (id: CircuitNodeId): boolean => {
+    if (seen.has(id)) return false;
     const def = CIRCUIT_NODE_BY_ID[id];
-    if (!areNodePrerequisitesMet(def, seen)) continue;
-    if (def.exclusiveWith && seen.has(def.exclusiveWith)) continue;
+    if (!areNodePrerequisitesMet(def, seen)) return false;
+    if (def.exclusiveWith && seen.has(def.exclusiveWith)) return false;
     if (def.tactical ? tactical + def.pointCost > CIRCUIT_TACTIC_LIMIT : core + def.pointCost > CIRCUIT_CORE_LIMIT) {
-      continue;
+      return false;
     }
     seen.add(id);
     accepted.push(id);
     if (def.tactical) tactical += def.pointCost;
     else core += def.pointCost;
+    return true;
+  };
+
+  for (const id of ordered) tryAccept(id);
+
+  // Resolve legacy single-apex IDs (v_4/o_4/b_4/g_4) against actually accepted Tier-3 nodes
+  for (const rawApex of legacyApexQueue) {
+    const candidates = resolveLegacyApexCandidates(rawApex);
+    if (!candidates) continue;
+    for (const cand of candidates) {
+      if (tryAccept(cand)) break;
+    }
   }
 
   return { unlockedNodes: accepted, resetCount };
@@ -1356,15 +1571,26 @@ function cleanBoard(raw: unknown): HeroCircuitState {
 
 export function getHeroOwnedCircuitNodes(state?: HeroCircuitState | null): CircuitNodeId[] {
   if (!state) return [];
+  const contextIds = new Set<string>();
+  const collectContext = (list?: readonly unknown[]) => {
+    if (!Array.isArray(list)) return;
+    for (const rawId of list) {
+      if (typeof rawId !== 'string') continue;
+      contextIds.add(LEGACY_NODE_ID_MAP[rawId] ?? rawId);
+    }
+  };
+  collectContext(state.ownedNodes);
+  collectContext(state.unlockedNodes);
+  if (Array.isArray(state.presets)) {
+    for (const preset of state.presets) collectContext(preset);
+  }
   const owned = new Set<string>();
   const addList = (list?: readonly unknown[]) => {
     if (!Array.isArray(list)) return;
     for (const rawId of list) {
       if (typeof rawId !== 'string') continue;
-      const migrated = LEGACY_NODE_ID_MAP[rawId] ?? rawId;
-      if (Object.prototype.hasOwnProperty.call(CIRCUIT_NODE_BY_ID, migrated)) {
-        owned.add(migrated);
-      }
+      const resolved = resolveLegacyNodeId(rawId, contextIds);
+      if (resolved) owned.add(resolved);
     }
   };
   addList(state.ownedNodes);
@@ -1403,9 +1629,20 @@ export function circuitLibraryFromSave(
   raw: unknown,
   heroes: Partial<Record<CharacterId, HeroCircuitState>>
 ): CircuitNodeId[] {
-  const owned = new Set<string>(Array.isArray(raw) ? raw.map((id) => LEGACY_NODE_ID_MAP[String(id)] ?? String(id)) : []);
+  const heroOwnedAll = new Set<string>();
   for (const state of Object.values(heroes)) {
-    for (const id of getHeroOwnedCircuitNodes(state)) owned.add(id);
+    for (const id of getHeroOwnedCircuitNodes(state)) heroOwnedAll.add(id);
+  }
+  const rawList = Array.isArray(raw) ? raw : [];
+  const contextIds = new Set<string>(heroOwnedAll);
+  for (const item of rawList) {
+    const s = String(item);
+    contextIds.add(LEGACY_NODE_ID_MAP[s] ?? s);
+  }
+  const owned = new Set<string>(heroOwnedAll);
+  for (const item of rawList) {
+    const resolved = resolveLegacyNodeId(String(item), contextIds);
+    if (resolved) owned.add(resolved);
   }
   return CIRCUIT_NODES.filter((n) => owned.has(n.id)).map((n) => n.id);
 }

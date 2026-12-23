@@ -15,7 +15,7 @@ import { BESTIARY_CATALOG, NECRO_SUMMONER_PALETTE, CRYOMANCER_ENEMY_PALETTE, BER
 import { computeCursedBoonMods, ARENA_MODIFIERS } from './expeditionMode';
 import { rollRelicChoices } from './relicsAndSave';
 import { ExpeditionNodeView, EnemyArchetype } from '../types';
-import { computeStageTerrainSeed } from './terrainGenerator';
+import { computeStageTerrainSeed, expansionSeed } from './terrainGenerator';
 import { EXPEDITION_HAZARD_COMBOS } from './expeditionMutations';
 import { ECLIPSE_BOSS_PROFILE, BOSS_PROFILES, SHIELD_ENEMY_PALETTE, RANGER_ENEMY_PALETTE } from './enemiesAndBosses';
 import { generateBossLoadout } from './gearEngine';
@@ -31,6 +31,9 @@ export function expRt_activateExpansionStage(eng: StickmanGameEngine, mapId: Exp
   eng.activeExpansionMap = config;
   eng.activeExpansionStage = stage;
   eng.activeExpansionMode = effectiveMode;
+  // Nine digits, directly reusable in the seed field. Never borrow the previous theme.
+  eng.campaignCustomSeed ??= 100000000 + Math.floor(Math.random() * 900000000);
+  eng.arena.setExpansionBackdrop(mapId, expansionSeed(eng.campaignCustomSeed, `sky/${mapId}/${stage}`));
   eng.expansionVictory = null;
   const viewportWidth = eng.app?.screen.width ?? 1280;
   const startX = clampWideMapEntityX(240, config.worldWidth);
@@ -144,6 +147,7 @@ export function expRt_resolveExpansionStageVictory(eng: StickmanGameEngine, mapI
   });
   summary.materialDrop = expDrop;
   eng.expansionVictory = summary;
+  eng.spawnVortex.clear();
   eng.circuitCores += expDrop.cores;
   eng.crimsonRubies += expDrop.rubies;
   eng.runMaterialDrop = {
@@ -281,7 +285,15 @@ export function expRt_spawnExpansionTriggerZone(eng: StickmanGameEngine, zone: T
     const spawnKey = campaignEnemyKey(zone.id, index);
     if (eng.campaignJourney.active && eng.campaignJourney.defeatedKeys.has(spawnKey)) continue;
     const clampedX = clampWideMapEntityX(spec.spawnX, eng.activeExpansionMap?.worldWidth ?? eng.arena.arenaRight);
-    const lateEnemy = spec.archetype === 'slag_guard' || spec.archetype === 'void_archer'
+    const lateEnemy = (
+      spec.archetype === 'slag_guard' ||
+      spec.archetype === 'void_archer' ||
+      spec.archetype === 'armor_breaker' ||
+      spec.archetype === 'pressure_sniper' ||
+      spec.archetype === 'frost_hunter' ||
+      spec.archetype === 'trap_setter' ||
+      spec.archetype === 'mutant_cocoon'
+    )
       ? BESTIARY_CATALOG[spec.archetype] : undefined;
     const baseHp = lateEnemy?.baseStats.hp ?? (spec.isBoss ? 720 : 210);
     const baseArmor = lateEnemy?.baseStats.armor ?? (spec.isBoss ? 48 : 22);
@@ -312,6 +324,26 @@ export function expRt_spawnExpansionTriggerZone(eng: StickmanGameEngine, zone: T
         getDefaultTraitsForArchetype(spec.archetype, spec.isBoss, eng.activeExpansionMap ? eng.activeExpansionMode : eng.runDifficulty)
       );
     }
+  }
+  if (eng.activeExpansionMap && !eng.coopCombat?.isGuestActive()) {
+    const areaLeft = eng.campaignJourney.active
+      ? (eng.campaignJourney.gates.filter((g) => g.state === 'open').at(-1)?.x ?? 0)
+      : 0;
+    const areaRight = eng.campaignJourney.active
+      ? (eng.campaignJourney.nextGate?.x ?? eng.activeExpansionMap.worldWidth)
+      : eng.activeExpansionMap.worldWidth;
+    eng.spawnVortex.tryScheduleExpansionZoneVortex({
+      zoneId: zone.id,
+      zoneIndex: zone.index,
+      mapNumber: eng.activeExpansionMap.mapNumber,
+      stage: eng.activeExpansionStage,
+      seed: eng.campaignCustomSeed ?? 1,
+      areaLeft,
+      areaRight,
+      groundY: eng.arena.groundY,
+      checkpointX: eng.campaignJourney.checkpoint?.x ?? eng.player.x,
+      playerX: eng.player.x,
+    });
   }
   eng.pushEvent('wave', zone.label);
 }

@@ -1,3 +1,5 @@
+import type { ExpansionMapId } from '../types/mapExpansion';
+import { EXPANSION_PALETTES } from './render/expansionBackdrop';
 import { Container, Graphics } from 'pixi.js';
 import obsidianFoundryBg from '../assets/images/obsidian_foundry_arena_1797435629451.jpg';
 import astralVoidSpireBg from '../assets/images/astral_void_spire_arena_1797435629784.jpg';
@@ -94,7 +96,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     particleStyle: 'ash',
     tierSummary: 'Sàn rộng 124m rãnh rèn · 0 bệ lơ lửng',
     pillarEffectSummary: 'Vạc dung nham vỡ tạo vũng lửa 5.5s',
-    hazardSummary: '2 hố dung nham nắp cầu thép sập + băng chuyền · Động Đất 14s (nhảy né!) & Khói lò rèn',
+    hazardSummary: '2 hố dung nham nắp cầu thép sập + băng chuyền · Động Đất 14s (nhảy né choáng!) & Khói lò rèn',
     jumpPadSummary: 'Dung nham hất tung người & quái lên không trung',
     movingPlatformSummary: '4 đoạn băng chuyền mặt sàn hướng về hố lửa',
     explosivePropSummary: 'Lõi Dung Nham nổ tạo vũng lửa',
@@ -136,6 +138,7 @@ export class ArenaScene {
   private readonly floorLayer = new Graphics();
   private readonly emberLayer = new Graphics();
 
+  private expansion: ExpansionMapId | null = null;
   private theme: ArenaThemeMeta = ARENA_THEMES[0];
   private embers: AmbientEmber[] = [];
   private stoneSteps: readonly AodawaStoneStep[] = [];
@@ -207,7 +210,15 @@ export class ArenaScene {
     return this.theme;
   }
 
+  public setExpansionBackdrop(id: ExpansionMapId, seed: number): void {
+    this.expansion = id;
+    this.emberLayer.blendMode = 'add';
+    this.parallax.setTheme(id, seed);
+    this.drawFloor();
+  }
+
   public setTheme(themeId: ArenaThemeId): void {
+    this.expansion = null;
     const found = ARENA_THEMES.find((t) => t.id === themeId) ?? ARENA_THEMES[0];
     this.theme = found;
     this.emberLayer.blendMode = found.id === 'sakura_ruins' ? 'normal' : 'add';
@@ -243,7 +254,7 @@ export class ArenaScene {
   private drawFloor(): void {
     const fl = this.floorLayer;
     fl.clear();
-    const isDaytimeSakura = this.theme.id === 'sakura_ruins';
+    const isDaytimeSakura = !this.expansion && this.theme.id === 'sakura_ruins';
     const key = this.detailedFloorEnabled ? this.detailThemeKey : this.theme.id;
     const lineCol =
       key === 'map6'
@@ -476,14 +487,22 @@ export class ArenaScene {
 
     const g = this.emberLayer;
     g.clear();
-    const style = this.theme.particleStyle;
+    const palette = this.expansion && EXPANSION_PALETTES[this.expansion];
+    const style = palette?.particleStyle ?? this.theme.particleStyle;
     const isPetal = style === 'petal';
     const isSpark = style === 'spark';
     const isStar = style === 'star';
     const isAsh = style === 'ash';
 
     for (const e of this.embers) {
-      if (isPetal) {
+      if (style === 'snow') {
+        e.x += (Math.sin(clock + e.phase) * 22 - 16) * dt;
+        e.y += (34 + e.size * 7) * dt;
+        if (e.y > this.groundY || e.x < this.arenaLeft) {
+          e.y = -40;
+          e.x = this.arenaLeft + Math.random() * (this.arenaRight - this.arenaLeft);
+        }
+      } else if (isPetal) {
         // Daytime cherry blossom petals & drifting grass/leaf blades carried by warm breeze
         e.x += (Math.sin(clock * 1.4 + e.phase) * 34 + 28) * dt;
         e.y += (24 + e.size * 6) * dt;
@@ -513,7 +532,7 @@ export class ArenaScene {
       }
 
       if (Math.abs(e.x - cameraX) > halfWidth + 20) continue;
-      const col = this.theme.emberColors[e.colorIdx];
+      const col = palette ? (e.colorIdx ? palette.mist : palette.light) : this.theme.emberColors[e.colorIdx];
       const twinkle = 0.45 + 0.55 * Math.sin(clock * 5 + e.phase);
       if (isPetal) {
         if (e.colorIdx === 0) {

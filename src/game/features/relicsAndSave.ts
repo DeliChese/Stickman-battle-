@@ -1,3 +1,4 @@
+import { CHARACTER_DEFINITIONS } from '../classes';
 import {
   ArenaThemeId,
   CampaignProgressData,
@@ -48,6 +49,11 @@ import {
   isHeroOwned,
 } from './heroTierSystem';
 import { clampHeroLevel } from './heroProgression';
+import {
+  type SoloPartyPresetSlot,
+  createDefaultPartyPresets,
+  sanitizePartyPresets,
+} from './partyPresets';
 import {
   HeroCircuitState,
   STARTER_CIRCUIT_CORES,
@@ -202,6 +208,9 @@ export interface PersistentSaveData {
   gachaPity: GachaPityState;
   shopRotation: ShopRotationState;
   selectedCharacter: CharacterId;
+  partyReserve?: CharacterId | null;
+  partyPresets?: SoloPartyPresetSlot[];
+  activePartyPresetIndex?: number;
   selectedArena: ArenaThemeId;
   bestWave: number;
   bestBossKills: number;
@@ -242,6 +251,9 @@ export function createDefaultSave(): PersistentSaveData {
     gachaPity: { ...DEFAULT_GACHA_PITY },
     shopRotation: generateShopRotation(0),
     selectedCharacter: STARTER_HERO_ID,
+    partyReserve: null,
+    partyPresets: createDefaultPartyPresets(STARTER_HERO_ID, null),
+    activePartyPresetIndex: 0,
     selectedArena: 'crimson_moon',
     bestWave: 1,
     bestBossKills: 0,
@@ -456,6 +468,50 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
       gachaPity,
       shopRotation,
       selectedCharacter,
+      partyReserve: (() => {
+        const sanitizedReserve =
+          parsed.partyReserve &&
+          parsed.partyReserve !== selectedCharacter &&
+          CHARACTER_DEFINITIONS[parsed.partyReserve]?.playable &&
+          isHeroOwned(parsed.partyReserve, heroLevels, heroCopies, CHARACTER_DEFINITIONS[parsed.partyReserve].tier)
+            ? parsed.partyReserve
+            : null;
+        return sanitizedReserve;
+      })(),
+      partyPresets: (() => {
+        const safeReserve =
+          parsed.partyReserve &&
+          parsed.partyReserve !== selectedCharacter &&
+          CHARACTER_DEFINITIONS[parsed.partyReserve]?.playable &&
+          isHeroOwned(parsed.partyReserve, heroLevels, heroCopies, CHARACTER_DEFINITIONS[parsed.partyReserve].tier)
+            ? parsed.partyReserve
+            : null;
+        return sanitizePartyPresets(
+          parsed.partyPresets,
+          parsed.activePartyPresetIndex,
+          selectedCharacter,
+          safeReserve,
+          heroLevels,
+          heroCopies
+        ).presets;
+      })(),
+      activePartyPresetIndex: (() => {
+        const safeReserve =
+          parsed.partyReserve &&
+          parsed.partyReserve !== selectedCharacter &&
+          CHARACTER_DEFINITIONS[parsed.partyReserve]?.playable &&
+          isHeroOwned(parsed.partyReserve, heroLevels, heroCopies, CHARACTER_DEFINITIONS[parsed.partyReserve].tier)
+            ? parsed.partyReserve
+            : null;
+        return sanitizePartyPresets(
+          parsed.partyPresets,
+          parsed.activePartyPresetIndex,
+          selectedCharacter,
+          safeReserve,
+          heroLevels,
+          heroCopies
+        ).activeIndex;
+      })(),
       selectedArena: (parsed.selectedArena as ArenaThemeId) ?? fallback.selectedArena,
       bestWave: Math.max(1, Math.floor(parsed.bestWave ?? 1)),
       bestBossKills: Math.max(0, Math.floor(parsed.bestBossKills ?? 0)),

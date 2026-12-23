@@ -30,7 +30,7 @@ function member(heroId = 'kazetsu', hp = 75, energy = 80) {
     cooldowns: { attack: 0.3, e: 4, q: 10, dodge: 0.5 } };
 }
 
-function gameFixture(t, mapId = 'map6') {
+function gameFixture(t, mapId = 'map6', party = false) {
   const muted = sound.muted;
   sound.muted = true;
   t.after(() => { sound.muted = muted; });
@@ -39,6 +39,10 @@ function gameFixture(t, mapId = 'map6') {
   game.campaignProgress = sanitizeCampaignProgress({
     clearedStages: Object.fromEntries(CAMPAIGN_MAP_ORDER.map((id) => [id, 15])),
   });
+  if (party) {
+    game.heroLevels.denrai = 1;
+    game.setPartyReserve('denrai');
+  }
   game.expansionProgress.map6_normal_stage = 20;
   game.expansionProgress.map7_normal_stage = 20;
   assert.equal(game.startCampaignStage(mapId, 1, seededGates(mapId)), true);
@@ -279,4 +283,71 @@ test('loading checkpoint ignores hits and simulation; leaving the map clears all
   assert.equal(game.campaignJourneyGraphics.context.instructions.length, 0);
   game.startCampaignStage('crimson_moon', 1);
   assert.equal(game.campaignJourney.active, false);
+});
+
+test('checkpoint recovers both heroes once and restores the second active slot after a wipe', t => {
+  const game = gameFixture(t,'map6',true);
+  game.energy = 75;
+  game.player.hp = game.player.maxHp * 0.8;
+  game.skillECooldown = 4;
+  assert.ok(game.switchPartyHero(2));
+  game.energy = 81;
+  game.player.hp = game.player.maxHp * 0.5;
+  game.skillQCooldown = 3;
+  unlockNextGate(game);
+  assert.equal(game.party.reserve.energy, 95);
+  assert.equal(game.party.reserve.player.hp, game.party.reserve.player.maxHp);
+  const expected = game.player.hp;
+  assert.ok(Math.abs(expected / game.player.maxHp - 0.7) < 1e-6);
+  for (let i=0;i<2;i++) {
+    for (let j=0;j<2;j++) {
+      game.player.hp=0;
+      game.handleCoopOrSoloPlayerDeath();
+    }
+    assert.equal(game.phase,'gameover');
+    game.restartGame();
+    assert.equal(game.characterId,'denrai');
+    assert.equal(game.player.hp,expected);
+    assert.equal(game.energy,81);
+    assert.equal(game.skillQCooldown,3);
+    assert.equal(game.party.reserve.energy,95);
+    assert.equal(game.party.reserve.skillECooldown,4);
+  }
+});
+
+test('a hero already dead before a gate stays dead on opening it and on retry', t => {
+  const game = gameFixture(t,'map7',true);
+  game.player.hp=0;
+  game.handleCoopOrSoloPlayerDeath();
+  unlockNextGate(game);
+  assert.equal(game.party.reserve.player.hp,0);
+  game.player.hp=0;
+  game.handleCoopOrSoloPlayerDeath();
+  game.restartGame();
+  assert.equal(game.characterId,'denrai');
+  assert.equal(game.party.reserve.player.hp,0);
+  assert.equal(game.party.reserve.player.state,'death');
+});
+
+test('late maps replace the classic backdrop and preserve it through scene overrides and retries', t => {
+  const game = gameFixture(t);
+  const sky = game.arena.parallax;
+  const seeds = new Set();
+  for (const id of ['map6','map7','map8']) {
+    game.startCampaignStage(id,1,101);
+    assert.equal(sky.themeId,id);
+    seeds.add(sky.expansionSeed);
+    game.arena.setOverrideScene('enader_city');
+    game.arena.setOverrideScene(null);
+    assert.equal(sky.themeId,id);
+    const seed = sky.expansionSeed;
+    game.phase='gameover';
+    game.restartGame();
+    assert.equal(sky.themeId,id);
+    assert.equal(sky.expansionSeed,seed);
+    assert.equal(game.terrain.currentSeed,0);
+  }
+  assert.equal(seeds.size,3);
+  game.returnToLobby();
+  assert.equal(sky.themeId,game.arenaTheme);
 });

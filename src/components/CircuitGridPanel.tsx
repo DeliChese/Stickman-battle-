@@ -76,90 +76,102 @@ interface CircuitGridPanelProps {
   onClose: () => void;
 }
 
-const BOARD_W = 1600;
-const BOARD_H = 1160;
-const CENTER = { x: 800, y: 580 };
+const BOARD_W = 2640;
+const BOARD_H = 1960;
+const CENTER = { x: 1320, y: 980 };
 
-/** Symmetric 6-branch radial constellation coordinates for 56 core nodes across 4 cardinal axes */
+/** Wide, non-crossing 6-branch radial constellation coordinates for 68 core nodes (including 16 separate Tier-4 apex destinations) */
 const CORE_NODE_POS: Partial<Record<CircuitNodeId, { x: number; y: number }>> = {
   // NORTH — CHIẾN Ý (Crimson)
-  v_1: { x: 800, y: 395 },
-  v_2a: { x: 490, y: 265 },
-  v_2b: { x: 614, y: 250 },
-  v_2c: { x: 738, y: 238 },
-  v_2d: { x: 862, y: 238 },
-  v_2e: { x: 986, y: 250 },
-  v_2f: { x: 1110, y: 265 },
-  v_3a: { x: 390, y: 155 },
-  v_3b: { x: 554, y: 132 },
-  v_3c: { x: 718, y: 118 },
-  v_3d: { x: 882, y: 118 },
-  v_3e: { x: 1046, y: 132 },
-  v_3f: { x: 1210, y: 155 },
-  v_4: { x: 800, y: 48 },
+  v_1: { x: 1320, y: 740 },
+  v_2a: { x: 770, y: 540 },
+  v_2c: { x: 990, y: 520 },
+  v_2b: { x: 1210, y: 505 },
+  v_2d: { x: 1430, y: 505 },
+  v_2e: { x: 1650, y: 520 },
+  v_2f: { x: 1870, y: 540 },
+  v_3a: { x: 680, y: 345 },
+  v_3c: { x: 936, y: 325 },
+  v_3b: { x: 1192, y: 310 },
+  v_3d: { x: 1448, y: 310 },
+  v_3e: { x: 1704, y: 325 },
+  v_3f: { x: 1960, y: 345 },
+  v_4a: { x: 808, y: 140 },
+  v_4b: { x: 1192, y: 115 },
+  v_4c: { x: 1448, y: 115 },
+  v_4d: { x: 1832, y: 140 },
 
   // EAST — HUYỀN THUẬT (Azure)
-  o_1: { x: 1020, y: 580 },
-  o_2a: { x: 1210, y: 340 },
-  o_2b: { x: 1235, y: 436 },
-  o_2c: { x: 1245, y: 532 },
-  o_2d: { x: 1245, y: 628 },
-  o_2e: { x: 1235, y: 724 },
-  o_2f: { x: 1210, y: 820 },
-  o_3a: { x: 1380, y: 275 },
-  o_3b: { x: 1410, y: 397 },
-  o_3c: { x: 1425, y: 519 },
-  o_3d: { x: 1425, y: 641 },
-  o_3e: { x: 1410, y: 763 },
-  o_3f: { x: 1380, y: 885 },
-  o_4: { x: 1545, y: 580 },
+  o_1: { x: 1620, y: 980 },
+  o_2a: { x: 1980, y: 655 },
+  o_2b: { x: 2010, y: 785 },
+  o_2c: { x: 2028, y: 915 },
+  o_2d: { x: 2028, y: 1045 },
+  o_2e: { x: 2010, y: 1175 },
+  o_2f: { x: 1980, y: 1305 },
+  o_3a: { x: 2220, y: 580 },
+  o_3b: { x: 2252, y: 740 },
+  o_3c: { x: 2272, y: 900 },
+  o_3d: { x: 2272, y: 1060 },
+  o_3e: { x: 2252, y: 1220 },
+  o_3f: { x: 2220, y: 1380 },
+  o_4a: { x: 2475, y: 660 },
+  o_4b: { x: 2505, y: 900 },
+  o_4c: { x: 2505, y: 1060 },
+  o_4d: { x: 2475, y: 1300 },
 
   // SOUTH — BẤT KHUẤT (Emerald)
-  b_1: { x: 800, y: 765 },
-  b_2a: { x: 490, y: 895 },
-  b_2b: { x: 614, y: 910 },
-  b_2c: { x: 738, y: 922 },
-  b_2d: { x: 862, y: 922 },
-  b_2e: { x: 986, y: 910 },
-  b_2f: { x: 1110, y: 895 },
-  b_3b: { x: 390, y: 1005 },
-  b_3a: { x: 554, y: 1028 },
-  b_3c: { x: 718, y: 1042 },
-  b_3d: { x: 882, y: 1042 },
-  b_3e: { x: 1046, y: 1028 },
-  b_3f: { x: 1210, y: 1005 },
-  b_4: { x: 800, y: 1112 },
+  b_1: { x: 1320, y: 1220 },
+  b_2a: { x: 770, y: 1420 },
+  b_2c: { x: 990, y: 1440 },
+  b_2b: { x: 1210, y: 1455 },
+  b_2d: { x: 1430, y: 1455 },
+  b_2e: { x: 1650, y: 1440 },
+  b_2f: { x: 1870, y: 1420 },
+  b_3b: { x: 680, y: 1615 },
+  b_3c: { x: 936, y: 1635 },
+  b_3a: { x: 1192, y: 1650 },
+  b_3d: { x: 1448, y: 1650 },
+  b_3e: { x: 1704, y: 1635 },
+  b_3f: { x: 1960, y: 1615 },
+  b_4a: { x: 808, y: 1820 },
+  b_4b: { x: 1192, y: 1845 },
+  b_4c: { x: 1448, y: 1845 },
+  b_4d: { x: 1832, y: 1820 },
 
   // WEST — THÂN PHÁP (Gold)
-  g_1: { x: 580, y: 580 },
-  g_2a: { x: 390, y: 340 },
-  g_2b: { x: 365, y: 436 },
-  g_2c: { x: 355, y: 532 },
-  g_2d: { x: 355, y: 628 },
-  g_2e: { x: 365, y: 724 },
-  g_2f: { x: 390, y: 820 },
-  g_3a: { x: 220, y: 275 },
-  g_3b: { x: 190, y: 397 },
-  g_3c: { x: 175, y: 519 },
-  g_3d: { x: 175, y: 641 },
-  g_3e: { x: 190, y: 763 },
-  g_3f: { x: 220, y: 885 },
-  g_4: { x: 55, y: 580 },
+  g_1: { x: 1020, y: 980 },
+  g_2a: { x: 660, y: 655 },
+  g_2d: { x: 630, y: 785 },
+  g_2b: { x: 612, y: 915 },
+  g_2c: { x: 612, y: 1045 },
+  g_2e: { x: 630, y: 1175 },
+  g_2f: { x: 660, y: 1305 },
+  g_3a: { x: 420, y: 580 },
+  g_3d: { x: 388, y: 740 },
+  g_3b: { x: 368, y: 900 },
+  g_3c: { x: 368, y: 1060 },
+  g_3e: { x: 388, y: 1220 },
+  g_3f: { x: 420, y: 1380 },
+  g_4a: { x: 165, y: 660 },
+  g_4b: { x: 135, y: 900 },
+  g_4c: { x: 135, y: 1060 },
+  g_4d: { x: 165, y: 1300 },
 };
 
 const TACTICAL_NODE_POS: Partial<Record<CircuitNodeId, { x: number; y: number }>> = {
   // Thích Ứng (Top)
-  a_1: { x: 800, y: 370 },
-  a_2a: { x: 590, y: 245 },
-  a_2b: { x: 1010, y: 245 },
+  a_1: { x: 1320, y: 720 },
+  a_2a: { x: 1050, y: 530 },
+  a_2b: { x: 1590, y: 530 },
   // Phản Kích (Bottom-Left)
-  c_1: { x: 575, y: 715 },
-  c_2a: { x: 365, y: 630 },
-  c_2b: { x: 435, y: 880 },
+  c_1: { x: 1040, y: 1140 },
+  c_2a: { x: 790, y: 1030 },
+  c_2b: { x: 880, y: 1340 },
   // Chinh Phạt (Bottom-Right)
-  p_1: { x: 1025, y: 715 },
-  p_2a: { x: 1235, y: 630 },
-  p_2b: { x: 1165, y: 880 },
+  p_1: { x: 1600, y: 1140 },
+  p_2a: { x: 1850, y: 1030 },
+  p_2b: { x: 1760, y: 1340 },
 };
 
 const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
@@ -177,7 +189,10 @@ const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
   v_3d: Flame,
   v_3e: Swords,
   v_3f: Crosshair,
-  v_4: Crown,
+  v_4a: Crown,
+  v_4b: Hammer,
+  v_4c: Flame,
+  v_4d: Swords,
   // East: Huyền Thuật
   o_1: Sparkles,
   o_2a: Zap,
@@ -192,7 +207,10 @@ const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
   o_3d: HeartPulse,
   o_3e: Orbit,
   o_3f: ShieldCheck,
-  o_4: Crown,
+  o_4a: Crown,
+  o_4b: Orbit,
+  o_4c: HeartPulse,
+  o_4d: ShieldCheck,
   // South: Bất Khuất
   b_1: Shield,
   b_2a: Gem,
@@ -207,7 +225,10 @@ const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
   b_3d: HeartPulse,
   b_3e: Gem,
   b_3f: Heart,
-  b_4: Crown,
+  b_4a: Crown,
+  b_4b: Sun,
+  b_4c: HeartPulse,
+  b_4d: Gem,
   // West: Thân Pháp
   g_1: Wind,
   g_2a: ChevronsRight,
@@ -222,7 +243,10 @@ const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
   g_3d: Target,
   g_3e: ShieldCheck,
   g_3f: Activity,
-  g_4: Crown,
+  g_4a: Crown,
+  g_4b: Wind,
+  g_4c: Droplets,
+  g_4d: Zap,
   // PvE Tactical
   a_1: Wind,
   a_2a: Snowflake,
@@ -332,7 +356,7 @@ export function CircuitGridPanel({
   const [clearing, confirmClear] = useState(false);
 
   // Interactive pan & zoom state for the large 4-branch radial canvas
-  const [zoom, setZoom] = useState(0.74);
+  const [zoom, setZoom] = useState(0.52);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
     active: false,
@@ -401,7 +425,7 @@ export function CircuitGridPanel({
   const switchLayer = (next: 'core' | 'tactical') => {
     setLayer(next);
     setPan({ x: 0, y: 0 });
-    setZoom(next === 'core' ? 0.74 : 0.88);
+    setZoom(next === 'core' ? 0.52 : 0.78);
     select(next === 'core' ? 'v_1' : 'c_1');
     showSummary(false);
     notify('');
@@ -430,8 +454,8 @@ export function CircuitGridPanel({
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
     setPan({
-      x: Math.max(-520, Math.min(520, dragRef.current.origX + dx)),
-      y: Math.max(-420, Math.min(420, dragRef.current.origY + dy)),
+      x: Math.max(-960, Math.min(960, dragRef.current.origX + dx)),
+      y: Math.max(-760, Math.min(760, dragRef.current.origY + dy)),
     });
   };
 
@@ -442,7 +466,7 @@ export function CircuitGridPanel({
   const handleWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
     e.preventDefault();
     const delta = e.deltaY < 0 ? 0.08 : -0.08;
-    setZoom((z) => Math.max(0.6, Math.min(1.42, Number((z + delta).toFixed(2)))));
+    setZoom((z) => Math.max(0.38, Math.min(1.45, Number((z + delta).toFixed(2)))));
   };
 
   const detail = CIRCUIT_AXIS_META[node.axis];
@@ -538,7 +562,7 @@ export function CircuitGridPanel({
               type="button"
               className="cg-zoom-btn"
               title="Thu nhỏ"
-              onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.12).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(0.38, Number((z - 0.1).toFixed(2))))}
             >
               <ZoomOut size={15} />
             </button>
@@ -547,7 +571,7 @@ export function CircuitGridPanel({
               type="button"
               className="cg-zoom-btn"
               title="Phóng to"
-              onClick={() => setZoom((z) => Math.min(1.42, Number((z + 0.12).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.1).toFixed(2))))}
             >
               <ZoomIn size={15} />
             </button>
@@ -557,7 +581,7 @@ export function CircuitGridPanel({
               title="Căn giữa bản đồ"
               onClick={() => {
                 setPan({ x: 0, y: 0 });
-                setZoom(layer === 'core' ? 0.74 : 0.88);
+                setZoom(layer === 'core' ? 0.52 : 0.78);
               }}
             >
               <Maximize2 size={14} />
@@ -600,9 +624,10 @@ export function CircuitGridPanel({
               </defs>
 
               {/* Subtle geometric constellation rings */}
-              <circle cx={CENTER.x} cy={CENTER.y} r="205" className="cg-ring" />
-              <circle cx={CENTER.x} cy={CENTER.y} r="365" className="cg-ring cg-ring--dashed" />
-              <circle cx={CENTER.x} cy={CENTER.y} r="510" className="cg-ring" />
+              <circle cx={CENTER.x} cy={CENTER.y} r="270" className="cg-ring" />
+              <circle cx={CENTER.x} cy={CENTER.y} r="510" className="cg-ring cg-ring--dashed" />
+              <circle cx={CENTER.x} cy={CENTER.y} r="740" className="cg-ring" />
+              <circle cx={CENTER.x} cy={CENTER.y} r="960" className="cg-ring cg-ring--dashed" />
 
               {/* Center → Cardinal Branch Root Trunks */}
               {rootIds.map((rid) => {
@@ -657,34 +682,34 @@ export function CircuitGridPanel({
             {/* Cardinal Axis Watermark Labels */}
             {layer === 'core' ? (
               <>
-                <div className="cg-axis-tag cg-axis-tag--north" style={{ left: 800, top: 452 }}>
+                <div className="cg-axis-tag cg-axis-tag--north" style={{ left: 1320, top: 815 }}>
                   <span style={{ color: '#f43f5e' }}>CHIẾN Ý</span>
-                  <small>CÔNG PHÁ</small>
+                  <small>CÔNG PHÁ · 4 ĐÍCH</small>
                 </div>
-                <div className="cg-axis-tag cg-axis-tag--east" style={{ left: 1020, top: 642 }}>
+                <div className="cg-axis-tag cg-axis-tag--east" style={{ left: 1620, top: 1052 }}>
                   <span style={{ color: '#38bdf8' }}>HUYỀN THUẬT</span>
-                  <small>KỸ NĂNG & PHÉP</small>
+                  <small>KỸ NĂNG & PHÉP · 4 ĐÍCH</small>
                 </div>
-                <div className="cg-axis-tag cg-axis-tag--south" style={{ left: 800, top: 708 }}>
+                <div className="cg-axis-tag cg-axis-tag--south" style={{ left: 1320, top: 1145 }}>
                   <span style={{ color: '#10b981' }}>BẤT KHUẤT</span>
-                  <small>SINH TỒN</small>
+                  <small>SINH TỒN · 4 ĐÍCH</small>
                 </div>
-                <div className="cg-axis-tag cg-axis-tag--west" style={{ left: 580, top: 642 }}>
+                <div className="cg-axis-tag cg-axis-tag--west" style={{ left: 1020, top: 1052 }}>
                   <span style={{ color: '#f59e0b' }}>THÂN PHÁP</span>
-                  <small>TỐC ĐỘ & CƠ ĐỘNG</small>
+                  <small>TỐC ĐỘ & CƠ ĐỘNG · 4 ĐÍCH</small>
                 </div>
               </>
             ) : (
               <>
-                <div className="cg-axis-tag" style={{ left: 800, top: 446 }}>
+                <div className="cg-axis-tag" style={{ left: 1320, top: 815 }}>
                   <span style={{ color: '#38bdf8' }}>THÍCH ỨNG</span>
                   <small>KHÁNG THIÊN TAI</small>
                 </div>
-                <div className="cg-axis-tag" style={{ left: 575, top: 790 }}>
+                <div className="cg-axis-tag" style={{ left: 1040, top: 1235 }}>
                   <span style={{ color: '#facc15' }}>PHẢN KÍCH</span>
                   <small>NÉ & ĐỠ HOÀN HẢO</small>
                 </div>
-                <div className="cg-axis-tag" style={{ left: 1025, top: 790 }}>
+                <div className="cg-axis-tag" style={{ left: 1600, top: 1235 }}>
                   <span style={{ color: '#fb7185' }}>CHINH PHẠT</span>
                   <small>TINH ANH & BOSS</small>
                 </div>

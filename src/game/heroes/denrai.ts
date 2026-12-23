@@ -158,6 +158,7 @@ export function fireDenraiShotAction(host: DenraiCombatHost, f: Fighter, isAeria
         host.spawnBlinkBeam(coin.x, coin.y, target.x, target.y - 48, 0x22c55e, 0xfef08a);
         const baseAtk = 22 * host.damageMult;
         const venomDmg = Math.round(baseAtk * 1.25 * (isLastBulletCrit ? 1.35 : 1));
+        target.poisonOwner = 'denrai';
         target.poisonTimer = 5.0;
         target.poisonTickAcc = 0;
         target.poisonTickCount = 0;
@@ -281,6 +282,7 @@ export function updateDenraiBullets(host: DenraiCombatHost, dt: number): void {
           knockbackY: b.isCrit ? -180 : -30,
         };
         if (b.isVenom && !host.isTakayoRobot(e)) {
+          e.poisonOwner = 'denrai';
           e.poisonTimer = Math.max(e.poisonTimer, 3.0);
           e.poisonTickAcc = 0;
           e.poisonTickCount = 0;

@@ -13,7 +13,8 @@ const smoothstep = (t: number): number => {
 export function evaluateEnemyIdleOrMovePose(
   archetype: EnemyArchetype,
   state: FighterState,
-  animClock: number
+  animClock: number,
+  mutantForm?: 'cocoon' | 'predator'
 ): BonePose | null {
   if (archetype === 'duelist') return null;
 
@@ -164,6 +165,49 @@ export function evaluateEnemyIdleOrMovePose(
           upperArmL: -0.92 + b * 0.04, lowerArmL: 0.18, upperArmR: 0.66, lowerArmR: 0.90,
           upperLegL: -0.26, lowerLegL: 0.36, upperLegR: 0.42, lowerLegR: 0.29,
           bladeLenL: 0, bladeLenR: 0, scaleX: 0.94, scaleY: 1.06,
+        };
+      case 'armor_breaker':
+        return {
+          hipY: 10 + b * 1.4, hipX: -4, torso: 0.26 + b * 0.03, head: -0.14,
+          upperArmL: 0.32, lowerArmL: 0.88, upperArmR: -1.05 + b * 0.05, lowerArmR: 1.48,
+          upperLegL: -0.54, lowerLegL: -0.34, upperLegR: 0.56, lowerLegR: -0.4,
+          bladeLenL: 0, bladeLenR: 0, scaleX: 1.15, scaleY: 0.98,
+        };
+      case 'pressure_sniper':
+        return {
+          hipY: 6 + b * 1.1, hipX: -5, torso: -0.12 + b * 0.02, head: 0.12,
+          upperArmL: -1.12, lowerArmL: 0.38, upperArmR: -0.78, lowerArmR: 0.96,
+          upperLegL: -0.42, lowerLegL: 0.34, upperLegR: 0.46, lowerLegR: 0.22,
+          bladeLenL: 0, bladeLenR: 0, scaleX: 0.95, scaleY: 1.02,
+        };
+      case 'frost_hunter':
+        return {
+          hipY: 4 + b * 1.6, hipX: 2, torso: 0.18 + b * 0.03, head: -0.08,
+          upperArmL: -0.42 - b * 0.04, lowerArmL: 0.72, upperArmR: 0.72 + b * 0.04, lowerArmR: 0.54,
+          upperLegL: -0.38, lowerLegL: -0.28, upperLegR: 0.48, lowerLegR: -0.32,
+          bladeLenL: 0, bladeLenR: 0, scaleX: 0.98, scaleY: 1.03,
+        };
+      case 'trap_setter':
+        return {
+          hipY: 7 + b * 1.8, hipX: 3, torso: 0.32 + b * 0.04, head: -0.16,
+          upperArmL: 0.55 + b * 0.06, lowerArmL: 0.94, upperArmR: -0.38 - b * 0.05, lowerArmR: 0.82,
+          upperLegL: -0.44, lowerLegL: -0.36, upperLegR: 0.48, lowerLegR: -0.42,
+          bladeLenL: 0, bladeLenR: 0, scaleX: 0.97, scaleY: 0.96,
+        };
+      case 'mutant_cocoon':
+        if (mutantForm === 'predator') {
+          return {
+            hipY: 11 + b * 2.2, hipX: 6, torso: 0.48 + b * 0.05, head: -0.28,
+            upperArmL: 0.92 + b * 0.08, lowerArmL: 0.45, upperArmR: 1.15 - b * 0.08, lowerArmR: 0.38,
+            upperLegL: -0.68, lowerLegL: -0.58, upperLegR: 0.74, lowerLegR: -0.62,
+            bladeLenL: 0, bladeLenR: 0, scaleX: 1.05, scaleY: 0.92,
+          };
+        }
+        return {
+          hipY: 12 + b * 1.1, hipX: -2, torso: 0.24 + b * 0.02, head: -0.12,
+          upperArmL: 0.52, lowerArmL: 1.18, upperArmR: -0.48, lowerArmR: 1.18,
+          upperLegL: -0.42, lowerLegL: 0.32, upperLegR: 0.44, lowerLegR: 0.32,
+          bladeLenL: 0, bladeLenR: 0, scaleX: 1.18, scaleY: 0.94,
         };
       case 'chrono_warden':
         // Floating gravity-meditation stance with hands open horizontally
@@ -615,6 +659,61 @@ export function evaluateEnemyActionPose(
         upperArmL: -1.4, lowerArmL: 0.12, upperArmR: -0.9 + pull * 0.93, lowerArmR: 0.48 + pull * 1.1,
         upperLegL: -0.37, lowerLegL: 0.44, upperLegR: 0.43, lowerLegR: 0.50,
         bladeLenL: 0, bladeLenR: 0, scaleX: 0.94, scaleY: 1.04,
+      };
+    }
+    case 'enemyArmorBreakChop': {
+      if (norm < 0.36) {
+        const lift = smoothstep(norm / 0.36);
+        return {
+          hipY: 8 - lift * 13, hipX: -10 * lift, torso: -0.34 * lift, head: -0.14,
+          upperArmL: 2.4 * lift, lowerArmL: 0.42, upperArmR: 2.72 * lift, lowerArmR: 0.34,
+          upperLegL: -0.56, lowerLegL: -0.44, upperLegR: 0.64, lowerLegR: -0.52,
+          bladeLenR: 0, bladeLenL: 0, scaleX: 1.14, scaleY: 1.08,
+        };
+      }
+      const chop = smoothstep((norm - 0.36) / 0.22);
+      return {
+        hipY: -5 + chop * 22, hipX: -10 + chop * 28, torso: -0.34 + chop * 1.14, head: -0.28,
+        upperArmL: 2.4 - chop * 1.92, lowerArmL: 0.22, upperArmR: 2.72 - chop * 2.34, lowerArmR: 0.12,
+        upperLegL: -0.8, lowerLegL: -0.46, upperLegR: 0.92, lowerLegR: -0.76,
+        bladeLenR: 0, bladeLenL: 0, scaleX: 1.24, scaleY: 0.88,
+      };
+    }
+    case 'enemySniperCritShot': {
+      const recoil = norm >= 0.38 ? Math.sin(((norm - 0.38) / 0.32) * Math.PI) * smoothstep(1 - (norm - 0.38) / 0.62) : 0;
+      return {
+        hipY: 12, hipX: -6 - recoil * 8, torso: -0.16 - recoil * 0.2, head: 0.14,
+        upperArmL: -1.32, lowerArmL: 0.18, upperArmR: -1.16 - recoil * 0.25, lowerArmR: 0.45 + recoil * 0.25,
+        upperLegL: -0.55, lowerLegL: 0.62, upperLegR: 0.46, lowerLegR: 0.36,
+        bladeLenR: 0, bladeLenL: 0, scaleX: 0.94, scaleY: 1.02,
+      };
+    }
+    case 'enemyFrostSpear': {
+      const coil = smoothstep(norm / 0.3);
+      const thrust = norm >= 0.3 ? smoothstep((norm - 0.3) / 0.26) : 0;
+      return {
+        hipY: 6 + thrust * 4, hipX: -8 * coil + thrust * 24, torso: -0.2 * coil + thrust * 0.56, head: -0.12,
+        upperArmL: -0.35 + thrust * 0.2, lowerArmL: 0.72, upperArmR: -0.45 * coil + thrust * 1.95, lowerArmR: 0.92 * coil - thrust * 0.76,
+        upperLegL: -0.48 - thrust * 0.24, lowerLegL: -0.35, upperLegR: 0.54 + thrust * 0.28, lowerLegR: -0.45,
+        bladeLenR: 0, bladeLenL: 0, scaleX: 1.04 + thrust * 0.08, scaleY: 0.96,
+      };
+    }
+    case 'enemyPredatorPounce': {
+      if (norm < 0.26) {
+        const crouch = smoothstep(norm / 0.26);
+        return {
+          hipY: 12 + crouch * 12, hipX: -12 * crouch, torso: 0.56 + crouch * 0.28, head: -0.38,
+          upperArmL: -0.8 * crouch, lowerArmL: 0.95, upperArmR: -0.9 * crouch, lowerArmR: 0.95,
+          upperLegL: -0.82, lowerLegL: -0.88, upperLegR: 0.88, lowerLegR: -0.88,
+          bladeLenR: 0, bladeLenL: 0, scaleX: 1.18, scaleY: 0.82,
+        };
+      }
+      const leap = smoothstep((norm - 0.26) / 0.34);
+      return {
+        hipY: 22 - leap * 26, hipX: -12 + leap * 32, torso: 0.84 - leap * 0.16, head: -0.32,
+        upperArmL: 1.55 * leap, lowerArmL: 0.24, upperArmR: 1.75 * leap, lowerArmR: 0.18,
+        upperLegL: -0.78, lowerLegL: -0.35, upperLegR: 0.85, lowerLegR: -0.52,
+        bladeLenR: 0, bladeLenL: 0, scaleX: 1.16, scaleY: 0.94,
       };
     }
     case 'enemyCastSpell': {

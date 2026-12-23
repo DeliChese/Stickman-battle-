@@ -11,6 +11,7 @@ import {
   Sparkles,
   Swords,
   Trash2,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -43,12 +44,15 @@ interface ArmoryRadialStageProps {
   activeCircuitPoints: number;
   circuitCores: number;
   crimsonRubies: number;
+  partyCount?: number;
+  teamTotalPower?: number;
   mythicCount: number;
   canCycleHeroes: boolean;
   activeLoadout: HeroLoadout;
   draftLoadout: HeroLoadout;
   hasDraftChanges: boolean;
   onOpenCircuit: () => void;
+  onOpenPartyOverlay?: () => void;
   onCycleHero: (delta: -1 | 1) => void;
   onOpenSlot: (slot: GearSlotType) => void;
   onOpenRune: (color: RuneSlotColor) => void;
@@ -66,12 +70,15 @@ export function ArmoryRadialStage({
   activeCircuitPoints,
   circuitCores,
   crimsonRubies,
+  partyCount = 1,
+  teamTotalPower = 0,
   mythicCount,
   canCycleHeroes,
   activeLoadout,
   draftLoadout,
   hasDraftChanges,
   onOpenCircuit,
+  onOpenPartyOverlay,
   onCycleHero,
   onOpenSlot,
   onOpenRune,
@@ -104,6 +111,27 @@ export function ArmoryRadialStage({
         </div>
 
         <div className="arm-stage-top-right font-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {onOpenPartyOverlay && (
+            <button
+              type="button"
+              className="arm-circuit-launch-btn"
+              onClick={onOpenPartyOverlay}
+              style={{
+                borderColor: 'rgba(243, 202, 132, 0.68)',
+                background: 'linear-gradient(110deg, rgba(243, 202, 132, 0.2), rgba(15, 23, 42, 0.9))',
+                color: '#fef3c7',
+              }}
+              title="Mở Overlay Thiết Lập Đội Hình 2 Tướng & 4 bộ Preset"
+            >
+              <Users size={13} color="#fde68a" />
+              <span>ĐỘI HÌNH {partyCount}/2</span>
+              {teamTotalPower > 0 && (
+                <span className="arm-mat-pair" style={{ color: '#fde68a' }}>
+                  LC {teamTotalPower.toLocaleString('en-US')}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             className="arm-circuit-launch-btn"
@@ -112,7 +140,7 @@ export function ArmoryRadialStage({
               borderColor: `${activeChar.accentHex}99`,
               background: `linear-gradient(110deg, ${activeChar.accentHex}26, rgba(15, 23, 42, 0.88))`,
             }}
-            title="Mở Bảng Chuyên Môn Hóa 4 nhánh xuyên tâm (12 điểm Nền Tảng + 5 điểm PvE)"
+            title="Mở Bảng Chuyên Môn Hóa 4 nhánh xuyên tâm (24 điểm Nền Tảng + 5 điểm PvE)"
           >
             <Cpu size={13} color={activeChar.accentHex} />
             <span>CHUYÊN MÔN {activeCircuitPoints}/{CIRCUIT_MAX_POINTS}</span>

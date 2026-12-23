@@ -30,7 +30,7 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 
 ---
 
-## 3. Quân Đoàn Nhật Thực (11 Chủng Quái & 5 Boss — Tổng 16 Thực Thể)
+## 3. Quân Đoàn Nhật Thực (16 Chủng Quái & 5 Boss — Tổng 21 Thực Thể)
 
 ### A. Tầng Tiền Tuyến (4 Quái Thường — Map 1+)
 1. **Shadow Striker (Chiến Binh Bóng Đêm — E-01):** Tàn dư đội cận vệ kinh thành bị Nhật Thực xóa ký ức nhưng vẫn giữ phản xạ kiếm thuật sắc bén và chiêu lướt kiếm tầm trung.
@@ -46,6 +46,11 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 9. **Void Nightwing (Dạ Ưng Hư Không — E-09):** Sát thủ có cánh sinh ra từ mảnh vỡ không gian, bay lơ lửng săn mồi giữa các đảo đá và bổ nhào xé gió.
 10. **Slag Guard (Vệ Binh Xỉ Lửa — E-10):** Đội gác cửa Hầm Lò Huyết Thiết khoác giáp neo lõi xỉ nặng nề, miễn khống chế cứng, vung chùy quai lò chặn đường tiến.
 11. **Void Archer (Ảnh Tiễn Hư Không — E-11):** Những cung thủ trấn Tháp Hư Không luyện bắn mũi tên thẳng xuyên khe giữa các đảo đá nổi.
+12. **Armor Breaker (Đao Phủ Phá Giáp — E-12):** Đao phủ tiền tuyến cầm đại phủ hai đầu chuyên chẻ khiên và giáp sắt.
+13. **Pressure Sniper (Xạ Thủ Điểm Huyệt — E-13):** Tay nỏ kỷ luật cao chỉ khai hỏa sau khi khóa rõ sơ hở trên mục tiêu.
+14. **Frost Hunter (Thợ Săn Băng — E-14):** Thợ săn vùng hàn nguyên dùng thương băng tích Dấu Hàn để khóa chặt con mồi.
+15. **Trap Setter (Kẻ Gài Bẫy — E-15):** Chuyên gia phục kích kiểm soát mặt sàn bằng bẫy lưới giam cầm.
+16. **Mutant Cocoon (Kén Dị Thể — E-16):** Sinh thể ký sinh tự đóng kén tích lực rồi phá vỏ thành kẻ săn mồi hung hãn.
 
 ### C. Ngũ Đại Ma Vương (5 Boss Độc Quyền)
 - **B-01 SHOGUN KUROGANE:** Nguyên Đại Tướng bảo vệ Đêm Trăng Đỏ. Khi mặt trăng nhuộm đỏ, bộ giáp sắt nóng chảy dính chặt vào ông.

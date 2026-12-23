@@ -135,6 +135,8 @@ test('all late maps launch with their own stage and publish it to the combat HUD
 
 test('Co-op expansion launch keeps the session and its unlock bypass without spawning classic enemies', (t) => {
   const game = fixture(t);
+  game.heroLevels.denrai = 1;
+  game.setPartyReserve('denrai');
   // Match a guest who has not unlocked the host's selected campaign map.
   game.campaignProgress = createDefaultSave().campaignProgress;
   const member = (clientId, role) => ({ clientId, role, name: role, heroId: 'kazetsu', heroLevel: 1, circuitPoints: 0, ready: true });
@@ -147,6 +149,8 @@ test('Co-op expansion launch keeps the session and its unlock bypass without spa
   for (const clientId of ['host', 'guest']) {
     game.startCoopLanSession(payload, clientId, client);
     assert.equal(game.coopCombat.active, true);
+    assert.equal(game.party.reserve, null);
+    assert.equal(game.switchPartyHero(2), false);
     assert.equal(game.campaignJourney.active, false, 'solo checkpoint state cannot run inside a LAN session');
     assert.equal(game.coopCombat.sessionId, payload.sessionId);
     assert.equal(game.activeExpansionMap.id, 'map8');

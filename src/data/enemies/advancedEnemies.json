@@ -90,6 +90,236 @@
     "counterTip": "Đổi cao độ hoặc né khi cung thủ nhả dây. Đừng đứng yên trên một bệ ngang tầm với nó.",
     "lore": "Những cung thủ trấn Tháp Hư Không luyện bắn qua các khe giữa đảo đá để đánh chặn kẻ xâm nhập."
   },
+  "armor_breaker": {
+    "id": "armor_breaker",
+    "code": "E-12",
+    "name": "Armor Breaker",
+    "titleVi": "Đao Phủ Phá Giáp",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 3 · Ải 8 & 11 · Map 6–7",
+    "weaponLabel": "Đại Phủ Phá Giáp",
+    "accentHex": "#f43f5e",
+    "palette": {
+      "core": "#1e0d12",
+      "outline": "#f43f5e",
+      "glow": "#e11d48",
+      "slashOuter": "#881337",
+      "slashMid": "#fb7185",
+      "slashCore": "#ffe4e6",
+      "eye": "#fecdd3",
+      "aura": "#f43f5e",
+      "bladeEdge": "#fda4af",
+      "bladeHilt": "#4c0519"
+    },
+    "baseStats": {
+      "hp": 245,
+      "atk": 34,
+      "armor": 22,
+      "magicArmor": 12,
+      "speed": 218,
+      "dodgePct": 14,
+      "blockPct": 24,
+      "guardHp": 145
+    },
+    "skills": [
+      {
+        "name": "Bổ Phá Giáp",
+        "tag": "Cận Chiến",
+        "description": "Tích lực báo đỏ 0.64s rồi bổ đại phủ không thể đỡ, xuyên giáp và gây sốc sát thương. Hồi thế chậm để người chơi phản công."
+      }
+    ],
+    "counterTip": "Đừng cố đỡ khi thấy báo đỏ. Né [Shift] ra sau lưng lúc nó giơ rìu rồi tận dụng nhịp hồi thế 0.95s để dồn sát thương.",
+    "lore": "Đao phủ tiền tuyến chuyên rèn lưỡi rìu hai đầu để chẻ toác khiên sắt của các vệ binh cổ đại."
+  },
+  "pressure_sniper": {
+    "id": "pressure_sniper",
+    "code": "E-13",
+    "name": "Pressure Sniper",
+    "titleVi": "Xạ Thủ Điểm Huyệt",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 3 · Ải 9 & 13 · Map 7–8",
+    "weaponLabel": "Nỏ Điểm Huyệt",
+    "accentHex": "#f59e0b",
+    "palette": {
+      "core": "#1f1507",
+      "outline": "#f59e0b",
+      "glow": "#d97706",
+      "slashOuter": "#92400e",
+      "slashMid": "#fbbf24",
+      "slashCore": "#fef3c7",
+      "eye": "#fde68a",
+      "aura": "#f59e0b",
+      "bladeEdge": "#fde68a",
+      "bladeHilt": "#451a03"
+    },
+    "baseStats": {
+      "hp": 168,
+      "atk": 24,
+      "armor": 8,
+      "magicArmor": 18,
+      "speed": 232,
+      "dodgePct": 24,
+      "blockPct": 12,
+      "guardHp": 105
+    },
+    "skills": [
+      {
+        "name": "Khóa Huyệt Chí Mạng",
+        "tag": "Tầm Xa",
+        "description": "Chiếu tia ngắm báo trước 0.95s (khóa hướng ở 0.30s cuối) rồi bắn mũi tên chí mạng 1.85× sát thương. Có thể ngắt khi đánh khựng."
+      }
+    ],
+    "counterTip": "Rời khỏi đường ngắm đỏ ngay khi tia khóa chuyển màu hoặc áp sát ngắt nhịp tích lực. Chí mạng hoàn toàn không phụ thuộc may rủi.",
+    "lore": "Những tay nỏ kỷ luật cao chỉ khai hỏa sau khi đã đọc rõ sơ hở trên mục tiêu."
+  },
+  "frost_hunter": {
+    "id": "frost_hunter",
+    "code": "E-14",
+    "name": "Frost Hunter",
+    "titleVi": "Thợ Săn Băng",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 2 · Ải 9 & 12 · Map 6",
+    "weaponLabel": "Hàn Thương",
+    "accentHex": "#38bdf8",
+    "palette": {
+      "core": "#081a28",
+      "outline": "#38bdf8",
+      "glow": "#0284c7",
+      "slashOuter": "#075985",
+      "slashMid": "#7dd3fc",
+      "slashCore": "#e0f2fe",
+      "eye": "#e0f2fe",
+      "aura": "#38bdf8",
+      "bladeEdge": "#bae6fd",
+      "bladeHilt": "#0c4a6e"
+    },
+    "baseStats": {
+      "hp": 185,
+      "atk": 20,
+      "armor": 12,
+      "magicArmor": 20,
+      "speed": 278,
+      "dodgePct": 26,
+      "blockPct": 18,
+      "guardHp": 110
+    },
+    "skills": [
+      {
+        "name": "Dấu Hàn Đóng Băng",
+        "tag": "Khống Chế",
+        "description": "Đòn thương và mảnh băng tích Dấu Hàn (tự tan sau 4s). Đủ 3 dấu sẽ đóng băng 1.1s rồi cấp 5s kháng đóng băng."
+      },
+      {
+        "name": "Đâm Hàn Thương",
+        "tag": "Cận Chiến",
+        "description": "Lướt ngắn đâm liên hoàn tầm trung bằng thương băng, có thể phản đòn vàng."
+      }
+    ],
+    "counterTip": "Giữ nhịp né để Dấu Hàn tự tan trước khi chạm mốc 3. Sau khi thoát đóng băng, bạn có 5s miễn nhiễm để phản công.",
+    "lore": "Thợ săn vùng hàn nguyên tôi luyện mũi thương trong lớp băng vĩnh cửu để khóa chặt con mồi."
+  },
+  "trap_setter": {
+    "id": "trap_setter",
+    "code": "E-15",
+    "name": "Trap Setter",
+    "titleVi": "Kẻ Gài Bẫy",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 3,
+    "firstSeenHint": "Map 2 · Ải 8 & 13 · Map 6–7",
+    "weaponLabel": "Liềm Móc & Bẫy Lưới",
+    "accentHex": "#a3e635",
+    "palette": {
+      "core": "#131c09",
+      "outline": "#a3e635",
+      "glow": "#65a30d",
+      "slashOuter": "#3f6212",
+      "slashMid": "#bef264",
+      "slashCore": "#ecfccb",
+      "eye": "#d9f99d",
+      "aura": "#a3e635",
+      "bladeEdge": "#d9f99d",
+      "bladeHilt": "#1a2e05"
+    },
+    "baseStats": {
+      "hp": 176,
+      "atk": 19,
+      "armor": 13,
+      "magicArmor": 16,
+      "speed": 244,
+      "dodgePct": 22,
+      "blockPct": 20,
+      "guardHp": 115
+    },
+    "skills": [
+      {
+        "name": "Bẫy Lưới Giam",
+        "tag": "Địa Hình",
+        "description": "Đặt tối đa 2 bẫy thấy rõ trên sàn sau 0.55s báo trước, tồn tại 9s, làm chậm và rỉa máu khi giẫm phải. Đánh thường phá được bẫy."
+      }
+    ],
+    "counterTip": "Chủ động đổi hướng di chuyển, nhảy qua bẫy hoặc chém vỡ lưới ngay khi thấy vòng cảnh báo xanh vàng trên mặt đất.",
+    "lore": "Chuyên gia phục kích ưa kiểm soát mặt sàn hơn là đối đầu trực diện."
+  },
+  "mutant_cocoon": {
+    "id": "mutant_cocoon",
+    "code": "E-16",
+    "name": "Mutant Cocoon",
+    "titleVi": "Kén Dị Thể",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ",
+    "threatStars": 4,
+    "firstSeenHint": "Map 4 · Ải 9 & 13 · Map 7–8",
+    "weaponLabel": "Vỏ Kén / Vuốt Dị Thể",
+    "accentHex": "#e879f9",
+    "palette": {
+      "core": "#1d0c26",
+      "outline": "#e879f9",
+      "glow": "#c026d3",
+      "slashOuter": "#701a75",
+      "slashMid": "#f0abfc",
+      "slashCore": "#fae8ff",
+      "eye": "#f5d0fe",
+      "aura": "#e879f9",
+      "bladeEdge": "#f5d0fe",
+      "bladeHilt": "#4a044e"
+    },
+    "baseStats": {
+      "hp": 265,
+      "atk": 27,
+      "armor": 34,
+      "magicArmor": 26,
+      "speed": 168,
+      "dodgePct": 8,
+      "blockPct": 38,
+      "guardHp": 120
+    },
+    "skills": [
+      {
+        "name": "Dạng 1 — Vỏ Kén Giáp",
+        "tag": "Nội Tại",
+        "description": "Chậm nhưng giáp dày, giảm 25% sát thương đòn nhẹ; yếu trước đòn nặng và phá thế (+15% sát thương)."
+      },
+      {
+        "name": "Phá Kén Biến Hình",
+        "tag": "Phase 2",
+        "description": "Khi vỡ thế hoặc xuống ≤55% HP sẽ vỡ kén sang Dạng Săn Mồi: giảm mạnh giáp và tăng tốc lên 335. Không hồi máu hay nhân thưởng."
+      },
+      {
+        "name": "Dạng 2 — Vồ Săn Mồi",
+        "tag": "Cận Chiến",
+        "description": "Báo đỏ 0.50s rồi lao vồ tốc độ cao bằng song vuốt, không thể đỡ."
+      }
+    ],
+    "counterTip": "Dùng đòn nặng để bóc lớp vỏ kén nhanh chóng, sau đó giữ khoảng cách để né cú vồ tốc độ cao khi nó hóa dạng Săn Mồi.",
+    "lore": "Vật thể ký sinh tự đóng kén để tích tụ động năng trước khi xé vỏ thành quái thú săn mồi linh hoạt."
+  },
   "berserker": {
     "id": "berserker",
     "code": "E-05",

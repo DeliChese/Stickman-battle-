@@ -392,7 +392,7 @@ export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPh
     const mw = eng.phase === 'playing' && eng.hasMousePos ? eng.getMouseWorldPos() : { x: eng.player.x + eng.player.facing * 420, y: eng.player.y - 48 };
     eng.oceanor.update(dt, eng.buildOceanorCtx(mw));
   }
-  if (eng.denraiAimHoldTimer > 0) {
+  if (!eng.party?.updatingReserve && eng.denraiAimHoldTimer > 0) {
     eng.denraiAimHoldTimer = Math.max(0, eng.denraiAimHoldTimer - dt);
   }
   if (eng.characterId === 'huyiyang' && eng.player) {
@@ -442,7 +442,7 @@ export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPh
     }
     eng.tfuneon.update(dt, eng.buildTFuneonCtx(mw));
   }
-  if (eng.veldrisAimHoldTimer > 0) {
+  if (!eng.party?.updatingReserve && eng.veldrisAimHoldTimer > 0) {
     eng.veldrisAimHoldTimer = Math.max(0, eng.veldrisAimHoldTimer - dt);
   }
   if (eng.characterId === 'veldris' && eng.player) {
@@ -789,7 +789,7 @@ export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPh
     eng.characterId === 'enader' &&
     Boolean(eng.player && eng.player.hp > 0) &&
     eng.enader.isCityVisionActive();
-  eng.cinematicMotion.setEnaderCityVision(enaderVisionOn, ENADER_CONFIG.cityVisionZoomDivisor);
+  if (!eng.party?.updatingReserve) eng.cinematicMotion.setEnaderCityVision(enaderVisionOn, ENADER_CONFIG.cityVisionZoomDivisor);
 
   // --- TAKII-RO (SS GRAVITY LORD HYBRID) UPDATE LOOP ---
   updateTakiiroRuntime(eng, dt);
@@ -798,7 +798,7 @@ export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPh
     eng.characterId === 'takiiro' &&
     Boolean(eng.player && eng.player.hp > 0) &&
     eng.takiiro.isUltVisionActive();
-  eng.cinematicMotion.setTakiiroUltVision(takiiroVisionOn, TAKIIRO_CONFIG.qVisionZoomDivisor);
+  if (!eng.party?.updatingReserve) eng.cinematicMotion.setTakiiroUltVision(takiiroVisionOn, TAKIIRO_CONFIG.qVisionZoomDivisor);
   if (eng.characterId === 'centone' && eng.player) {
     const p = eng.player;
     eng.centone.update(
@@ -899,9 +899,9 @@ export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPh
       eng.clock
     );
   }
-  if (eng.roninSpeedBoostTimer > 0) eng.roninSpeedBoostTimer = Math.max(0, eng.roninSpeedBoostTimer - dt);
-  if (eng.alkoneBloodEdgeTimer > 0) eng.alkoneBloodEdgeTimer = Math.max(0, eng.alkoneBloodEdgeTimer - dt);
-  if (eng.denraiFocusTimer > 0) eng.denraiFocusTimer = Math.max(0, eng.denraiFocusTimer - dt);
+  if (!eng.party?.updatingReserve && eng.roninSpeedBoostTimer > 0) eng.roninSpeedBoostTimer = Math.max(0, eng.roninSpeedBoostTimer - dt);
+  if (!eng.party?.updatingReserve && eng.alkoneBloodEdgeTimer > 0) eng.alkoneBloodEdgeTimer = Math.max(0, eng.alkoneBloodEdgeTimer - dt);
+  if (!eng.party?.updatingReserve && eng.denraiFocusTimer > 0) eng.denraiFocusTimer = Math.max(0, eng.denraiFocusTimer - dt);
   if (eng.characterId === 'chind' && eng.player) {
     // Update ChinD 7★ Blossom Dash-Through travel (gives tactile LMB touch-cut window while zipping past enemies!)
     if (eng.chindBlossomDash) {

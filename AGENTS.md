@@ -23,7 +23,7 @@ Không đồng ý mù quáng. Nếu yêu cầu phá Core Pillars (2D side-scroll
 
 ## 3. Bất Biến Runtime
 
-- **Dữ liệu:** **27 tướng** (`src/data/heroes/`), **16 thực thể** Bestiary (`src/data/enemies/`: 4 thường, 7 nâng cao, 5 Boss), cân bằng tại `src/config/balanceRules.ts`.
+- **Dữ liệu:** **27 tướng** (`src/data/heroes/`), **21 thực thể** Bestiary (`src/data/enemies/`: 4 thường, 12 nâng cao, 5 Boss), cân bằng tại `src/config/balanceRules.ts`.
 - **Kiến trúc:** Tướng ở `src/game/heroes/<id>.ts`; hệ thống ở `src/game/features/<name>.ts`; CSS ở `src/styles/*.css`; giữ `engine.ts` gọn.
 - **Chế độ & Save:** Web **desktop-only** (`M` minimap, `N` mute). Chiến Dịch **8 map / 135 ải** (**5×15** + Map 6–8, 20 ải/map), Đột Kích **3×10**, Survival, Boss Rush, Training, PvP 1v1/LAN. Xu Vàng dùng số dư `souls` theo tỷ lệ 1:1; Save v2 khóa `stickman_battle_save_v1` (+ LAN SQLite).
 - **Combat & Boss:** `1m = 50px`; `attackSpeedMult > 1` nhanh hơn; `Q` cần `100` NL. Boss miễn choáng/trói/kéo cứng (→ chậm `25%`), nổ dấu ấn `bossMarkScale = 0.7`. Training Dummy không mở Bestiary. Tháp Hư Không đánh sét mỗi **`7s`** (`revivalBlocked`).

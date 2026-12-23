@@ -320,6 +320,7 @@ export function CampaignMapPage({
                   }}
                   onClick={() => {
                     setSelectedExpansionId(null);
+                    setCustomSeedInput('');
                     setSelectedMapId(mapId);
                   }}
                 >
@@ -640,7 +641,7 @@ export function CampaignMapPage({
                         <Hash size={13} color="#94a3b8" />
                         <input type="text" className="cmp-seed-input font-display" placeholder="Seed ngẫu nhiên"
                           value={customSeedInput} onChange={(e) => setCustomSeedInput(e.target.value.slice(0, 16))}
-                          aria-label="Seed cửa khóa tùy chọn" />
+                          aria-label="Seed nền và cửa khóa tùy chọn" />
                       </label>
                       <button
                         type="button"

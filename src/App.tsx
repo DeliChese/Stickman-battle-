@@ -1,11 +1,13 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHARACTER_DEFINITIONS } from './game/classes';
 import { computeHeroStatsWithLoadout, getInventoryForHero } from './game/features/gearEngine';
 import { computeHeroPowerRating, getHeroLevel } from './game/features/heroProgression';
 import { CIRCUIT_MAX_POINTS } from './game/features/heroCircuitGrid';
+import { computeTeamCombatPower } from './game/features/partyPresets';
 import type { AccountProgress } from './game/features/playerAccounts';
 import { useGameEngineShell } from './hooks/useGameEngineShell';
 import { ArmoryOverlay } from './components/ArmoryOverlay';
+import { PartyPresetOverlay } from './components/PartyPresetOverlay';
 import { ShopGachaOverlay } from './components/ShopGachaOverlay';
 import { MatchGearCompareModal } from './components/MatchGearInspector';
 import { LobbyStageView } from './components/LobbyStageView';
@@ -79,6 +81,24 @@ export default function App({ progress, onAccountExit }: {
     [hud.characterId, hud.activeLoadout, activeHeroLevel]
   );
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
+  const [partyOverlayOpen, setPartyOverlayOpen] = useState(false);
+
+  useEffect(() => {
+    if (!armoryOpen || hud.phase !== 'lobby') setPartyOverlayOpen(false);
+  }, [armoryOpen, hud.phase]);
+
+  const teamPowerSummary = useMemo(
+    () =>
+      computeTeamCombatPower(
+        hud.characterId,
+        hud.partyReserve,
+        hud.heroLoadouts,
+        hud.heroLevels,
+        hud.heroCircuits
+      ),
+    [hud.characterId, hud.partyReserve, hud.heroLoadouts, hud.heroLevels, hud.heroCircuits]
+  );
+
   const bestiaryDiscoveredCount = useMemo(
     () => Object.keys(hud.bestiaryProgress).length,
     [hud.bestiaryProgress]
@@ -320,6 +340,8 @@ export default function App({ progress, onAccountExit }: {
           specializationMaterialsUnlocked={hud.specializationMaterialsUnlocked}
           circuitLibrary={hud.circuitLibrary}
           heroCircuits={hud.heroCircuits}
+          partyReserve={hud.partyReserve}
+          teamTotalPower={teamPowerSummary.totalPower}
           onSelectHero={(id) => engineRef.current?.selectCharacter(id)}
           onApplyLoadout={(id, loadout) => engineRef.current?.applyHeroLoadout(id, loadout)}
           onUpgradeHeroLevel={(id) => engineRef.current?.upgradeHeroLevel(id) ?? false}
@@ -335,11 +357,32 @@ export default function App({ progress, onAccountExit }: {
             engineRef.current?.sellSelectedItems(selections) ?? { soulsGained: 0, itemsSold: 0, skippedLocked: 0 }
           }
           onPreviewSkill={(kind) => engineRef.current?.previewSkill(kind)}
+          onOpenPartyOverlay={() => setPartyOverlayOpen(true)}
           onOpenShop={() => {
             setArmoryOpen(false);
             setShopTab('fixed');
           }}
           onClose={() => setArmoryOpen(false)}
+        />
+      )}
+
+      {hud.phase === 'lobby' && armoryOpen && partyOverlayOpen && (
+        <PartyPresetOverlay
+          characterId={hud.characterId}
+          partyReserve={hud.partyReserve}
+          partyPresets={hud.partyPresets}
+          activePartyPresetIndex={hud.activePartyPresetIndex}
+          heroLoadouts={hud.heroLoadouts}
+          heroLevels={hud.heroLevels}
+          heroCopies={hud.heroCopies}
+          heroCircuits={hud.heroCircuits}
+          onSelectPreset={(idx) => engineRef.current?.selectPartyPreset(idx)}
+          onUpdatePreset={(idx, patch) => engineRef.current?.updatePartyPreset(idx, patch)}
+          onEquipHero={(id) => {
+            engineRef.current?.selectCharacter(id);
+            setPartyOverlayOpen(false);
+          }}
+          onClose={() => setPartyOverlayOpen(false)}
         />
       )}
 

@@ -24,6 +24,7 @@ export interface MatchTimelinePoint {
 }
 
 export interface MatchSummarySnapshot {
+  partyDamage?: { name: string; damage: number }[];
   durationSec: number;
   totalDamageDealt: number;
   overallDps: number;
@@ -222,6 +223,12 @@ interface BucketAccumulator {
 export class MatchSummaryTracker {
   private elapsedSec = 0;
   private totalDamageDealt = 0;
+  private partyDamage = new Map<string, number>();
+
+  public trackParty(leader: string, reserve: string): void {
+    this.partyDamage.set(leader, 0);
+    this.partyDamage.set(reserve, 0);
+  }
   private healingReceived = 0;
   private damageTaken = 0;
   private peakBurstDamage = 0;
@@ -245,6 +252,7 @@ export class MatchSummaryTracker {
   public reset(): void {
     this.elapsedSec = 0;
     this.totalDamageDealt = 0;
+    this.partyDamage.clear();
     this.healingReceived = 0;
     this.damageTaken = 0;
     this.peakBurstDamage = 0;
@@ -265,11 +273,14 @@ export class MatchSummaryTracker {
     }
   }
 
-  public recordDamage(amount: number, bucket: SkillDamageBucket = 'basic'): void {
+  public recordDamage(amount: number, bucket: SkillDamageBucket = 'basic', owner?: string): void {
     if (!Number.isFinite(amount) || amount <= 0) return;
     const rounded = Math.round(amount);
     if (rounded <= 0) return;
     this.totalDamageDealt += rounded;
+    if (owner && this.partyDamage.has(owner)) {
+      this.partyDamage.set(owner, this.partyDamage.get(owner)! + rounded);
+    }
     if (rounded > this.peakBurstDamage) {
       this.peakBurstDamage = rounded;
     }
@@ -382,6 +393,9 @@ export class MatchSummaryTracker {
     return {
       durationSec,
       totalDamageDealt: safeTotal,
+      partyDamage: this.partyDamage.size
+        ? Array.from(this.partyDamage, ([name, damage]) => ({ name, damage }))
+        : undefined,
       overallDps,
       healingReceived: this.healingReceived,
       damageTaken: this.damageTaken,

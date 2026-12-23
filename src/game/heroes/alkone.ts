@@ -248,6 +248,7 @@ export function handleAlkonePickUpDagger(host: AlkoneCombatHost, d: TriangleDagg
     if (nearest && Math.abs(nearest.x - p.x) < 220) {
       host.applyDirectDamage(p, nearest, Math.round(62 * host.effectiveDamageMult), true, false);
       nearest.burnTimer = Math.max(nearest.burnTimer, 3.0);
+      if (Math.round(12 * host.effectiveDamageMult) >= nearest.burnDps) nearest.burnOwner = 'alkone';
       nearest.burnDps = Math.max(nearest.burnDps, Math.round(12 * host.effectiveDamageMult));
     }
     host.alkoneBloodEdgeTimer = 4.0;

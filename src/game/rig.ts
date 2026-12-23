@@ -41,6 +41,7 @@ export function evaluateTargetPose(
   dodgeDir: 1 | -1 = 1,
   dodgeStyle: DodgeStyle = 'roll',
   deathStyle: DeathStyle = 'classic',
+  mutantForm?: 'cocoon' | 'predator',
 ): BonePose {
   const norm = stateDuration > 0 ? clamp(stateTime / stateDuration, 0, 1) : 0;
 
@@ -55,7 +56,7 @@ export function evaluateTargetPose(
   if (enemyAction) return enemyAction;
 
   if (enemyArchetype && enemyArchetype !== 'duelist') {
-    const enemyIdleOrMove = evaluateEnemyIdleOrMovePose(enemyArchetype, state, animClock);
+    const enemyIdleOrMove = evaluateEnemyIdleOrMovePose(enemyArchetype, state, animClock, mutantForm);
     if (enemyIdleOrMove) return enemyIdleOrMove;
   }
   if (stance === 'centone' || stance === 'boeshoko') {

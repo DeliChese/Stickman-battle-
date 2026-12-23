@@ -1,3 +1,4 @@
+import { withReserve } from '../features/soloParty';
 import type { StickmanGameEngine } from '../engine';
 import type { Fighter } from '../engineTypes';
 import type { Vec2 } from '../types';
@@ -411,6 +412,17 @@ export function sl_updateSonLam(eng: StickmanGameEngine, dt: number, draw: boole
   };
   if (draw) eng.sonLamGraphics.clear();
   if (eng.characterId === 'moutte') eng.updateMoutte(eng.player, eng.moutte, dt, draw);
+  if (eng.party?.hasSwitched && eng.party.reserve && isSonLam(eng.party.reserve.characterId)) {
+    withReserve(eng, () => {
+      if (eng.characterId === 'moutte') {
+        eng.updateMoutte(eng.player, eng.moutte, dt, draw);
+      } else if (isSonLam(eng.characterId)) {
+        const ctx = eng.buildSonLamContext();
+        eng.sonLam.update(eng.characterId, dt, ctx);
+        if (draw || eng.characterId === 'aodawa') renderEffects(eng.sonLam.visuals(eng.characterId, ctx.targets));
+      }
+    });
+  }
   if (rival?.stance === 'moutte') {
     if (!freezeRival) eng.updateMoutte(rival, eng.duelMoutte, dt, draw);
     else if (draw) {

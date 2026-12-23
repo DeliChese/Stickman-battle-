@@ -479,3 +479,97 @@
   color: #f8fafc;
   font-weight: 700;
 }
+
+/* Shared desktop combat layout. Keep both sides independent of the center dock. */
+.hud-layer.combat-hud {
+  --glass: linear-gradient(110deg, #080e1bf2, #10182bd9);
+  --edge: 1px solid #adc5ee36;
+  padding: 12px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.combat-hud .hud-top {
+  display: grid;
+  grid-template-columns: minmax(242px, 1fr) minmax(300px, 1.7fr) minmax(242px, 1fr);
+  gap: 10px;
+}
+.combat-hud .vitals-column { width: min(100%, 306px); gap: 5px; }
+.combat-hud .vitals-panel, .combat-hud .boss-panel, .combat-hud .training-bar,
+.combat-hud .utility-bar, .combat-hud .training-dps-card, .combat-hud .skill-dock {
+  background: var(--glass);
+  border: var(--edge);
+  border-radius: 8px;
+  box-shadow: 0 3px 12px #02071645;
+  backdrop-filter: none;
+}
+.combat-hud .vitals-panel { width: 100%; padding: 8px 11px; border-left-width: 3px; }
+.combat-hud .vitals-header { align-items: center; gap: 6px; margin-bottom: 5px; }
+.combat-hud .hero-name { font-size: 14px; letter-spacing: .05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combat-hud .wave-pill {
+  margin-left: auto; flex-shrink: 0; font-size: 10px; padding: 1px 5px;
+  border-radius: 3px; color: #ffe4a9; background: #ffc67516; border-color: #ffc67536;
+}
+.combat-hud .bar-track { height: 9px; border-radius: 2px; border: none; background: #34425b99; }
+.combat-hud .bar-track.energy { height: 5px; margin-top: 4px; }
+.combat-hud .bar-fill.hp { background: linear-gradient(100deg, #08a890, #8bf4ba); box-shadow: none; }
+.combat-hud .bar-fill.energy:not(.ready) { background: linear-gradient(100deg,#3686fe,#70dcff); box-shadow: none; }
+.combat-hud .vitals-meta { font-size: 11px; letter-spacing: .02em; margin-top: 5px; color: #dcecff; }
+.combat-hud .boss-panel { width: 100%; padding: 8px 12px; border-top-color: #fc6177a6; }
+.combat-hud .boss-title { font-size: 12px; letter-spacing: .06em; }
+.combat-hud .training-bar { justify-self: center; flex-wrap: wrap; justify-content: center; gap: 3px; padding: 4px; }
+.combat-hud .training-bar .util-btn { padding: 5px; }
+.combat-hud .training-dps-card { max-width: 100%; padding: 6px 8px; }
+.combat-hud .utility-bar { grid-column: 3; justify-self: end; padding: 4px; gap: 3px; }
+.combat-hud .utility-bar .util-btn {
+  width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 5px;
+  color: #ced9ee; border-color: transparent; background: #eef5ff09; box-shadow: none;
+}
+.combat-hud .utility-bar .active { color: #80dcff; background: #5ab5ff1e; }
+.combat-hud .utility-bar .util-btn:hover { color: #ffdf92; background: #ffe8bb20; }
+.combat-hud .fps-badge { font-size: 10px; padding: 4px; border: none; background: none; }
+.combat-hud .combo-box { right: 20px; top: 65px; }
+.combat-hud .combo-num { font-size: 38px; filter: drop-shadow(0 2px 5px #040511); }
+.combat-hud .combo-label { font-size: 10px; }
+.combat-hud .event-banner { font-size: clamp(16px,1.65vw,25px); letter-spacing: .045em; white-space: normal; width: max-content; }
+.combat-hud .arena-status-strip { top: 86px; padding: 4px 9px; max-width: 44vw; }
+.combat-hud .arena-mod-desc { display: none; }
+.combat-hud .style-rank-panel { padding: 6px 9px; width: 175px; }
+.combat-hud .buff-strip { max-width: 100%; gap: 3px; }
+.combat-hud .skill-dock { padding: 5px; gap: 4px; }
+.combat-hud .skill-card {
+  width: clamp(70px,6.6vw,92px); height: 64px; gap: 2px; padding: 12px 2px 2px;
+  border-color: #aecffc33; border-radius: 5px; background: linear-gradient(#26354a90,#0b1223af);
+}
+.combat-hud .skill-card svg { width: 19px; height: 19px; flex-shrink: 0; }
+.combat-hud .skill-card:hover, .combat-hud .skill-card:focus-visible { border-color: #ffdc89; }
+.combat-hud .skill-card.air-ready { border-color: #67dcff; }
+.combat-hud .skill-card.ready-ult {
+  border-color: #ffda75; background: linear-gradient(145deg,#f6b9492a,#df882b0b);
+  box-shadow: inset 0 0 10px #ffaa3344; animation: none;
+}
+.combat-hud .skill-name { line-height: 1.12; font-size: 10px; letter-spacing: .01em; overflow-wrap: anywhere; }
+.combat-hud .skill-key { top: 3px; left: 5px; color: #ffdc89; font-size: 10px; z-index: 1; }
+.combat-hud .skill-cd-overlay { background: #070d1cc9; font-size: 17px; }
+.combat-hud .hud-alerts { grid-column: 1; min-width: 0; }
+.combat-hud .map-debuff-hud-strip { max-width: 100%; gap: 4px; flex-wrap: wrap; align-items: center; }
+.combat-hud .map-debuff-chip { padding: 3px 7px; border-radius: 4px; }
+.combat-hud .journey-goal { color: #ffda83; border-color: #ffda8355; }
+.journey-seed { color: #c5d0e6; font-size: 11px; background: #091023bd; border-radius: 4px; padding: 3px; }
+.combat-hud .coop-hud-card { position: static; width: 100%; padding: 6px 10px; }
+.combat-hud kbd { color: #f9dca4; font: 700 12px system-ui; padding: 1px 5px; background: #f9dca41a; border-radius: 3px; }
+.reserve-switch {
+  pointer-events: auto; display: flex; gap: 8px; align-items: center; padding: 5px 9px;
+  background: var(--glass); border: var(--edge); border-radius: 6px;
+  font-size: 11px; color: #d7e5ff; cursor: pointer;
+}
+.reserve-switch:disabled { cursor: default; color: #adb7cf; }
+.reserve-switch:enabled:hover { border-color: #ffdca1; }
+.reserve-meters { flex: 1; background: #283249; display: grid; gap: 2px; }
+.reserve-meters i { height: 4px; background: #72e9b0; }
+.reserve-meters i + i { height: 3px; background: #70cdff; }
+@media (max-height: 780px) {
+  .combat-hud .skill-card { height: 60px; }
+  .combat-hud .arena-status-strip { top: 78px; }
+  .minimap.minimap { width: 20vw; right: 16px; }
+  .minimap.minimap svg { height: 6.5vw; }
+}
+.combat-hud .bar-fill.hp.critical { background: linear-gradient(90deg, #dc3151, #ff8359); }

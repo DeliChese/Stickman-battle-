@@ -296,6 +296,10 @@ export class FighterRenderer {
       hasMageHood?: boolean;
       aetherShieldActive?: boolean;
       isSlowed?: boolean; // 40% Slow from Aether E
+      isFrozen?: boolean;
+      frostStacks?: number;
+      mutantForm?: 'cocoon' | 'predator';
+      sniperAimLine?: { toX: number; toY: number; locked: boolean; progress: number };
       isElectrified?: boolean; // Numb/Electrified (0.3s attack slowdown) from Aether Q!
       // ChinD visuals & Aberration (<20% HP)
       hasBlackCloak?: boolean;
@@ -1425,7 +1429,28 @@ export class FighterRenderer {
     }
 
     // 4f. Orbiting Stun Stars when enemy is stunned (e.g., Ronin Q 2s stun!)
-    if (options.isStunned) {
+    if (options.isFrozen) {
+      const fx = joints.hip.x;
+      const fy = joints.hip.y - 6 * scale;
+      gl.poly([
+        fx, fy - 48 * scale,
+        fx + 26 * scale, fy - 18 * scale,
+        fx + 22 * scale, fy + 38 * scale,
+        fx - 22 * scale, fy + 38 * scale,
+        fx - 26 * scale, fy - 18 * scale,
+      ]).fill({ color: 0x38bdf8, alpha: 0.34 })
+        .stroke({ width: 2.8 * scale, color: 0xe0f2fe, alpha: 0.92, join: 'round' });
+    } else if ((options.frostStacks ?? 0) > 0) {
+      const stacks = Math.min(3, options.frostStacks ?? 0);
+      const fy = joints.head.y - headR - 18 * scale;
+      for (let i = 0; i < stacks; i++) {
+        const fx = joints.head.x + (i - (stacks - 1) * 0.5) * 14 * scale;
+        gl.poly([fx, fy - 6 * scale, fx + 5 * scale, fy, fx, fy + 6 * scale, fx - 5 * scale, fy])
+          .fill({ color: 0x7dd3fc, alpha: 0.95 })
+          .stroke({ width: 1.4, color: 0xe0f2fe, alpha: 0.95 });
+      }
+    }
+    if (options.isStunned && !options.isFrozen) {
       const sy = joints.head.y - headR - 10 * scale;
       for (let i = 0; i < 3; i++) {
         const a = options.clock * 6.5 + (i * Math.PI * 2) / 3;

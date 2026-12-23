@@ -452,7 +452,12 @@ export function buildCampaignStageSpawns(
       case 'necro_summoner': return NECRO_SUMMONER_PALETTE;
       case 'sky_stalker': return SKY_STALKER_PALETTE;
       case 'slag_guard':
-      case 'void_archer': return BESTIARY_CATALOG[arch].palette;
+      case 'void_archer':
+      case 'armor_breaker':
+      case 'pressure_sniper':
+      case 'frost_hunter':
+      case 'trap_setter':
+      case 'mutant_cocoon': return BESTIARY_CATALOG[arch].palette;
       default: return ENEMY_STRIKER_PALETTE;
     }
   };
@@ -474,7 +479,19 @@ export function buildCampaignStageSpawns(
     isBoss,
     dodgeChance: isBoss ? Math.min(0.48, dodgeBase + 0.1) : archetype === 'assassin' ? dodgeBase + 0.13 : dodgeBase,
     blockChance: isBoss ? Math.min(0.54, blockBase + 0.12) : archetype === 'shield' ? Math.min(0.68, blockBase + 0.26) : blockBase,
-    guardHp: isBoss ? Math.round(220 * (1 + mapIdx * 0.16)) : archetype === 'shield' ? 175 : (archetype === 'berserker' || archetype === 'slag_guard') ? 150 : 120,
+    guardHp: isBoss
+      ? Math.round(220 * (1 + mapIdx * 0.16))
+      : archetype === 'shield'
+      ? 175
+      : archetype === 'berserker' || archetype === 'slag_guard'
+      ? 150
+      : archetype === 'armor_breaker' ||
+        archetype === 'pressure_sniper' ||
+        archetype === 'frost_hunter' ||
+        archetype === 'trap_setter' ||
+        archetype === 'mutant_cocoon'
+      ? BESTIARY_CATALOG[archetype].baseStats.guardHp
+      : 120,
     palette: palOverride ?? defaultPal(archetype, isBoss),
   });
 
@@ -539,6 +556,20 @@ export function buildCampaignStageSpawns(
         mk('KHIÊN THÉP', 'shield', 410, 230, 1.1),
       ];
     case 8:
+      if (mapId === 'sakura_ruins') {
+        return [
+          mk('KẺ GÀI BẪY', 'trap_setter', 280, BESTIARY_CATALOG.trap_setter.baseStats.hp, 1.03),
+          mk(bruiserName, bruiserArch, -260, 228, 1.12),
+          mk('DẠ ƯNG HƯ KHÔNG', 'sky_stalker', 430, 172, 1.04),
+        ];
+      }
+      if (mapId === 'thunder_citadel') {
+        return [
+          mk('ĐAO PHỦ PHÁ GIÁP', 'armor_breaker', 250, BESTIARY_CATALOG.armor_breaker.baseStats.hp, 1.12),
+          mk(eliteName, eliteArch, -270, 238, 1.1),
+          mk(mageName, mageArch, 430, 175, 1.02),
+        ];
+      }
       return isVoidSpire
         ? [
             mk(eliteName, eliteArch, 240, 235, 1.12),
@@ -552,7 +583,15 @@ export function buildCampaignStageSpawns(
           ];
     case 9:
       return [
-        isVoidSpire ? mk('ẢNH TIỄN HƯ KHÔNG', 'void_archer', 320, 180, 1.02) : mk(mageName, mageArch, 320, 180, 1.02),
+        isVoidSpire
+          ? mk('ẢNH TIỄN HƯ KHÔNG', 'void_archer', 320, 180, 1.02)
+          : mapId === 'sakura_ruins'
+          ? mk('THỢ SĂN BĂNG', 'frost_hunter', 320, BESTIARY_CATALOG.frost_hunter.baseStats.hp, 1.04)
+          : mapId === 'thunder_citadel'
+          ? mk('XẠ THỦ ĐIỂM HUYỆT', 'pressure_sniper', 340, BESTIARY_CATALOG.pressure_sniper.baseStats.hp, 1.02)
+          : mapId === 'obsidian_foundry'
+          ? mk('KÉN DỊ THỂ', 'mutant_cocoon', 280, BESTIARY_CATALOG.mutant_cocoon.baseStats.hp, 1.12)
+          : mk(mageName, mageArch, 320, 180, 1.02),
         hasFlyer
           ? mk('DẠ ƯNG TINH NHUỆ', 'sky_stalker', -340, 175, 1.04)
           : mk(mageName, mageArch, -340, 180, 1.02),
@@ -575,19 +614,50 @@ export function buildCampaignStageSpawns(
       ];
     case 11:
       return [
-        mapId === 'obsidian_foundry' ? mk('VỆ BINH XỈ LỬA', 'slag_guard', 240, 260, 1.12) : mk(eliteName, eliteArch, 240, 245, 1.1),
+        mapId === 'obsidian_foundry'
+          ? mk('VỆ BINH XỈ LỬA', 'slag_guard', 240, 260, 1.12)
+          : mapId === 'thunder_citadel'
+          ? mk('ĐAO PHỦ PHÁ GIÁP', 'armor_breaker', 240, BESTIARY_CATALOG.armor_breaker.baseStats.hp, 1.12)
+          : mapId === 'astral_void_spire'
+          ? mk('XẠ THỦ ĐIỂM HUYỆT', 'pressure_sniper', 360, BESTIARY_CATALOG.pressure_sniper.baseStats.hp, 1.03)
+          : mk(eliteName, eliteArch, 240, 245, 1.1),
         mk(eliteName, eliteArch, -260, 240, 1.1),
         mk(bruiserName, bruiserArch, 420, 235, 1.12),
       ];
     case 12:
       return [
-        mk(bruiserName, bruiserArch, 250, 248, 1.14),
+        mapId === 'obsidian_foundry'
+          ? mk('ĐAO PHỦ PHÁ GIÁP', 'armor_breaker', 250, BESTIARY_CATALOG.armor_breaker.baseStats.hp, 1.13)
+          : mapId === 'sakura_ruins'
+          ? mk('THỢ SĂN BĂNG', 'frost_hunter', 250, BESTIARY_CATALOG.frost_hunter.baseStats.hp, 1.05)
+          : mk(bruiserName, bruiserArch, 250, 248, 1.14),
         hasFlyer
           ? mk('DẠ ƯNG HOÀNG GIA', 'sky_stalker', -280, 188, 1.05)
           : mk('SÁT THỦ HOÀNG GIA', 'assassin', -280, 192, 1.02),
         isVoidSpire ? mk('ẢNH TIỄN HƯ KHÔNG', 'void_archer', 430, 188, 1.04) : mk(mageName, mageArch, 430, 188, 1.04),
       ];
     case 13:
+      if (mapId === 'sakura_ruins') {
+        return [
+          mk('KẺ GÀI BẪY', 'trap_setter', 280, BESTIARY_CATALOG.trap_setter.baseStats.hp, 1.04),
+          mk('SÁT THỦ HOÀNG GIA', 'assassin', -260, 198, 1.04),
+          mk(mageName, mageArch, 420, 190, 1.04),
+        ];
+      }
+      if (mapId === 'thunder_citadel') {
+        return [
+          mk('XẠ THỦ ĐIỂM HUYỆT', 'pressure_sniper', 360, BESTIARY_CATALOG.pressure_sniper.baseStats.hp, 1.03),
+          mk('SÁT THỦ HOÀNG GIA', 'assassin', -260, 198, 1.04),
+          mk('KHIÊN THÉP HOÀNG GIA', 'shield', 210, 245, 1.12),
+        ];
+      }
+      if (mapId === 'obsidian_foundry' || mapId === 'astral_void_spire') {
+        return [
+          mk('KÉN DỊ THỂ', 'mutant_cocoon', 250, BESTIARY_CATALOG.mutant_cocoon.baseStats.hp, 1.12),
+          mk('SÁT THỦ HOÀNG GIA', 'assassin', -260, 198, 1.04),
+          mk(mageName, mageArch, 420, 190, 1.04),
+        ];
+      }
       return [
         mk('SÁT THỦ HOÀNG GIA', 'assassin', 240, 198, 1.04),
         mk('SÁT THỦ HOÀNG GIA', 'assassin', -260, 198, 1.04),

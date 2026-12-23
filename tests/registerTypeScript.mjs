@@ -19,7 +19,7 @@ registerHooks({
     return next(specifier, context);
   },
   load(url, context, next) {
-    if (url.startsWith('file:') && /\.(png|jpg|webp|svg)$/.test(url)) {
+    if (url.startsWith('file:') && /\.(png|jpg|webp|svg|css)$/.test(url)) {
       return { format: 'module', shortCircuit: true, source: `export default ${JSON.stringify(url)};` };
     }
     if (url.startsWith('file:') && /\.tsx?$/.test(url)) {

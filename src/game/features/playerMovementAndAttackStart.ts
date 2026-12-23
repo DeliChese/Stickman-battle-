@@ -1,3 +1,4 @@
+import { rescueParty } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter, ARENA_CENTER_X, JUMP_VELOCITY, DODGE_SPEED } from '../engineTypes';
 import { VOID_MAX_LIVES, VOID_RESPAWN_INVINCIBLE_SEC, VOID_RESPAWN_HP_RATIO } from './voidFloatingRocks';
@@ -24,6 +25,7 @@ export function movRt_isPlayerActionLocked(eng: StickmanGameEngine, f: Fighter) 
 
   return (
     (f.isPlayer && eng.isPlayerTimeFrozen()) ||
+    (f.freezeTimer ?? 0) > 0 ||
     f.state === 'hit' ||
     f.state === 'knockback' ||
     f.state === 'getup' ||
@@ -101,6 +103,9 @@ export function movRt_handleVoidAbyssFall(eng: StickmanGameEngine, f: Fighter) :
       f.currentAttack = null;
       f.bufferedAttack = false;
       f.stunTimer = 0;
+      f.freezeTimer = 0;
+      f.frostStacks = 0;
+      f.frostStackDecayTimer = 0;
       f.impaleTimer = 0;
       f.state = 'idle';
       f.stateTime = 0;
@@ -133,6 +138,7 @@ export function movRt_handleVoidAbyssFall(eng: StickmanGameEngine, f: Fighter) :
       f.state = 'death';
       f.stateTime = 0;
       f.stateDuration = 0.6;
+      if (rescueParty(eng)) return;
       eng.phase = 'gameover';
       eng.slowMoTimer = 0.45;
       sound.stopAllSkillAudio(0.12);

@@ -9,6 +9,7 @@ import {
   Heart,
   Music,
   Pause,
+  Play,
   RotateCcw,
   Shield,
   SkipForward,
@@ -80,38 +81,43 @@ export function CombatHudOverlay({
       : 0;
 
   return (
-    <div className="hud-layer">
+    <div className="hud-layer combat-hud" data-mode={hud.mode}>
       <div className="hud-top">
         <div className="vitals-column">
           <div
             className="vitals-panel"
             style={{
-              borderColor: `${activeChar.accentHex}66`,
+              borderLeftColor: activeChar.accentHex,
               pointerEvents: 'auto',
             }}
           >
             <div className="vitals-header">
-              <span className="hero-name font-display" style={{ color: hud.pvpLocalSlot ? PVP_SLOT_COLORS[hud.pvpLocalSlot] : activeChar.accentHex }}>
+              {hud.party && <kbd>{hud.party.activeSlot}</kbd>}
+              <span className="hero-name font-display" title={activeChar.roleLabelVi} style={{ color: hud.pvpLocalSlot ? PVP_SLOT_COLORS[hud.pvpLocalSlot] : activeChar.accentHex }}>
                 {hud.mode === 'pvp_local' && hud.pvpLocalPlayerName
                   ? `${hud.pvpLocalSlot?.toUpperCase() ?? ''} ${hud.pvpLocalPlayerName} • ${activeChar.name}`
-                  : `${activeChar.name} • ${activeChar.roleLabelVi}`}
+                  : activeChar.name}
               </span>
               <span className="wave-pill font-display">
                 {hud.mode === 'pvp_local'
                   ? `PHÒNG #${hud.pvpLocalRoomId ?? '---'} • ${hud.pvpLocalPingMs}ms`
                   : hud.mode === 'training'
-                  ? 'TRAINING'
+                  ? 'LUYỆN TẬP'
+                  : hud.mode === 'expedition' && hud.expedition
+                  ? `CHƯƠNG ${hud.expedition.act} · ẢI ${hud.expedition.stage}/${hud.expedition.totalStages}`
+                  : hud.mode === 'duel'
+                  ? `ĐỐI KHÁNG · ${hud.duelPlayerRounds} – ${hud.duelAiRounds}`
                   : hud.mode === 'campaign'
                   ? hud.activeExpansionStage
                     ? `MAP ${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].mapNumber} · ẢI ${hud.activeExpansionStage.stage}/${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].stageCount}`
-                    : `STAGE ${hud.campaignStage}/${STAGES_PER_MAP}`
+                    : `ẢI ${hud.campaignStage}/${STAGES_PER_MAP}`
                   : hud.mode === 'boss_rush'
                   ? `BOSS ${hud.wave}`
                   : `W${hud.wave} • KO ${hud.defeated}`}
               </span>
             </div>
             <div className="bar-track">
-              <div className="bar-fill hp" style={{ width: `${hpPct}%` }} />
+              <div className={`bar-fill hp${hpPct <= 25 ? ' critical' : ''}`} style={{ width: `${hpPct}%` }} />
             </div>
             <div className="bar-track energy">
               <div
@@ -121,12 +127,12 @@ export function CombatHudOverlay({
             </div>
             <div className="vitals-meta font-display" style={{ fontVariantNumeric: 'tabular-nums' }}>
               <span>
-                {hud.playerHp}/{hud.playerMaxHp}
+                HP {hud.playerHp}/{hud.playerMaxHp}
                 {hud.playerShield > 0 ? ` +🛡${hud.playerShield}` : ''}
               </span>
               <span className="souls-tag"><GoldAmount>{hud.souls}</GoldAmount></span>
               <span style={{ color: ultReady ? '#fde047' : '#7dd3fc' }}>
-                {ultReady ? 'Q READY!' : `${hud.energy}%`}
+                {ultReady ? 'Q SẴN SÀNG' : `NL ${hud.energy}%`}
               </span>
             </div>
             {hud.voidMaxLives > 0 && (
@@ -149,6 +155,61 @@ export function CombatHudOverlay({
             )}
           </div>
 
+          {hud.party && (
+            <button type="button" className="reserve-switch font-display"
+              disabled={hud.party.hp <= 0 || hud.party.cooldown > 0 || hud.paused}
+              onClick={() => engineRef.current?.switchPartyHero(hud.party?.activeSlot === 1 ? 2 : 1)}
+              title="Chuyển tướng khi rảnh tay · Phím 1 / 2">
+              <kbd>{hud.party.activeSlot === 1 ? 2 : 1}</kbd>
+              <b style={{ color: CHARACTER_DEFINITIONS[hud.party.reserve].accentHex }}>
+                {CHARACTER_DEFINITIONS[hud.party.reserve].name}
+              </b>
+              <span className="reserve-meters">
+                <i style={{width: `${100 * hud.party.hp / hud.party.maxHp}%`}} />
+                <i style={{width: `${hud.party.energy}%`}} />
+              </span>
+              <span>{hud.party.hp <= 0 ? 'ĐÃ GỤC' : hud.party.cooldown > 0 ? `${(Math.ceil(hud.party.cooldown * 10) / 10).toFixed(1)}s` : 'ĐỔI'}</span>
+            </button>
+          )}
+
+          {hud.coop?.active && (
+            <div className={`coop-hud-card${hud.coop.partnerDowned ? ' downed' : ''}`}>
+              <div className="coop-hud-top">
+                <span className="coop-hud-role">
+                  CO-OP LAN · {hud.coop.role === 'host' ? 'CHỦ ĐỘI' : 'ĐỒNG ĐỘI'}
+                </span>
+                <span className="coop-hud-scale">{hud.coop.scaleLabel}</span>
+              </div>
+              <div className="coop-hud-partner">
+                <strong>{hud.coop.partnerName}</strong>
+                <span>{CHARACTER_DEFINITIONS[hud.coop.partnerHeroId]?.name ?? hud.coop.partnerHeroId}</span>
+                <span className="coop-hud-hp-num">
+                  {hud.coop.partnerDowned
+                    ? `GỤC NGÃ (${hud.coop.partnerBleedoutLeft}s)`
+                    : `${hud.coop.partnerHp}/${hud.coop.partnerMaxHp}`}
+                </span>
+              </div>
+              <div className="coop-hud-hp-bar">
+                <div
+                  className="coop-hud-hp-fill"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (hud.coop.partnerHp / Math.max(1, hud.coop.partnerMaxHp)) * 100))}%`,
+                    background: hud.coop.partnerDowned ? '#f59e0b' : '#34d399',
+                  }}
+                />
+              </div>
+              {hud.coop.partnerDowned && (
+                <div className="coop-hud-alert">
+                  LẠI GẦN / GIỮ [F] HỒI SINH ĐỒNG ĐỘI!
+                  {hud.coop.reviveProgress > 0 && (
+                    <div className="coop-revive-bar">
+                      <div style={{ width: `${Math.round(hud.coop.reviveProgress * 100)}%` }} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {skillHint.ammoChamber && (
             <div className="ammo-chamber font-display">
               <span style={{ fontSize: 11, color: '#fde68a', marginRight: 4 }}>
@@ -522,20 +583,22 @@ export function CombatHudOverlay({
             onClick={onToggleMatchInspector}
             title="Soi trang bị của bạn & đối thủ / Boss (Phím Tab hoặc U)"
           >
-            <Eye size={14} /> Soi Đồ [Tab]
+            <Eye size={15} />
           </button>
           <button
             className={`util-btn ${hud.paused ? 'active' : ''}`}
+            title={hud.paused ? 'Tiếp tục [Esc]' : 'Tạm dừng [Esc]'}
             onClick={() => engineRef.current?.setPaused(!hud.paused)}
           >
-            <Pause size={14} /> Tạm Dừng [Esc]
+            {hud.paused ? <Play size={15} /> : <Pause size={15} />}
           </button>
           {hud.mode !== 'pvp_local' && (
             <button
               className="util-btn"
+              title="Nạp đầy năng lượng"
               onClick={() => engineRef.current?.refillEnergy()}
             >
-              <Sparkles size={14} /> Full Energy
+              <Sparkles size={15} />
             </button>
           )}
           <button
@@ -547,7 +610,7 @@ export function CombatHudOverlay({
             }
             onClick={() => engineRef.current?.toggleBgmMute()}
           >
-            <Music size={14} /> {hud.bgmMuted ? 'BGM Off' : hud.bgmLabel ?? 'BGM'}
+            <Music size={15} />
           </button>
           {hud.bgmTrackCount > 1 && (
             <button
@@ -567,6 +630,7 @@ export function CombatHudOverlay({
           </button>
           <button
             className="util-btn"
+            title="Chơi lại"
             onClick={() => engineRef.current?.restartGame()}
           >
             <RotateCcw size={14} />
@@ -598,44 +662,6 @@ export function CombatHudOverlay({
       />
 
       <div className="hud-bottom">
-        {hud.coop?.active && (
-          <div className={`coop-hud-card${hud.coop.partnerDowned ? ' downed' : ''}`}>
-            <div className="coop-hud-top">
-              <span className="coop-hud-role">
-                CO-OP LAN · {hud.coop.role === 'host' ? 'CHỦ ĐỘI' : 'ĐỒNG ĐỘI'}
-              </span>
-              <span className="coop-hud-scale">{hud.coop.scaleLabel}</span>
-            </div>
-            <div className="coop-hud-partner">
-              <strong>{hud.coop.partnerName}</strong>
-              <span>{CHARACTER_DEFINITIONS[hud.coop.partnerHeroId]?.name ?? hud.coop.partnerHeroId}</span>
-              <span className="coop-hud-hp-num">
-                {hud.coop.partnerDowned
-                  ? `GỤC NGÃ (${hud.coop.partnerBleedoutLeft}s)`
-                  : `${hud.coop.partnerHp}/${hud.coop.partnerMaxHp}`}
-              </span>
-            </div>
-            <div className="coop-hud-hp-bar">
-              <div
-                className="coop-hud-hp-fill"
-                style={{
-                  width: `${Math.max(0, Math.min(100, (hud.coop.partnerHp / Math.max(1, hud.coop.partnerMaxHp)) * 100))}%`,
-                  background: hud.coop.partnerDowned ? '#f59e0b' : '#34d399',
-                }}
-              />
-            </div>
-            {hud.coop.partnerDowned && (
-              <div className="coop-hud-alert">
-                LẠI GẦN / GIỮ [F] HỒI SINH ĐỒNG ĐỘI!
-                {hud.coop.reviveProgress > 0 && (
-                  <div className="coop-revive-bar">
-                    <div style={{ width: `${Math.round(hud.coop.reviveProgress * 100)}%` }} />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
         {hud.coop?.active && hud.coop.selfDowned && (
           <div className="coop-downed-banner">
             <div>
@@ -651,15 +677,16 @@ export function CombatHudOverlay({
         <div className="hud-alerts">
           {hud.campaignJourney && (
             <div className="map-debuff-hud-strip font-display" role="status" aria-label="Cửa khóa và checkpoint">
-              <span className="map-debuff-chip" title={`Seed #${hud.campaignJourney.seed}`}>
+              <span className="map-debuff-chip journey-goal">
                 {hud.campaignJourney.nextGate
                   ? `CỔNG ${hud.campaignJourney.nextGate}/${hud.campaignJourney.gateTotal} · ${
                       hud.campaignJourney.keyState === 'held' ? 'HẠ QUÁI GIỮ CHÌA'
                       : hud.campaignJourney.keyState === 'dropped' ? 'NHẶT CHÌA VÀNG' : 'ĐẾN CỔNG ĐỂ MỞ'}`
                   : hud.campaignJourney.gateTotal ? 'ĐÃ MỞ TOÀN BỘ CỔNG' : 'LỐI ĐI KHÔNG CỬA KHÓA'}
               </span>
+              <span className="journey-seed">#{hud.campaignJourney.seed}</span>
               {hud.campaignJourney.checkpointGate && (
-                <span className="map-debuff-chip">CHECKPOINT · CỔNG {hud.campaignJourney.checkpointGate}</span>
+                <span className="map-debuff-chip">ĐÃ LƯU · CỔNG {hud.campaignJourney.checkpointGate}</span>
               )}
             </div>
           )}

@@ -1,6 +1,6 @@
 # Dự kiến — Chiến dịch 8 map, đội 2 tướng và Xu Vàng
 
-> Đặc tả thiết kế từ trao đổi với chủ dự án. **Đã triển khai mốc 1 và mốc 2 cho Chiến Dịch chơi đơn: 8 map, Xu Vàng, seed, cửa khóa và checkpoint**; trạng thái chi tiết ở mục 6. Các phần còn lại chưa phải tính năng đã có trong runtime. Các mục “Đề xuất” và “Chưa chốt” chưa được xem là quyết định của chủ dự án.
+> Đặc tả thiết kế từ trao đổi với chủ dự án. **Đã triển khai đầy đủ mốc 1–5 gồm 8 map, Xu Vàng, seed, cửa khóa, checkpoint, đội hình chơi đơn, 5 quái mới (21 thực thể Bestiary), vòng xoáy sinh quái hữu hạn, động đất làm choáng và hiệu ứng nhẹ chuyển tướng**; trạng thái chi tiết ở mục 6. Các ghi chú playtest thủ công được báo rõ ở cuối mục 6.
 
 ## 1. Quyết định đã chốt
 
@@ -161,11 +161,6 @@ Mỗi phần phải có test hành vi tương ứng trước khi ghép phần ti
 - Kiểm chứng tự động ngày 2026-12-23: `docs:sync-tables` và `ai:index` hoàn tất, `check:docs` đạt 196/196, `test:quiet` đạt 216 test/37 file, `build` thành công (Vite còn cảnh báo chunk lớn). Test Denrai cũ thất bại cả trên HEAD đã được cập nhật để chờ hết slow motion và kiểm tra đúng hướng của hai animation gục; không sửa runtime PvP.
 - Chưa playtest thủ công bố cục desktop hoặc cảm giác chiến đấu của thay đổi này.
 
-### Các mốc tiếp theo
-
-- Mốc 3: đội tối đa hai tướng, preset, chuyển tướng và quyền sở hữu chiêu còn trên sân; tắt trong PvP/Co-op.
-- Mốc 4–5: chốt hồ sơ quái, Bestiary, xoáy sinh quái hữu hạn, phát triển động đất và cân bằng qua playtest. Các ý tưởng quái ở mục 3 chưa được coi là hồ sơ đã duyệt.
-
 ### Mốc 2 — Seed, cửa khóa và checkpoint chơi đơn
 
 - Sửa phần bị sót ở thẻ Chiến Dịch trong `BattleHubOverlay`: dùng cùng `getCampaignStageCounts` với màn chọn map, cộng đúng tiến độ Map 6–8 và phân biệt độ khó đang chọn; không còn tổng 75 ải chính.
@@ -173,8 +168,35 @@ Mỗi phần phải có test hành vi tương ứng trước khi ghép phần ti
 - Mỗi lượt mới của Map 6–8 có seed mới, hoặc dùng seed nhập trong màn chọn map. Dùng lại seed khi thất bại. Có thể sinh 0–3 cửa theo các ranh giới khu hiện có; xác suất kỹ thuật ban đầu là 55% mỗi ranh giới, còn cần playtest. Quái giữ chìa có biểu tượng vàng; hạ quái luôn thả chìa xuống điểm an toàn trong khu. Đến gần để nhặt, mang chìa tới gần cửa để tự mở; không thêm phím điều khiển.
 - Cửa khóa chặn di chuyển, lướt, đích ngắm/dịch chuyển và ngăn sinh khu phía sau khi chưa mở. HUD ghi cổng/chìa/checkpoint; cửa, chìa và quái giữ chìa có dấu hiệu trong chiến trường.
 - Mở cổng hồi đúng công thức mục 2 một lần rồi lưu snapshot. Bấm thử lại sau khi thất bại trở về cổng gần nhất; nếu chưa mở cổng thì trở về đầu ải cùng seed. HP, năng lượng và hồi chiêu cơ bản/E/Q/né khôi phục từ snapshot. Đi qua lại hoặc chết nhiều lần không cộng hồi tiếp.
-- Snapshot hỗ trợ tối đa hai tướng và giữ trạng thái chết; adapter runtime hiện lưu tướng duy nhất đang có. Mốc 3 sẽ nối tướng dự bị vào cùng snapshot. Snapshot còn giữ các khu đã kích hoạt và quái còn sống với chỉ số cuối, gồm liên kết quái triệu hồi/chủ sở hữu. Quái đã chết trước checkpoint không sinh lại. Sổ thưởng giữ qua thử lại, nên hạ lại quái sau checkpoint không cộng lặp tiền, Bestiary hoặc thưởng hạ quái.
+- Snapshot hỗ trợ tối đa hai tướng và giữ trạng thái chết. Mốc 3 đã nối dự bị vào cùng snapshot. Snapshot còn giữ các khu đã kích hoạt và quái còn sống với chỉ số cuối, gồm liên kết quái triệu hồi/chủ sở hữu. Quái đã chết trước checkpoint không sinh lại. Sổ thưởng giữ qua thử lại, nên hạ lại quái sau checkpoint không cộng lặp tiền, Bestiary hoặc thưởng hạ quái.
 - Tải lại checkpoint dọn thực thể/đạn/kỹ năng và callback cũ qua vòng đời trận, chặn sát thương trong lúc phục hồi; có 1 giây bảo vệ lúc trở lại. Trạng thái này nằm trong lượt đang mở, **chưa lưu để tiếp tục sau khi đóng/tải lại trang**; save v2 và LAN SQLite giữ nguyên schema.
 - Cửa/checkpoint mới **chưa áp dụng trong Co-op/LAN hoặc PvP**; những phiên đó giữ luồng mạng/hồi sinh hiện có, tránh tạo cửa khác nhau giữa hai máy. Chưa có đồng bộ mạng cho cửa/checkpoint.
 - Test: `tests/campaignJourney.test.mjs` và test thẻ chế độ trong `tests/campaignGold.test.mjs`. Chưa playtest thủ công bố cục hoặc cảm giác vượt cửa trên desktop.
 - Kiểm chứng tự động: `docs:sync-tables` và `ai:index` hoàn tất; `check:docs` đạt 197/197; `test:quiet` đạt 228 test/38 file; `build` thành công (Vite còn cảnh báo chunk lớn).
+
+### Mốc 3 — Đội hình chơi đơn
+
+- Chọn tối đa hai tướng đã sở hữu tại **Kho Tướng / Trang Bị → Overlay Đội Hình 2 Tướng** (`PartyPresetOverlay.tsx`), hỗ trợ 4 bộ preset đặt tên riêng và tính **Tổng Sức Mạnh Đội Hình** (Tướng + Đồ & Ngọc + Chuyên Môn). Ô 1 ra sân trước. Ô 2 có thể để trống. Nếu chọn tướng dự bị làm đội trưởng thì hai ô đổi chỗ. Đội hình được giữ trong save v2 qua `selectedCharacter`, `partyReserve` tùy chọn và `partyPresets`/`activePartyPresetIndex`. Đổi trong trận không ghi đè đội trưởng.
+- Chiến Dịch, Sinh Tồn, Boss Rush, Đột Kích và Luyện Tập dùng phím **1/2** hoặc bấm thanh dự bị. Hồi chuyển chung **2 giây** là thông số chơi thử. Không chuyển khi đang ngắm, ra đòn, đỡ, lướt, bị khống chế cứng hoặc trong hoạt cảnh. Đổi tự nguyện không cấp bất tử. Đối Kháng 1v1, PvP LAN và Co-op kể cả phiên dùng nền Chiến Dịch không có đội dự bị.
+- Mỗi tướng có HP, năng lượng, khiên, bộ trang bị, trạng thái và hồi chiêu riêng. Hồi chiêu tiếp tục ở dự bị, không nhận hồi HP/NL thụ động. Đòn đã đặt, đạn, vùng, dấu và triệu hồi tiếp tục dưới chủ cũ. Không điều khiển hai tướng đồng thời. Khi tướng gục, tự chuyển ngay nếu còn người sống, kể cả đang hồi chuyển. Hết tướng mới thua.
+- Checkpoint lưu tướng đang điều khiển trước, tiếp theo là dự bị. Cả hai áp dụng mục 2. Thử lại khôi phục HP, NL, sống/chết và bốn hồi chiêu đã quy định ở mốc 2. Hiệu ứng và thực thể chiến đấu tạm thời được dọn khi tải checkpoint.
+- Map 6–8 có cảnh parallax riêng, dùng luồng số ngẫu nhiên tách theo map, ải và mục đích. Seed nhập lại tái hiện cảnh và cửa, độc lập seed địa hình Map 1–5. Mã seed để nhập lại hiện ở góc trái dưới HUD.
+- HUD chung thu gọn thanh sinh lực, kỹ năng, nút tiện ích và cảnh báo. Tổng kết tách sát thương đã ghi nhận của từng tướng, biểu đồ kỹ năng gộp theo nhóm phím. Kiểm thử ở `tests/soloParty.test.mjs`, `tests/campaignJourney.test.mjs`, `tests/campaignGold.test.mjs`.
+
+### Mốc 4 — Quái mới, Bestiary, vòng xoáy hữu hạn và động đất làm choáng
+
+- Bổ sung 5 quái Tinh Nhuệ mới trong `src/data/enemies/advancedEnemies.json` và `meta.json` (tổng Bestiary `16 → 21`: `4` Thường, `12` Tinh Nhuệ, `5` Boss):
+  - `armor_breaker` (`E-12` — Đao Phủ Phá Giáp): đòn bổ báo đỏ `0.64s`, không thể đỡ, xuyên giáp, hồi thế chậm `0.95s`.
+  - `pressure_sniper` (`E-13` — Xạ Thủ Điểm Huyệt): chiếu tia ngắm báo trước `0.95s`, khóa hướng ở `0.30s` cuối rồi bắn chí mạng `1.85×` (không dựa vào RNG chí mạng); ngắt được khi đánh khựng.
+  - `frost_hunter` (`E-14` — Thợ Săn Băng): tích Dấu Hàn (tự tan sau `4s`); đủ `3` dấu đóng băng `1.1s` rồi cấp `5s` kháng đóng băng.
+  - `trap_setter` (`E-15` — Kẻ Gài Bẫy): đặt tối đa `2` bẫy thấy rõ trên sàn sau `0.55s` báo trước, tồn tại `9s`, làm chậm và rỉa máu; có thể nhảy né hoặc đánh vỡ bẫy.
+  - `mutant_cocoon` (`E-16` — Kén Dị Thể): 2 dạng nhận diện rõ trong trận và Bestiary (`cocoon` giảm `25%` đòn nhẹ / nhận `+15%` đòn nặng; vỡ thế hoặc `≤55% HP` chuyển `predator` tốc độ `335`, giảm mạnh giáp, không hồi máu, không nhân thưởng hay tính 2 kill; checkpoint lưu đúng dạng).
+- `src/game/features/spawnVortex.ts`: vòng xoáy sinh quái hữu hạn, không phá được, chạy bằng `dt` (không dùng `setTimeout`), báo trước `1.6s` không gây sát thương ngay lúc sinh. Áp dụng cho Chiến Dịch cả màn thường và màn Boss; ở Map 6–8 chỉ sinh trong khu trước cửa khóa và cách checkpoint tối thiểu `260px`; chặn thắng ải khi còn đợt sinh chờ; dọn sạch khi thắng/reset/tải checkpoint.
+- `src/game/features/arenaEnvironment.ts`: phát triển thiên tai động đất ở Map 4 và Map 7 — báo trước `1.8s` kèm vết nứt và đá văng, gây choáng người chơi đang đứng đất (`1.05s`, tôn trọng `stunResistPct`) và quái thường (`1.25s`). Nhảy/né để tránh; Boss và quái miễn CC cứng giữ nguyên miễn choáng/hất tung (Boss chỉ nhận chậm).
+
+### Mốc 5 — Cân bằng đội 2 tướng và hiệu ứng nhẹ chuyển tướng
+
+- Giữ nguyên HP quái khi chơi đội 2 tướng chơi đơn — **không tự động tăng toàn bộ HP quái** để bù cho tướng dự bị.
+- `src/game/features/soloParty.ts`: thêm hiệu ứng chuyển tướng gọn nhẹ gồm dư ảnh (afterimage) của tướng rời sân, nháy viền sáng ngắn, 2 vòng aura, 4 hạt ember và âm thanh lướt nhẹ khi đổi tự nguyện (`invincibleTimer` vẫn bằng `0`, giữ hồi chuyển `2s`); khi tự chuyển do tướng gục thì phát hiệu ứng vàng `TIẾP ỨNG!`.
+- Kiểm thử tự động: `tests/milestone4And5.test.mjs` và mở rộng `tests/balanceUpdates.test.mjs`. Chưa playtest thủ công cảm giác chiến đấu/cân bằng trên trình duyệt desktop (cần người chơi thử kiểm tra nhịp động đất, bẫy và vòng xoáy thực tế).
+- Kiểm chứng tự động ngày 2026-12-23: `docs:sync-tables` OK; `ai:index` hoàn tất; `check:docs` đạt 203/203; `test:quiet` đạt 250 test/40 file; `build` thành công (Vite còn cảnh báo chunk lớn).

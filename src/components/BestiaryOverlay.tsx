@@ -152,6 +152,42 @@ function EnemySilhouetteSvg({
               <path d="M46 40 H70" stroke="#f5eaff" strokeWidth="1.5" />
             </>
           )}
+          {id === 'armor_breaker' && (
+            <>
+              <path d="M51 43 L68 18" strokeWidth="3" />
+              <path d="M55 15 L72 11 L69 27 L58 24 Z" fill={`${accent}48`} strokeWidth="2" />
+              <path d="M27 32 L22 21 L36 30 M53 32 L58 21 L44 30" strokeWidth="2.2" />
+            </>
+          )}
+          {id === 'pressure_sniper' && (
+            <>
+              <path d="M44 38 L74 34" strokeWidth="2.8" />
+              <path d="M52 27 L58 36 L52 45" strokeWidth="2" />
+              <circle cx="43" cy="21" r="2.6" fill="#fef08a" stroke="none" />
+              <line x1="68" y1="35" x2="78" y2="33" stroke="#ef4444" strokeWidth="1.6" strokeDasharray="2 2" />
+            </>
+          )}
+          {id === 'frost_hunter' && (
+            <>
+              <path d="M48 48 L69 14" strokeWidth="2.4" />
+              <polygon points="72,9 63,16 68,21" fill={`${accent}66`} strokeWidth="1.6" />
+              <polygon points="22,26 26,31 22,36 18,31" fill={`${accent}55`} strokeWidth="1.4" />
+            </>
+          )}
+          {id === 'trap_setter' && (
+            <>
+              <path d="M51 43 Q67 34 61 19" strokeWidth="2.5" />
+              <ellipse cx="40" cy="68" rx="17" ry="4" stroke={accent} strokeWidth="2" strokeDasharray="4 2" />
+              <circle cx="29" cy="48" r="4" fill={`${accent}44`} strokeWidth="1.8" />
+            </>
+          )}
+          {id === 'mutant_cocoon' && (
+            <>
+              <polygon points="40,18 58,31 54,53 40,60 26,53 22,31" fill={`${accent}28`} strokeWidth="2.2" />
+              <path d="M35 28 L44 40 L37 51" stroke="#fae8ff" strokeWidth="1.8" />
+              <path d="M55 34 L70 22 M54 44 L69 49" strokeWidth="2.1" opacity="0.85" />
+            </>
+          )}
           {id === 'boss_kurogane' && (
             <>
               <path d="M33 17 L24 8 M47 17 L56 8 M40 15 L40 7" strokeWidth="2.6" />

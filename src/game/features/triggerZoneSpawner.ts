@@ -48,40 +48,40 @@ function pickZoneArchetypes(mapNumber: ExpansionMapNumber, stage: number): Enemy
 
   if (mapNumber === 6) {
     return [
-      ['striker', 'cryomancer'],
-      ['slag_guard', 'berserker'],
-      ['assassin', 'cryomancer', 'striker'],
+      ['striker', 'frost_hunter'],
+      ['slag_guard', 'trap_setter'],
+      ['assassin', 'frost_hunter', 'cryomancer'],
       isBossStage
         ? ['boss_ignis']
         : isMilestone
-        ? ['chrono_warden', 'cryomancer']
-        : ['shield', 'assassin'],
+        ? ['chrono_warden', 'frost_hunter']
+        : ['shield', 'trap_setter'],
     ];
   }
 
   if (mapNumber === 7) {
     return [
-      ['berserker', 'void_archer'],
-      ['shield', 'necro_summoner'],
-      ['assassin', 'berserker', 'cryomancer'],
+      ['armor_breaker', 'void_archer'],
+      ['trap_setter', 'necro_summoner'],
+      ['mutant_cocoon', 'pressure_sniper', 'cryomancer'],
       isBossStage
         ? ['boss_kurogane']
         : isMilestone
-        ? ['berserker', 'chrono_warden']
-        : ['shield', 'necro_summoner'],
+        ? ['armor_breaker', 'chrono_warden']
+        : ['mutant_cocoon', 'necro_summoner'],
     ];
   }
 
   // Map 8
   return [
-    ['chrono_warden', 'necro_summoner'],
-    ['assassin', 'berserker', 'cryomancer'],
-    ['slag_guard', 'chrono_warden', 'void_archer'],
+    ['pressure_sniper', 'necro_summoner'],
+    ['mutant_cocoon', 'berserker', 'frost_hunter'],
+    ['armor_breaker', 'slag_guard', 'pressure_sniper'],
     isBossStage
       ? ['boss_eclipse']
       : isMilestone
       ? ['boss_raiden']
-      : ['assassin', 'chrono_warden'],
+      : ['mutant_cocoon', 'chrono_warden'],
   ];
 }
 
@@ -105,6 +105,11 @@ function enemyDisplayName(archetype: EnemyArchetype, isBoss: boolean): string {
     case 'ranger': return 'XẠ THỦ TÀN TRO';
     case 'slag_guard': return 'VỆ BINH XỈ LỬA';
     case 'void_archer': return 'ẢNH TIỄN HƯ KHÔNG';
+    case 'armor_breaker': return 'ĐAO PHỦ PHÁ GIÁP';
+    case 'pressure_sniper': return 'XẠ THỦ ĐIỂM HUYỆT';
+    case 'frost_hunter': return 'THỢ SĂN BĂNG';
+    case 'trap_setter': return 'KẺ GÀI BẪY';
+    case 'mutant_cocoon': return 'KÉN DỊ THỂ';
     default: return 'KIẾM SĨ TINH NHUỆ';
   }
 }

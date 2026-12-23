@@ -60,7 +60,7 @@ test('Option A inflation compression caps hero tiers, stats, and expansion scali
       runes: { crimson: null, azure: null, amber: null },
     },
     5,
-    { unlockedNodes: ['v_1', 'v_2a', 'v_3a', 'v_4', 'o_1', 'o_2b'], resetCount: 0 }
+    { unlockedNodes: ['v_1', 'v_2a', 'v_3a', 'v_4a', 'o_1', 'o_2b'], resetCount: 0 }
   );
   assert.ok(capped.critRate <= 0.8);
   assert.ok(capped.critDamage <= 2.8);
@@ -122,22 +122,28 @@ test('Alkone, Futugo, Moutte, and ChinD rebalance targets match runtime constant
   assert.equal(CHIND_WEAKEN_DURATION, 9);
 });
 
-test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), dual materials, legacy migration, and Map 5 / Hardcore Map 3+ unlock gating', (t) => {
+test('Specialization Grid enforces 4-branch 77-node radial tree (24+5=29 pts), 16 separate apex nodes, dual materials, legacy migration, and Map 5 / Hardcore Map 3+ unlock gating', (t) => {
   t.mock.method(sound, 'playUiClick', () => {});
 
-  assert.equal(CIRCUIT_CORE_LIMIT, 12);
+  assert.equal(CIRCUIT_CORE_LIMIT, 24);
   assert.equal(CIRCUIT_TACTIC_LIMIT, 5);
-  assert.equal(CIRCUIT_MAX_POINTS, 17);
-  assert.equal(CIRCUIT_NODES.length, 65);
-  assert.equal(CIRCUIT_NODES.filter((n) => !n.tactical).length, 56);
+  assert.equal(CIRCUIT_MAX_POINTS, 29);
+  assert.equal(CIRCUIT_NODES.length, 77);
+  assert.equal(CIRCUIT_NODES.filter((n) => !n.tactical).length, 68);
   assert.equal(CIRCUIT_NODES.filter((n) => n.tactical).length, 9);
-  for (const newId of ['v_2e', 'v_3e', 'v_2f', 'v_3f', 'o_2e', 'o_3e', 'o_2f', 'o_3f', 'b_2e', 'b_3e', 'b_2f', 'b_3f', 'g_2e', 'g_3e', 'g_2f', 'g_3f']) {
+  assert.equal(CIRCUIT_NODES.filter((n) => n.tier === 4).length, 16);
+  for (const newId of [
+    'v_2e', 'v_3e', 'v_2f', 'v_3f', 'v_4a', 'v_4b', 'v_4c', 'v_4d',
+    'o_2e', 'o_3e', 'o_2f', 'o_3f', 'o_4a', 'o_4b', 'o_4c', 'o_4d',
+    'b_2e', 'b_3e', 'b_2f', 'b_3f', 'b_4a', 'b_4b', 'b_4c', 'b_4d',
+    'g_2e', 'g_3e', 'g_2f', 'g_3f', 'g_4a', 'g_4b', 'g_4c', 'g_4d',
+  ]) {
     assert.ok(CIRCUIT_NODES.some((n) => n.id === newId), `missing expanded node ${newId}`);
   }
   assert.equal(STARTER_CIRCUIT_CORES, 0);
   assert.equal(STARTER_CRIMSON_RUBIES, 0);
 
-  // Prerequisites, dual material requirement, and exclusive branch checks
+  // Prerequisites, dual material requirement, and separate Tier-4 apex destinations
   assert.equal(canUnlockCircuitNode(null, 'v_2a', 100, 100, 100000).allowed, false);
   assert.equal(canUnlockCircuitNode(null, 'v_1', 3, 1, 500).allowed, false); // missing Ruby
   assert.equal(canUnlockCircuitNode(null, 'v_1', 2, 2, 500).allowed, false); // missing Quartz
@@ -152,11 +158,20 @@ test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), d
     false
   );
   assert.equal(
-    canUnlockCircuitNode({ unlockedNodes: ['v_1', 'v_2a', 'v_3a'], resetCount: 0 }, 'v_4', 100, 100, 100000).allowed,
+    canUnlockCircuitNode({ unlockedNodes: ['v_1', 'v_2a', 'v_3a'], resetCount: 0 }, 'v_4a', 100, 100, 100000).allowed,
     true
   );
+  // Separate apex destinations: v_3b unlocks v_4b ONLY, not v_4a
+  assert.equal(
+    canUnlockCircuitNode({ unlockedNodes: ['v_1', 'v_2b', 'v_3b'], resetCount: 0 }, 'v_4b', 100, 100, 100000).allowed,
+    true
+  );
+  assert.equal(
+    canUnlockCircuitNode({ unlockedNodes: ['v_1', 'v_2b', 'v_3b'], resetCount: 0 }, 'v_4a', 100, 100, 100000).allowed,
+    false
+  );
 
-  // Legacy node migration (v_2 -> v_2a, b_2 -> b_2a, o_2 -> o_2b, h_vb -> g_2c, h_bo -> b_2a, h_ov -> g_2d) & cap enforcement
+  // Legacy node migration (v_2->v_2a, b_2->b_2a, o_2->o_2b, h_vb->g_2c, v_4->v_4a/v_4b/v_4c/v_4d) & cap enforcement
   const clean = sanitizeHeroCircuitState({
     unlockedNodes: ['v_3b', 'v_1', 'v_2', 'v_3a', 'b_1', 'b_2', 'o_1', 'o_2', 'g_1', 'h_vb', 'v_4'],
     resetCount: 2,
@@ -165,9 +180,17 @@ test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), d
   assert.ok(clean.unlockedNodes.includes('b_2a'));
   assert.ok(clean.unlockedNodes.includes('o_2b'));
   assert.ok(clean.unlockedNodes.includes('g_2c'));
+  assert.ok(clean.unlockedNodes.includes('v_4a'));
   assert.ok(getCircuitSpentPoints(clean) <= CIRCUIT_MAX_POINTS);
   assert.equal(clean.resetCount, 2);
   assert.equal(clean.unlockedNodes.includes('v_3a') && clean.unlockedNodes.includes('v_3b'), false);
+
+  const migratedApexB = sanitizeHeroCircuitState({
+    unlockedNodes: ['v_1', 'v_2b', 'v_3b', 'v_4'],
+    resetCount: 0,
+  });
+  assert.ok(migratedApexB.unlockedNodes.includes('v_4b'));
+  assert.equal(migratedApexB.unlockedNodes.includes('v_4a'), false);
 
   // Global unlock gate: Map 5 Normal OR Hardcore Map 3+
   assert.equal(isSpecializationMaterialUnlocked(null), false);
@@ -244,9 +267,9 @@ test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), d
   assert.equal(getCircuitForgeCost(99), CIRCUIT_FORGE_MAX_SOULS);
 
   // Modifiers aggregate tradeoffs cleanly
-  const mods = computeCircuitModifiers({ unlockedNodes: ['v_1', 'v_2a', 'v_3a', 'v_4'], resetCount: 0 });
-  assert.ok(Math.abs(mods.atkPct - 0.22) < 1e-6);
-  assert.ok(Math.abs(mods.critRate - 0.14) < 1e-6);
+  const mods = computeCircuitModifiers({ unlockedNodes: ['v_1', 'v_2a', 'v_3a', 'v_4a'], resetCount: 0 });
+  assert.ok(Math.abs(mods.atkPct - 0.21) < 1e-6);
+  assert.ok(Math.abs(mods.critRate - 0.16) < 1e-6);
   assert.ok(Math.abs(mods.hpPct + 0.12) < 1e-6);
 
   // Legacy save migration defaults both specialization materials to 0
@@ -290,17 +313,24 @@ test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), d
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'v_2a').ok, true); // 2
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'v_3a').ok, true); // 4
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'v_3b').ok, false);
-  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'v_4').ok, true); // 7
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'v_4a').ok, true); // 7
+  // With 18 core points, player can complete a SECOND Tier-4 apex on another axis (7+7+4 = 18)!
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'g_1').ok, true); // 8
-  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'g_2c').ok, true); // 9
-  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'b_1').ok, true); // 10
-  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'b_2a').ok, true); // 11
-  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_1').ok, true); // 12
-  assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('kazetsu')), 12);
-  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_2a').ok, false); // capped at 12 core
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'g_2a').ok, true); // 9
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'g_3a').ok, true); // 11
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'g_4a').ok, true); // 14
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'b_1').ok, true); // 15
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'b_2a').ok, true); // 16
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_1').ok, true); // 17
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_2a').ok, true); // 18
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_3a').ok, true); // 20
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_4a').ok, true); // 23
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_2b').ok, true); // 24
+  assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('kazetsu')), 24);
+  assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'o_2c').ok, false); // capped at 24 core
 
   for (const id of ['p_1', 'p_2a', 'p_2b']) assert.equal(engine.unlockHeroCircuitNode('kazetsu', id).ok, true);
-  assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('kazetsu')), 17);
+  assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('kazetsu')), 29);
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'c_1').ok, false);
   // Independent per-hero progression: alkone starts at 0 owned & 0 spent despite kazetsu's unlocks.
   assert.equal(getCircuitSpentPoints(engine.getHeroCircuit('alkone')), 0);
@@ -325,22 +355,22 @@ test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), d
 
   const saved = normalizeSaveData({ version: 2, heroCircuits: engine.heroCircuits, circuitLibrary: engine.circuitLibrary });
   assert.equal(saved.heroCircuits.kazetsu.slot, 1);
-  assert.equal(getCircuitSpentPoints({ unlockedNodes: saved.heroCircuits.kazetsu.presets[0] }), 17);
+  assert.equal(getCircuitSpentPoints({ unlockedNodes: saved.heroCircuits.kazetsu.presets[0] }), 29);
   assert.deepEqual(getHeroOwnedCircuitNodes(saved.heroCircuits.alkone), ['v_1']);
-  assert.ok(getHeroOwnedCircuitNodes(saved.heroCircuits.kazetsu).includes('v_4'));
+  assert.ok(getHeroOwnedCircuitNodes(saved.heroCircuits.kazetsu).includes('v_4a'));
   engine.heroCircuits = saved.heroCircuits;
   assert.equal(engine.editCircuit('kazetsu', 0).ok, true);
   assert.equal(engine.editCircuit('kazetsu', 'v_1').ok, true);
   assert.deepEqual(
     engine.getHeroCircuit('kazetsu').unlockedNodes.sort(),
-    ['b_1', 'b_2a', 'g_1', 'g_2c', 'o_1', 'p_1', 'p_2a', 'p_2b']
+    ['b_1', 'b_2a', 'g_1', 'g_2a', 'g_3a', 'g_4a', 'o_1', 'o_2a', 'o_2b', 'o_3a', 'o_4a', 'p_1', 'p_2a', 'p_2b']
   );
   assert.equal(engine.resetHeroCircuit('kazetsu').ok, true);
   assert.equal(engine.circuitCores, coresBeforeKazetsuPreset);
   assert.equal(engine.crimsonRubies, rubiesBeforeKazetsuPreset);
   assert.equal(engine.souls, soulsBeforeKazetsuPreset);
-  assert.ok(getHeroOwnedCircuitNodes(engine.getHeroCircuit('kazetsu')).includes('v_4'));
-  assert.equal(getHeroOwnedCircuitNodes(engine.getHeroCircuit('alkone')).includes('v_4'), false);
+  assert.ok(getHeroOwnedCircuitNodes(engine.getHeroCircuit('kazetsu')).includes('v_4a'));
+  assert.equal(getHeroOwnedCircuitNodes(engine.getHeroCircuit('alkone')).includes('v_4a'), false);
   engine.phase = 'playing';
   assert.equal(engine.editCircuit('kazetsu', 1).ok, false);
   assert.equal(engine.unlockHeroCircuitNode('kazetsu', 'v_1').ok, false);
@@ -348,7 +378,7 @@ test('Specialization Grid enforces 4-branch 65-node radial tree (12+5=17 pts), d
   assert.deepEqual(engine.getHeroCircuit('alkone').unlockedNodes, ['v_1']);
 });
 
-test('v2 saves preserve independent per-hero specialization ownership and every hero can run the same 17-point framework', () => {
+test('v2 saves preserve independent per-hero specialization ownership and every hero can run the same 29-point framework', () => {
   const save = normalizeSaveData({
     version: 2,
     heroCircuits: {
@@ -360,10 +390,10 @@ test('v2 saves preserve independent per-hero specialization ownership and every 
   assert.deepEqual(getHeroOwnedCircuitNodes(save.heroCircuits.aether), ['v_1', 'b_1', 'g_1', 'g_2c']);
   assert.deepEqual(getHeroOwnedCircuitNodes(save.heroCircuits.kazetsu), []);
   assert.deepEqual(save.heroCircuits.ronin.unlockedNodes, ['v_1', 'v_2a']);
-  const core = ['v_1', 'v_2a', 'v_3a', 'v_4', 'g_1', 'g_2c', 'b_1', 'b_2a', 'o_1'];
+  const core = ['v_1', 'v_2a', 'v_3a', 'v_4a', 'g_1', 'g_2a', 'g_3a', 'g_4a', 'b_1', 'b_2a', 'o_1', 'o_2a', 'o_3a', 'o_4a', 'o_2b'];
   const tactical = ['c_1', 'c_2a', 'c_2b'];
   const full = sanitizeHeroCircuitState({ unlockedNodes: [...core, ...tactical, 'constructor', '__proto__'] });
-  assert.equal(getCircuitSpentPoints(full), 17);
+  assert.equal(getCircuitSpentPoints(full), 29);
   for (const hero of Object.keys(CHARACTER_DEFINITIONS)) {
     const base = computeHeroStatsWithLoadout(hero, null, 1, { unlockedNodes: core, resetCount: 0 });
     assert.deepEqual(computeHeroStatsWithLoadout(hero, null, 1, full), base, hero);
@@ -372,7 +402,7 @@ test('v2 saves preserve independent per-hero specialization ownership and every 
   for (let i = 0; i < 2 ** tactics.length; i++) {
     const picked = tactics.filter((_, j) => i & (1 << j)).map((n) => n.id);
     const clean = sanitizeHeroCircuitState({ unlockedNodes: [...core, ...picked, ...picked] });
-    assert.ok(getCircuitSpentPoints(clean) <= 17);
+    assert.ok(getCircuitSpentPoints(clean) <= 29);
     assert.deepEqual(sanitizeHeroCircuitState(clean), clean);
     for (const n of tactics) {
       if (n.requires && clean.unlockedNodes.includes(n.id)) {
@@ -395,7 +425,7 @@ test('computeHeroStatCapAudit reports hard caps and overcap excess across Gear +
       runes: { crimson: 'rune_crimson_mythic', azure: 'rune_azure_rare', amber: null },
     },
     5,
-    { unlockedNodes: ['v_1', 'v_2a', 'v_3a', 'v_4', 'o_1', 'o_2a', 'o_3a'], resetCount: 0 }
+    { unlockedNodes: ['v_1', 'v_2a', 'v_3a', 'v_4a', 'o_1', 'o_2a', 'o_3a'], resetCount: 0 }
   );
   assert.equal(audit.length, Object.keys(ANTI_INFLATION_STAT_CAPS).length);
   const cdr = audit.find((entry) => entry.key === 'cdrPct');

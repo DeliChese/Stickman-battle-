@@ -259,6 +259,21 @@ export function getDefaultTraitsForArchetype(
     case 'sky_stalker':
       traits.push('AERIAL_GRAB', 'STEALTH');
       break;
+    case 'armor_breaker':
+      traits.push('LIFESTEAL');
+      break;
+    case 'pressure_sniper':
+      traits.push('FAST_TEMPO');
+      break;
+    case 'frost_hunter':
+      traits.push('FAST_TEMPO');
+      break;
+    case 'trap_setter':
+      traits.push('ROOT_BIND');
+      break;
+    case 'mutant_cocoon':
+      traits.push('VOLATILE_DEATH');
+      break;
     case 'striker':
     default:
       traits.push('FAST_TEMPO');

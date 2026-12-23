@@ -1,3 +1,4 @@
+import { restorePartyLeader } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import type { Fighter } from '../engineTypes';
 import { CAMPAIGN_JOURNEY_RULES, type CheckpointMember } from './campaignJourney';
@@ -9,11 +10,13 @@ export interface CampaignEnemyCheckpoint {
   hp: number;
   guardHp: number;
   y: number;
+  mutantForm?: 'cocoon' | 'predator';
 }
 
 function snapshotEnemy(enemy: Fighter): CampaignEnemyCheckpoint {
   return {
     key: enemy.campaignSpawnKey!, hp: enemy.hp, guardHp: enemy.guardHp, y: enemy.y,
+    mutantForm: enemy.mutantForm,
     cfg: {
       isPlayer: false, isBoss: enemy.isBoss, isDummy: false, archetype: enemy.archetype,
       stance: enemy.stance, name: enemy.name, x: enemy.x, facing: enemy.facing, scale: enemy.scale,
@@ -26,30 +29,36 @@ function snapshotEnemy(enemy: Fighter): CampaignEnemyCheckpoint {
   };
 }
 
-function snapshotMember(eng: StickmanGameEngine): CheckpointMember {
+type MemberState = Pick<StickmanGameEngine, 'characterId' | 'player' | 'energy' | 'attackCooldown' | 'skillECooldown' | 'skillQCooldown' | 'dodgeCooldown'>;
+
+function snapshotMember(eng: MemberState, maxEnergy: number): CheckpointMember {
   return {
     heroId: eng.characterId, alive: eng.player.hp > 0, hp: eng.player.hp, maxHp: eng.player.maxHp,
-    energy: eng.energy, maxEnergy: eng.maxEnergy,
+    energy: eng.energy, maxEnergy,
     cooldowns: { attack: eng.attackCooldown, e: eng.skillECooldown, q: eng.skillQCooldown, dodge: eng.dodgeCooldown },
   };
 }
 
 function captureCheckpoint(eng: StickmanGameEngine, gateId: string | null, x: number): void {
   const checkpoint = eng.campaignJourney.saveCheckpoint({
-    x, members: [snapshotMember(eng)], defeatedCount: eng.defeated,
+    // Active member first so retry can restore the controlled slot too.
+    x, members: (eng.party?.reserve ? [eng, eng.party.reserve] : [eng]).map(m => snapshotMember(m, eng.maxEnergy)),
+    defeatedCount: eng.defeated,
     enemies: eng.enemies.filter((enemy) => enemy.campaignSpawnKey && !enemy.killed && enemy.hp > 0).map(snapshotEnemy),
     triggeredZones: eng.triggerZones.getZones().filter((zone) => zone.triggered).map((zone) => zone.id),
+    completedVortexIds: eng.spawnVortex.exportCompletedIds(),
   }, gateId);
-  const active = checkpoint.members.find((member) => member.heroId === eng.characterId)!;
-  eng.player.hp = active.hp;
-  eng.energy = active.energy;
+  for (const state of [eng, eng.party?.reserve]) {
+    if (!state) continue;
+    const member = checkpoint.members.find(m => m.heroId === state.characterId)!;
+    state.player.hp = member.hp;
+    state.energy = member.energy;
+  }
 }
 
 export function setupCampaignJourney(eng: StickmanGameEngine): void {
   if (eng.mode !== 'campaign' || !eng.activeExpansionMap || eng.coopCombat?.active) return;
-  // A newly launched run chooses a seed once. Retries retain campaignCustomSeed.
-  eng.campaignCustomSeed ??= 1 + Math.floor(Math.random() * 0x7ffffffe);
-  eng.campaignJourney.setup(eng.campaignCustomSeed, eng.activeExpansionMap.worldWidth, eng.triggerZones.getZones());
+  eng.campaignJourney.setup(eng.campaignCustomSeed!, eng.activeExpansionMap.worldWidth, eng.triggerZones.getZones());
   if (eng.campaignJourneyGraphics.parent !== eng.world) eng.world.addChild(eng.campaignJourneyGraphics);
   captureCheckpoint(eng, null, eng.player.x);
 }
@@ -90,6 +99,7 @@ export function restoreCampaignCheckpoint(eng: StickmanGameEngine): boolean {
   try {
     eng.resetRun();
     eng.campaignJourney.restore(resume);
+    eng.spawnVortex.restoreCompletedIds(resume.checkpoint.completedVortexIds ?? []);
     const checkpoint = resume.checkpoint;
     eng.triggerZones.restoreTriggeredZones(checkpoint.triggeredZones);
     for (const saved of checkpoint.enemies) {
@@ -99,6 +109,7 @@ export function restoreCampaignCheckpoint(eng: StickmanGameEngine): boolean {
       enemy.hp = saved.hp;
       enemy.guardHp = saved.guardHp;
       enemy.y = saved.y;
+      if (saved.mutantForm) enemy.mutantForm = saved.mutantForm;
       eng.enemies.push(enemy);
       eng.triggerZones.registerEntity({ view: enemy.renderer.container });
       eng.enemyTraits.attachTraits(enemy as unknown as EnemyTraitEntity,
@@ -112,23 +123,31 @@ export function restoreCampaignCheckpoint(eng: StickmanGameEngine): boolean {
         if (parent) eng.enemyTraits.restoreSummonedMinion(parent.id, enemy.id);
       }
     }
-    const member = checkpoint.members.find((candidate) => candidate.heroId === eng.characterId)!;
-    eng.player.hp = member.alive ? member.hp : 0;
-    eng.player.state = member.alive ? 'idle' : 'death';
-    eng.player.x = checkpoint.x;
-    eng.player.y = eng.aodawaFloorY(checkpoint.x);
-    eng.player.vx = eng.player.vy = 0;
-    eng.player.invincibleTimer = member.alive ? CAMPAIGN_JOURNEY_RULES.restoreProtectionSeconds : 0;
-    eng.energy = member.energy;
-    eng.attackCooldown = member.cooldowns.attack;
-    eng.skillECooldown = member.cooldowns.e;
-    eng.skillQCooldown = member.cooldowns.q;
-    eng.dodgeCooldown = member.cooldowns.dodge;
+    restorePartyLeader(eng, checkpoint.members[0].heroId);
+    for (const state of [eng, eng.party?.reserve]) {
+      if (!state) continue;
+      const member = checkpoint.members.find(m => m.heroId === state.characterId)!;
+      state.player.hp = member.alive ? member.hp : 0;
+      state.player.state = member.alive ? 'idle' : 'death';
+      state.player.x = checkpoint.x;
+      state.player.y = eng.aodawaFloorY(checkpoint.x);
+      state.player.vx = state.player.vy = 0;
+      state.player.invincibleTimer = member.alive && state === eng ? CAMPAIGN_JOURNEY_RULES.restoreProtectionSeconds : 0;
+      state.player.freezeTimer = 0;
+      state.player.frostStacks = 0;
+      state.player.frostStackDecayTimer = 0;
+      state.player.freezeImmuneTimer = 0;
+      state.energy = member.energy;
+      state.attackCooldown = member.cooldowns.attack;
+      state.skillECooldown = member.cooldowns.e;
+      state.skillQCooldown = member.cooldowns.q;
+      state.dodgeCooldown = member.cooldowns.dodge;
+    }
     eng.defeated = checkpoint.defeatedCount;
     eng.entryPortal?.clear();
     eng.camX = checkpoint.x;
     eng.wideMapCamera.activate(eng.activeExpansionMap, checkpoint.x, eng.app?.screen.width ?? 1280);
-    eng.phase = member.alive ? 'playing' : 'gameover';
+    eng.phase = eng.player.hp > 0 ? 'playing' : 'gameover';
     eng.paused = false;
     eng.pushEvent('wave', checkpoint.gateId ? 'ĐÃ TRỞ LẠI CHECKPOINT' : 'THỬ LẠI CÙNG SEED');
     eng.syncBgmScene();

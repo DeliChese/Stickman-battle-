@@ -10,9 +10,15 @@ import { sound } from '../audio';
 import { EXPEDITION_HAZARD_COMBOS, rollMutationChoices } from './expeditionMutations';
 import { rollRelicChoices } from './relicsAndSave';
 import { battleRandom } from './duelRandom';
+import { resolvePlayerStunResist } from './combatDamageResolver';
 import { computeStageTerrainSeed } from './terrainGenerator';
 import { RenderableLockOn, RenderableChain, RenderableRadar, RenderableLightningBeam, RenderableSword, RenderableThrownDagger, RenderableTriangleDagger, RenderableBullet, RenderableCoin, RenderableSakuraPetal, RenderableFireWave, RenderableMagicPouch, RenderableStormStrike } from '../vfx';
 import type { StepPhaseContext } from './stepTimeAndWorldPhase';
+
+const FIELD_CONTROLLERS = [
+  'kazetsu', 'gnyx', 'juraen', 'mujinkafu', 'takayo', 'oceanor', 'huyiyang', 'kensei', 'chronos',
+  'nagozae', 'zhiming', 'tfuneon', 'veldris', 'kohano', 'enader', 'takiiro', 'centone',
+] as const;
 
 export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: StepPhaseContext): void {
   const { dt, rawDt, draw, chronosTimeStopped } = ctx;
@@ -138,6 +144,18 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           (tx, ty, txt, col, sz) => eng.vfx.spawnFloatingText(tx, ty, txt, col, sz)
         );
       }
+      // Player attacks can smash visible Trap Setter slow traps!
+      if (eng.player.currentAttack) {
+        eng.hazards.damageSlowTrapsInRadius(
+          eng.player.x + eng.player.facing * 75,
+          eng.player.y - 24,
+          110,
+          (tx, ty) => {
+            eng.vfx.spawnAuraRing(tx, ty - 10, 0xa3e635, 58);
+            eng.vfx.spawnFloatingText(tx, ty - 86, 'PHÁ BẪY!', 0xbef264, 16);
+          }
+        );
+      }
 
       // Universal Domino / Bowling Knockback
       const dominoEvents = resolveDominoCollisions(
@@ -201,7 +219,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           },
           eng.enemies,
           {
-            onDamagePlayer: (dmg, launchVy, staggerSec, label, color) => {
+            onDamagePlayer: (dmg, launchVy, staggerSec, label, color, stunSec) => {
               if (!eng.player || eng.player.state === 'death' || eng.player.invincibleTimer > 0) return;
               const adj = eng.absorbPlayerDamageWithShield(Math.max(1, Math.round(dmg)));
               eng.subtractFighterHp(eng.player, adj);
@@ -212,19 +230,43 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
               if (staggerSec > 0 && !eng.resistsHitReaction(eng.player)) {
                 eng.player.staggerTimer = Math.max(eng.player.staggerTimer, staggerSec);
               }
+              if (stunSec && stunSec > 0 && eng.player.hp > 0 && !eng.isFighterControlImmune(eng.player)) {
+                const stunRes = resolvePlayerStunResist(stunSec, eng.stats.stunResistPct, battleRandom);
+                if (stunRes.resisted || stunRes.stunSec <= 0) {
+                  eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 134, 'KHÁNG CHOÁNG!', 0x34d399, 16);
+                } else {
+                  eng.player.currentAttack = null;
+                  eng.player.state = 'stunned';
+                  eng.player.stateTime = 0;
+                  eng.player.stunTimer = Math.max(eng.player.stunTimer, stunRes.stunSec);
+                  eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 138, 'CHOÁNG ĐỘNG ĐẤT!', 0xfacc15, 18);
+                }
+              }
               eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 118, `${label} -${adj}`, color, 17);
               if (eng.player.hp <= 0) {
                 eng.handleCoopOrSoloPlayerDeath();
               }
             },
-            onDamageEnemy: (enemyId, dmg, launchVy, guardDmg, slowSec, label, color) => {
+            onDamageEnemy: (enemyId, dmg, launchVy, guardDmg, slowSec, label, color, stunSec) => {
               const enemy = eng.enemies.find((en) => en.id === enemyId && !en.killed && en.state !== 'death');
               if (!enemy) return;
               eng.subtractFighterHp(enemy, Math.max(1, Math.round(dmg)));
               enemy.flashTimer = 0.12;
               if (guardDmg > 0) enemy.guardHp = Math.max(0, enemy.guardHp - guardDmg);
-              if (!enemy.isBoss && launchVy !== null) enemy.vy = launchVy;
-              if (slowSec > 0) enemy.slowTimer = Math.max(enemy.slowTimer, slowSec);
+              if (enemy.isBoss) {
+                if (slowSec > 0) enemy.bossControlSlowTimer = Math.max(enemy.bossControlSlowTimer ?? 0, slowSec);
+              } else {
+                if (launchVy !== null && !eng.isEnemyHardControlImmune(enemy)) enemy.vy = launchVy;
+                if (slowSec > 0) enemy.slowTimer = Math.max(enemy.slowTimer, slowSec);
+                if (stunSec && stunSec > 0 && enemy.hp > 0 && !eng.isFighterControlImmune(enemy) && !eng.isEnemyHardControlImmune(enemy)) {
+                  enemy.currentAttack = null;
+                  enemy.pendingEnemyAttack = null;
+                  enemy.telegraphTimer = 0;
+                  enemy.state = 'stunned';
+                  enemy.stateTime = 0;
+                  enemy.stunTimer = Math.max(enemy.stunTimer, stunSec);
+                }
+              }
               eng.vfx.spawnFloatingText(enemy.x, enemy.y - 102, `${label} -${dmg}`, color, 16);
               if (enemy.hp <= 0 && !enemy.isDummy) {
                 eng.handleEnemyKilled(eng.player, enemy, enemy.facing);
@@ -266,7 +308,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
         eng.waveClearDelay = 0;
 
         if (eng.activeExpansionMap) {
-          if (!eng.triggerZones.areAllZonesTriggered()) {
+          if (!eng.triggerZones.areAllZonesTriggered() || eng.spawnVortex.hasPendingSpawns()) {
             return;
           }
           eng.resolveExpansionStageVictory(
@@ -278,6 +320,10 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
         }
 
         if (eng.mode === 'campaign') {
+          if (eng.spawnVortex.hasPendingSpawns()) {
+            return;
+          }
+          eng.spawnVortex.clear();
           const stageDef = getCampaignStageDefinition(eng.campaignMapId, eng.campaignStage);
           const rec = recordCampaignStageClear(
             eng.campaignProgress,
@@ -731,24 +777,11 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
     eng.camX
   );
 
-  eng.kazetsu.container.visible = eng.characterId === 'kazetsu';
-  eng.gnyx.container.visible = eng.characterId === 'gnyx';
-  eng.juraen.container.visible = eng.characterId === 'juraen';
-  eng.mujinkafu.container.visible = eng.characterId === 'mujinkafu';
-  eng.takayo.container.visible = eng.characterId === 'takayo';
-  eng.oceanor.container.visible = eng.characterId === 'oceanor';
-  eng.huyiyang.container.visible = eng.characterId === 'huyiyang';
-  eng.kensei.container.visible = eng.characterId === 'kensei';
-  eng.chronos.container.visible = eng.characterId === 'chronos';
-  eng.nagozae.container.visible = eng.characterId === 'nagozae';
-  eng.zhiming.container.visible = eng.characterId === 'zhiming';
-  eng.tfuneon.container.visible = eng.characterId === 'tfuneon';
-  eng.veldris.container.visible = eng.characterId === 'veldris';
-  eng.kohano.container.visible = eng.characterId === 'kohano';
-  eng.enader.container.visible = eng.characterId === 'enader';
-  eng.takiiro.container.visible = eng.characterId === 'takiiro';
-  eng.centone.container.visible = eng.characterId === 'centone';
-  eng.chindMarks.container.visible = eng.characterId === 'chind';
+  const reserve = eng.party?.hasSwitched ? eng.party.reserve?.characterId : null;
+  for (const id of FIELD_CONTROLLERS) {
+    eng[id].container.visible = id === eng.characterId || id === reserve;
+  }
+  eng.chindMarks.container.visible = eng.characterId === 'chind' || reserve === 'chind';
   eng.duelAi.container.visible = eng.mode === 'duel' && eng.phase === 'playing';
 
   if (eng.mode === 'duel' && eng.phase === 'playing' && eng.player && !chronosTimeStopped) {

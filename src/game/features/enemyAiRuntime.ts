@@ -4,6 +4,7 @@ import { isFlyingArchetype, updateFlyingEnemyAI } from './flyingEnemyAi';
 import { sound } from '../audio';
 import { resistSlow, isPveEnemy, PVE_BALANCE, safeEvadeDirection } from './pveBalance';
 import { BESTIARY_CATALOG } from './bestiaryCatalog';
+import { MUTANT_PREDATOR_SPEED } from './newEnemyMechanics';
 import { computeSquadTacticalDirective } from './squadAiDirector';
 import { ENEMY_ATTACKS } from '../attacks';
 import { tryRunEnemySpecialBehavior, hasEnemyAttackToken, selectEnemyMeleeAttack } from './enemyAiController';
@@ -59,7 +60,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
       arenaLeft: eng.arena.arenaLeft,
       arenaRight: eng.arena.arenaRight,
       groundY: eng.arena.groundY,
-      denraiStealthActive: aiTarget === eng.player && eng.denraiStealthTimer > 0,
+      denraiStealthActive: aiTarget === eng.player && eng.characterId === 'denrai' && eng.denraiStealthTimer > 0,
       aetherStormActive: aiTarget === eng.player && eng.characterId === 'aether' && eng.aetherStormTimer > 0,
       beginAttack: (fighter, spec) => eng.beginAttack(fighter, spec),
       spawnFloatingText: (x, y, text, color, size) =>
@@ -100,7 +101,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
   }
 
   // Enemies lose aggro while Denrai is stealthed!
-  if (eng.denraiStealthTimer > 0) {
+  if (eng.characterId === 'denrai' && eng.denraiStealthTimer > 0) {
     e.vx *= 0.86;
     e.state = 'idle';
     return;
@@ -109,7 +110,14 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
   const slowMult = (e.combatWeakenTimer > 0 ? resistSlow(0.7) : 1.0) *
     eng.controlMoveMultiplier(e);
   const berserkerFrenzy = e.archetype === 'berserker' && e.hp / Math.max(1, e.maxHp) <= 0.5 ? 1.28 : 1.0;
-  const archSpeed = e.archetype === 'void_archer' || e.archetype === 'slag_guard'
+  const archSpeed = e.archetype === 'mutant_cocoon'
+    ? ((e.mutantForm ?? 'cocoon') === 'predator' ? MUTANT_PREDATOR_SPEED : BESTIARY_CATALOG.mutant_cocoon.baseStats.speed)
+    : (e.archetype === 'void_archer' ||
+      e.archetype === 'slag_guard' ||
+      e.archetype === 'armor_breaker' ||
+      e.archetype === 'pressure_sniper' ||
+      e.archetype === 'frost_hunter' ||
+      e.archetype === 'trap_setter')
     ? BESTIARY_CATALOG[e.archetype].baseStats.speed
     : e.isBoss
     ? e.archetype === 'boss_ignis'
@@ -238,7 +246,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     let fleeDir: 1 | -1 = e.x >= urgentStrike.x ? 1 : -1;
     if (e.x < eng.arena.arenaLeft + 190) fleeDir = 1;
     else if (e.x > eng.arena.arenaRight - 190) fleeDir = -1;
-    else if (eng.aetherStormTimer > 0 && Math.abs(e.x + fleeDir * 140 - eng.player.x) < 130) {
+    else if (eng.characterId === 'aether' && eng.aetherStormTimer > 0 && Math.abs(e.x + fleeDir * 140 - eng.player.x) < 130) {
       fleeDir = (fleeDir * -1) as 1 | -1;
     }
     if (!canWalkSafelyInDir(e, fleeDir)) {
@@ -339,9 +347,17 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
 
   if (e.pendingEnemyAttack) {
     e.vx *= 0.85;
+    if (e.pendingEnemyAttack.state === 'enemySniperCritShot' && e.telegraphTimer > 0.3) {
+      e.sniperAimX = aiTarget.x;
+      e.sniperAimY = aiTarget.y - 48;
+      e.facing = aiTarget.x >= e.x ? 1 : -1;
+    }
     if (e.telegraphTimer <= 0) {
       const atk = e.pendingEnemyAttack;
       e.pendingEnemyAttack = null;
+      if (atk.state === 'enemyArmorBreakChop') {
+        e.aiCooldown = Math.max(e.aiCooldown, 0.95);
+      }
       eng.beginAttack(e, atk);
     }
     return;

@@ -431,6 +431,7 @@ export function w1_applyNewHeroDirectDamage(eng: StickmanGameEngine, enemyId: nu
   }
   if (eng.stats.onHitBurnDps > 0) {
     target.burnTimer = Math.max(target.burnTimer, 2.5);
+    if (eng.stats.onHitBurnDps >= target.burnDps) target.burnOwner = eng.characterId;
     target.burnDps = Math.max(target.burnDps, eng.stats.onHitBurnDps);
   }
   target.flashTimer = 0.12;

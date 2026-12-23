@@ -1,3 +1,4 @@
+import { rescueParty } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import type { CoopLaunchPayload, CoopCombatEndPacket, CoopEnemyNetState, CoopHostSnapshotPacket, CoopGuestStatePacket } from './coopLanTypes';
 import type { CoopLanClient } from './coopLanClient';
@@ -151,6 +152,7 @@ export function coopRt_handleCoopOrSoloPlayerDeath(eng: StickmanGameEngine) : vo
       return;
     }
   }
+  if (rescueParty(eng)) return;
   eng.player.state = 'death';
   eng.phase = 'gameover';
   eng.slowMoTimer = 0.45;

@@ -97,6 +97,8 @@ export interface EliteSpecialTrigger {
 const RANGED_ALLY_ARCHETYPES = new Set([
   'ranger',
   'void_archer',
+  'pressure_sniper',
+  'trap_setter',
   'cryomancer',
   'necro_summoner',
   'chrono_warden',

@@ -1,3 +1,4 @@
+import { rescueParty } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import { StageTerrainCallbacks, PillarEffectKind, ExplosiveProp } from './stageTerrain';
 import { sound } from '../audio';
@@ -68,6 +69,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
             const burnDmg = Math.round(42 * dmgMult);
             en.hp = Math.max(en.isDummy ? 1 : 0, en.hp - burnDmg);
             en.burnTimer = Math.max(en.burnTimer, 3.2);
+            if (14 >= en.burnDps) en.burnOwner = undefined;
             en.burnDps = Math.max(en.burnDps, 14);
             en.flashTimer = 0.12;
             eng.vfx.spawnFloatingText(en.x, en.y - 96, `BÙNG CHÁY ${burnDmg}`, 0xfb7185, 16);
@@ -110,6 +112,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
           if (en.state === 'death') continue;
           if (Math.abs(en.x - x) <= 175) {
             en.burnTimer = Math.max(en.burnTimer, 4.0);
+            if (18 >= en.burnDps) en.burnOwner = undefined;
             en.burnDps = Math.max(en.burnDps, 18);
             en.slowTimer = Math.max(en.slowTimer, 1.6);
           }
@@ -171,6 +174,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
           eng.styleFinisher.onPlayerHit();
         }
         if (eng.player.hp <= 0) {
+          if (rescueParty(eng)) return;
           eng.phase = 'gameover';
           eng.slowMoTimer = 0.45;
           sound.stopAllSkillAudio(0.12);
@@ -250,6 +254,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
 
         if (prop.kind === 'fire_keg' || prop.kind === 'magma_core') {
           en.burnTimer = Math.max(en.burnTimer, 3.6);
+          if (16 >= en.burnDps) en.burnOwner = undefined;
           en.burnDps = Math.max(en.burnDps, 16);
           if (!en.isBoss) {
             en.vx = dir * 320;
@@ -379,6 +384,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
             eng.player.state = 'knockback';
             eng.player.stateTime = 0;
             eng.player.stateDuration = 0.7;
+            if (rescueParty(eng)) return;
             eng.phase = 'gameover';
             eng.slowMoTimer = 0.45;
             sound.stopAllSkillAudio(0.12);
@@ -436,6 +442,7 @@ export function terRt_updateNaturalHazards(eng: StickmanGameEngine, dt: number) 
     eng.player.currentAttack = null;
     eng.player.state = 'death';
     eng.player.stateTime = 0;
+    if (rescueParty(eng)) return;
     eng.phase = 'gameover';
     eng.slowMoTimer = 0.45;
     sound.stopAllSkillAudio(0.12);

@@ -56,6 +56,7 @@ export function w2_buildHuyiyangCtx(eng: StickmanGameEngine, mouseWorld: Vec2) {
       const en = eng.enemies.find((e) => e.id === enemyId && e.state !== 'death');
       if (!en) return;
       en.burnTimer = Math.max(en.burnTimer, durationSec);
+      if (dps >= en.burnDps) en.burnOwner = eng.characterId;
       en.burnDps = Math.max(en.burnDps, dps);
     },
     reduceSkillECooldown: (sec: number) => {
@@ -330,6 +331,7 @@ export function w2_buildZhiMingCtx(eng: StickmanGameEngine, mouseWorld: Vec2) {
       const en = eng.enemies.find((e) => e.id === enemyId && e.state !== 'death');
       if (!en) return;
       en.burnTimer = Math.max(en.burnTimer, durationSec);
+      if (dps >= en.burnDps) en.burnOwner = eng.characterId;
       en.burnDps = Math.max(en.burnDps, dps);
     },
     slowBoss: (enemyId: number, durationSec: number, _slowFactor: number) => {

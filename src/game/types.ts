@@ -202,6 +202,11 @@ export type EnemyArchetype =
   | 'sky_stalker'
   | 'slag_guard'
   | 'void_archer'
+  | 'armor_breaker'
+  | 'pressure_sniper'
+  | 'frost_hunter'
+  | 'trap_setter'
+  | 'mutant_cocoon'
   | 'duelist'
   | 'boss_kurogane'
   | 'boss_vexa'
@@ -521,6 +526,10 @@ export type FighterState =
   | 'enemyCastSpell'
   | 'enemySlagSweep'
   | 'enemyVoidArrow'
+  | 'enemyArmorBreakChop'
+  | 'enemySniperCritShot'
+  | 'enemyFrostSpear'
+  | 'enemyPredatorPounce'
   | 'enemySkyDive'
   | 'bossMeteorSlam'
   | 'bossMagmaSlam'
@@ -869,6 +878,10 @@ export interface HudSnapshot {
   expansionVictory: ExpansionVictorySummary | null;
   activeExpansionStage: { mapId: ExpansionMapId; stage: number } | null;
   campaignJourney: CampaignJourneyHud | null;
+  partyReserve: CharacterId | null;
+  partyPresets: import('./features/partyPresets').SoloPartyPresetSlot[];
+  activePartyPresetIndex: number;
+  party: ReturnType<typeof import('./features/soloParty').partyHud>;
   expansionProgress: ExpansionProgressState;
   selectedDifficultyMode: DifficultyMode;
   activeMapDebuffs: ActiveMapDebuffHudItem[];

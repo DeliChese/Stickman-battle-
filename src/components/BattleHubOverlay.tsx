@@ -31,6 +31,7 @@ export function BattleHubOverlay({
   useGsapOverlayEntrance(frameRef, true);
 
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
+  const reserveChar = hud.partyReserve ? CHARACTER_DEFINITIONS[hud.partyReserve] : null;
   const activeArena = ARENA_THEMES.find((t) => t.id === hud.arenaTheme) ?? ARENA_THEMES[0];
 
   const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress);
@@ -51,7 +52,13 @@ export function BattleHubOverlay({
             <div>
               <h2 className="bh-title font-display">CHỌN CHẾ ĐỘ</h2>
               <p className="bh-subtitle">
-                <strong style={{ color: activeChar.accentHex }}>{activeChar.name}</strong> · {activeChar.roleLabelVi}{' '}
+                <strong style={{ color: activeChar.accentHex }}>{activeChar.name}</strong>
+                {reserveChar ? (
+                  <>
+                    {' '}+ <strong style={{ color: reserveChar.accentHex }}>{reserveChar.name}</strong>
+                  </>
+                ) : null}
+                {' '}· {activeChar.roleLabelVi}{' '}
                 · Đợt {hud.bestWave} · Chương {hud.bestExpeditionAct} · Hạng {hud.highestStyleRank}
               </p>
             </div>

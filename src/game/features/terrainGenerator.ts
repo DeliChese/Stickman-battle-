@@ -76,6 +76,14 @@ export function createSeededRng(seed: number): () => number {
   };
 }
 
+/** Isolate campaign gates and scenery from classic layouts and from one another.
+ * The public seed remains copyable; only the internal stream is mixed. */
+export function expansionSeed(seed: number, scope: string): number {
+  let value = seed >>> 0;
+  for (const c of scope) value = Math.imul(value ^ c.charCodeAt(0), 16777619);
+  return 0x40000000 | (value & 0x3fffffff);
+}
+
 /** Stable human-readable numeric seed (6 digits) per map + stage */
 export function computeStageTerrainSeed(mapId: ArenaThemeId, stage: number): number {
   const salt = MAP_SEED_SALTS[mapId] ?? 1013;

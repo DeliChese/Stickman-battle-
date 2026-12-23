@@ -1,3 +1,5 @@
+import { creditStatusKill } from './soloParty';
+import { FROST_MARK_DECAY_SEC } from './newEnemyMechanics';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter, ARENA_CENTER_X, GRAVITY, MIN_AIR_Y } from '../engineTypes';
 import { isPveEnemy, PVE_BALANCE } from './pveBalance';
@@ -91,6 +93,15 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   f.enemyDodgeCooldown = Math.max(0, f.enemyDodgeCooldown - dt);
   f.blockCooldown = Math.max(0, f.blockCooldown - dt);
   f.slowTimer = Math.max(0, f.slowTimer - controlDt);
+  f.freezeTimer = Math.max(0, (f.freezeTimer ?? 0) - controlDt);
+  f.freezeImmuneTimer = Math.max(0, (f.freezeImmuneTimer ?? 0) - dt);
+  if ((f.frostStacks ?? 0) > 0) {
+    f.frostStackDecayTimer = (f.frostStackDecayTimer ?? FROST_MARK_DECAY_SEC) - dt;
+    if (f.frostStackDecayTimer <= 0) {
+      f.frostStacks = Math.max(0, (f.frostStacks ?? 0) - 1);
+      f.frostStackDecayTimer = f.frostStacks > 0 ? FROST_MARK_DECAY_SEC : 0;
+    }
+  }
   f.electrifiedTimer = Math.max(0, f.electrifiedTimer - dt);
   f.atkDebuffTimer = Math.max(0, f.atkDebuffTimer - dt);
   f.physVulnTimer = Math.max(0, f.physVulnTimer - dt);
@@ -110,7 +121,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
         f.flashTimer = Math.max(f.flashTimer, 0.06);
         eng.spawnDamageNumber(f.x, f.y - 84 * f.scale, burnHit, { kind: 'burn' });
         if (f.hp <= 0 && !f.isDummy && !f.isPlayer) {
-          eng.handleEnemyKilled(eng.player, f, f.facing);
+          creditStatusKill(eng, f, f.burnOwner);
         }
       }
     }
@@ -135,7 +146,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
         eng.spawnDamageNumber(f.x, f.y - 86 * f.scale, shockHit, { kind: 'shock' });
         if (f.hp <= 0) {
           if (f.isPlayer && eng.mode === 'pvp_local') eng.pvpSync.notifyLocalPlayerKo();
-          else if (!f.isDummy && !f.isPlayer) eng.handleEnemyKilled(eng.player, f, f.facing);
+          else if (!f.isDummy && !f.isPlayer) creditStatusKill(eng, f, 'boeshoko');
           break;
         }
       }
@@ -160,7 +171,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
         eng.spawnDamageNumber(f.x, f.y - 82 * f.scale, damage, { kind: 'physical' });
         if (f.hp <= 0) {
           if (f.isPlayer && eng.mode === 'pvp_local') eng.pvpSync.notifyLocalPlayerKo();
-          else if (!f.isPlayer) eng.handleEnemyKilled(eng.player, f, f.facing);
+          else if (!f.isPlayer) creditStatusKill(eng, f, 'achiko');
         }
       }
     }
@@ -203,7 +214,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
         f.hp = Math.max(f.isDummy ? 1 : 0, f.hp - rawPoison);
         eng.spawnDamageNumber(f.x, f.y - 88 * f.scale, rawPoison, { kind: 'poison' });
         if (f.hp <= 0 && !f.isDummy && !f.isPlayer) {
-          eng.handleEnemyKilled(eng.player, f, f.facing);
+          creditStatusKill(eng, f, f.poisonOwner);
         }
       }
     }
@@ -306,8 +317,9 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     }
   } else if (f.state === 'stunned') {
     f.stunTimer -= controlDt;
-    f.vx *= Math.pow(0.82, dt * 60);
+    f.vx *= Math.pow((f.freezeTimer ?? 0) > 0 ? 0.72 : 0.82, dt * 60);
     if (f.stunTimer <= 0) {
+      f.freezeTimer = 0;
       f.state = onGround ? 'idle' : 'fall';
     }
   } else if (
@@ -745,7 +757,8 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     !f.isPlayer && !f.isDummy ? f.archetype : undefined,
     f.dodgeDir,
     f.dodgeStyle,
-    f.deathStyle
+    f.deathStyle,
+    f.mutantForm
   );
   if (ronin) {
     rawTargetPose = roninMotion(rawTargetPose, renderState, progress, f.currentAttack,

@@ -18,7 +18,7 @@ test('AGENTS.md stays lean (<3.5 KB) while preserving 3-Lane workflow, pushback 
   const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
   const bytes = Buffer.byteLength(agents, 'utf8');
   assert.ok(bytes <= 3500, `AGENTS.md grew too large (${bytes} bytes > 3500 bytes budget)`);
-  for (const token of ['Làn 1', 'Làn 2', 'Làn 3', '27 tướng', '16', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
+  for (const token of ['Làn 1', 'Làn 2', 'Làn 3', '27 tướng', '21', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
     assert.ok(agents.includes(token), `AGENTS.md must retain "${token}"`);
   }
 });

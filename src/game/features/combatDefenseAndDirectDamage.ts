@@ -8,6 +8,7 @@ import { AttackSpec } from '../attacks';
 import { battleRandom } from './duelRandom';
 import { isFlyingArchetype } from './flyingEnemyAi';
 import type { EnemyTraitEntity } from './enemyTraits';
+import { tryTransformMutantCocoon } from './newEnemyMechanics';
 
 export function cmbDef_applyMagicDamage(eng: StickmanGameEngine, attacker: Fighter, target: Fighter, rawDmg: number, heavy: boolean, keepStun: boolean, magicPenPct = 0, extraTag?: string) : void {
 
@@ -40,6 +41,7 @@ export function cmbDef_applyMagicDamage(eng: StickmanGameEngine, attacker: Fight
     }
     if (eng.stats.onHitBurnDps > 0) {
       target.burnTimer = Math.max(target.burnTimer, 2.5);
+      if (eng.stats.onHitBurnDps >= target.burnDps) target.burnOwner = eng.characterId;
       target.burnDps = Math.max(target.burnDps, eng.stats.onHitBurnDps);
     }
   }
@@ -550,7 +552,10 @@ export function cmbDef_applyDirectDamage(eng: StickmanGameEngine, attacker: Figh
 
   if (target.hp <= 0 && !target.isDummy) {
     eng.handleEnemyKilled(attacker, target, dir);
-  } else if (!keepStun && target.state !== 'stunned' && !eng.isTakayoRobot(target)) {
-    target.vx = dir * 130;
+  } else {
+    tryTransformMutantCocoon(eng, target);
+    if (!keepStun && target.state !== 'stunned' && !eng.isTakayoRobot(target)) {
+      target.vx = dir * 130;
+    }
   }
 }

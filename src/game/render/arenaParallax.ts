@@ -1,3 +1,5 @@
+import type { ExpansionMapId } from '../../types/mapExpansion';
+import { drawExpansionBackdrop, EXPANSION_PALETTES } from './expansionBackdrop';
 import { Container, Graphics } from 'pixi.js';
 import { ArenaThemeId } from '../types';
 
@@ -86,7 +88,8 @@ export class ArenaParallaxBackdrop {
   private readonly nearGfx = new Graphics();
   private readonly nearDynamicGfx = new Graphics();
 
-  private themeId: ArenaThemeId = 'crimson_moon';
+  private expansionSeed = 0;
+  private themeId: ArenaThemeId | ExpansionMapId = 'crimson_moon';
   private overrideScene: 'enader_city' | null = null;
   private readonly groundY: number;
 
@@ -120,7 +123,8 @@ export class ArenaParallaxBackdrop {
     this.setTheme('crimson_moon');
   }
 
-  public setTheme(themeId: ArenaThemeId): void {
+  public setTheme(themeId: ArenaThemeId | ExpansionMapId, seed = 0): void {
+    this.expansionSeed = seed;
     this.themeId = themeId;
     this.rebuildBackdrop();
   }
@@ -159,6 +163,19 @@ export class ArenaParallaxBackdrop {
     }
 
     switch (this.themeId) {
+      case 'map6':
+      case 'map7':
+      case 'map8': {
+        const { sky, mist, dark } = EXPANSION_PALETTES[this.themeId];
+        this.drawSmoothSkyGradient([
+          { y: -1800, color: sky[0] }, { y: -180, color: sky[0] },
+          { y: 145, color: sky[1] }, { y: 375, color: sky[2] }, { y: 660, color: dark },
+        ]);
+        drawExpansionBackdrop(this.themeId, this.expansionSeed, this.groundY, this.farGfx, this.midGfx, this.nearGfx);
+        this.drawAtmosphericVeil(this.farHazeGfx, mist, 20, 600, 0, 0.34);
+        this.drawAtmosphericVeil(this.midHazeGfx, dark, 180, 640, 0, 0.8);
+        break;
+      }
       case 'sakura_ruins':
         this.buildSakuraDaytime();
         break;
@@ -200,7 +217,7 @@ export class ArenaParallaxBackdrop {
     const g = this.skyGfx;
     const left = -2800;
     const width = 5600;
-    const slicesPerSegment = 14;
+    const slicesPerSegment = this.expansionSeed ? 56 : 14;
 
     for (let i = 0; i < stops.length - 1; i++) {
       const a = stops[i];
@@ -227,7 +244,7 @@ export class ArenaParallaxBackdrop {
   ): void {
     const left = -2800;
     const width = 5600;
-    const steps = 10;
+    const steps = this.expansionSeed ? 30 : 10;
     const stepH = (bottomY - topY) / steps;
     for (let i = 0; i < steps; i++) {
       const t = (i + 0.5) / steps;

@@ -62,6 +62,54 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
     e.specialCooldown = 2.15;
     return true;
   }
+  if (e.archetype === 'pressure_sniper') {
+    if (!e.pendingEnemyAttack && e.specialCooldown <= 0 && distX >= 170 && distX <= 860 && Math.abs(player.y - e.y) <= 300) {
+      e.facing = player.x >= e.x ? 1 : -1;
+      e.sniperAimX = player.x;
+      e.sniperAimY = player.y - 48;
+      ctx.spawnFloatingText(e.x, e.y - 114, '⚠ NGẮM ĐIỂM HUYỆT!', 0xfbbf24, 17);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemySniperCritShot, 'unblockable', 0.95);
+      e.specialCooldown = 3.1;
+      return true;
+    }
+    if (!e.pendingEnemyAttack && distX < 175) {
+      const away: 1 | -1 = e.x >= player.x ? 1 : -1;
+      e.facing = (away * -1) as 1 | -1;
+      if (ctx.canWalkInDir && !ctx.canWalkInDir(e, away)) {
+        e.vx *= Math.pow(0.75, dt * 60);
+        if (Math.abs(e.vx) < 12) e.vx = 0;
+        e.state = 'idle';
+        return true;
+      }
+      e.vx += (away * baseSpeed * 0.96 - e.vx) * Math.min(1, dt * 10);
+      e.state = 'run';
+      return true;
+    }
+  }
+  if (e.archetype === 'trap_setter') {
+    if (!e.pendingEnemyAttack && e.specialCooldown <= 0 && distX >= 90 && distX <= 540) {
+      e.facing = player.x >= e.x ? 1 : -1;
+      const trapX = Math.max(arenaLeft + 90, Math.min(arenaRight - 90, predictPlayerX(player.x, player.vx, arenaLeft, arenaRight)));
+      hazards.spawnSlowTrap(e.id, trapX, groundY, Math.round(8 + wave * 0.7), 9.0);
+      ctx.spawnFloatingText(e.x, e.y - 110, 'GÀI BẪY LÀM CHẬM!', 0xbef264, 15);
+      ctx.beginAttack(e, ENEMY_ATTACKS.enemyCastSpell);
+      e.specialCooldown = 3.4;
+      return true;
+    }
+    if (!e.pendingEnemyAttack && distX < 130) {
+      const away: 1 | -1 = e.x >= player.x ? 1 : -1;
+      e.facing = (away * -1) as 1 | -1;
+      if (ctx.canWalkInDir && !ctx.canWalkInDir(e, away)) {
+        e.vx *= Math.pow(0.75, dt * 60);
+        if (Math.abs(e.vx) < 12) e.vx = 0;
+        e.state = 'idle';
+        return true;
+      }
+      e.vx += (away * baseSpeed * 0.95 - e.vx) * Math.min(1, dt * 10);
+      e.state = 'run';
+      return true;
+    }
+  }
   if (isCaster) {
     const canCastRange = e.archetype === 'cryomancer' ? distX <= 620 : distX <= 680 && distX >= 135;
     if (e.specialCooldown <= 0 && canCastRange) {
@@ -113,6 +161,42 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
 
   // 2. MELEE SPECIALIST ENEMIES (Striker, Shieldbearer, Assassin, Berserker)
   if (!isBoss && e.specialCooldown <= 0) {
+    if (e.archetype === 'armor_breaker' && !e.pendingEnemyAttack && distX <= 195) {
+      e.facing = player.x >= e.x ? 1 : -1;
+      ctx.spawnAuraRing(e.x + e.facing * 20, e.y - 46, 0xf43f5e, 74);
+      ctx.spawnFloatingText(e.x, e.y - 116, '⚠ BỔ PHÁ GIÁP!', 0xf87171, 17);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyArmorBreakChop, 'unblockable', 0.64);
+      e.specialCooldown = 3.2;
+      return true;
+    }
+    if (e.archetype === 'frost_hunter' && !e.pendingEnemyAttack) {
+      if (distX >= 100 && distX <= 230) {
+        e.facing = player.x >= e.x ? 1 : -1;
+        ctx.spawnFloatingText(e.x, e.y - 108, 'HÀN THƯƠNG!', 0x67e8f9, 15);
+        ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyFrostSpear, 'parryable', 0.42, 1);
+        e.specialCooldown = 2.3;
+        return true;
+      }
+      if (distX > 230 && distX <= 520) {
+        e.facing = player.x >= e.x ? 1 : -1;
+        hazards.spawnFrostShard(
+          e.id,
+          { x: e.x + e.facing * 24, y: e.y - 52 },
+          { x: predictPlayerX(player.x, player.vx, arenaLeft, arenaRight), y: player.y - 46 },
+          Math.round(14 + wave * 1.1)
+        );
+        ctx.beginAttack(e, ENEMY_ATTACKS.enemyCastSpell);
+        e.specialCooldown = 2.5;
+        return true;
+      }
+    }
+    if (e.archetype === 'mutant_cocoon' && (e.mutantForm ?? 'cocoon') === 'predator' && !e.pendingEnemyAttack && distX >= 100 && distX <= 310) {
+      e.facing = player.x >= e.x ? 1 : -1;
+      ctx.spawnFloatingText(e.x, e.y - 114, '⚠ VỒ SĂN MỒI!', 0xe879f9, 17);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyPredatorPounce, 'unblockable', 0.5);
+      e.specialCooldown = 2.5;
+      return true;
+    }
     if (e.archetype === 'assassin' && distX >= 145 && distX <= 460) {
       // Shadow Blink behind player + readable Gold Parryable Ambush (snapped to safe void rock!)
       const rawBehindX = Math.max(
@@ -293,6 +377,25 @@ export function selectEnemyMeleeAttack(e: Fighter): {
     spec = heavy ? ENEMY_ATTACKS.enemySlagSweep : ENEMY_ATTACKS.attack1;
     forceUnblockable = heavy;
     comboFollowup = heavy ? 0 : 1;
+  } else if (e.archetype === 'armor_breaker') {
+    const heavy = roll < 0.55;
+    spec = heavy ? ENEMY_ATTACKS.enemyArmorBreakChop : ENEMY_ATTACKS.attack1;
+    forceUnblockable = heavy;
+    comboFollowup = heavy ? 0 : 1;
+  } else if (e.archetype === 'frost_hunter') {
+    const thrust = roll < 0.6;
+    spec = thrust ? ENEMY_ATTACKS.enemyFrostSpear : ENEMY_ATTACKS.attack1;
+    comboFollowup = thrust ? 1 : 0;
+  } else if (e.archetype === 'mutant_cocoon') {
+    if ((e.mutantForm ?? 'cocoon') === 'predator') {
+      const pounce = roll < 0.55;
+      spec = pounce ? ENEMY_ATTACKS.enemyPredatorPounce : ENEMY_ATTACKS.attack1;
+      forceUnblockable = pounce;
+      comboFollowup = pounce ? 0 : 1;
+    } else {
+      spec = roll < 0.45 ? ENEMY_ATTACKS.attack2 : ENEMY_ATTACKS.attack1;
+      comboFollowup = 0;
+    }
   } else if (e.archetype === 'berserker') {
     const heavy = roll < 0.55;
     spec = heavy ? ENEMY_ATTACKS.enemyBerserkerSlam : ENEMY_ATTACKS.attack2;

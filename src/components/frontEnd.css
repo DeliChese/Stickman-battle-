@@ -805,3 +805,17 @@ main.account-entry {
   .shop-modal .gacha-roll-btn { padding-inline: 4px; }
 }
 
+
+.bh-header { display: flex; justify-content: space-between; align-items: center; gap: 1vw; margin-bottom: 4vh; }
+.bh-header .bh-header-left { margin-bottom: 0; }
+.party-editor, .party-editor label { display: flex; align-items: center; gap: 9px; }
+.party-editor { color: #ffda8e; font-size: 12px; letter-spacing: .07em; }
+.party-editor small { display: block; font: 12px system-ui; color: #adb8ce; letter-spacing: normal; }
+.party-editor label { background: #101625ed; padding: 6px 8px; border: 1px solid #ffe2a633; border-radius: 6px; }
+.party-editor label:focus-within { border-color: #ffe2a6; }
+.party-editor select { max-width: 12vw; font: 700 13px system-ui; color: #fcf6e8; background: #101625; border: 0; padding-block: 5px; cursor: pointer; }
+.party-editor kbd { background: #ffdb91; color: #201724; padding: 2px 6px; border-radius: 3px; }
+@media (max-width: 1150px) {
+  .bh-header { flex-wrap: wrap; margin-bottom: 2vh; }
+  .party-editor select { max-width: 19vw; }
+}

@@ -1,3 +1,4 @@
+import { rescueParty, withReserve } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter, LOBBY_PLAYER_X, LOBBY_DUMMY_X, BOSS_PALETTE } from '../engineTypes';
 import { roninStroke } from '../rig/roninPoses';
@@ -9,6 +10,10 @@ import { HARDCORE_RULES } from '../../config/balanceRules';
 import { MAP_PHYSICS_CONFIG } from './mapPhysics';
 import { PVE_BALANCE, getMapEnemyPowerMult } from './pveBalance';
 import { applyPlayerCritAndBurstMitigation } from './combatDamageResolver';
+import { applyPlayerFrostMark } from './newEnemyMechanics';
+import { BESTIARY_CATALOG } from './bestiaryCatalog';
+import { SPAWN_VORTEX_RULES } from './spawnVortex';
+import { getDefaultTraitsForArchetype, type EnemyTraitEntity } from './enemyTraits';
 
 export interface StepPhaseContext {
   dt: number;
@@ -187,8 +192,8 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
     eng.aetherStormCloudAlpha = Math.min(1, eng.aetherStormCloudAlpha + dt * 2.4);
     eng.targetZoom = eng.phase === 'lobby' ? 0.86 : 0.68; // Widens map vision dramatically!
 
-    // Impenetrable Dome physically repels enemies who approach within 112px!
-    for (const e of eng.targetableEnemies()) {
+    // A deployed storm keeps striking, but the dome only protects Aether.
+    if (eng.characterId === 'aether') for (const e of eng.targetableEnemies()) {
       if (e.state === 'death') continue;
       const dx = e.x - eng.player.x;
       const dist = Math.abs(dx);
@@ -486,17 +491,67 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
 
   eng.updateSonLam(dt, draw, chronosTimeStopped);
   // Update all dynamic projectiles, petals & waves
-  eng.updateFlyingSwords(dt);
-  eng.updateThrownDaggers(dt);
-  eng.updateTriangleDaggers(dt);
-  eng.updateBullets(dt);
-  eng.updateTossedCoins(dt);
-  eng.updateSakuraPetals(dt);
-  eng.updateFireWaves(dt);
-  eng.updateMagicPouches(dt);
-  eng.updateStormStrikes(dt);
+  // Legacy projectile pools are unique to a hero. Advance each pool once in its owner's scope.
+  const reserve = eng.party?.hasSwitched ? eng.party.reserve?.characterId : undefined;
+  const advance = (owner: typeof reserve) => {
+    if (owner === 'ronin' || (!owner && reserve !== 'ronin')) { eng.updateFlyingSwords(dt); eng.updateFireWaves(dt); }
+    if (owner === 'alkone' || (!owner && reserve !== 'alkone')) { eng.updateThrownDaggers(dt); eng.updateTriangleDaggers(dt); }
+    if (owner === 'denrai' || (!owner && reserve !== 'denrai')) { eng.updateBullets(dt); eng.updateTossedCoins(dt); }
+    if (owner === 'chind' || (!owner && reserve !== 'chind')) eng.updateSakuraPetals(dt);
+    if (owner === 'aether' || (!owner && reserve !== 'aether')) { eng.updateMagicPouches(dt); eng.updateStormStrikes(dt); }
+  };
+  advance(undefined);
+  if (reserve) withReserve(eng, () => advance(reserve));
 
   // Check wave completion (not in lobby or training)
+  if (
+    !chronosTimeStopped &&
+    eng.phase === 'playing' &&
+    !eng.campaignCheckpointRestoring &&
+    !eng.coopCombat?.isGuestActive() &&
+    eng.mode === 'campaign'
+  ) {
+    eng.spawnVortex.update(
+      dt,
+      eng.clock,
+      draw,
+      (req) => {
+        const entry = BESTIARY_CATALOG[req.archetype as keyof typeof BESTIARY_CATALOG];
+        if (!entry) return;
+        const prevCount = eng.enemies.length;
+        const safeX = eng.campaignJourney.active ? eng.campaignJourney.constrainX(req.x, 90) : req.x;
+        eng.spawnEnemy(
+          entry.titleVi.toUpperCase(),
+          safeX,
+          entry.palette,
+          Math.max(60, Math.round(entry.baseStats.hp * req.hpScale)),
+          req.archetype === 'armor_breaker' || req.archetype === 'slag_guard' || req.archetype === 'mutant_cocoon' ? 1.1 : 1.02,
+          false,
+          entry.baseStats.dodgePct / 100,
+          entry.baseStats.blockPct / 100,
+          entry.baseStats.guardHp,
+          false,
+          req.archetype,
+          entry.baseStats.armor,
+          entry.baseStats.magicArmor
+        );
+        const spawned = eng.enemies[prevCount];
+        if (spawned) {
+          spawned.campaignSpawnKey = req.spawnKey;
+          spawned.aiCooldown = Math.max(spawned.aiCooldown, SPAWN_VORTEX_RULES.emergeAiCooldownSec);
+          spawned.specialCooldown = Math.max(spawned.specialCooldown, SPAWN_VORTEX_RULES.emergeSpecialCooldownSec);
+          if (eng.activeExpansionMap) {
+            eng.triggerZones.registerEntity(spawned as unknown as { view?: unknown });
+            eng.enemyTraits.attachTraits(
+              spawned as unknown as EnemyTraitEntity,
+              getDefaultTraitsForArchetype(req.archetype, false, eng.activeExpansionMode)
+            );
+          }
+        }
+      },
+      (vx, vy, text) => eng.vfx.spawnFloatingText(vx, vy, text, 0xc084fc, 18)
+    );
+  }
   if (eng.relicStormConduitCd > 0) {
     eng.relicStormConduitCd = Math.max(0, eng.relicStormConduitCd - dt);
   }
@@ -516,7 +571,7 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
       arenaLeft: eng.arena.arenaLeft,
       arenaRight: eng.arena.arenaRight,
       clock: eng.clock,
-      damagePlayer: (rawDmg, kbDir, label, sourceId) => {
+      damagePlayer: (rawDmg, kbDir, label, sourceId, isCrit = false) => {
         if (eng.player.state === 'death' || (label === 'DUNG NHAM!' && eng.isTakayoRobot(eng.player))) return;
         if (eng.tryChindSubstitute()) return;
         const source = eng.enemies.find((enemy) => enemy.id === sourceId);
@@ -534,7 +589,7 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
         const hcAtkMult = eng.isClassicHardcoreActive() ? HARDCORE_RULES.enemyStatMultiplier : 1;
         const bloodMoonDmgMult = source ? eng.mapPhysics.getEnemyDamageMult(source.id, source.isBoss) : (eng.mapPhysics.isBloodMoonActive() ? MAP_PHYSICS_CONFIG.bloodMoonEnemyDmgMult : 1);
         const sourceBossMult = source?.isBoss ? PVE_BALANCE.bossOverallPowerMult : 1;
-        const adjRaw = Math.round(rawDmg * PVE_BALANCE.damage * getMapEnemyPowerMult(eng.arenaTheme) * sourceBossMult * hcAtkMult * bloodMoonDmgMult * eng.mapPhysics.getPlayerIncomingDamageMult() * (anyBossDebuffed ? 0.8 : 1.0) * (anyWeakened ? 0.7 : 1.0) *
+        const adjRaw = Math.round(rawDmg * PVE_BALANCE.damage * getMapEnemyPowerMult(eng.activeExpansionMap?.id ?? eng.arenaTheme) * sourceBossMult * hcAtkMult * bloodMoonDmgMult * eng.mapPhysics.getPlayerIncomingDamageMult() * (anyBossDebuffed ? 0.8 : 1.0) * (anyWeakened ? 0.7 : 1.0) *
           (source ? eng.aodawaAttackMultiplier(source) : 1));
         const totalArmor = eng.getEffectivePlayerArmor();
         let dmg = Math.max(1, Math.round(adjRaw * (100 / (100 + totalArmor))));
@@ -563,8 +618,8 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
         const burstMit = applyPlayerCritAndBurstMitigation({
           damage: dmg,
           maxHp: eng.player.maxHp,
-          isCrit: false,
-          critResistPct: 0,
+          isCrit,
+          critResistPct: eng.stats.critResistPct,
           burstMitigationPct: eng.stats.burstMitigationPct,
         });
         dmg = burstMit.damage;
@@ -575,11 +630,15 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
         const hzKb = eng.computePlayerEdgeAwareKnockback(eng.player, kbDir * 240, 0);
         if (!eng.resistsHitReaction(eng.player)) eng.player.vx = hzKb.vx;
         eng.vfx.spawnImpact(eng.player.x, eng.player.y - 48, kbDir, BOSS_PALETTE, true, 1.0);
-        eng.spawnDamageNumber(eng.player.x, eng.player.y - 96, dmg, { kind: 'playerHit', heavy: true });
+        eng.spawnDamageNumber(eng.player.x, eng.player.y - 96, dmg, { kind: 'playerHit', isCrit, heavy: true });
+        if (isCrit) {
+          eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 126, label, 0xfbbf24, 18);
+        }
         eng.shakeIntensity = Math.max(eng.shakeIntensity, 12);
         sound.playHit(true);
         if (eng.player.hp <= 0) {
           eng.player.state = 'knockback';
+          if (rescueParty(eng)) return;
           eng.phase = 'gameover';
           eng.slowMoTimer = 0.5;
           sound.stopAllSkillAudio(0.12);
@@ -599,6 +658,9 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
         if (!eng.player || eng.player.state === 'death' || eng.player.invincibleTimer > 0 ||
             eng.isFighterControlImmune(eng.player)) return;
         eng.player.slowTimer = Math.max(eng.player.slowTimer, duration);
+      },
+      applyFrostMarkToPlayer: () => {
+        if (eng.player) applyPlayerFrostMark(eng, eng.player);
       },
       healEnemiesNear: (hx, radius, healPct) => {
         for (const ally of eng.enemies) {
