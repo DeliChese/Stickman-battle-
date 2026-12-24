@@ -265,7 +265,10 @@ export function pvpVis_updateRemotePvpVisuals(eng: StickmanGameEngine, f: Fighte
     undefined,
     f.dodgeDir,
     f.dodgeStyle,
-    f.deathStyle
+    f.deathStyle,
+    undefined,
+    f.legendaryComboStep ?? 0,
+    f.ruanguangFState ?? null
   );
   eng.aimTakayoRocketPose(f, rawTargetPose, meta.takayoRocketAngle);
   if (

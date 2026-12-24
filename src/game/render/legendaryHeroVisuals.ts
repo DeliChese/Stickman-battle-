@@ -24,7 +24,8 @@ export function renderLegendaryHeroVisuals(
   state?: FighterState,
   zone?: ArtZone,
   progress = 0,
-  aimAngle?: number
+  aimAngle?: number,
+  ruanguangLeapF = false
 ): void {
   if (zone && state === 'skillE') {
     const { x, y, endX, endY, radius } = zone;
@@ -121,6 +122,51 @@ export function renderLegendaryHeroVisuals(
         .stroke({ width: 2.2 * s, color: i % 2 === 0 ? 0xfef08a : 0xf97316, alpha: 0.88 * alpha });
     }
 
+    // Skill F Airborne Hover: Dramatic rotating & pulsing solar rays radiating outward!
+    if (ruanguangLeapF) {
+      const sunX = j.chest.x;
+      const sunY = j.chest.y - 6 * s;
+      const rayPulse = 0.5 + 0.5 * Math.sin(clock * 7.5);
+      gl.circle(sunX, sunY, (52 + rayPulse * 14) * s)
+        .fill({ color: 0xf59e0b, alpha: 0.2 * alpha });
+      gl.circle(sunX, sunY, (56 + rayPulse * 12) * s)
+        .stroke({ width: 2.4 * s, color: 0xfef08a, alpha: 0.82 * alpha });
+      gl.circle(sunX, sunY, (92 + (1 - rayPulse) * 18) * s)
+        .stroke({ width: 1.4 * s, color: 0xf97316, alpha: 0.55 * alpha });
+      const rayCount = 16;
+      for (let i = 0; i < rayCount; i++) {
+        const longRay = i % 2 === 0;
+        const a = clock * (longRay ? 1.85 : -1.15) + (i * Math.PI * 2) / rayCount;
+        const wave = Math.sin(clock * 9 + i * 1.3);
+        const rIn = (30 + (longRay ? 4 : 10) + wave * 3) * s;
+        const rOut = ((longRay ? 128 : 88) + wave * 24 + rayPulse * 16) * s;
+        const cosA = Math.cos(a);
+        const sinA = Math.sin(a);
+        const nxA = -sinA;
+        const nyA = cosA;
+        const halfW = (longRay ? 6.5 : 3.8) * s;
+        gl.poly([
+          sunX + cosA * rIn + nxA * halfW,
+          sunY + sinA * rIn + nyA * halfW,
+          sunX + cosA * rOut,
+          sunY + sinA * rOut,
+          sunX + cosA * rIn - nxA * halfW,
+          sunY + sinA * rIn - nyA * halfW,
+        ]).fill({
+          color: longRay ? 0xfef08a : 0xf97316,
+          alpha: (longRay ? 0.72 : 0.56) * alpha,
+        });
+      }
+      // 4 slow sweeping sun-shaft beams stretching far outward
+      for (let i = 0; i < 4; i++) {
+        const a = -clock * 0.65 + (i * Math.PI) / 2;
+        const rOut = (182 + Math.sin(clock * 5 + i) * 20) * s;
+        gl.moveTo(sunX + Math.cos(a) * 38 * s, sunY + Math.sin(a) * 38 * s)
+          .lineTo(sunX + Math.cos(a) * rOut, sunY + Math.sin(a) * rOut)
+          .stroke({ width: 5.5 * s, color: 0xfde047, alpha: 0.3 * alpha, cap: 'round' });
+      }
+    }
+
     const crownX = j.head.x, crownY = j.head.y - 9 * s;
     bd.poly([crownX - 12*fx, crownY + 4*s, crownX - 16*fx, crownY - 11*s,
       crownX - 5*fx, crownY - 5*s, crownX, crownY - 18*s, crownX + 5*fx, crownY - 5*s,
@@ -128,11 +174,10 @@ export function renderLegendaryHeroVisuals(
       .fill({ color: 0xb44813, alpha }).stroke({ width: 1.6*s, color: 0xffe7a0, alpha });
     bd.circle(crownX, crownY - 4*s, 3.2*s).fill({ color: 0xfff4be, alpha });
 
-    // Ornate Solar Halberd held in right hand — aligns cleanly toward aimAngle when firing solar rays!
+    // Ornate Solar Halberd held in right hand — swings strictly with armAngle for crisp melee readability!
     const rhx = j.handR.x;
     const rhy = j.handR.y;
-    const armAngle = Math.atan2(rhy - j.elbowR.y, rhx - j.elbowR.x);
-    const angle = isAction && typeof aimAngle === 'number' && Number.isFinite(aimAngle) ? aimAngle : armAngle;
+    const angle = Math.atan2(rhy - j.elbowR.y, rhx - j.elbowR.x);
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const tailX = rhx - cos * 36 * s;
@@ -169,44 +214,6 @@ export function renderLegendaryHeroVisuals(
     // Radiant blazing sun orb at halberd core
     gl.circle(bladeBaseX, bladeBaseY, (isAction ? 14 : 9 + pulse * 2.5) * s).fill({ color: 0xf97316, alpha: (isAction ? 0.55 : 0.28) * alpha });
     gl.circle(bladeBaseX, bladeBaseY, (isAction ? 6.5 : 4) * s).fill({ color: 0xfef9c3, alpha: 0.96 * alpha });
-
-    // Manifest dynamic Solar Great-Bow arc + flexing bowstring & nocked Solar Arrow during shots (Achiko-style!)
-    if (isAction && state !== 'skillQ') {
-      const bAng = typeof aimAngle === 'number' && Number.isFinite(aimAngle) ? aimAngle : (facing === 1 ? 0 : Math.PI);
-      const bCos = Math.cos(bAng);
-      const bSin = Math.sin(bAng);
-      const bNx = -bSin;
-      const bNy = bCos;
-      const drawAmt = progress < 0.38
-        ? progress / 0.38
-        : progress < 0.56
-          ? Math.max(0, 1 - (progress - 0.38) / 0.18)
-          : Math.sin(((progress - 0.56) / 0.44) * Math.PI) * 0.18;
-      const bp = (fwd: number, perp: number) => ({
-        x: rhx + (bCos * fwd + bNx * perp) * s,
-        y: rhy + (bSin * fwd + bNy * perp) * s,
-      });
-      const top = bp(-10 - drawAmt * 9, -40 + drawAmt * 3);
-      const mid = bp(18 - drawAmt * 2, 0);
-      const bot = bp(-10 - drawAmt * 9, 40 - drawAmt * 3);
-      const nock = bp(-10 - drawAmt * 28, 0);
-      gl.moveTo(top.x, top.y).quadraticCurveTo(mid.x, mid.y, bot.x, bot.y)
-        .stroke({ width: 7.5 * s, color: 0xf97316, alpha: 0.38 * alpha, cap: 'round' });
-      gl.moveTo(top.x, top.y).quadraticCurveTo(mid.x, mid.y, bot.x, bot.y)
-        .stroke({ width: 2.8 * s, color: 0xfef08a, alpha: 0.94 * alpha, cap: 'round' });
-      gl.moveTo(top.x, top.y).lineTo(nock.x, nock.y).lineTo(bot.x, bot.y)
-        .stroke({ width: 1.8 * s, color: 0xfff7ed, alpha: 0.95 * alpha });
-      if (progress < 0.46) {
-        const aTip = bp(32, 0);
-        const aL = bp(20, -4.5);
-        const aR = bp(20, 4.5);
-        gl.moveTo(nock.x, nock.y).lineTo(aTip.x, aTip.y)
-          .stroke({ width: 3.2 * s, color: 0xfef9c3, alpha: 0.95 * alpha });
-        gl.poly([aTip.x, aTip.y, aL.x, aL.y, aR.x, aR.y])
-          .fill({ color: 0xfbbf24, alpha: 0.96 * alpha });
-        gl.circle(aTip.x, aTip.y, (6 + drawAmt * 5) * s).fill({ color: 0xf97316, alpha: 0.48 * alpha });
-      }
-    }
     return;
   }
 
@@ -352,13 +359,27 @@ export function renderLegendaryHeroVisuals(
     gl.circle(ox, oy, 3.6 * s).fill({ color: i % 2 === 0 ? 0xfef08a : 0xf97316, alpha: 0.94 * alpha });
   }
 
-  // Raised Right Hand Blazing Cosmic Plasma Orb!
-  const orbX = j.handR.x + facing * 6 * s;
-  const orbY = j.handR.y - 4 * s;
-  gl.circle(orbX, orbY, (isAction ? 15 : 10 + pulse * 2.5) * s).fill({ color: 0xf97316, alpha: (isAction ? 0.48 : 0.28) * alpha });
-  gl.circle(orbX, orbY, (isAction ? 9.5 : 6.5) * s).fill({ color: 0xc084fc, alpha: 0.75 * alpha });
-  gl.circle(orbX, orbY, (isAction ? 5.2 : 3.5) * s).fill({ color: 0xfef9c3, alpha: 0.98 * alpha });
-  gl.ellipse(orbX, orbY, (isAction ? 18 : 13) * s, 4.5 * s).stroke({ width: 1.5 * s, color: 0xfde047, alpha: 0.85 * alpha });
+  // Forward-casting Cosmic Plasma Orb & release shock-ring synced to hand thrust!
+  const activeHand = state === 'attack2' ? j.handL : j.handR;
+  const castRelease = isAction && progress >= 0.24 && progress <= 0.72
+    ? Math.sin(((progress - 0.24) / 0.48) * Math.PI)
+    : 0;
+  const orbX = activeHand.x + facing * (6 + castRelease * 14) * s;
+  const orbY = activeHand.y - 3 * s;
+  gl.circle(orbX, orbY, (isAction ? 16 + castRelease * 10 : 10 + pulse * 2.5) * s).fill({ color: 0xf97316, alpha: (isAction ? 0.52 : 0.28) * alpha });
+  gl.circle(orbX, orbY, (isAction ? 10 + castRelease * 5 : 6.5) * s).fill({ color: 0xc084fc, alpha: 0.78 * alpha });
+  gl.circle(orbX, orbY, (isAction ? 5.6 + castRelease * 3 : 3.5) * s).fill({ color: 0xfef9c3, alpha: 0.98 * alpha });
+  gl.ellipse(orbX, orbY, (isAction ? 19 + castRelease * 9 : 13) * s, (4.5 + castRelease * 2) * s).stroke({ width: 1.6 * s, color: 0xfde047, alpha: 0.88 * alpha });
+  if (castRelease > 0.1) {
+    // Crisp forward casting muzzle ring + 4 shooting star sparks
+    gl.ellipse(orbX + facing * 6 * s, orbY, 7 * castRelease * s, (16 + castRelease * 12) * s)
+      .stroke({ width: 2.2 * s, color: 0xfef08a, alpha: castRelease * 0.9 * alpha });
+    for (let k = -1; k <= 1; k += 2) {
+      gl.moveTo(orbX, orbY)
+        .lineTo(orbX + facing * (22 + castRelease * 18) * s, orbY + k * (10 + castRelease * 8) * s)
+        .stroke({ width: 2.0 * s, color: 0xf97316, alpha: castRelease * 0.82 * alpha, cap: 'round' });
+    }
+  }
 
   // Open Astral Codex book levitating above left hand
   bd.poly([

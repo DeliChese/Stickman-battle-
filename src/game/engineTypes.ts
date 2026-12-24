@@ -263,12 +263,23 @@ export interface Fighter {
   legendaryCast?: import('./heroes/legendaryArts').ArtZone;
   legendaryAimAngle?: number;
   legendaryComboStep?: number;
+  legendaryComboResetTimer?: number;
+  ruanguangFCooldown?: number;
+  ruanguangFState?: 'leap' | 'diving' | null;
+  ruanguangFTimeout?: boolean;
+  ruanguangFTimer?: number;
+  ruanguangFDiveFrom?: Vec2;
+  ruanguangFDiveTarget?: Vec2;
+  ruanguangFHintTimer?: number;
+  onuAmmo?: number;
+  onuReloadTimer?: number;
   legendaryQPending?: {
     id: 'onukatome' | 'mogolle' | 'shurunji';
     timer: number;
     aimX: number;
     aimY: number;
     preMarkedIds: number[];
+    qHitIds?: number[];
     stage: number;
   };
   eclipsePinTimer?: number;

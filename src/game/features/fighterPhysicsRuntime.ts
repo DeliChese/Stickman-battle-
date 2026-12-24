@@ -404,7 +404,12 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
           eng.denraiRetreatAcc = Math.max(0, eng.denraiRetreatAcc - dt * 2);
         }
       }
-      if (onGround) {
+      const isLegAnim =
+        isLegendaryHeroId(f.stance) && f.aiAnimTimer > 0;
+      if (isLegAnim) {
+        f.aiAnimTimer = Math.max(0, f.aiAnimTimer - dt);
+        if (f.aiAnimTimer <= 0 && onGround) f.state = 'run';
+      } else if (onGround) {
         f.state = 'run';
         if (showMovementVfx && battleRandom() < dt * 8) {
           eng.vfx.spawnDust(f.x - f.facing * 12, f.y, -f.facing, 1);
@@ -416,7 +421,14 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
       const extForce = eng.mapPhysics.getExternalHorizontalForce(f.x, onGround);
       if (Math.abs(extForce) > 0.1) f.vx += extForce * dt * 2.5;
       if (Math.abs(f.vx) < 8 && Math.abs(extForce) < 0.1) f.vx = 0;
-      if (onGround) f.state = 'idle';
+      const isLegAnim =
+        isLegendaryHeroId(f.stance) && f.aiAnimTimer > 0;
+      if (isLegAnim) {
+        f.aiAnimTimer = Math.max(0, f.aiAnimTimer - dt);
+        if (f.aiAnimTimer <= 0 && onGround) f.state = 'idle';
+      } else if (onGround) {
+        f.state = 'idle';
+      }
     }
     // AETHER Q STORM FLIGHT: Hold W (Up) / S (Down) to fly freely in mid-air until the 7s storm ends!
     if (eng.characterId === 'aether' && eng.aetherStormTimer > 0) {
@@ -560,6 +572,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
       isActiveFlyingEnemy ||
       inPvpTakiiroZeroG ||
       (f.isPlayer && eng.characterId === 'aether' && eng.aetherStormTimer > 0) ||
+      (f.isPlayer && eng.characterId === 'ruanguang' && f.ruanguangFState === 'leap') ||
       (!f.isPlayer && f.archetype === 'duelist' && eng.duelAi.isAiGravitySuspended()) ||
       (!f.isPlayer && eng.characterId === 'kazetsu' && eng.kazetsu.isEnemyTrappedInStorm(f.id)))
   ) {
@@ -706,7 +719,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     } else if (
       !f.currentAttack &&
       f.aiAnimTimer <= 0 &&
-      !(f.isPlayer && isLegendaryHeroId(f.stance) && (f.state === 'skillE' || f.state === 'skillQ')) &&
+      !(f.isPlayer && isLegendaryHeroId(f.stance) && (f.aiAnimTimer > 0 || f.state === 'skillE' || f.state === 'skillQ')) &&
       f.state !== 'dodge' &&
       f.state !== 'block' &&
       f.state !== 'stunned' &&
@@ -778,7 +791,9 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     f.dodgeDir,
     f.dodgeStyle,
     f.deathStyle,
-    f.mutantForm
+    f.mutantForm,
+    f.legendaryComboStep ?? 0,
+    f.ruanguangFState ?? null
   );
   if (ronin) {
     rawTargetPose = roninMotion(rawTargetPose, renderState, progress, f.currentAttack,
@@ -794,6 +809,23 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
       lowerLegL: rawTargetPose.lowerLegL - Math.max(0, -walkStride) * 0.25,
       upperLegR: rawTargetPose.upperLegR - walkStride * 0.32,
       lowerLegR: rawTargetPose.lowerLegR - Math.max(0, walkStride) * 0.25,
+    };
+  }
+  // Keep Onu-Katome & Mogolle legs gliding/striding cleanly when moving & shooting!
+  if (
+    isLegendaryHeroId(f.stance) &&
+    (f.stance === 'onukatome' || f.stance === 'mogolle') &&
+    f.aiAnimTimer > 0 &&
+    Math.abs(f.vx) > 25 &&
+    onGround
+  ) {
+    const stride = Math.sin(f.animClock * 11.2);
+    rawTargetPose = {
+      ...rawTargetPose,
+      upperLegL: stride * (f.stance === 'mogolle' ? 0.28 : 0.72),
+      lowerLegL: -Math.max(0, -stride) * (f.stance === 'mogolle' ? 0.45 : 0.85) - 0.14,
+      upperLegR: -stride * (f.stance === 'mogolle' ? 0.28 : 0.72),
+      lowerLegR: -Math.max(0, stride) * (f.stance === 'mogolle' ? 0.45 : 0.85) - 0.14,
     };
   }
 
@@ -908,6 +940,8 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   const blendRate =
     f.state === 'dodge'
       ? 44
+      : isLegendaryHeroId(f.stance) && f.aiAnimTimer > 0
+      ? 32
       : f.currentAttack || f.state === 'block' || f.state === 'hit'
       ? isFluidRigHero ? 19 : 25
       : isFluidRigHero ? 12 : 15;

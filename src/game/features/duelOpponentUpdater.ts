@@ -132,9 +132,10 @@ export function duelOpp_updateDuelOpponent(eng: StickmanGameEngine, dt: number, 
         rival.aiAnimTimer = dur;
         if (invinc) rival.invincibleTimer = Math.max(rival.invincibleTimer, invinc);
       },
-      triggerAiMelee: (heavy, kenseiBasic) => {
+      triggerAiMelee: (heavy, kenseiBasic, comboStep) => {
         rival.aiAnimTimer = 0;
         rival.facing = eng.player.x >= rival.x ? 1 : -1;
+        if (typeof comboStep === 'number') rival.legendaryComboStep = comboStep;
         if (isSonLam(rival.stance)) {
           eng.duelSonLam.prepare({ x: eng.player.x, y: eng.player.y - 48 });
           const attack = heavy && rival.stance === 'aodawa' ? PLAYER_ATTACKS.aodawaCleave :

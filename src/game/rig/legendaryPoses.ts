@@ -4,9 +4,9 @@ import { clamp, createNeutralPose } from './poseMath';
 
 /**
  * Bespoke skeleton animation rig for the 4 Legendary Rescue Heroes:
- * - RuanGuang (Solar Halberd sovereign — ranged solar beam thrusts, meteor dash, solar domain)
+ * - RuanGuang (Solar Halberd melee sovereign — 5-hit combo with overhead slam finisher, F solar leap/dive)
  * - Onu-Katome (Eclipse Longbow — true raised-arm archery draw & release, backstep volley)
- * - Mogolle (Astral Codex — levitating cosmic mage casting, twin-hand prism, supernova ascent)
+ * - Mogolle (Astral Codex — levitating cosmic mage with crisp forward hand-casting thrusts)
  * - Shurunji (Phantom Twinblades — low predatory crouch, alternating X-slashes, shadow dash)
  *
  * Rig angle convention (solveSkeleton in src/game/rig.ts):
@@ -17,7 +17,9 @@ export function evaluateLegendaryPose(
   state: FighterState,
   norm: number,
   animClock: number,
-  vy: number
+  vy: number,
+  comboStep = 0,
+  ruanguangFState?: 'leap' | 'diving' | null
 ): BonePose | null {
   if (
     state === 'hit' ||
@@ -41,19 +43,53 @@ export function evaluateLegendaryPose(
   const runCycle = animClock * 11.5;
   const castCurve = Math.sin(Math.PI * clamp(norm, 0, 1));
 
-  // ==================== 1. RUANGUANG (SOLAR HALBERD SOVEREIGN) ====================
+  // ==================== 1. RUANGUANG (SOLAR HALBERD MELEE SOVEREIGN) ====================
   if (stance === 'ruanguang') {
+    if (ruanguangFState === 'leap') {
+      // Majestic Ronin-style high airborne hover channeling radiant solar rays!
+      return {
+        ...pose,
+        hipY: -8 + breathe * 2.2,
+        torso: -0.14 + breathe * 0.04,
+        head: 0.14,
+        upperLegL: -0.36,
+        lowerLegL: -0.68,
+        upperLegR: 0.56,
+        lowerLegR: -0.82,
+        upperArmR: 2.68 + breathe * 0.08,
+        lowerArmR: 0.28,
+        upperArmL: -1.85 - breathe * 0.08,
+        lowerArmL: -0.32,
+      };
+    }
+    if (ruanguangFState === 'diving') {
+      // Blazing diagonal downward meteor plunge with Solar Halberd leading!
+      return {
+        ...pose,
+        hipY: 2,
+        torso: 0.56,
+        head: -0.28,
+        upperLegL: -0.95,
+        lowerLegL: -0.45,
+        upperLegR: 0.42,
+        lowerLegR: -0.98,
+        upperArmR: 1.48,
+        lowerArmR: 0.08,
+        upperArmL: 1.38,
+        lowerArmL: 0.16,
+      };
+    }
     if (state === 'idle') {
       return {
         ...pose,
         hipY: 1.5 + breathe * 1.4,
-        torso: 0.06,
-        head: -0.05,
-        upperLegL: -0.44,
+        torso: 0.08,
+        head: -0.06,
+        upperLegL: -0.46,
         lowerLegL: -0.14,
-        upperLegR: 0.56,
+        upperLegR: 0.58,
         lowerLegR: -0.34,
-        upperArmR: 0.86 + breathe * 0.04,
+        upperArmR: 0.88 + breathe * 0.04,
         lowerArmR: 0.92 - breathe * 0.03,
         upperArmL: 0.42,
         lowerArmL: 0.78,
@@ -93,63 +129,134 @@ export function evaluateLegendaryPose(
         lowerArmL: 0.9,
       };
     }
-    if (state === 'attack1' || state === 'attack2' || state === 'airAttack1' || state === 'airAttack2') {
-      // Dynamic Solar Great-Bow draw & release (Achiko-style raised bow arm + cheek-drawn string arm!)
-      const drawPhase = norm < 0.36 ? clamp(norm / 0.36, 0, 1) : 1;
-      const recoilPhase = norm >= 0.36 ? clamp((norm - 0.36) / 0.32, 0, 1) : 0;
-      const highAngle = state === 'attack2' ? 0.14 : 0;
+    if (state === 'attack1' || state === 'attack2' || state === 'attack3' || state === 'airAttack1' || state === 'airAttack2') {
+      // 5-Hit Upgraded Juraen-Style Solar Halberd Combo (hipX coil/lunge + squash/stretch + Hit 5 hop slam!)
+      const step = state === 'attack3' ? 4 : ((comboStep % 5) + 5) % 5;
+      if (step === 0) {
+        // Hit 1 (Upgraded Juraen Lance 1): Coiled Solar Thrust!
+        const thrust = norm < 0.26 ? -norm / 0.26 : Math.sin(clamp((norm - 0.26) / 0.58, 0, 1) * Math.PI);
+        return {
+          ...pose,
+          hipY: 4 + Math.max(0, thrust) * 3.5,
+          hipX: thrust * 18,
+          torso: 0.22 + thrust * 0.34,
+          head: -0.14,
+          upperLegL: -0.52,
+          lowerLegL: -0.26,
+          upperLegR: 0.64 + Math.max(0, thrust) * 0.18,
+          lowerLegR: -0.36,
+          upperArmL: -0.58 - thrust * 0.38,
+          lowerArmL: 0.85,
+          upperArmR: 0.55 + thrust * 1.04,
+          lowerArmR: 0.96 - thrust * 0.92,
+          scaleX: 1 + Math.max(0, thrust) * 0.06,
+          scaleY: 1 - Math.max(0, thrust) * 0.04,
+        };
+      }
+      if (step === 1) {
+        // Hit 2 (Upgraded Juraen Lance 2): Sweeping Wide Horizontal Solar Cleave!
+        const arc = Math.sin(norm * Math.PI);
+        const swing = -0.95 + norm * 2.85;
+        return {
+          ...pose,
+          hipY: 5,
+          hipX: 12 * arc,
+          torso: 0.26 + arc * 0.22,
+          head: -0.1,
+          upperLegL: -0.56,
+          lowerLegL: -0.28,
+          upperLegR: 0.66,
+          lowerLegR: -0.34,
+          upperArmL: -0.68 + arc * 0.22,
+          lowerArmL: 0.68,
+          upperArmR: swing,
+          lowerArmR: 0.28,
+          scaleX: 1 + arc * 0.05,
+          scaleY: 1 - arc * 0.03,
+        };
+      }
+      if (step === 2) {
+        // Hit 3: Upgraded Rising Diagonal Solar Hook-Slash!
+        const arc = Math.sin(norm * Math.PI);
+        const lift = -0.2 + clamp(norm / 0.72, 0, 1) * 2.75;
+        return {
+          ...pose,
+          hipY: 3.5 - arc * 3.5,
+          hipX: 14 * arc,
+          torso: 0.16 - arc * 0.28,
+          head: 0.1 * arc,
+          upperLegL: -0.58,
+          lowerLegL: -0.22,
+          upperLegR: 0.74,
+          lowerLegR: -0.44,
+          upperArmL: -0.55 * arc + 0.28,
+          lowerArmL: 0.72,
+          upperArmR: lift,
+          lowerArmR: 0.24 - arc * 0.14,
+        };
+      }
+      if (step === 3) {
+        // Hit 4 (Upgraded Juraen Lance 3): Heavy Armor-Piercing Spiral Lunge!
+        const wind = norm < 0.3 ? norm / 0.3 : 1;
+        const lunge = norm < 0.3 ? 0 : Math.sin(clamp((norm - 0.3) / 0.56, 0, 1) * Math.PI);
+        return {
+          ...pose,
+          hipY: 6 - wind * 2 + lunge * 5,
+          hipX: -12 * wind + lunge * 28,
+          torso: 0.1 + lunge * 0.54,
+          head: -0.18,
+          upperLegL: -0.64,
+          lowerLegL: -0.34,
+          upperLegR: 0.74,
+          lowerLegR: -0.46,
+          upperArmL: -0.82 * (1 - lunge) + 1.32 * lunge,
+          lowerArmL: 0.92 * (1 - lunge) + 0.18 * lunge,
+          upperArmR: -0.28 * wind + lunge * 1.85,
+          lowerArmR: 1.18 * wind - lunge * 1.14,
+          scaleX: 1 + lunge * 0.1,
+          scaleY: 1 - lunge * 0.06,
+        };
+      }
+      // Hit 5 (Finisher): Light Hop-Up into Dramatic OVERHEAD SLAM-DOWN (+15% Guard Break, 0.7s recovery)!
+      const lift = norm < 0.36 ? clamp(norm / 0.36, 0, 1) : 1;
+      const slam = norm >= 0.36 ? clamp((norm - 0.36) / 0.26, 0, 1) : 0;
+      const recover = norm >= 0.62 ? clamp((norm - 0.62) / 0.38, 0, 1) : 0;
       return {
         ...pose,
-        hipY: 2.5,
-        torso: -0.05 - 0.08 * drawPhase + 0.06 * recoilPhase,
-        head: 0.06 * drawPhase,
-        upperLegL: -0.58,
-        lowerLegL: -0.14,
-        upperLegR: 0.72,
-        lowerLegR: -0.44,
-        // Front arm holds Solar Bow steady at shoulder height toward target
-        upperArmR: 1.56 + highAngle + recoilPhase * 0.1,
-        lowerArmR: 0.04 + recoilPhase * 0.04,
-        // Rear arm pulls Solar Bowstring back toward cheek, then snaps open on release!
-        upperArmL: -0.25 - 0.94 * drawPhase - 0.44 * recoilPhase,
-        lowerArmL: 1.82 + 0.56 * drawPhase - 0.56 * recoilPhase,
-      };
-    }
-    if (state === 'attack3') {
-      // Heavy full-draw Solar Great-Arrow charge & release!
-      const drawPhase = norm < 0.44 ? clamp(norm / 0.44, 0, 1) : 1;
-      const recoilPhase = norm >= 0.44 ? clamp((norm - 0.44) / 0.32, 0, 1) : 0;
-      return {
-        ...pose,
-        hipY: 4.5 - 1.5 * drawPhase + 1.5 * recoilPhase,
-        torso: -0.12 * drawPhase + 0.12 * recoilPhase,
-        head: 0.08 * drawPhase,
-        upperLegL: -0.68,
-        lowerLegL: -0.15,
-        upperLegR: 0.86,
-        lowerLegR: -0.62,
-        upperArmR: 1.6 + recoilPhase * 0.14,
-        lowerArmR: 0.02 + recoilPhase * 0.05,
-        upperArmL: -0.35 - 1.05 * drawPhase - 0.48 * recoilPhase,
-        lowerArmL: 1.9 + 0.62 * drawPhase - 0.62 * recoilPhase,
+        hipY: -12 * lift + 22 * slam - 6 * recover,
+        hipX: -8 * lift + 24 * slam - 8 * recover,
+        torso: -0.34 * lift + 1.08 * slam - 0.22 * recover,
+        head: 0.18 * lift - 0.5 * slam,
+        upperLegL: -0.62 - 0.22 * slam,
+        lowerLegL: -0.46 * lift - 0.18 * slam,
+        upperLegR: 0.86 + 0.18 * slam,
+        lowerLegR: -0.78 * lift - 0.16 * slam,
+        // Both hands hoist halberd high overhead (3.16 rad), then violently slam downward to 0.76 rad!
+        upperArmR: 3.16 * lift - 2.4 * slam + 0.22 * recover,
+        lowerArmR: 0.24 * lift - 0.16 * slam,
+        upperArmL: 2.9 * lift - 2.2 * slam + 0.18 * recover,
+        lowerArmL: 0.34 * lift - 0.22 * slam,
+        scaleX: 1 - 0.05 * lift + 0.15 * slam - 0.05 * recover,
+        scaleY: 1 + 0.08 * lift - 0.18 * slam + 0.05 * recover,
       };
     }
     if (state === 'skillE') {
-      const draw = norm < 0.42 ? clamp(norm / 0.42, 0, 1) : 1;
-      const snap = norm >= 0.42 ? clamp((norm - 0.42) / 0.34, 0, 1) : 0;
+      // Melee Solar Halberd charging cleave dash!
+      const wind = norm < 0.28 ? clamp(norm / 0.28, 0, 1) : 1;
+      const dash = norm >= 0.28 ? clamp((norm - 0.28) / 0.34, 0, 1) : 0;
       return {
         ...pose,
-        hipY: 4 - castCurve * 5,
-        torso: 0.24 * castCurve + 0.08,
-        head: -0.16 * castCurve,
-        upperLegL: -0.82,
-        lowerLegL: -0.28,
-        upperLegR: 0.92,
-        lowerLegR: -0.78,
-        upperArmR: 1.58 + snap * 0.12,
-        lowerArmR: 0.04,
-        upperArmL: -1.1 * draw - 0.45 * snap,
-        lowerArmL: 2.35 * draw + 1.4 * (1 - draw) - 0.5 * snap,
+        hipY: 5.5 - 3 * wind + 2 * dash,
+        torso: -0.18 * wind + 0.56 * dash,
+        head: -0.28 * dash,
+        upperLegL: -0.88,
+        lowerLegL: -0.24,
+        upperLegR: 0.98,
+        lowerLegR: -0.74,
+        upperArmR: -0.75 * wind + 2.42 * dash,
+        lowerArmR: 0.45 - 0.38 * dash,
+        upperArmL: 0.4 * wind + 1.15 * dash,
+        lowerArmL: 0.52,
       };
     }
     if (state === 'skillQ') {
@@ -224,27 +331,29 @@ export function evaluateLegendaryPose(
       };
     }
     if (state === 'attack1' || state === 'attack2' || state === 'attack3' || state === 'airAttack1' || state === 'airAttack2') {
-      // TRUE RAISED-ARM BOW DRAW & RELEASE ANIMATION!
-      // Bow arm (R) extends straight horizontal at shoulder height (~1.57 rad).
-      // Draw arm (L) pulls back cleanly to the cheek/jaw during windup, then snaps open on release!
+      // Crisp 3-phase RAISED-ARM BOW DRAW -> RELEASE KICK -> FOLLOW-THROUGH!
       const drawPhase = norm < 0.38 ? clamp(norm / 0.38, 0, 1) : 1;
-      const recoilPhase = norm >= 0.38 ? clamp((norm - 0.38) / 0.32, 0, 1) : 0;
+      const recoilPhase = norm >= 0.38 ? Math.sin(clamp((norm - 0.38) / 0.44, 0, 1) * Math.PI) : 0;
+      const settle = norm >= 0.65 ? clamp((norm - 0.65) / 0.35, 0, 1) : 0;
       const heavyDraw = state === 'attack3';
       return {
         ...pose,
-        hipY: heavyDraw ? 4.5 : 2.0,
-        torso: -0.06 - (heavyDraw ? 0.08 : 0.03) * drawPhase + 0.05 * recoilPhase,
-        head: 0.08 * drawPhase,
+        hipY: (heavyDraw ? 4.5 : 2.0) + recoilPhase * 2.5,
+        hipX: 4 * drawPhase - 9 * recoilPhase + 3 * settle,
+        torso: -0.06 - (heavyDraw ? 0.1 : 0.04) * drawPhase - 0.14 * recoilPhase + 0.08 * settle,
+        head: 0.08 * drawPhase + 0.06 * recoilPhase,
         upperLegL: heavyDraw ? -0.62 : -0.46,
-        lowerLegL: -0.14,
+        lowerLegL: -0.14 - recoilPhase * 0.12,
         upperLegR: heavyDraw ? 0.72 : 0.56,
-        lowerLegR: heavyDraw ? -0.52 : -0.32,
-        // Bow arm held HIGH & STRAIGHT forward at shoulder/eye level!
-        upperArmR: 1.57 + recoilPhase * 0.12 + (heavyDraw ? 0.04 : 0),
-        lowerArmR: 0.02 + recoilPhase * 0.04,
-        // Draw hand pulls bowstring taut back to cheek, then releases backward!
-        upperArmL: -0.35 - 0.88 * drawPhase - 0.42 * recoilPhase,
-        lowerArmL: 1.85 + 0.58 * drawPhase - 0.55 * recoilPhase,
+        lowerLegR: (heavyDraw ? -0.52 : -0.32) - recoilPhase * 0.1,
+        // Bow arm held straight horizontal at shoulder height (~1.57 rad), kicks up cleanly on release!
+        upperArmR: 1.57 + recoilPhase * 0.22 + (heavyDraw ? 0.04 : 0),
+        lowerArmR: 0.02 + recoilPhase * 0.08,
+        // Draw hand pulls bowstring taut back to cheek, then whips cleanly backward open on release!
+        upperArmL: -0.35 - 0.92 * drawPhase - 0.58 * recoilPhase + 0.45 * settle,
+        lowerArmL: 1.85 + 0.58 * drawPhase - 0.85 * recoilPhase - 0.18 * settle,
+        scaleX: 1 - 0.04 * drawPhase + 0.06 * recoilPhase,
+        scaleY: 1 + 0.03 * drawPhase - 0.05 * recoilPhase,
       };
     }
     if (state === 'skillE') {
@@ -341,73 +450,93 @@ export function evaluateLegendaryPose(
       };
     }
     if (state === 'attack1' || state === 'attack2' || state === 'airAttack1' || state === 'airAttack2') {
-      // Raised cosmic casting arm aiming forward/upward with Codex open (NOT hip-casting!)
-      const pulse = Math.sin(Math.PI * clamp(norm, 0, 1));
+      // Expressive hand-cast shooting motion: deep coil-back -> explosive forward palm thrust + hip push!
+      const pull = norm < 0.28 ? clamp(norm / 0.28, 0, 1) : 1;
+      const thrust = norm >= 0.28 ? clamp((norm - 0.28) / 0.22, 0, 1) : 0;
+      const recoil = norm >= 0.5 ? clamp((norm - 0.5) / 0.5, 0, 1) : 0;
       const alt = state === 'attack2';
       return {
         ...pose,
-        hipY: hover - 2 * pulse,
-        torso: -0.04 + 0.14 * pulse,
-        head: -0.06 * pulse,
-        upperLegL: -0.28,
+        hipY: hover - 3.5 * thrust + 1.5 * recoil,
+        hipX: -7 * pull * (1 - thrust) + 12 * thrust - 6 * recoil,
+        torso: -0.22 * pull + 0.44 * thrust - 0.2 * recoil,
+        head: 0.1 * pull - 0.18 * thrust + 0.08 * recoil,
+        upperLegL: -0.32 - 0.12 * thrust,
         lowerLegL: -0.68,
-        upperLegR: 0.52,
-        lowerLegR: -0.86,
-        upperArmR: (alt ? 1.78 : 1.56) + 0.16 * pulse,
-        lowerArmR: 0.12 - 0.06 * pulse,
-        upperArmL: 1.24 + 0.12 * pulse,
-        lowerArmL: 0.48,
+        upperLegR: 0.56 + 0.12 * thrust,
+        lowerLegR: -0.88,
+        // Alternate lead palm vs off-hand thrusting sharply straight forward (1.62 rad)!
+        upperArmR: alt
+          ? 0.88 + 0.52 * thrust - 0.22 * recoil
+          : 0.34 * (1 - thrust) + 1.66 * thrust - 0.38 * pull * (1 - thrust) + 0.12 * Math.sin(recoil * Math.PI),
+        lowerArmR: alt ? 0.62 - 0.24 * thrust : 1.24 * pull * (1 - thrust) + 0.04 * thrust,
+        upperArmL: alt
+          ? 0.34 * (1 - thrust) + 1.68 * thrust - 0.38 * pull * (1 - thrust)
+          : 1.02 + 0.28 * thrust - 0.18 * recoil,
+        lowerArmL: alt ? 1.18 * pull * (1 - thrust) + 0.04 * thrust : 0.52 - 0.2 * thrust,
+        scaleX: 1 - 0.05 * pull * (1 - thrust) + 0.07 * thrust - 0.04 * recoil,
+        scaleY: 1 + 0.04 * pull * (1 - thrust) - 0.05 * thrust + 0.03 * recoil,
       };
     }
     if (state === 'attack3') {
-      // Meteor call-down: raises arms skyward then slams forward!
-      const rise = norm < 0.4 ? norm / 0.4 : 1 - (norm - 0.4) / 0.6;
-      const slam = norm >= 0.4 ? clamp((norm - 0.4) / 0.35, 0, 1) : 0;
+      // Heavy twin-hand astral bolt thrust: draws both palms back to chest, then hurls forward!
+      const gather = norm < 0.36 ? clamp(norm / 0.36, 0, 1) : 1;
+      const hurl = norm >= 0.36 ? clamp((norm - 0.36) / 0.24, 0, 1) : 0;
+      const settle = norm >= 0.6 ? clamp((norm - 0.6) / 0.4, 0, 1) : 0;
       return {
         ...pose,
-        hipY: hover - 6 * rise,
-        torso: -0.14 * rise + 0.22 * slam,
-        upperLegL: -0.32,
+        hipY: hover - 6 * gather + 3 * hurl,
+        hipX: -10 * gather * (1 - hurl) + 16 * hurl - 8 * settle,
+        torso: -0.26 * gather + 0.56 * hurl - 0.22 * settle,
+        head: 0.12 * gather - 0.24 * hurl,
+        upperLegL: -0.38,
         lowerLegL: -0.72,
-        upperLegR: 0.58,
-        lowerLegR: -0.92,
-        upperArmR: 2.55 * rise + 1.62 * slam + 1.38 * (1 - rise - slam * 0.5),
-        lowerArmR: 0.18,
-        upperArmL: -2.25 * rise + 1.35 * slam,
-        lowerArmL: 0.32,
+        upperLegR: 0.62,
+        lowerLegR: -0.94,
+        upperArmR: 0.12 * gather + 1.58 * hurl + 1.18 * (1 - gather) - 0.18 * settle,
+        lowerArmR: 1.42 * gather * (1 - hurl) + 0.04 * hurl,
+        upperArmL: 0.08 * gather + 1.52 * hurl + 1.08 * (1 - gather) - 0.18 * settle,
+        lowerArmL: 1.36 * gather * (1 - hurl) + 0.06 * hurl,
+        scaleX: 1 - 0.06 * gather * (1 - hurl) + 0.1 * hurl - 0.05 * settle,
+        scaleY: 1 + 0.06 * gather * (1 - hurl) - 0.07 * hurl + 0.04 * settle,
       };
     }
     if (state === 'skillE') {
-      // Twin-arm blazing Astral Prism Beam channel!
+      // Twin-arm pull-back then synchronized blazing Astral Prism thrust!
+      const gather = norm < 0.26 ? clamp(norm / 0.26, 0, 1) : 1;
+      const blast = norm >= 0.26 ? clamp((norm - 0.26) / 0.2, 0, 1) : 0;
       return {
         ...pose,
-        hipY: hover - 5 * castCurve,
-        torso: 0.12 * castCurve,
+        hipY: hover - 6 * castCurve,
+        torso: -0.18 * gather + 0.36 * blast,
+        head: -0.16 * blast,
         upperLegL: -0.36,
         lowerLegL: -0.72,
         upperLegR: 0.55,
         lowerLegR: -0.86,
-        upperArmR: 1.58 + 0.1 * castCurve,
-        lowerArmR: 0.05,
-        upperArmL: 1.46 + 0.1 * castCurve,
-        lowerArmL: 0.14,
+        upperArmR: 0.25 * gather + 1.36 * blast + 1.1 * (1 - gather),
+        lowerArmR: 1.25 * gather * (1 - blast) + 0.02 * blast,
+        upperArmL: 0.18 * gather + 1.38 * blast + 1.0 * (1 - gather),
+        lowerArmL: 1.2 * gather * (1 - blast) + 0.04 * blast,
       };
     }
     if (state === 'skillQ') {
-      // Ascending Supernova Archmage!
+      // Ascending Supernova: raises palms high, then thrusts both hands forward to detonate!
+      const rise = norm < 0.45 ? clamp(norm / 0.45, 0, 1) : 1;
+      const snap = norm >= 0.45 ? clamp((norm - 0.45) / 0.28, 0, 1) : 0;
       return {
         ...pose,
         hipY: hover - 14 * castCurve,
-        torso: -0.14 * castCurve,
-        head: -0.22 * castCurve,
+        torso: -0.18 * rise + 0.42 * snap,
+        head: -0.22 * rise + 0.12 * snap,
         upperLegL: -0.26,
         lowerLegL: -0.62,
         upperLegR: 0.44,
         lowerLegR: -0.82,
-        upperArmR: 2.58 * castCurve + 1.4 * (1 - castCurve),
-        lowerArmR: 0.22,
-        upperArmL: -2.42 * castCurve + 1.1 * (1 - castCurve),
-        lowerArmL: -0.24,
+        upperArmR: 2.65 * rise - 1.05 * snap + 1.25 * (1 - rise),
+        lowerArmR: 0.24 - 0.2 * snap,
+        upperArmL: 2.55 * rise - 1.02 * snap + 1.1 * (1 - rise),
+        lowerArmL: 0.24 - 0.2 * snap,
       };
     }
   }

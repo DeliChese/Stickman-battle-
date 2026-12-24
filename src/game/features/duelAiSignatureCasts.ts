@@ -454,9 +454,19 @@ export function daiCast_castSignatureQ(ctrl: DuelAiController, ctx: DuelUpdateCo
     case 'onukatome': {
       ctrl.setStatus('Q: TINH QUANG GHIM & QUỸ ĐẠO!', 2.2);
       ctx.setAiState('skillQ', 0.72, 0.2);
-      ctrl.slashes.push({ x1: ai.x + dir * 28, y1: ai.y - 62, x2: player.x, y2: player.y - 48, color: 0x38bdf8, width: 12, life: 0.42, maxLife: 0.42 });
+      const qOriginX = ai.x + dir * 28;
+      const qOriginY = ai.y - 62;
+      const qEndX = ai.x + dir * 1080;
+      const qEndY = qOriginY;
+      ctrl.slashes.push({ x1: qOriginX, y1: qOriginY, x2: qEndX, y2: qEndY, color: 0x38bdf8, width: 12, life: 0.42, maxLife: 0.42 });
+      ctx.playShoot(true);
+      // Only spawn converging follow-up arrows if the piercing Q arrow actually hits the player!
+      const hitQ = pointToSegDist(player.x, player.y - 48, qOriginX, qOriginY, qEndX, qEndY) <= 82;
+      if (!hitQ || player.invincibleTimer > 0) {
+        if (hitQ && player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
+        break;
+      }
       ctx.spawnAuraRing(player.x, player.y - 48, 0x38bdf8, 125);
-      // Converging angled Frost-Moon arrows toward target (NOT straight vertical drops!)
       const convergeAngles = [-2.55, -2.1, -0.58];
       for (const a of convergeAngles) {
         const sx = Math.max(ctx.arenaLeft + 55, Math.min(ctx.arenaRight - 55, player.x + Math.cos(a) * 340));
@@ -481,7 +491,6 @@ export function daiCast_castSignatureQ(ctrl: DuelAiController, ctx: DuelUpdateCo
           trail: [],
         });
       }
-      ctx.playShoot(true);
       break;
     }
     case 'shurunji': {

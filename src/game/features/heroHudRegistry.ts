@@ -377,8 +377,8 @@ export interface HeroHudLazyReaders {
     HeroSkillHintSource,
     'lortenchaLanternRemaining' | 'lortenchaMarkedCount' | 'supportHasteRemaining'
   >;
-  ruanguang: () => Pick<HeroSkillHintSource, 'ruanguangSolarShield'>;
-  onukatome: () => Pick<HeroSkillHintSource, 'eclipsePinnedCount'>;
+  ruanguang: () => Pick<HeroSkillHintSource, 'ruanguangSolarShield' | 'ruanguangFCooldown' | 'ruanguangFState' | 'ruanguangComboStep'>;
+  onukatome: () => Pick<HeroSkillHintSource, 'eclipsePinnedCount' | 'onuAmmo' | 'onuReloadTimer'>;
   shurunji: () => Pick<HeroSkillHintSource, 'shurunjiStealthTimer'>;
   mogolle: () => Pick<HeroSkillHintSource, 'astralBlazeCount'>;
 }

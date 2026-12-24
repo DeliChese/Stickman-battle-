@@ -1,4 +1,4 @@
-import { startLegendaryArt, isLegendaryHeroId } from '../heroes/legendaryHeroes';
+import { startLegendaryArt, startRuanguangLeapF, isLegendaryHeroId } from '../heroes/legendaryHeroes';
 import type { StickmanGameEngine } from '../engine';
 import type { Vec2 } from '../types';
 import { PLAYER_ATTACKS } from '../attacks';
@@ -361,7 +361,8 @@ export function cmdvirtualSkillF(eng: StickmanGameEngine): void {
   if (eng.isPlayerTimeFrozen()) return;
   if (eng.phase !== 'playing' || eng.paused) return;
   if (eng.mode === 'pvp_local' && eng.pvpSync.isInputLocked()) return;
-  if (eng.characterId === 'chind') eng.toggleChindPetalRecall();
+  if (eng.characterId === 'ruanguang') startRuanguangLeapF(eng);
+  else if (eng.characterId === 'chind') eng.toggleChindPetalRecall();
   else if (eng.characterId === 'juraen') eng.tryJuraenSprint();
   else if (eng.characterId === 'kohano' && eng.player) {
     const mw = eng.hasMousePos

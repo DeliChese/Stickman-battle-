@@ -301,6 +301,11 @@ export function stepReserve(eng: Engine, ctx: StepPhaseContext): void {
   eng.party.cooldown = Math.max(0, eng.party.cooldown - dt);
   withReserve(eng, () => {
     if (eng.player.legendaryCooldown) eng.player.legendaryCooldown = Math.max(0, eng.player.legendaryCooldown - dt);
+    if (eng.player.ruanguangFCooldown) eng.player.ruanguangFCooldown = Math.max(0, eng.player.ruanguangFCooldown - dt);
+    if (eng.player.onuReloadTimer) {
+      eng.player.onuReloadTimer = Math.max(0, eng.player.onuReloadTimer - dt);
+      if (eng.player.onuReloadTimer <= 0) eng.player.onuAmmo = 15;
+    }
     eng.attackCooldown = Math.max(0, eng.attackCooldown - dt);
     eng.skillECooldown = Math.max(0, eng.skillECooldown - dt);
     eng.skillQCooldown = Math.max(0, eng.skillQCooldown - dt);

@@ -8,6 +8,7 @@ export interface SignatureHeroVisualOptions extends SupportHeroVisualOptions {
   weaponHero?: CharacterId;
   legendaryCast?: import('../heroes/legendaryArts').ArtZone;
   legendaryAimAngle?: number;
+  ruanguangLeapF?: boolean;
   attackProgress?: number;
   boeshokoCharged?: boolean;
   centoneHarmonicStacks?: number;
@@ -45,7 +46,8 @@ export function renderSignatureHeroVisuals(
       opts.fighterState,
       opts.legendaryCast,
       opts.attackProgress,
-      opts.legendaryAimAngle
+      opts.legendaryAimAngle,
+      opts.ruanguangLeapF
     );
     return;
   }

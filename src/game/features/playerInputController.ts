@@ -1,4 +1,5 @@
 import { isLegendaryRescueHeroId } from './rescueMode';
+import { fireRuanguangDiveF } from '../heroes/legendaryHeroes';
 import type { StickmanGameEngine } from '../engine';
 import type { Vec2 } from '../types';
 import { PLAYER_ATTACKS } from '../attacks';
@@ -332,6 +333,10 @@ export function inphandleMouseDown(eng: StickmanGameEngine, e: MouseEvent): void
 export function pressPointerInput(eng: StickmanGameEngine, button: number): void {
   if (eng.isPlayerTimeFrozen()) return;
   if (eng.mode === 'pvp_local' && eng.pvpSync.isInputLocked()) return;
+  if (button === 0 && eng.characterId === 'ruanguang' && eng.player?.ruanguangFState === 'leap') {
+    fireRuanguangDiveF(eng, eng.getMouseWorldPos(false));
+    return;
+  }
   if (button === 0 && eng.characterId === 'moutte' && (eng.moutte.lockRemaining > 0
     ? eng.fireMoutteQ() : eng.moutte.aiming && eng.lockMoutteTarget(eng.getMouseWorldPos(false)))) return;
   if (eng.isAodawaPlacing()) {

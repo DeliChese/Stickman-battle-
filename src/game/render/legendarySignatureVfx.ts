@@ -17,6 +17,8 @@ export interface LegendaryArrowFx {
 
 export type LegendaryBurstKind =
   | 'solar_corona'
+  | 'solar_overhead_slam'
+  | 'solar_sphere_nova'
   | 'rising_sun_domain'
   | 'eclipse_convergence'
   | 'dimensional_rift'
@@ -304,6 +306,76 @@ function drawSupernovaImplosion(bg: Graphics, g: Graphics, fx: LegendaryBurstFx,
   }
 }
 
+function drawSolarOverheadSlam(bg: Graphics, g: Graphics, fx: LegendaryBurstFx, t: number): void {
+  const ease = 1 - Math.pow(1 - t, 3);
+  const fade = Math.pow(1 - t, 1.35);
+  const r = fx.radius * (0.55 + ease * 0.55);
+  const dir = (fx.x2 ?? fx.x + 1) >= fx.x ? 1 : -1;
+  // Sweeping overhead vertical crescent descending straight onto the target
+  const startA = -Math.PI * 0.65;
+  const endA = Math.PI * 0.12;
+  const sweepEnd = startA + (endA - startA) * Math.min(1, t * 2.4);
+  const cx = fx.x - dir * 18 * fx.scale;
+  const cy = fx.y - 38 * fx.scale;
+  const steps = 14;
+  for (let pass = 0; pass < 3; pass++) {
+    const color = pass === 0 ? 0xdc2626 : pass === 1 ? 0xfbbf24 : 0xfefce8;
+    const width = (pass === 0 ? 28 : pass === 1 ? 16 : 6) * fx.scale * fade;
+    const rad = r * (pass === 0 ? 1.02 : pass === 1 ? 0.94 : 0.88);
+    g.moveTo(cx + dir * Math.cos(startA) * rad, cy + Math.sin(startA) * rad);
+    for (let i = 1; i <= steps; i++) {
+      const a = startA + (sweepEnd - startA) * (i / steps);
+      g.lineTo(cx + dir * Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    g.stroke({ width, color, alpha: fade * (pass === 0 ? 0.55 : pass === 1 ? 0.88 : 0.98), cap: 'round' });
+  }
+  // Impact fissure flare directly beneath the slam head
+  const impX = fx.x + dir * fx.radius * 0.72;
+  const impY = fx.y;
+  bg.circle(impX, impY - 10 * fx.scale, r * 0.34 * fade).fill({ color: 0xf97316, alpha: fade * 0.42 });
+  g.ellipse(impX, impY, r * 0.85 * ease, r * 0.22 * ease).stroke({ width: 4 * fx.scale * fade, color: 0xfef08a, alpha: fade * 0.92 });
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI * 0.9 + (i / 5) * Math.PI * 0.8;
+    const len = r * (0.45 + (i % 2) * 0.28) * ease;
+    g.moveTo(impX, impY)
+      .lineTo(impX + Math.cos(a) * len, impY + Math.sin(a) * len * 0.75)
+      .stroke({ width: 3.2 * fx.scale * fade, color: i % 2 === 0 ? 0xfef08a : 0xea580c, alpha: fade * 0.85, cap: 'round' });
+  }
+}
+
+function drawSolarSphereNova(bg: Graphics, g: Graphics, fx: LegendaryBurstFx, t: number): void {
+  // True 5m (250px radius) spherical blazing solar detonation for RuanGuang Skill F!
+  const expand = 1 - Math.pow(1 - Math.min(1, t / 0.38), 3);
+  const fade = t < 0.32 ? 1 : Math.max(0, 1 - (t - 0.32) / 0.68);
+  const sphereR = fx.radius * (0.18 + expand * 0.82);
+
+  // Volumetric incandescent sphere layers
+  bg.circle(fx.x, fx.y, sphereR * 1.04).fill({ color: 0xb91c1c, alpha: fade * 0.22 });
+  bg.circle(fx.x, fx.y, sphereR * 0.88).fill({ color: 0xf97316, alpha: fade * 0.34 });
+  bg.circle(fx.x, fx.y, sphereR * 0.62).fill({ color: 0xfbbf24, alpha: fade * 0.42 });
+  g.circle(fx.x, fx.y, sphereR * 0.36).fill({ color: 0xfef9c3, alpha: fade * (0.85 - t * 0.3) });
+
+  // Outer spherical shockwave rim + secondary thermal wave
+  g.circle(fx.x, fx.y, sphereR).stroke({ width: 8 * fx.scale * fade, color: 0xfef08a, alpha: fade * 0.94 });
+  g.circle(fx.x, fx.y, sphereR * 0.92).stroke({ width: 4.5 * fx.scale * fade, color: 0xea580c, alpha: fade * 0.88 });
+  g.ellipse(fx.x, fx.y, sphereR * 1.06, sphereR * 0.32).stroke({ width: 5 * fx.scale * fade, color: 0xfde047, alpha: fade * 0.85 });
+  g.ellipse(fx.x, fx.y, sphereR * 0.82, sphereR * 0.72).stroke({ width: 2.6 * fx.scale * fade, color: 0xfff7ed, alpha: fade * 0.55 });
+
+  // 16 radiant solar flame spears bursting outward to the sphere perimeter
+  for (let i = 0; i < 16; i++) {
+    const a = fx.seed + (i / 16) * Math.PI * 2 + t * 0.45;
+    const len = sphereR * (i % 2 === 0 ? 1.08 : 0.86);
+    const nx = -Math.sin(a) * (10 + 10 * fade) * fx.scale;
+    const ny = Math.cos(a) * (10 + 10 * fade) * fx.scale;
+    const r0 = sphereR * 0.34;
+    g.poly([
+      fx.x + Math.cos(a) * r0 + nx * 0.35, fx.y + Math.sin(a) * r0 + ny * 0.35,
+      fx.x + Math.cos(a) * len, fx.y + Math.sin(a) * len,
+      fx.x + Math.cos(a) * r0 - nx * 0.35, fx.y + Math.sin(a) * r0 - ny * 0.35,
+    ]).fill({ color: i % 2 === 0 ? 0xfef08a : 0xf97316, alpha: fade * 0.76 });
+  }
+}
+
 export function renderLegendarySignatureVfx(
   bg: Graphics,
   g: Graphics,
@@ -315,6 +387,12 @@ export function renderLegendarySignatureVfx(
     switch (fx.kind) {
       case 'solar_corona':
         drawSolarCorona(bg, g, fx, t);
+        break;
+      case 'solar_overhead_slam':
+        drawSolarOverheadSlam(bg, g, fx, t);
+        break;
+      case 'solar_sphere_nova':
+        drawSolarSphereNova(bg, g, fx, t);
         break;
       case 'rising_sun_domain':
         drawRisingSunDomain(bg, g, fx, t);

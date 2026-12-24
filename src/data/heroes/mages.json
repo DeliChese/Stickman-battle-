@@ -325,7 +325,7 @@
     "weaponStyle": "astral_codex",
     "weaponName": "Ma Điển Nhật Thực Cổ Đại",
     "playable": true,
-    "difficultyStars": 6,
+    "difficultyStars": 4,
     "difficultyLabel": "Huyền Thoại",
     "ratings": {
       "power": 9,
@@ -333,9 +333,9 @@
     },
     "description": "Đại Pháp Sư bậc SSS chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức mạnh phép thuật vượt xa bậc SS ở cả PvE lẫn PvP với Chùm Lăng Kính Trọng Lực và Siêu Tân Tinh Hư Không.",
     "skills": {
-      "passive": "Hỏa Tinh Cộng Hưởng — Toàn bộ đòn gây Sát Thương Phép (+22% Xuyên Kháng Phép, 22% ST chuẩn), bùng cháy Ấn Hỏa Tinh và thiêu đốt mục tiêu.",
-      "basic": "Thiên Hỏa Tinh Cầu — Nâng Ma Điển phóng sao chổi tinh hỏa tầm xa (20 m) phát nổ bùng cháy trên mục tiêu; đòn thứ 3 giáng thiên thạch làm chậm.",
-      "skillE": "Hỏa Tinh Lăng Kính (5.6s) — Khai mở Ma Điển quét chùm tia lửa tinh giới (19 m), kéo tụ địch, gắn Ấn Hỏa Tinh, làm chậm & thiêu đốt.",
+      "passive": "Hỏa Tinh Cộng Hưởng — +10% tầm nhìn gốc; toàn bộ đòn gây Sát Thương Phép (+22% Xuyên Kháng Phép, 22% ST chuẩn), bùng cháy Ấn Hỏa Tinh và thiêu đốt mục tiêu.",
+      "basic": "Thiên Hỏa Tinh Cầu — Đẩy tay thi triển sao chổi tinh hỏa tầm xa (20 m) phát nổ bùng cháy trên mục tiêu; đòn thứ 3 giáng thiên thạch làm chậm.",
+      "skillE": "Hỏa Tinh Lăng Kính (5.6s) — Khai mở Ma Điển đẩy tay quét chùm tia lửa tinh giới (19 m), kéo tụ địch, gắn Ấn Hỏa Tinh, làm chậm & thiêu đốt.",
       "skillQ": "Siêu Tân Tinh Hư Không (100 NL · 13s) — Khắc Ấn Kỳ Dị theo hướng ngắm rồi kích nổ Siêu Tân Tinh bùng cháy (+30% ST lên địch có Ấn Hỏa Tinh) gây Choáng 1.5s & thiêu đốt."
     },
     "accentHex": "#c084fc",

@@ -73,6 +73,7 @@ export function rndRt_renderFighterFrame(
       weaponHero: f.stance,
       legendaryCast: f.legendaryCast,
       legendaryAimAngle: f.legendaryAimAngle,
+      ruanguangLeapF: f.stance === 'ruanguang' && f.ruanguangFState === 'leap',
       eclipsePinned: (f.eclipsePinTimer ?? 0) > 0,
       astralBlazing: (f.astralBlazeTimer ?? 0) > 0,
       attackProgress: progress,
@@ -409,6 +410,7 @@ export function rndRt_updateCamera(eng: StickmanGameEngine, rawDt: number) : voi
     aetherStormActive: eng.aetherStormTimer > 0,
     takiiroUltVisionActive: eng.takiiro.isUltVisionActive(),
     msCapetankWideTank: eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive(),
+    ruanguangWideF: eng.characterId === 'ruanguang' && eng.player.ruanguangFState === 'leap',
   });
   eng.camZoom += (effectiveTargetZoom - eng.camZoom) * (1 - Math.exp(-6.5 * rawDt));
   eng.camTilt += (eng.targetCamTilt - eng.camTilt) * (1 - Math.exp(-7.5 * rawDt));
@@ -460,6 +462,12 @@ export function rndRt_updateCamera(eng: StickmanGameEngine, rawDt: number) : voi
       ? Math.min(1, eng.camZoom / defaultGameplayZoom(eng.targetZoom))
       : eng.characterId === 'takiiro' && !eng.takiiro.isUltVisionActive()
       ? 1 / TAKIIRO_CONFIG.defaultVisionMult
+      : eng.characterId === 'ruanguang'
+      ? 1 / (1.1 * (eng.player.ruanguangFState === 'leap' ? 1.3 : 1))
+      : eng.characterId === 'onukatome'
+      ? 1 / 1.2
+      : eng.characterId === 'mogolle'
+      ? 1 / 1.1
       : 1;
     const wideZoom = baseWideZoom / expandedVisionDivisor;
     eng.world.scale.set(wideZoom);

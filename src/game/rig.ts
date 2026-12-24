@@ -45,6 +45,8 @@ export function evaluateTargetPose(
   dodgeStyle: DodgeStyle = 'roll',
   deathStyle: DeathStyle = 'classic',
   mutantForm?: 'cocoon' | 'predator',
+  legendaryComboStep = 0,
+  ruanguangFState?: 'leap' | 'diving' | null,
 ): BonePose {
   const norm = stateDuration > 0 ? clamp(stateTime / stateDuration, 0, 1) : 0;
 
@@ -53,7 +55,7 @@ export function evaluateTargetPose(
   }
 
   if (isLegendaryRescueHeroId(stance)) {
-    const legPose = evaluateLegendaryPose(stance, state, norm, animClock, vy);
+    const legPose = evaluateLegendaryPose(stance, state, norm, animClock, vy, legendaryComboStep, ruanguangFState);
     if (legPose) return legPose;
   }
 

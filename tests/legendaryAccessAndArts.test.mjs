@@ -10,6 +10,18 @@ import { normalizeSaveData, createDefaultSave } from '../src/game/features/relic
 import { aimArt, artHits } from '../src/game/heroes/legendaryArts.ts';
 import { evaluateTargetPose } from '../src/game/rig.ts';
 import { CHARACTER_DEFINITIONS } from '../src/game/classes.ts';
+import { resolveCameraTargetZoom } from '../src/game/features/cameraAndFlash.ts';
+import {
+  ONU_MAX_ARROWS,
+  ONU_RELOAD_SEC,
+  RUANGUANG_COMBO_PAUSE_SEC,
+  RUANGUANG_F_COOLDOWN,
+  RUANGUANG_F_EXPLOSION_RADIUS,
+  RUANGUANG_F_HOVER_OFFSET_Y,
+  RUANGUANG_F_LEAP_WINDOW,
+  fireRuanguangDiveF,
+  startRuanguangLeapF,
+} from '../src/game/heroes/legendaryHeroes.ts';
 
 function engine(t, id) {
   const muted = sound.muted;
@@ -200,27 +212,146 @@ test('Star Well pulls a regular enemy but misses an invulnerable target', t => {
   assert.ok(target.x > x);
 });
 
-test('RuanGuang fires long-range solar rays on basic attack and applies Stun (Boss converts to slow)', t => {
+function zoomFor(characterId, ruanguangWideF = false) {
+  return resolveCameraTargetZoom({
+    phase: 'playing',
+    soloLobby: false,
+    showcaseMode: false,
+    screenWidth: 1280,
+    screenHeight: 720,
+    baseScale: 1,
+    targetZoom: 1,
+    characterId,
+    playerState: 'idle',
+    finisherActive: false,
+    aodawaLeaping: false,
+    juraenWideE: false,
+    achikoWideQ: false,
+    roninWideQ: false,
+    huyiyangWideView: false,
+    denraiFocusActive: false,
+    denraiStealthActive: false,
+    takayoVisionBoost: false,
+    aetherStormActive: false,
+    takiiroUltVisionActive: false,
+    ruanguangWideF,
+  });
+}
+
+test('Legendary base vision boosts and difficulty stars match recalibrated kit complexity', () => {
+  const base = zoomFor('ronin');
+  assert.ok(Math.abs(base / zoomFor('ruanguang') - 1.1) < 1e-4, 'RuanGuang gets +10% base vision');
+  assert.ok(Math.abs(base / zoomFor('onukatome') - 1.2) < 1e-4, 'Onu-Katome gets +20% base vision');
+  assert.ok(Math.abs(base / zoomFor('mogolle') - 1.1) < 1e-4, 'Mogolle gets +10% base vision');
+  assert.ok(
+    Math.abs(zoomFor('ruanguang', false) / zoomFor('ruanguang', true) - 1.3) < 1e-4,
+    'RuanGuang Skill F leap grants an extra +30% vision'
+  );
+
+  assert.equal(CHARACTER_DEFINITIONS.shurunji.difficultyStars, 7);
+  assert.equal(CHARACTER_DEFINITIONS.ruanguang.difficultyStars, 6);
+  assert.equal(CHARACTER_DEFINITIONS.onukatome.difficultyStars, 5);
+  assert.equal(CHARACTER_DEFINITIONS.mogolle.difficultyStars, 4);
+});
+
+test('RuanGuang uses melee 5-hit combo with 0.7s recovery and +15% guard break only on hit 5, plus Skill F 5m burning sphere', t => {
   const game = engine(t, 'ruanguang');
   const target = game.enemies[0];
-  target.x = game.player.x + 620;
-  target.y = game.player.y;
   target.isDummy = false;
   target.isBoss = false;
   target.invincibleTimer = 0;
-  const hp0 = target.hp;
-  applyKeyDownInput(game, 'KeyJ');
-  assert.ok(target.hp < hp0, 'RuanGuang basic attack should hit at 620px with solar rays');
-  assert.ok(target.burnTimer > 0, 'Solar beam should apply burn');
-  // 3rd combo hit stuns non-boss
-  game.attackCooldown = 0;
-  applyKeyDownInput(game, 'KeyJ');
-  game.attackCooldown = 0;
-  applyKeyDownInput(game, 'KeyJ');
-  assert.ok(target.stunTimer > 0, '3rd solar ray should stun non-boss enemies');
 
-  // Boss ignores hard stun and receives 25% slow instead
-  target.x = game.player.x + 280;
+  // Melee check: should NOT hit at old 620px ranged distance
+  target.x = game.player.x + 620;
+  target.y = game.player.y;
+  const hpFar = target.hp;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.equal(target.hp, hpFar, 'RuanGuang basic attack is melee and must not hit at 620px');
+
+  // Reset combo and fight at melee distance
+  game.attackCooldown = 0;
+  game.player.legendaryComboStep = 0;
+  game.player.legendaryComboResetTimer = 0;
+  target.x = game.player.x + 170;
+  target.maxGuardHp = 1000;
+  target.guardHp = 1000;
+  const guardBreaks = [];
+  for (let hit = 1; hit <= 5; hit++) {
+    target.guardHp = 1000;
+    game.attackCooldown = 0;
+    applyKeyDownInput(game, 'KeyJ');
+    guardBreaks.push(1000 - target.guardHp);
+    if (hit === 5) {
+      assert.ok(Math.abs(game.attackCooldown - RUANGUANG_COMBO_PAUSE_SEC) < 1e-4, '5th hit enforces 0.7s pause');
+      assert.equal(game.player.legendaryComboStep, 4, '5th hit uses step index 4 overhead slam');
+      assert.ok(game.player.vy <= -300, '5th hit hops lightly upward into overhead slam');
+    } else {
+      assert.ok(game.attackCooldown < RUANGUANG_COMBO_PAUSE_SEC, `hit ${hit} should chain faster than 0.7s`);
+    }
+  }
+  assert.ok(
+    guardBreaks[4] >= guardBreaks[0] + 140,
+    `5th hit must deal +15% maxGuardHp extra posture break (hit1=${guardBreaks[0]}, hit5=${guardBreaks[4]})`
+  );
+  const slamPose = evaluateTargetPose('attack3', 0.25, 0.4, 0, 0, 'ruanguang', 0, 4);
+  const hit1Pose = evaluateTargetPose('attack1', 0.25, 0.4, 0, 0, 'ruanguang', 0, 0);
+  assert.notEqual(slamPose.upperArmR, hit1Pose.upperArmR, '5th hit pose should differ as overhead slam');
+  assert.ok((hit1Pose.hipX ?? 0) > 8, 'Upgraded Juraen-style hit 1 drives hipX forward lunge');
+
+  // Skill F: Ronin-style high mid-air hover (7s), then click-to-dive 5m (250px) burning explosion
+  target.x = game.player.x + 260;
+  target.y = game.player.y;
+  target.burnTimer = 0;
+  game.player.facing = 1;
+  game.player.ruanguangFCooldown = 0;
+  const started = startRuanguangLeapF(game);
+  assert.equal(started, true, 'Skill F should start leap');
+  assert.equal(game.player.ruanguangFState, 'leap');
+  assert.equal(RUANGUANG_F_LEAP_WINDOW, 7.0);
+  assert.ok(game.player.vx < 0 && game.player.vy < 0, 'Skill F must leap backward and upward');
+  assert.ok(
+    Math.abs(game.player.ruanguangFCooldown - RUANGUANG_F_COOLDOWN * game.getEffectiveCooldownMult()) < 1e-4,
+    'Skill F has long 22s base cooldown (scaled by cooldownMult)'
+  );
+  // Step 1.5s -> should hover steadily high at groundY - 268 (Ronin-style zero-gravity hover!)
+  for (let i = 0; i < 90; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.equal(game.player.ruanguangFState, 'leap', 'Should remain hovering well past 1.5s');
+  assert.ok(
+    Math.abs(game.player.y - (game.arena.groundY - RUANGUANG_F_HOVER_OFFSET_Y)) < 12,
+    `Should hold steady high hover near groundY-${RUANGUANG_F_HOVER_OFFSET_Y}, got y=${game.player.y}`
+  );
+
+  const diveX = target.x + 120; // within 5m (250px) radius
+  const hpBeforeDive = target.hp;
+  const dived = fireRuanguangDiveF(game, { x: diveX, y: target.y });
+  assert.equal(dived, true);
+  assert.equal(game.player.ruanguangFState, 'diving');
+  for (let i = 0; i < 40; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.ok(target.hp < hpBeforeDive, 'Skill F 5m sphere must hit target 120px from impact');
+  assert.ok(target.burnTimer >= 5.0, 'Skill F hot-sun explosion must immediately ignite target');
+  assert.equal(RUANGUANG_F_EXPLOSION_RADIUS, 250);
+
+  // Skill F 7s timeout WITHOUT clicking -> lands straight down, stuns 5m around, refunds 50% F CD!
+  target.x = game.player.x + 180; // within 5m (250px)
+  target.y = game.arena.groundY;
+  target.stunTimer = 0;
+  game.player.ruanguangFCooldown = 0;
+  game.player.state = 'idle';
+  game.player.aiAnimTimer = 0;
+  assert.equal(startRuanguangLeapF(game), true);
+  const fullCd = RUANGUANG_F_COOLDOWN * game.getEffectiveCooldownMult();
+  // Step full 7.0s hover + 0.35s descent
+  for (let i = 0; i < 445; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.equal(game.player.ruanguangFState, null, 'Timeout descent must finish and clear F state');
+  assert.equal(game.player.y, game.arena.groundY, 'Timeout descent must land back on ground');
+  assert.ok(target.stunTimer > 1.0, 'Timeout landing must stun non-boss enemies within 5m');
+  assert.ok(
+    Math.abs((game.player.ruanguangFCooldown ?? 0) - fullCd * 0.5) < 0.4,
+    `Timeout must refund half of Skill F cooldown (~${(fullCd * 0.5).toFixed(2)}s), got ${game.player.ruanguangFCooldown}`
+  );
+
+  // Boss ignores hard stun and receives slow instead
+  target.x = game.player.x + 260;
   target.isBoss = true;
   target.stunTimer = 0;
   target.slowTimer = 0;
@@ -230,7 +361,7 @@ test('RuanGuang fires long-range solar rays on basic attack and applies Stun (Bo
   assert.ok(target.slowTimer > 0, 'Boss should receive slow instead of hard CC');
 });
 
-test('Onu-Katome raises bow to shoulder height, pins enemies, freezes, and detonates pins with Q', t => {
+test('Onu-Katome enforces bow pose, 15-arrow 3s reload, and Q converging arrows only on actual hit', t => {
   const pose = evaluateTargetPose('attack1', 0.14, 0.32, 0, 0, 'onukatome');
   assert.ok(pose.upperArmR > 1.4 && pose.upperArmR < 1.75, 'Bow arm must be raised to shoulder level, not hip');
   assert.ok(pose.upperArmL < -0.9, 'Draw hand must pull back toward cheek');
@@ -245,19 +376,68 @@ test('Onu-Katome raises bow to shoulder height, pins enemies, freezes, and deton
   const hp0 = target.hp;
   applyKeyDownInput(game, 'KeyJ');
   assert.ok(target.hp < hp0, 'Onu-Katome basic shot should reach 880px');
+  assert.equal(game.player.onuAmmo, ONU_MAX_ARROWS - 1);
+  // Regression guard: basic attack state must NOT be overwritten to 'idle' on frame 1!
+  for (let i = 0; i < 6; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.equal(game.player.state, 'attack1', 'Onu-Katome basic attack pose must stay active while drawing');
+  assert.ok(game.player.pose.upperArmL < -0.5, 'Onu-Katome live pose must visibly pull draw arm backward');
+  for (let i = 0; i < 20; i++) game.updateFighter(game.player, 1 / 60, false);
 
-  // E applies Eclipse Pin and Frost/Freeze
+  // Q missing target far off-axis must deal 0 damage and queue NO converging follow-up arrows
+  target.x = game.player.x + 120;
+  target.y = game.player.y - 260;
+  const hpBeforeMiss = target.hp;
+  game.energy = 100;
+  game.skillQCooldown = 0;
+  game.hasMousePos = false;
+  game.player.facing = 1;
+  game.trySkillQ();
+  for (let i = 0; i < 45; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.equal(target.hp, hpBeforeMiss, 'Q missing enemy must not deal damage');
+  assert.equal(game.player.legendaryQPending ?? null, null, 'Q miss must not trigger converging arrows');
+
+  // Q hitting target pins & triggers converging arrows & freezes non-boss
+  target.x = game.player.x + 520;
+  target.y = game.player.y;
   game.trySkillE();
   assert.ok((target.eclipsePinTimer ?? 0) > 0, 'E should pin enemy with Eclipse mark');
   const hpBeforeQ = target.hp;
   game.energy = 100;
+  game.skillQCooldown = 0;
   game.trySkillQ();
-  for (let i = 0; i < 30; i++) game.updateFighter(game.player, 1 / 60, false);
-  assert.ok(target.hp < hpBeforeQ, 'Q should detonate pinned target with orbital star-lances');
+  for (let i = 0; i < 45; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.ok(target.hp < hpBeforeQ, 'Q hitting target should detonate orbital star-lances');
   assert.ok(target.freezeTimer > 0, 'Q orbital strike should freeze non-boss target');
+
+  // Fire remaining arrows until empty -> triggers exact 3.0s reload blocking further basic attacks
+  game.player.onuAmmo = 2;
+  game.player.onuReloadTimer = 0;
+  game.attackCooldown = 0;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.equal(game.player.onuAmmo, 1);
+  game.attackCooldown = 0;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.equal(game.player.onuAmmo, 0);
+  assert.equal(game.player.onuReloadTimer, ONU_RELOAD_SEC, 'After 15 consecutive arrows, reload must be 3.0s');
+
+  const ammoDuringReload = game.player.onuAmmo;
+  const hpDuringReload = target.hp;
+  game.attackCooldown = 0;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.equal(game.player.onuAmmo, ammoDuringReload);
+  assert.equal(target.hp, hpDuringReload, 'Cannot fire basic arrows during 3s reload');
+
+  // Finish reload -> ammo refills to 15
+  for (let i = 0; i < 200; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.equal(game.player.onuReloadTimer, 0);
+  assert.equal(game.player.onuAmmo, ONU_MAX_ARROWS);
 });
 
-test('Mogolle casts long-range blazing star-comets with burn, Astral Blaze mark, and Q supernova detonation', t => {
+test('Mogolle uses hand-cast thrust pose and casts blazing star-comets with burn and Q supernova', t => {
+  const windup = evaluateTargetPose('attack1', 0.04, 0.36, 0, 0, 'mogolle');
+  const thrust = evaluateTargetPose('attack1', 0.22, 0.36, 0, 0, 'mogolle');
+  assert.ok(thrust.upperArmR > windup.upperArmR + 0.3, 'Mogolle basic cast must thrust casting arm forward');
+
   const game = engine(t, 'mogolle');
   const target = game.enemies[0];
   target.x = game.player.x + 760;
@@ -270,6 +450,14 @@ test('Mogolle casts long-range blazing star-comets with burn, Astral Blaze mark,
   assert.ok(target.hp < hp0, 'Mogolle basic attack should hit at 760px');
   assert.ok(target.burnTimer > 0, 'Mogolle attacks should ignite target with burn');
   assert.ok((target.astralBlazeTimer ?? 0) > 0, 'Mogolle attacks should apply Astral Blaze mark');
+  // Regression guard: Mogolle basic attack state must stay active and drive hand-cast motion!
+  const armStart = game.player.pose.upperArmR;
+  for (let i = 0; i < 8; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.equal(game.player.state, 'attack1', 'Mogolle basic attack must not snap back to idle');
+  assert.ok(
+    Math.abs(game.player.pose.upperArmR - armStart) > 0.2,
+    'Mogolle live casting arm must visibly animate during basic attack'
+  );
 
   const hpBeforeQ = target.hp;
   game.energy = 100;
@@ -307,7 +495,7 @@ test('Shurunji R expands to 300px, activates stealth across PvE & PvP, and hides
   assert.equal(duelGame.buildMinimap().enemies.length, 0, 'Stealthed Shurunji must be hidden on PvP/Duel minimap');
 });
 
-test('All 4 Legendary Heroes work in 1v1 Duel AI with buffed stats and signature E/Q casts', t => {
+test('All 4 Legendary Heroes work in 1v1 Duel AI with synced melee/ammo rules and signature E/Q casts', t => {
   for (const id of LEGENDARY_HERO_IDS) {
     assert.ok(CHARACTER_DEFINITIONS[id].stats.baseAtk >= 43, `${id} baseAtk reflects +10% legendary buff`);
     const game = engine(t, 'ronin');
@@ -320,9 +508,26 @@ test('All 4 Legendary Heroes work in 1v1 Duel AI with buffed stats and signature
     game.duelAi.skillECd = 0;
     game.duelAi.energy = 100;
     game.duelAi.skillQCd = 0;
-    // Step several frames so Duel AI exercises ranged/melee & signature skills cleanly
     for (let i = 0; i < 15; i++) game.step(1 / 60, false);
     assert.equal(game.phase, 'playing');
   }
+
+  // Onu-Katome AI ammo decrements & triggers 3s reload after 15th arrow
+  const onuDuel = engine(t, 'ronin');
+  onuDuel.mode = 'duel';
+  onuDuel.duelOpponentId = 'onukatome';
+  onuDuel.startGame();
+  const onuRival = onuDuel.enemies[0];
+  onuRival.x = onuDuel.player.x + 420;
+  onuRival.y = onuDuel.player.y;
+  onuDuel.duelAi.onuAmmo = 1;
+  onuDuel.duelAi.onuReloadTimer = 0;
+  onuDuel.duelAi.attackCd = 0;
+  onuDuel.duelAi.skillECd = 9;
+  onuDuel.duelAi.skillQCd = 9;
+  onuDuel.duelAi.energy = 0;
+  for (let i = 0; i < 6; i++) onuDuel.step(1 / 60, false);
+  assert.equal(onuDuel.duelAi.onuAmmo, 0, 'Duel AI Onu-Katome should consume last arrow');
+  assert.ok(onuDuel.duelAi.onuReloadTimer > 2.5, 'Duel AI Onu-Katome should enter 3s reload');
 });
 

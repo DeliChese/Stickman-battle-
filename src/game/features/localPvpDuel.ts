@@ -36,6 +36,11 @@ export interface DuelCheckpoint {
   dodgeDir?: Fighter['dodgeDir'];
   dodgeStyle?: Fighter['dodgeStyle'];
   deathStyle?: Fighter['deathStyle'];
+  legendaryComboStep?: number;
+  ruanguangFCooldown?: number;
+  ruanguangFState?: Fighter['ruanguangFState'];
+  onuAmmo?: number;
+  onuReloadTimer?: number;
 }
 export interface DuelSide {
   timeStopActive?: () => boolean;

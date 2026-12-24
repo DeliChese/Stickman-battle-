@@ -183,7 +183,12 @@ export interface HeroStatusPillSource {
   supportHasteRemaining?: number;
   // 4 Legendary Rescue Heroes
   ruanguangSolarShield?: number;
+  ruanguangFCooldown?: number;
+  ruanguangFState?: 'leap' | 'diving' | null;
+  ruanguangComboStep?: number;
   eclipsePinnedCount?: number;
+  onuAmmo?: number;
+  onuReloadTimer?: number;
   shurunjiStealthTimer?: number;
   astralBlazeCount?: number;
 }
@@ -1484,6 +1489,20 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
     }
 
     case 'ruanguang': {
+      if (s.ruanguangFState === 'leap') {
+        pills.push({
+          id: 'ruanguang.leapF',
+          characterId: 'ruanguang',
+          kind: 'text',
+          label: 'NHẬT DƯƠNG THĂNG',
+          value: '+30% TẦM NHÌN',
+          detail: '· BẤM LAO 5M · HẾT 7s CHOÁNG 5M & HOÀN 50% CD',
+          tone: 'empowered',
+          cssClass: 'empowered',
+          icon: 'flame',
+          priority: 225,
+        });
+      }
       if ((s.ruanguangSolarShield ?? 0) > 0) {
         pills.push({
           id: 'ruanguang.shield',
@@ -1491,7 +1510,7 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           kind: 'gauge',
           label: 'KHIÊN THÁI DƯƠNG',
           value: `${s.ruanguangSolarShield} HP`,
-          detail: '· TIA MẶT TRỜI TẦM XA · CHOÁNG',
+          detail: '· CẬN CHIẾN 5 NHỊP · ĐÒN 5 +15% PHÁ GIÁP',
           tone: 'empowered',
           cssClass: 'empowered',
           icon: 'shield',
@@ -1502,6 +1521,33 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
     }
 
     case 'onukatome': {
+      if ((s.onuReloadTimer ?? 0) > 0) {
+        pills.push({
+          id: 'onukatome.reload',
+          characterId: 'onukatome',
+          kind: 'timer',
+          label: 'NẠP TIỄN',
+          value: `${(s.onuReloadTimer ?? 0).toFixed(1)}s`,
+          detail: '· ĐỦ 15 MŨI TÊN',
+          tone: 'danger',
+          cssClass: 'danger',
+          icon: 'crosshair',
+          priority: 225,
+        });
+      } else if (typeof s.onuAmmo === 'number') {
+        pills.push({
+          id: 'onukatome.ammo',
+          characterId: 'onukatome',
+          kind: 'stack',
+          label: 'TINH TIỄN',
+          value: `${s.onuAmmo}/15`,
+          detail: '· HẾT 15 TIỄN NẠP 3s',
+          tone: 'default',
+          cssClass: '',
+          icon: 'crosshair',
+          priority: 215,
+        });
+      }
       if ((s.eclipsePinnedCount ?? 0) > 0) {
         pills.push({
           id: 'onukatome.pin',
@@ -1509,7 +1555,7 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           kind: 'stack',
           label: 'GHIM NHẬT THỰC',
           value: `${s.eclipsePinnedCount} MỤC TIÊU`,
-          detail: '· [Q] +33% ST & ĐÓNG BĂNG',
+          detail: '· [Q] TRÚNG ĐÍCH +32% ST NỔ',
           tone: 'empowered',
           cssClass: 'aberration',
           icon: 'crosshair',

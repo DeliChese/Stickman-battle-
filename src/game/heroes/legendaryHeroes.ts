@@ -18,6 +18,16 @@ export const SHURUNJI_STEALTH_E_SEC = 2.0;
 export const SHURUNJI_STEALTH_R_SEC = 2.8;
 export const SHURUNJI_STEALTH_Q_SEC = 2.5;
 
+export const RUANGUANG_COMBO_PAUSE_SEC = 0.7;
+export const RUANGUANG_HIT5_GUARD_BREAK_PCT = 0.15;
+export const RUANGUANG_F_COOLDOWN = 22.0;
+export const RUANGUANG_F_EXPLOSION_RADIUS = 250; // 5m * 50px/m
+export const RUANGUANG_F_LEAP_WINDOW = 7.0;
+export const RUANGUANG_F_HOVER_OFFSET_Y = 268; // matches Ronin mid-air Q hover height
+
+export const ONU_MAX_ARROWS = 15;
+export const ONU_RELOAD_SEC = 3.0;
+
 const ASTRAL_BLAZE_PALETTE: FighterPalette = {
   core: 0x120624, coreShadow: 0x070212, coreHighlight: 0x2e1065,
   outline: 0xf97316, glow: 0xf59e0b,
@@ -534,8 +544,10 @@ function executePendingLegendaryQ(eng: StickmanGameEngine, p: Fighter): void {
 
   if (pending.id === 'onukatome') {
     const preSet = new Set(pending.preMarkedIds);
-    const pinnedTargets = targets.filter((t) => (t.eclipsePinTimer ?? 0) > 0);
-    const strikeList = pinnedTargets.length > 0 ? pinnedTargets : targets.slice(0, 1);
+    const hitSet = new Set(pending.qHitIds ?? []);
+    // Strict skillshot rule: ONLY enemies physically hit by the Q piercing arrow receive converging follow-up arrows!
+    const strikeList = targets.filter((t) => hitSet.has(t.id));
+    if (strikeList.length === 0) return;
 
     eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.24);
     eng.combatFeel.addDirectionalImpact(p.facing, 0.35, 18, 12);
@@ -623,7 +635,253 @@ function executePendingLegendaryQ(eng: StickmanGameEngine, p: Fighter): void {
   }
 }
 
+function detonateRuanguangDiveF(eng: StickmanGameEngine, p: Fighter, cx: number, cy: number): void {
+  const sc = eng.stats.vfxScale;
+  const r = RUANGUANG_F_EXPLOSION_RADIUS; // 5m = 250px sphere
+  const groundY = eng.arena.groundY;
+  const blastY = Math.min(groundY - 12, Math.max(120, cy));
+
+  p.ruanguangFState = null;
+  p.ruanguangFTimeout = false;
+  p.ruanguangFTimer = 0;
+  p.ruanguangFDiveFrom = undefined;
+  p.ruanguangFDiveTarget = undefined;
+  p.vx = 0;
+  p.vy = 0;
+  p.x = Math.max(eng.arena.arenaLeft + 55, Math.min(eng.arena.arenaRight - 55, cx));
+  p.y = Math.min(groundY, blastY + 12);
+
+  startLegendaryVisualAction(eng, p, 'attack3', 0.42);
+  eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.32);
+  eng.combatFeel.addDirectionalImpact(p.facing, 0.45, 22, 16);
+  sound.playUltimateBlast();
+
+  // Blazing 5m spherical solar detonation!
+  eng.vfx.spawnLegendaryBurst('solar_sphere_nova', p.x, blastY, r * sc, sc * 1.15);
+  eng.vfx.spawnLegendaryBurst('solar_corona', p.x, groundY, r * 1.15 * sc, sc * 1.1);
+  eng.vfx.spawnAuraRing(p.x, blastY, 0xfef08a, r * sc);
+  eng.vfx.spawnFloatingText(p.x, p.y - 138, 'NHẬT DƯƠNG BÙNG NỔ 5M!', 0xfef08a, 24);
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    eng.vfx.spawnEmber(
+      p.x + Math.cos(a) * r * 0.45,
+      blastY + Math.sin(a) * r * 0.45,
+      i % 2 === 0 ? 0xfef08a : 0xf97316
+    );
+  }
+
+  const targets = getLivingTargets(eng);
+  for (const t of targets) {
+    const dist = Math.hypot(t.x - p.x, (t.y - 48) - blastY);
+    if (dist <= r) {
+      // Hot sun effect IMMEDIATELY ignites & burns enemies inside the 5m sphere!
+      const immediateBurn = Math.max(18, Math.round(34 * Math.max(1, eng.stats.effectiveAtk / 42) * LEGENDARY_POWER_BOOST));
+      t.burnTimer = Math.max(t.burnTimer, 5.0);
+      t.burnDps = Math.max(t.burnDps, immediateBurn);
+      t.burnOwner = 'ruanguang';
+      eng.vfx.spawnFloatingText(t.x, t.y - 116, 'THIÊU ĐỐT NGAY!', 0xfb923c, 16);
+      dealLegendaryHit(eng, p, t, {
+        baseDmg: 142,
+        heavy: true,
+        posture: Math.round(t.maxGuardHp * 0.45),
+        tag: 'skillF',
+        stunSec: 1.25,
+        slowSec: 2.8,
+        burnSec: 5.0,
+        burnDps: 34,
+        knockbackX: (t.x >= p.x ? 1 : -1) * 260,
+        knockbackY: -280,
+        vfxTheme: 'solar',
+      });
+    }
+  }
+}
+
+function detonateRuanguangTimeoutF(eng: StickmanGameEngine, p: Fighter, cx: number, cy: number): void {
+  const sc = eng.stats.vfxScale;
+  const r = RUANGUANG_F_EXPLOSION_RADIUS; // 5m = 250px stun shockwave
+  const groundY = eng.arena.groundY;
+  const landY = Math.min(groundY, cy);
+
+  p.ruanguangFState = null;
+  p.ruanguangFTimeout = false;
+  p.ruanguangFTimer = 0;
+  p.ruanguangFDiveFrom = undefined;
+  p.ruanguangFDiveTarget = undefined;
+  p.vx = 0;
+  p.vy = 0;
+  p.x = Math.max(eng.arena.arenaLeft + 55, Math.min(eng.arena.arenaRight - 55, cx));
+  p.y = landY;
+
+  startLegendaryVisualAction(eng, p, 'attack3', 0.36);
+  eng.combatFeel.addDirectionalImpact(p.facing, 0.35, 18, 12);
+  sound.playUltimateBlast();
+
+  eng.vfx.spawnLegendaryBurst('solar_corona', p.x, landY, r * 1.05 * sc, sc);
+  eng.vfx.spawnAuraRing(p.x, landY - 12, 0xfef08a, r * sc);
+  eng.vfx.spawnAuraRing(p.x, landY - 12, 0x4ade80, r * 0.72 * sc);
+  eng.vfx.spawnFloatingText(p.x, p.y - 134, 'ĐÁP ĐẤT CHOÁNG 5M · HOÀN 50% CD F!', 0x4ade80, 20);
+  eng.pushEvent('combo', 'HẾT 7s — ĐÁP ĐẤT CHOÁNG 5M & HOÀN 50% CD CHIÊU F!', p);
+
+  const targets = getLivingTargets(eng);
+  for (const t of targets) {
+    const dist = Math.hypot(t.x - p.x, (t.y - 48) - (landY - 24));
+    if (dist <= r) {
+      dealLegendaryHit(eng, p, t, {
+        baseDmg: 86,
+        heavy: true,
+        posture: Math.round(t.maxGuardHp * 0.25),
+        tag: 'skillF_timeout',
+        stunSec: 1.7,
+        slowSec: 2.2,
+        knockbackX: (t.x >= p.x ? 1 : -1) * 180,
+        knockbackY: -220,
+        vfxTheme: 'solar',
+      });
+    }
+  }
+}
+
+export function startRuanguangLeapF(eng: StickmanGameEngine): boolean {
+  const p = eng.player;
+  if (!p || eng.characterId !== 'ruanguang') return false;
+  if (p.ruanguangFState === 'leap') {
+    return fireRuanguangDiveF(eng);
+  }
+  if (p.ruanguangFState === 'diving') return true;
+  if (p.state === 'death' || p.state === 'stunned' || (p.ruanguangFCooldown ?? 0) > 0) return false;
+
+  p.ruanguangFCooldown = RUANGUANG_F_COOLDOWN * eng.getEffectiveCooldownMult();
+  p.ruanguangFState = 'leap';
+  p.ruanguangFTimeout = false;
+  p.ruanguangFTimer = RUANGUANG_F_LEAP_WINDOW;
+  p.ruanguangFHintTimer = 0;
+  p.currentAttack = null;
+  p.legendaryCast = undefined;
+  p.state = 'jump';
+  p.stateTime = 0;
+  p.stateDuration = RUANGUANG_F_LEAP_WINDOW;
+  p.invincibleTimer = Math.max(p.invincibleTimer, 0.85);
+
+  // Leap high backward & upward into Ronin-style mid-air solar hover (+30% vision while aiming!)
+  p.vx = -p.facing * 260;
+  p.vy = -780;
+  p.x = Math.max(eng.arena.arenaLeft + 55, Math.min(eng.arena.arenaRight - 55, p.x - p.facing * 20));
+  sound.playDash(true);
+  eng.vfx.spawnAuraRing(p.x, p.y - 42, 0xfbbf24, 128 * eng.stats.vfxScale);
+  eng.vfx.spawnFloatingText(p.x, p.y - 122, 'NHẬT DƯƠNG THĂNG (7s) — BẤM VỊ TRÍ!', 0xfef08a, 20);
+  eng.pushEvent('combo', 'NHẬT DƯƠNG THĂNG (7s · +30% TẦM NHÌN) — BẤM VỊ TRÍ ĐỂ LAO HOẶC ĐÁP ĐẤT CHOÁNG 5M!', p);
+  return true;
+}
+
+export function fireRuanguangDiveF(eng: StickmanGameEngine, aimWorld?: Vec2): boolean {
+  const p = eng.player;
+  if (!p || eng.characterId !== 'ruanguang' || p.ruanguangFState !== 'leap') return false;
+
+  const fallbackEnemy = eng.findNearestEnemy(p.x);
+  const rawAim = aimWorld ?? (eng.hasMousePos
+    ? eng.getMouseWorldPos()
+    : fallbackEnemy
+      ? { x: fallbackEnemy.x, y: fallbackEnemy.y - 24 }
+      : { x: p.x + p.facing * 320, y: eng.arena.groundY });
+
+  const tx = Math.max(eng.arena.arenaLeft + 55, Math.min(eng.arena.arenaRight - 55, rawAim.x));
+  const ty = Math.max(120, Math.min(eng.arena.groundY, rawAim.y));
+  p.facing = tx >= p.x ? 1 : -1;
+  p.legendaryAimAngle = Math.atan2(ty - p.y, tx - p.x);
+  p.ruanguangFState = 'diving';
+  p.ruanguangFTimeout = false;
+  p.ruanguangFTimer = 0.28;
+  p.ruanguangFDiveFrom = { x: p.x, y: p.y };
+  p.ruanguangFDiveTarget = { x: tx, y: ty };
+  p.invincibleTimer = Math.max(p.invincibleTimer, 0.48);
+  sound.playTelegraphWarning(true);
+  eng.vfx.spawnAuraRing(tx, Math.min(eng.arena.groundY, ty), 0xf97316, RUANGUANG_F_EXPLOSION_RADIUS * 0.7);
+  eng.vfx.spawnFloatingText(p.x, p.y - 110, 'LAO THIÊN DƯƠNG!', 0xfef08a, 20);
+  return true;
+}
+
 export function stepLegendaryCast(eng: StickmanGameEngine, p: Fighter, onGround: boolean, dt = 1 / 60): void {
+  if ((p.legendaryComboResetTimer ?? 0) > 0) {
+    p.legendaryComboResetTimer = Math.max(0, (p.legendaryComboResetTimer ?? 0) - dt);
+    if (p.legendaryComboResetTimer <= 0) {
+      p.legendaryComboStep = 0;
+    }
+  }
+  // Pause Skill F cooldown decay while airborne aiming / timeout descending so 50% refund is exact!
+  if ((p.ruanguangFCooldown ?? 0) > 0 && p.ruanguangFState !== 'leap' && !p.ruanguangFTimeout) {
+    p.ruanguangFCooldown = Math.max(0, (p.ruanguangFCooldown ?? 0) - dt);
+  }
+  if ((p.ruanguangFHintTimer ?? 0) > 0) {
+    p.ruanguangFHintTimer = Math.max(0, (p.ruanguangFHintTimer ?? 0) - dt);
+  }
+  if ((p.onuReloadTimer ?? 0) > 0) {
+    p.onuReloadTimer = Math.max(0, (p.onuReloadTimer ?? 0) - dt);
+    if (p.onuReloadTimer <= 0) {
+      p.onuAmmo = ONU_MAX_ARROWS;
+      eng.vfx.spawnFloatingText(p.x, p.y - 118, `ĐẦY ${ONU_MAX_ARROWS} TIỄN!`, 0x7dd3fc, 16);
+    }
+  }
+
+  // RuanGuang Skill F: Ronin-style high mid-air hover (7s) with rotating solar rays!
+  if (p.ruanguangFState === 'leap') {
+    p.ruanguangFTimer = Math.max(0, (p.ruanguangFTimer ?? 0) - dt);
+    const hoverY = eng.arena.groundY - RUANGUANG_F_HOVER_OFFSET_Y;
+    p.y += (hoverY - p.y) * Math.min(1, dt * 8.5);
+    p.vy = 0;
+    p.vx *= 0.85;
+    p.state = 'jump';
+    p.invincibleTimer = Math.max(p.invincibleTimer, 0.2);
+    if (eng.hasMousePos && eng.phase === 'playing') {
+      const mw = eng.getMouseWorldPos();
+      if (Math.abs(mw.x - p.x) > 10) p.facing = mw.x >= p.x ? 1 : -1;
+    }
+    if (battleRandom() < 0.55) {
+      const a = battleRandom() * Math.PI * 2;
+      eng.vfx.spawnEmber(
+        p.x + Math.cos(a) * (36 + battleRandom() * 34),
+        p.y - 46 + Math.sin(a) * (36 + battleRandom() * 34),
+        battleRandom() < 0.5 ? 0xfef08a : 0xf97316
+      );
+    }
+    if ((p.ruanguangFHintTimer ?? 0) <= 0) {
+      p.ruanguangFHintTimer = 0.75;
+      eng.vfx.spawnAuraRing(p.x, p.y - 46, 0xfbbf24, 148 * eng.stats.vfxScale);
+    }
+    if (p.ruanguangFTimer <= 0) {
+      // 7s expired without clicking -> descend straight down, stun 5m around landing, refund HALF of F cooldown!
+      p.ruanguangFState = 'diving';
+      p.ruanguangFTimeout = true;
+      p.ruanguangFTimer = 0.24;
+      p.ruanguangFDiveFrom = { x: p.x, y: p.y };
+      p.ruanguangFDiveTarget = { x: p.x, y: eng.arena.groundY };
+      p.ruanguangFCooldown = 0.5 * RUANGUANG_F_COOLDOWN * eng.getEffectiveCooldownMult();
+      p.invincibleTimer = Math.max(p.invincibleTimer, 0.42);
+      sound.playTelegraphWarning(true);
+    }
+    return;
+  }
+  if (p.ruanguangFState === 'diving' && p.ruanguangFDiveFrom && p.ruanguangFDiveTarget) {
+    p.ruanguangFTimer = Math.max(0, (p.ruanguangFTimer ?? 0) - dt);
+    const total = p.ruanguangFTimeout ? 0.24 : 0.28;
+    const prog = Math.min(1, 1 - p.ruanguangFTimer / total);
+    const ease = prog * prog;
+    p.x = p.ruanguangFDiveFrom.x + (p.ruanguangFDiveTarget.x - p.ruanguangFDiveFrom.x) * ease;
+    p.y = p.ruanguangFDiveFrom.y + (p.ruanguangFDiveTarget.y - p.ruanguangFDiveFrom.y) * ease;
+    p.vx = 0;
+    p.vy = 0;
+    eng.vfx.spawnEmber(p.x, p.y - 36, 0xf97316);
+    eng.vfx.spawnEmber(p.x, p.y - 44, 0xfef08a);
+    if (prog >= 1) {
+      if (p.ruanguangFTimeout) {
+        detonateRuanguangTimeoutF(eng, p, p.ruanguangFDiveTarget.x, p.ruanguangFDiveTarget.y);
+      } else {
+        detonateRuanguangDiveF(eng, p, p.ruanguangFDiveTarget.x, p.ruanguangFDiveTarget.y);
+      }
+    }
+    return;
+  }
+
   if (p.legendaryQPending) {
     p.legendaryQPending.timer -= dt;
     if (p.legendaryQPending.timer <= 0) {
@@ -657,70 +915,129 @@ export function dispatchLegendaryBasicAttack(
   const p = eng.player;
   if (!p || !isLegendaryHeroId(id)) return false;
 
-  const step = (p.legendaryComboStep ?? 0) % 3;
-  p.legendaryComboStep = (step + 1) % 3;
-  const attackState: 'attack1' | 'attack2' | 'attack3' = step === 0 ? 'attack1' : step === 1 ? 'attack2' : 'attack3';
+  // If RuanGuang is airborne aiming Skill F, clicking LMB dives straight to the clicked point!
+  if (id === 'ruanguang' && p.ruanguangFState === 'leap') {
+    return fireRuanguangDiveF(eng, aimWorld);
+  }
+
   const sc = eng.stats.vfxScale;
 
-  // 1. RUANGUANG: Dynamic Solar Great-Bow shooting feathered Solar Arrows (18.4 m)!
+  // 1. RUANGUANG: Melee Solar Halberd 5-Hit Combo (0.7s recovery & +15% Guard Break ONLY on Hit 5 overhead slam!)
   if (id === 'ruanguang') {
-    const aim = resolveAimPoint(eng, p, aimWorld, 560);
-    const dx = aim.x - p.x;
-    const dy = aim.y - (p.y - 58);
-    const len = Math.max(1, Math.hypot(dx, dy));
-    const ux = dx / len;
-    const uy = dy / len;
-    const angle = Math.atan2(uy, ux);
-    p.facing = dx >= 0 ? 1 : -1;
-    p.legendaryAimAngle = angle;
+    const comboIdx = (p.legendaryComboResetTimer ?? 0) > 0
+      ? ((p.legendaryComboStep ?? 0) + 1) % 5
+      : 0;
+    const isFifthHit = comboIdx === 4;
+    const attackState: 'attack1' | 'attack2' | 'attack3' =
+      isFifthHit ? 'attack3' : comboIdx % 2 === 0 ? 'attack1' : 'attack2';
 
-    const range = step === 2 ? 980 : 900;
-    const corridor = step === 2 ? 66 : 46;
-    const originX = p.x + ux * 46;
-    const originY = p.y - 60 + uy * 28;
-    const endX = originX + ux * range;
-    const endY = originY + uy * range;
+    const aim = resolveAimPoint(eng, p, aimWorld, 180);
+    p.facing = aim.x >= p.x ? 1 : -1;
+    p.legendaryAimAngle = p.facing === 1 ? 0 : Math.PI;
 
-    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.34 : 0.25);
-    eng.attackCooldown = (step === 2 ? 0.34 : 0.25) / Math.max(0.9, eng.stats.attackSpeedMult);
-    sound.playHeroBasicAttack('ruanguang', step === 2, step + 1);
+    const reaches = [210, 215, 240, 225, 248];
+    const reach = reaches[comboIdx];
+    const dur = isFifthHit ? 0.42 : comboIdx === 3 ? 0.29 : 0.25;
+    startLegendaryVisualAction(eng, p, attackState, dur);
+    // Keep legendaryComboStep equal to the active swing index (0..4) so animation & PvP mirror match exactly!
+    p.legendaryComboStep = comboIdx;
+    if (isFifthHit) {
+      // Reset back to 0 on next attack, hop slightly upward into overhead slam, & enforce EXACT 0.7s pause!
+      p.legendaryComboResetTimer = 0;
+      eng.attackCooldown = RUANGUANG_COMBO_PAUSE_SEC;
+      if (p.y >= eng.arena.groundY - 40) {
+        p.vy = Math.min(p.vy, -340);
+      }
+    } else {
+      p.legendaryComboResetTimer = 1.6;
+      eng.attackCooldown = (comboIdx === 3 ? 0.24 : 0.20) / Math.max(0.9, eng.stats.attackSpeedMult);
+    }
+    p.vx = p.facing * (isFifthHit ? 260 : comboIdx === 3 ? 310 : comboIdx === 0 ? 220 : 150);
+    sound.playHeroBasicAttack('ruanguang', isFifthHit, comboIdx + 1);
 
-    // Real animated feathered Solar Arrow flight (Achiko-style archer feel, NOT a static laser!)
-    eng.vfx.spawnLegendaryArrow(originX, originY, endX, endY, 'solar', step === 2, step === 2 ? 0.34 : 0.24);
-    eng.vfx.spawnAuraRing(originX, originY, 0xfef08a, (step === 2 ? 78 : 48) * sc);
-    for (let i = 0; i < (step === 2 ? 6 : 3); i++) {
-      eng.vfx.spawnEmber(originX + ux * (40 + i * 55), originY + uy * (40 + i * 55), i % 2 === 0 ? 0xfef08a : 0xf97316);
+    if (isFifthHit) {
+      eng.vfx.spawnLegendaryBurst('solar_overhead_slam', p.x + p.facing * 26, p.y, 178 * sc, sc * 1.15, {
+        x2: p.x + p.facing * 200,
+        duration: 0.44,
+      });
+      eng.vfx.spawnAuraRing(p.x + p.facing * 125, p.y - 18, 0xfef08a, 128 * sc);
+      eng.combatFeel.addDirectionalImpact(p.facing, 0.35, 16, 11);
+    } else {
+      const arcs: [number, number][] = [
+        [-1.35, 0.95],
+        [1.15, -1.35],
+        [-0.35, 0.35],
+        [1.65, -1.45],
+      ];
+      const [a0, a1] = arcs[comboIdx];
+      eng.vfx.spawnSlash(
+        p.x + p.facing * 44,
+        p.y - 54,
+        p.facing,
+        (comboIdx === 2 ? 128 : 112) * sc,
+        a0,
+        a1,
+        p.palette,
+        comboIdx === 2 ? 'pierce' : 'arc',
+        sc * (comboIdx === 2 ? 1.18 : 1.05)
+      );
     }
 
     const targets = getLivingTargets(eng);
+    const dmgByStep = [32, 35, 40, 42, 62];
+    const basePostureByStep = [12, 14, 16, 18, 28];
     let hitAny = false;
     for (const t of targets) {
-      if (pointToSegmentDist(t.x, t.y - 48, originX, originY, endX, endY) <= corridor) {
+      const dx = (t.x - p.x) * p.facing;
+      const dy = Math.abs((t.y - 48) - (p.y - 48));
+      if (dx >= -52 && dx <= reach && dy <= 115) {
         hitAny = true;
-        if (step === 2) {
-          eng.vfx.spawnLegendaryBurst('solar_corona', t.x, eng.arena.groundY, 88 * sc, sc * 0.8);
+        // +15% max posture/guard break ONLY on the 5th overhead slam hit!
+        const postureDmg = isFifthHit
+          ? basePostureByStep[comboIdx] + Math.round(t.maxGuardHp * RUANGUANG_HIT5_GUARD_BREAK_PCT)
+          : basePostureByStep[comboIdx];
+        if (isFifthHit) {
+          eng.vfx.spawnLegendaryBurst('solar_corona', t.x, eng.arena.groundY, 108 * sc, sc * 0.95);
+          eng.vfx.spawnFloatingText(t.x, t.y - 122, 'BỔ THIÊN DƯƠNG +15% PHÁ GIÁP!', 0xfef08a, 16);
         }
         dealLegendaryHit(eng, p, t, {
-          baseDmg: step === 2 ? 50 : step === 1 ? 38 : 33,
-          heavy: step === 2,
-          posture: step === 2 ? 28 : 14,
+          baseDmg: dmgByStep[comboIdx],
+          heavy: isFifthHit,
+          posture: postureDmg,
           tag: attackState,
-          stunSec: step === 2 ? 0.65 : 0,
-          burnSec: step === 2 ? 3.2 : 2.0,
-          burnDps: step === 2 ? 20 : 12,
-          knockbackX: step === 2 ? p.facing * 220 : p.facing * 70,
+          stunSec: isFifthHit ? 0.72 : 0,
+          burnSec: isFifthHit ? 3.5 : 1.8,
+          burnDps: isFifthHit ? 22 : 10,
+          knockbackX: isFifthHit ? p.facing * 260 : p.facing * 85,
+          knockbackY: isFifthHit ? -180 : 0,
           vfxTheme: 'solar',
         });
       }
     }
-    if (step === 2 && hitAny) {
-      eng.combatFeel.addDirectionalImpact(p.facing, 0, 11, 7);
+    if (isFifthHit && hitAny) {
+      eng.combatFeel.addDirectionalImpact(p.facing, 0.25, 15, 10);
     }
     return true;
   }
 
-  // 2. ONU-KATOME: Raised Longbow Star-Arrows, ultra-long range (23 m) + Frost Stacks + Eclipse Pin on hit 3!
+  const step = (p.legendaryComboStep ?? 0) % 3;
+  p.legendaryComboStep = (step + 1) % 3;
+  const attackState: 'attack1' | 'attack2' | 'attack3' = step === 0 ? 'attack1' : step === 1 ? 'attack2' : 'attack3';
+
+  // 2. ONU-KATOME: Raised Longbow Star-Arrows, slower cadence + 15-arrow clip / 3.0s reload!
   if (id === 'onukatome') {
+    if ((p.onuReloadTimer ?? 0) > 0) {
+      if ((p.ruanguangFHintTimer ?? 0) <= 0) {
+        p.ruanguangFHintTimer = 0.45;
+        eng.vfx.spawnFloatingText(p.x, p.y - 114, `NẠP TIỄN ${(p.onuReloadTimer ?? 0).toFixed(1)}s`, 0x7dd3fc, 15);
+      }
+      return true;
+    }
+
+    const ammoBefore = p.onuAmmo ?? ONU_MAX_ARROWS;
+    const ammoAfter = Math.max(0, ammoBefore - 1);
+    p.onuAmmo = ammoAfter;
+
     const aim = resolveAimPoint(eng, p, aimWorld, 720);
     const dx = aim.x - p.x;
     const dy = aim.y - (p.y - 60);
@@ -738,8 +1055,15 @@ export function dispatchLegendaryBasicAttack(
     const endX = originX + ux * range;
     const endY = originY + uy * range;
 
-    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.30 : 0.23);
-    eng.attackCooldown = (step === 2 ? 0.28 : 0.21) / Math.max(0.9, eng.stats.attackSpeedMult);
+    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.38 : 0.30);
+    // Slower fire rate + 3.0s reload cooldown after 15 consecutive basic arrows!
+    if (ammoAfter <= 0) {
+      p.onuReloadTimer = ONU_RELOAD_SEC;
+      eng.attackCooldown = ONU_RELOAD_SEC;
+      eng.vfx.spawnFloatingText(p.x, p.y - 122, `HẾT 15 TIỄN · NẠP ${ONU_RELOAD_SEC.toFixed(0)}s!`, 0x38bdf8, 17);
+    } else {
+      eng.attackCooldown = (step === 2 ? 0.44 : 0.34) / Math.max(0.85, eng.stats.attackSpeedMult);
+    }
     sound.playHeroBasicAttack('onukatome', step === 2, step + 1);
 
     // Animated feathered crystalline Eclipse Arrow flight!
@@ -806,7 +1130,7 @@ export function dispatchLegendaryBasicAttack(
       impactY = primary.y - 48;
     }
 
-    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.34 : 0.25);
+    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.36 : 0.28);
     eng.attackCooldown = (step === 2 ? 0.32 : 0.24) / Math.max(0.9, eng.stats.attackSpeedMult);
     sound.playHeroBasicAttack('mogolle', step === 2, step + 1);
 
@@ -932,8 +1256,8 @@ export function dispatchLegendarySkillE(eng: StickmanGameEngine): boolean {
     eng.skillECooldown = 5.2 * eng.getEffectiveCooldownMult();
     sound.playDash(true);
 
-    // Horizontal Solar Dash + 3 radial Solar Corona bursts (NO sky pillars!) + blazing Solar Arrow volley!
-    eng.vfx.spawnLegendaryArrow(startX, p.y - 58, targetX + p.facing * 180, p.y - 58, 'solar', true, 0.34);
+    // Horizontal Melee Solar Halberd Dash + 3 radial Solar Corona bursts (pure melee, NO bow arrow!)
+    eng.vfx.spawnSlash(targetX, p.y - 54, p.facing, 138 * sc, -1.65, 1.15, p.palette, 'arc', sc * 1.25);
     for (let i = 0; i < 3; i++) {
       const px = startX + (targetX - startX) * ((i + 1) / 3);
       eng.vfx.spawnLegendaryBurst('solar_corona', px, eng.arena.groundY, (95 + i * 22) * sc, sc * 0.95);
@@ -1150,10 +1474,8 @@ export function dispatchLegendarySkillQ(eng: StickmanGameEngine): boolean {
     eng.vfx.spawnLegendaryBurst('solar_corona', p.x, eng.arena.groundY, 340 * sc, sc * 1.1);
     eng.vfx.spawnFloatingText(p.x, p.y - 134, 'LĨNH VỰC THÁI DƯƠNG!', 0xfef08a, 24);
     eng.combatFeel.addDirectionalImpact(p.facing, 0.3, 20, 14);
-    for (let i = 0; i < 6; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
-      eng.vfx.spawnLegendaryArrow(p.x, p.y - 60, p.x + side * (280 + i * 35), p.y - 54 - (i % 3) * 18, 'solar', i >= 4, 0.34);
-    }
+    eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xfef08a, 340 * sc);
+    eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xf97316, 440 * sc);
     for (const t of targets) {
       if (Math.abs(t.x - p.x) <= 460) {
         dealLegendaryHit(eng, p, t, {
@@ -1174,7 +1496,9 @@ export function dispatchLegendarySkillQ(eng: StickmanGameEngine): boolean {
   }
 
   if (id === 'onukatome') {
-    const aim = resolveAimPoint(eng, p, undefined, 760);
+    const aim = eng.hasMousePos
+      ? eng.getMouseWorldPos()
+      : { x: p.x + p.facing * 760, y: p.y - 60 };
     const dx = aim.x - p.x;
     const dy = aim.y - (p.y - 60);
     const len = Math.max(1, Math.hypot(dx, dy));
@@ -1198,24 +1522,30 @@ export function dispatchLegendarySkillQ(eng: StickmanGameEngine): boolean {
     eng.vfx.spawnAuraRing(originX, originY, 0x7dd3fc, 125 * sc);
     eng.vfx.spawnFloatingText(p.x, p.y - 134, 'THIÊN HÀ QUỸ ĐẠO · GHIM!', 0x7dd3fc, 24);
 
+    const qHitIds: number[] = [];
     for (const t of targets) {
-      const inBeam = pointToSegmentDist(t.x, t.y - 48, originX, originY, endX, endY) <= 130;
-      const inCloseRing = Math.hypot(t.x - p.x, t.y - p.y) <= 220;
-      if (inBeam || inCloseRing) {
+      const inBeam = pointToSegmentDist(t.x, t.y - 48, originX, originY, endX, endY) <= 85;
+      if (inBeam) {
+        qHitIds.push(t.id);
         t.eclipsePinTimer = Math.max(t.eclipsePinTimer ?? 0, 8.0);
         eng.vfx.spawnAuraRing(t.x, t.y - 48, 0x38bdf8, 86);
-        eng.vfx.spawnFloatingText(t.x, t.y - 108, 'KHÓA QUỸ ĐẠO!', 0xbae6fd, 16);
+        eng.vfx.spawnFloatingText(t.x, t.y - 108, 'TRÚNG QUỸ ĐẠO!', 0xbae6fd, 16);
       }
     }
 
-    p.legendaryQPending = {
-      id: 'onukatome',
-      timer: 0.22,
-      aimX: aim.x,
-      aimY: aim.y,
-      preMarkedIds,
-      stage: 0,
-    };
+    if (qHitIds.length === 0) {
+      eng.vfx.spawnFloatingText(p.x + ux * 110, p.y - 106, 'TRƯỢT!', 0x94a3b8, 16);
+    } else {
+      p.legendaryQPending = {
+        id: 'onukatome',
+        timer: 0.22,
+        aimX: aim.x,
+        aimY: aim.y,
+        preMarkedIds,
+        qHitIds,
+        stage: 0,
+      };
+    }
     return true;
   }
 

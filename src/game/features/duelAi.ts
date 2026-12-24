@@ -44,7 +44,11 @@ export interface DuelUpdateContext {
   ai: DuelActorView;
   setAiPosition: (x: number, y: number, vx: number, vy: number, facing: 1 | -1) => void;
   setAiState: (state: FighterState, duration: number, invincSec?: number) => void;
-  triggerAiMelee: (heavy: boolean, kenseiBasic?: (typeof KENSEI_GROUND_BASICS)[number]) => void;
+  triggerAiMelee: (
+    heavy: boolean,
+    kenseiBasic?: (typeof KENSEI_GROUND_BASICS)[number] | 'attack1' | 'attack2' | 'attack3',
+    comboStep?: number
+  ) => void;
   /**
    * Thi triển chiêu bằng KIT DÙNG CHUNG (cùng hàm với người chơi). Trả về null nếu tướng
    * chưa chuyển sang kit dùng chung (khi đó duelAi tự xử lý bằng bản cũ).
@@ -252,6 +256,10 @@ export class DuelAiController {
   public attackCd = 0.55;
   private kenseiBasicStep = 0;
   private kenseiChainUntil = 0;
+  private ruanguangComboStep = 0;
+  private ruanguangComboResetTimer = 0;
+  public onuAmmo = 15;
+  public onuReloadTimer = 0;
   public statusLabel: string | null = null;
   private statusLabelTimer = 0;
 
@@ -374,6 +382,10 @@ export class DuelAiController {
     this.attackCd = 0.7;
     this.kenseiBasicStep = 0;
     this.kenseiChainUntil = 0;
+    this.ruanguangComboStep = 0;
+    this.ruanguangComboResetTimer = 0;
+    this.onuAmmo = 15;
+    this.onuReloadTimer = 0;
     this.statusLabel = null;
     this.statusLabelTimer = 0;
     this.juraenForm = 'lance';
@@ -565,6 +577,14 @@ export class DuelAiController {
     if (this.denraiGlintTimer > 0) this.denraiGlintTimer = Math.max(0, this.denraiGlintTimer - dt);
     if (this.denraiStealthTimer > 0) this.denraiStealthTimer = Math.max(0, this.denraiStealthTimer - dt);
     if (this.shurunjiStealthTimer > 0) this.shurunjiStealthTimer = Math.max(0, this.shurunjiStealthTimer - dt);
+    if (this.ruanguangComboResetTimer > 0) {
+      this.ruanguangComboResetTimer = Math.max(0, this.ruanguangComboResetTimer - dt);
+      if (this.ruanguangComboResetTimer <= 0) this.ruanguangComboStep = 0;
+    }
+    if (this.onuReloadTimer > 0) {
+      this.onuReloadTimer = Math.max(0, this.onuReloadTimer - dt);
+      if (this.onuReloadTimer <= 0) this.onuAmmo = 15;
+    }
     if (this.juraenDisarmTimer > 0) {
       this.juraenDisarmTimer = Math.max(0, this.juraenDisarmTimer - dt);
       if (this.juraenDisarmTimer <= 0) this.juraenHasLance = true;
@@ -687,12 +707,11 @@ export class DuelAiController {
       this.opponentId === 'aether' ||
       this.opponentId === 'huyiyang' ||
       this.opponentId === 'chronos' ||
-      this.opponentId === 'ruanguang' ||
       this.opponentId === 'onukatome' ||
       this.opponentId === 'mogolle' ||
       (this.opponentId === 'juraen' && this.juraenForm === 'cannon');
 
-    const desiredRange = isRangedHero ? 360 : this.opponentId === 'gnyx' ? 220 : 94;
+    const desiredRange = isRangedHero ? 360 : this.opponentId === 'gnyx' ? 220 : this.opponentId === 'ruanguang' ? 132 : 94;
     const moveSpd = hero.stats.moveSpeed * DUEL_BOT_BALANCE.moveSpeed * (this.alkoneRageTimer > 0 ? 1.18 : 0.94) *
       (this.newHeroes.isTakayoRobot() ? TAKAYO_ROBOT_MOVE_MULT : 1) *
       (this.wave2Heroes.isKenseiDomain() ? KENSEI_DOMAIN_RUN_SPEED : 1) *
@@ -703,7 +722,7 @@ export class DuelAiController {
       const chaseThreshold =
         this.opponentId === 'onukatome'
           ? 640
-          : this.opponentId === 'mogolle' || this.opponentId === 'ruanguang'
+          : this.opponentId === 'mogolle'
           ? 560
           : this.opponentId === 'centone'
           ? 385
@@ -723,7 +742,7 @@ export class DuelAiController {
       const maxShotDist =
         this.opponentId === 'onukatome'
           ? 980
-          : this.opponentId === 'mogolle' || this.opponentId === 'ruanguang'
+          : this.opponentId === 'mogolle'
           ? 900
           : 680;
       if (this.opponentId === 'centone') {
@@ -732,20 +751,29 @@ export class DuelAiController {
           this.attackCd = 0.72;
           this.energy = Math.min(this.maxEnergy, this.energy + 7);
         }
+      } else if (this.opponentId === 'onukatome' && this.onuReloadTimer > 0) {
+        // Re-nocking quiver after 15 consecutive arrows (3.0s reload)
       } else if (this.attackCd <= 0 && dist < maxShotDist) {
-        this.attackCd =
-          this.opponentId === 'denrai'
-            ? 0.62
-            : this.opponentId === 'onukatome'
-            ? 0.56
-            : this.opponentId === 'ruanguang' || this.opponentId === 'mogolle'
-            ? 0.64
-            : 0.78;
+        if (this.opponentId === 'onukatome') {
+          this.onuAmmo = Math.max(0, this.onuAmmo - 1);
+          if (this.onuAmmo <= 0) {
+            this.onuReloadTimer = 3.0;
+            this.attackCd = 3.0;
+            this.setStatus('NẠP TIỄN 3s!', 1.2);
+          } else {
+            this.attackCd = 0.78;
+          }
+        } else {
+          this.attackCd =
+            this.opponentId === 'denrai'
+              ? 0.62
+              : this.opponentId === 'mogolle'
+              ? 0.64
+              : 0.78;
+        }
         const speed =
           this.opponentId === 'onukatome'
             ? 1320
-            : this.opponentId === 'ruanguang'
-            ? 1240
             : this.opponentId === 'mogolle'
             ? 1060
             : this.opponentId === 'denrai'
@@ -763,36 +791,23 @@ export class DuelAiController {
           ctx.setAiState(ai.onGround ? 'juraenCannonShot' : 'juraenAirCannon', 0.34);
         } else if (this.opponentId === 'chronos') {
           ctx.setAiState(ai.onGround ? 'chronosCast' : 'chronosAirCast', 0.36);
-        } else if (
-          this.opponentId === 'ruanguang' ||
-          this.opponentId === 'onukatome' ||
-          this.opponentId === 'mogolle'
-        ) {
+        } else if (this.opponentId === 'onukatome' || this.opponentId === 'mogolle') {
           ctx.setAiState(ai.onGround ? 'attack1' : 'airAttack1', 0.34);
         }
-        const isLegendRanged =
-          this.opponentId === 'ruanguang' ||
-          this.opponentId === 'onukatome' ||
-          this.opponentId === 'mogolle';
+        const isLegendRanged = this.opponentId === 'onukatome' || this.opponentId === 'mogolle';
         const projColor =
-          this.opponentId === 'ruanguang'
-            ? 0xf59e0b
-            : this.opponentId === 'onukatome'
+          this.opponentId === 'onukatome'
             ? 0x38bdf8
             : this.opponentId === 'mogolle'
             ? 0xf97316
             : accent;
         const projCore =
-          this.opponentId === 'ruanguang'
-            ? 0xfef9c3
-            : this.opponentId === 'onukatome'
+          this.opponentId === 'onukatome'
             ? 0xf0f9ff
             : this.opponentId === 'mogolle'
             ? 0xfef08a
             : hero.palette.slashCore;
-        if (this.opponentId === 'ruanguang') {
-          ctx.spawnAuraRing(ai.x + dirToPlayer * 34, ai.y - 58, 0xfbbf24, 54);
-        } else if (this.opponentId === 'mogolle') {
+        if (this.opponentId === 'mogolle') {
           ctx.spawnAuraRing(ai.x + dirToPlayer * 32, ai.y - 58, 0xf97316, 48);
         }
         this.projectiles.push({
@@ -803,29 +818,15 @@ export class DuelAiController {
           vy: this.opponentId === 'aether' ? (dy / len) * speed - 120 : (dy / len) * speed,
           angle: Math.atan2(dy, dx),
           spin: this.opponentId === 'aether' ? 10 : this.opponentId === 'mogolle' ? 8 : 0,
-          radius:
-            this.opponentId === 'aether' || this.opponentId === 'mogolle'
-              ? 16
-              : this.opponentId === 'ruanguang'
-              ? 15
-              : 11,
-          damage:
-            this.opponentId === 'ruanguang'
-              ? 20
-              : this.opponentId === 'onukatome' || this.opponentId === 'mogolle'
-              ? 19
-              : this.opponentId === 'aether'
-              ? 17
-              : 15,
+          radius: this.opponentId === 'aether' || this.opponentId === 'mogolle' ? 16 : 11,
+          damage: this.opponentId === 'onukatome' || this.opponentId === 'mogolle' ? 19 : this.opponentId === 'aether' ? 17 : 15,
           color: projColor,
           coreColor: projCore,
           life: isLegendRanged ? 1.45 : 1.35,
-          heavy: this.opponentId === 'ruanguang',
-          stunSec: this.opponentId === 'ruanguang' ? 0.22 : 0,
+          heavy: false,
+          stunSec: 0,
           tag:
-            this.opponentId === 'ruanguang'
-              ? 'TIA MẶT TRỜI!'
-              : this.opponentId === 'onukatome'
+            this.opponentId === 'onukatome'
               ? 'TINH TIỄN!'
               : this.opponentId === 'mogolle'
               ? 'THIÊN HỎA!'
@@ -833,7 +834,7 @@ export class DuelAiController {
           gravity: this.opponentId === 'aether' ? 420 : 0,
           trail: [],
         });
-        ctx.playShoot(this.opponentId === 'ruanguang');
+        ctx.playShoot(false);
         this.energy = Math.min(this.maxEnergy, this.energy + 8);
       }
     } else {
@@ -850,6 +851,26 @@ export class DuelAiController {
           this.kenseiBasicStep = (this.kenseiBasicStep + 1) % KENSEI_GROUND_BASICS.length;
           this.kenseiChainUntil = ctx.clock + 1;
           ctx.triggerAiMelee(basic === 'kenseiAttack3', basic);
+          this.render(ctx);
+          return;
+        }
+        if (this.opponentId === 'ruanguang') {
+          const step = this.ruanguangComboResetTimer > 0 ? (this.ruanguangComboStep + 1) % 5 : 0;
+          this.ruanguangComboStep = step;
+          const isFifth = step === 4;
+          this.ruanguangComboResetTimer = isFifth ? 0 : 1.6;
+          this.attackCd = isFifth ? 0.7 : 0.34;
+          ctx.triggerAiMelee(isFifth, isFifth ? 'attack3' : step % 2 === 0 ? 'attack1' : 'attack2', step);
+          if (isFifth) {
+            if (ai.onGround) {
+              ctx.setAiPosition(ai.x, ai.y, dirToPlayer * 220, -320, dirToPlayer);
+            }
+            if (dist <= 185) {
+              ctx.spawnAuraRing(ai.x + dirToPlayer * 84, ctx.groundY - 24, 0xfef08a, 108);
+              this.setStatus('BỔ THIÊN DƯƠNG +15% PHÁ GIÁP!', 0.9);
+            }
+          }
+          this.energy = Math.min(this.maxEnergy, this.energy + (isFifth ? 11 : 7));
           this.render(ctx);
           return;
         }

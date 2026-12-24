@@ -13,7 +13,7 @@ import { TAKIIRO_CONFIG } from '../takiiro';
 import { ENADER_CONFIG } from '../enader';
 import { KOHANO_CONFIG } from '../kohano';
 import { dispatchSupportBasicAttack } from '../supportHeroesRuntime';
-import { dispatchLegendaryBasicAttack } from '../legendaryHeroes';
+import { dispatchLegendaryBasicAttack, fireRuanguangDiveF } from '../legendaryHeroes';
 
 
 export function dispatchBasicAttackImpl(eng: StickmanGameEngine, clickWorld?: Vec2): void {
@@ -60,6 +60,11 @@ export function dispatchBasicAttackImpl(eng: StickmanGameEngine, clickWorld?: Ve
   if (eng.characterId === 'ronin' && eng.roninAimingQTimer > 0 && !eng.roninQSwordsFired) {
     const aim = clickWorld ?? (eng.hasMousePos ? eng.getMouseWorldPos() : { x: p.x + p.facing * 420, y: eng.arena.groundY - 40 });
     eng.fireRoninAimedSwords(aim);
+    return;
+  }
+
+  if (eng.characterId === 'ruanguang' && p?.ruanguangFState === 'leap') {
+    fireRuanguangDiveF(eng, clickWorld);
     return;
   }
 

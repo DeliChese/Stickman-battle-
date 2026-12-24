@@ -443,6 +443,8 @@ export class VfxManager {
   ): void {
     const defaultDur: Record<LegendaryBurstKind, number> = {
       solar_corona: 0.48,
+      solar_overhead_slam: 0.42,
+      solar_sphere_nova: 0.72,
       rising_sun_domain: 0.72,
       eclipse_convergence: 0.46,
       dimensional_rift: 0.56,

@@ -331,7 +331,7 @@
     "weaponStyle": "eclipse_longbow",
     "weaponName": "Trường Cung Nhật Thực Bạc",
     "playable": true,
-    "difficultyStars": 6,
+    "difficultyStars": 5,
     "difficultyLabel": "Huyền Thoại",
     "ratings": {
       "power": 9,
@@ -339,10 +339,10 @@
     },
     "description": "Thần tiễn Xạ Thủ bậc SSS chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Áp đảo bậc SS ở cả PvE lẫn PvP với tiễn năng lượng xuyên thấu 360°, né phản xạ và Mưa Tiễn Quỹ Đạo.",
     "skills": {
-      "passive": "Thiên Nhãn Nhật Thực — +20% Xuyên Giáp, 20% ST chuẩn; bắn >4 m tăng +25% ST chí mạng và tích tầng Băng Sương (3 tầng Đóng Băng 1.5s).",
-      "basic": "Tinh Tiễn Dương Cung — Giương trường cung bắn tiễn ánh sao siêu xa (23 m) theo hướng ngắm; mũi thứ 3 gắn Ghim Nhật Thực & làm chậm/đóng băng.",
+      "passive": "Thiên Nhãn Nhật Thực — +20% tầm nhìn gốc, +20% Xuyên Giáp, 20% ST chuẩn; bắn >4 m tăng +25% ST chí mạng và tích tầng Băng Sương (3 tầng Đóng Băng 1.5s).",
+      "basic": "Tinh Tiễn Dương Cung — Giương trường cung bắn tiễn ánh sao siêu xa (23 m), tốc bắn trầm ổn; sau 15 mũi tên liên tục nạp lại 3s. Mũi thứ 3 gắn Ghim Nhật Thực & làm chậm/đóng băng.",
       "skillE": "Ảnh Bộ Ghim Tiễn (5.4s) — Lùi tốc biến và bắn quạt 5 mũi tên xuyên giáp tầm xa (19.6 m), gắn Ghim Nhật Thực, làm chậm & Đóng Băng.",
-      "skillQ": "Thiên Hà Quỹ Đạo (100 NL · 12.5s) — Bắn mũi tên khóa định vị ghim địch rồi tụ 4 mũi tên nguyệt băng hội tụ phát nổ Nhật Thực (+33% ST nếu đã ghim sẵn & Đóng Băng)."
+      "skillQ": "Thiên Hà Quỹ Đạo (100 NL · 12.5s) — Bắn mũi tên xuyên đường thẳng; CHỈ kẻ địch trúng mũi tên này mới bị ghim và triệu hồi 4 mũi tên nguyệt băng hội tụ phát nổ Nhật Thực (+33% ST nếu đã ghim sẵn & Đóng Băng)."
     },
     "accentHex": "#38bdf8",
     "palette": {

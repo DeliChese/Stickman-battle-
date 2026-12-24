@@ -13,6 +13,7 @@ export interface PvpVisualMetaSource {
   aetherStormTimer: number;
   denraiStealthTimer: number;
   shurunjiStealthTimer?: number;
+  ruanguangLeapF?: boolean;
   juraenForm: 'lance' | 'cannon';
   juraenHasLance: boolean;
   tfuneonStance: 'melee' | 'ranged';
@@ -50,6 +51,7 @@ export function buildPvpVisualMeta(src: PvpVisualMetaSource): PvpHeroVisualMeta 
   else if (src.takiiroRBuffTimer > 0) statusTag = 'LỰC TRƯỜNG [R]';
   else if (src.centoneOverdrive) statusTag = 'QUÁ TẢI ÂM TẦN';
   else if (src.tfuneonFortifying) statusTag = 'THỦ KHIÊN';
+  else if (src.ruanguangLeapF) statusTag = 'NHẬT DƯƠNG';
   else if (src.zhimingDrunk) statusTag = 'TÚY KIẾM';
 
   return {

@@ -331,10 +331,10 @@
     },
     "description": "Chiến thần Đấu Sĩ bậc SSS Max chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức mạnh vượt xa bậc SS ở cả PvE lẫn PvP với Thiên Kích phá khiên tuyệt đối và Lĩnh Vực Mặt Trời hủy diệt.",
     "skills": {
-      "passive": "Hỏa Dương Bất Diệt — +22% Xuyên Giáp, 25% ST chuẩn; đòn trúng thiêu đốt Hỏa Dương và hồi 4% HP khi phá Giáp Thế.",
-      "basic": "Thái Dương Quang Tiễn — Kéo Thái Dương Đại Cung phóng tên lửa Mặt Trời tầm xa (18 m), phát thứ 3 bùng nổ nhật hoa mặt đất gây choáng & thiêu đốt.",
-      "skillE": "Liệt Nhật Xung Kích (5.2s) — Lướt sao băng bung nhật hoa Mặt Trời liên hoàn, phá 70% Giáp Thế, gây Choáng 1.25s và thiêu đốt.",
-      "skillQ": "Lĩnh Vực Thái Dương (100 NL · 12s) — Triệu hồi vầng nhật quang sau lưng quét sóng hào quang ngang toàn vùng, gây Choáng, thiêu đốt và lá chắn 28% HP."
+      "passive": "Hỏa Dương Bất Diệt — +10% tầm nhìn gốc, +22% Xuyên Giáp, 25% ST chuẩn; đòn trúng thiêu đốt Hỏa Dương và hồi 4% HP khi phá Giáp Thế.",
+      "basic": "Thiên Kích Liên Hoàn — Cận chiến combo 5 nhịp nâng cấp phong cách thương thuật Juraen (sau đòn 5 chờ 0.7s); riêng đòn 5 nhảy nhẹ lên bổ từ cao xuống và +15% phá Giáp Thế.",
+      "skillE": "Liệt Nhật Xung Kích (5.2s) — Lướt sao băng bung nhật hoa Mặt Trời cận chiến, phá 70% Giáp Thế, gây Choáng 1.25s và thiêu đốt.",
+      "skillQ": "Lĩnh Vực Thái Dương (100 NL · 12s) — Triệu hồi vầng nhật quang sau lưng quét sóng hào quang ngang toàn vùng, gây Choáng, thiêu đốt và lá chắn 28% HP. Chiêu F (22s): Nhật Dương — bay đứng trên không trung cao (7s · +30% tầm nhìn) tỏa tia mặt trời; bấm vị trí lao xuống thiêu đốt tức thì & nổ cầu 5 m; hết 7s đáp đất choáng 5 m và hoàn lại 50% hồi chiêu F."
     },
     "accentHex": "#f59e0b",
     "palette": {

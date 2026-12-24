@@ -79,6 +79,9 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
 };
 
 function buildBasicLabel(s: HeroSkillHintSource): string {
+  if (s.characterId === 'ruanguang' && s.ruanguangFState === 'leap') return 'LAO XUỐNG!';
+  if (s.characterId === 'onukatome' && (s.onuReloadTimer ?? 0) > 0) return `NẠP ${(s.onuReloadTimer ?? 0).toFixed(1)}s`;
+  if (s.characterId === 'onukatome' && typeof s.onuAmmo === 'number') return `TINH TIỄN ${s.onuAmmo}/15`;
   if (isLegendaryRescueHeroId(s.characterId)) return HERO_AOV_LABELS[s.characterId].atk;
   if (s.alkoneEmpoweredStabReady) return 'STAB!!';
   if (s.denraiCoinActive && s.denraiCoinZone === 'perfect') return 'VENOM!!';
@@ -368,7 +371,7 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
     const kit = LEGENDARY_KITS[s.characterId];
     const cooldown = s.legendaryCooldown ?? 0;
     const ready = (s.legendaryEnergy ?? 0) >= LEGENDARY_ART.energy;
-    return [{
+    const buttons: SkillExtraButtonHint[] = [{
       id: s.characterId + '.art', action: 'skillR', keyLabel: 'R',
       label: kit.name, title: artDescription(s.characterId),
       icon: kit.icon, iconColor: s.accentHex,
@@ -377,6 +380,25 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
         : !ready ? LEGENDARY_ART.energy + tr(' NL', ' EN') : undefined,
       overlaySmall: !ready,
     }];
+    if (s.characterId === 'ruanguang') {
+      const fCd = s.ruanguangFCooldown ?? 0;
+      const leaping = s.ruanguangFState === 'leap';
+      buttons.push({
+        id: 'ruanguang.solarDiveF',
+        action: 'skillF',
+        keyLabel: 'F',
+        label: leaping ? 'BẤM LAO 5M!' : 'NHẬT DƯƠNG',
+        title: tr(
+          'Bay đứng trên không trung cao (7s · +30% tầm nhìn · tia mặt trời tỏa ra). Bấm vị trí để lao nổ cầu 5m thiêu đốt tức thì; hết 7s đáp đất choáng 5m & hoàn 50% hồi chiêu F. Hồi 22s.',
+          'Hover high mid-air (7s · +30% vision · radiant solar rays). Click to dive & detonate a 5m burning sphere; timeout lands with a 5m stun & refunds 50% F CD. 22s CD.'
+        ),
+        icon: 'flame',
+        iconColor: '#fbbf24',
+        highlight: leaping ? 'ready-ult' : fCd <= 0 ? 'air-ready' : '',
+        overlayText: !leaping && fCd > 0 ? `${Math.ceil(fCd * 10) / 10}s` : undefined,
+      });
+    }
+    return buttons;
   }
   if (hasCombatResolve(s.characterId)) {
     const active = s.combatResolveTimer ?? 0;

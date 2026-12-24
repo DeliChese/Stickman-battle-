@@ -85,6 +85,7 @@ export interface CameraTargetZoomInput {
   aetherStormActive: boolean;
   takiiroUltVisionActive: boolean;
   msCapetankWideTank?: boolean;
+  ruanguangWideF?: boolean;
 }
 
 export function resolveCameraTargetZoom(input: CameraTargetZoomInput): number {
@@ -127,6 +128,9 @@ export function resolveCameraTargetZoom(input: CameraTargetZoomInput): number {
       if (input.characterId === 'mscapetank' && input.msCapetankWideTank) {
         effectiveTargetZoom /= 1.6;
       }
+      if (input.characterId === 'ruanguang' && input.ruanguangWideF) {
+        effectiveTargetZoom /= 1.3;
+      }
     }
   }
 
@@ -138,6 +142,15 @@ export function resolveCameraTargetZoom(input: CameraTargetZoomInput): number {
   }
   if (input.characterId === 'takiiro' && input.phase === 'playing' && !input.takiiroUltVisionActive) {
     effectiveTargetZoom /= TAKIIRO_CONFIG.defaultVisionMult;
+  }
+  if (input.phase === 'playing') {
+    if (input.characterId === 'ruanguang') {
+      effectiveTargetZoom /= 1.1;
+    } else if (input.characterId === 'onukatome') {
+      effectiveTargetZoom /= 1.2;
+    } else if (input.characterId === 'mogolle') {
+      effectiveTargetZoom /= 1.1;
+    }
   }
 
   return effectiveTargetZoom;

@@ -272,9 +272,14 @@ export function hudRt_buildLazyHeroHudReaders(eng: StickmanGameEngine) : HeroHud
     }),
     ruanguang: () => ({
       ruanguangSolarShield: Math.ceil(eng.playerShield),
+      ruanguangFCooldown: Number((eng.player?.ruanguangFCooldown ?? 0).toFixed(1)),
+      ruanguangFState: eng.player?.ruanguangFState ?? null,
+      ruanguangComboStep: eng.player?.legendaryComboStep ?? 0,
     }),
     onukatome: () => ({
       eclipsePinnedCount: eng.enemies.filter((e) => e.state !== 'death' && (e.eclipsePinTimer ?? 0) > 0).length,
+      onuAmmo: eng.player?.onuAmmo ?? 15,
+      onuReloadTimer: Number((eng.player?.onuReloadTimer ?? 0).toFixed(1)),
     }),
     shurunji: () => ({
       shurunjiStealthTimer: Number(eng.shurunjiStealthTimer.toFixed(1)),

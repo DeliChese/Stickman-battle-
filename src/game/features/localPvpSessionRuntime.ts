@@ -77,12 +77,14 @@ export function pvpSes_duelSide(eng: StickmanGameEngine) : DuelSide {
     fighter: () => eng.player,
     read: () => {
       const { x, y, vx, vy, facing, hp, maxHp, state, stateTime, stateDuration,
-        stunTimer, invincibleTimer, slowTimer, dodgeDir, dodgeStyle, deathStyle } = eng.player;
+        stunTimer, invincibleTimer, slowTimer, dodgeDir, dodgeStyle, deathStyle,
+        legendaryComboStep, ruanguangFCooldown, ruanguangFState, onuAmmo, onuReloadTimer } = eng.player;
       return { x, y, vx, vy, facing, hp, maxHp, state, stateTime, stateDuration,
         attackSlowTimer: eng.player.attackSlowTimer ?? 0,
         stunTimer, invincibleTimer, slowTimer, shield: eng.playerShield, energy: eng.energy,
         e: eng.skillECooldown, q: eng.skillQCooldown, dodge: eng.dodgeCooldown, attack: eng.attackCooldown,
-        dodgeDir, dodgeStyle, deathStyle, denraiStealthed: eng.isPlayerStealthed() };
+        dodgeDir, dodgeStyle, deathStyle, denraiStealthed: eng.isPlayerStealthed(),
+        legendaryComboStep, ruanguangFCooldown, ruanguangFState, onuAmmo, onuReloadTimer };
     },
     correct: ({ shield, energy, e, q, dodge, attack, ...body }) => {
       if (eng.player.state !== body.state) eng.player.currentAttack = null;
@@ -451,6 +453,12 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
     dodgeChance: 0,
     blockChance: 0,
   });
+  eng.player.onuAmmo = 15;
+  eng.player.onuReloadTimer = 0;
+  eng.player.ruanguangFCooldown = 0;
+  eng.player.ruanguangFState = null;
+  eng.player.ruanguangFTimeout = false;
+  eng.player.legendaryComboStep = 0;
   eng.refreshOpeningShield();
 
   const remoteOpp = eng.createFighter({
@@ -541,6 +549,7 @@ export function pvpSes_buildLocalPvpVisualMeta(eng: StickmanGameEngine) : PvpHer
     aetherStormTimer: eng.aetherStormTimer,
     denraiStealthTimer: eng.denraiStealthTimer,
     shurunjiStealthTimer: eng.shurunjiStealthTimer,
+    ruanguangLeapF: eng.characterId === 'ruanguang' && eng.player?.ruanguangFState === 'leap',
     juraenForm: eng.juraen.form,
     juraenHasLance: eng.juraen.hasLance,
     tfuneonStance: eng.tfuneon.stance,
