@@ -409,7 +409,7 @@ export function pvpVis_updateRemotePvpVisuals(eng: StickmanGameEngine, f: Fighte
       takayoRocketProgress: f.state === 'takayoRocketPunchE' ? f.stateTime / f.stateDuration : undefined,
       oceanorSharkActive: f.stance === 'oceanor' && f.state === 'oceanorSkillQ',
       chronosTimeStopActive: f.stance === 'chronos' && eng.pvpSync.remoteDomainSlow < 0.9,
-      hasDualRevolver: f.stance === 'denrai' && f.state === 'denraiHighNoon',
+      highNoonAim: f.denraiHighNoonPoint,
       staffPlanted: f.stance === 'aether' && f.state === 'aetherStormQ',
       windPrimed: f.stance === 'kazetsu' && (f.state === 'kazetsuSkillQ' || f.state === 'kazetsuStormSlash'),
       gnyxStageActive: f.stance === 'gnyx' && f.state === 'gnyxSkillQ',

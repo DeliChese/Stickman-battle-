@@ -1,7 +1,7 @@
 # Stickman Battle — System Map for AI (v0.2.0)
 
 > Compact architectural router. Pair with [`docs/AI_CODE_INDEX.md`](docs/AI_CODE_INDEX.md) for hot line numbers and [`AGENTS.md`](AGENTS.md) for 4-Scale rules.
-> **Live Truth:** **30 heroes** · **21 Bestiary** · **8 maps / 135 stages** (`5×15` classic + Map 6–8, 20/map) · **3×10** Expedition · **68 gears / 15 runes / 4 Rainbow Cards** · Full `vi`/`en` i18n · `+20 Smart AI`.
+> 30 heroes · 8 maps / 135 stages. Visual standards in docs/ART_DIRECTION.md. Select one route via SKILL.md.
 
 ## 1. Domain Entry Points (Jump Directly Here)
 
@@ -17,7 +17,7 @@
 | **Modes, Maps & Hazards** | `src/config/balanceRules.ts`, `src/game/features/{campaignMode, campaignJourney, expansionAndExpeditionRuntime, expeditionMode, eliteBattle, waveSpawner, stageTerrain, naturalHazards, voidTowerHazard}.ts` |
 | **Progression, Armory & Save** | `src/game/features/{heroTierSystem, heroProgression, heroCircuitGrid, gearCatalog, gearEngine, relicsAndSave, rewardSystem, soloParty, storyCatalog, storyProgress}.ts` |
 | **HUD, Telemetry & Minimap** | `src/game/features/{engineHudEmitter, hudDefaults, heroSkillHints, heroStatusPills, minimap, trainingTelemetry, matchSummary, frameTiming}.ts` |
-| **Render, Rig, VFX & Audio** | `src/game/{rig.ts, arena.ts, vfx.ts, audio.ts}`, `src/game/rig/*`, `src/game/render/*`, `src/game/audio/*`, `src/styles/01..09*.css` |
+| **Render, Rig, VFX & Audio** | `src/game/{rig.ts, arena.ts, vfx.ts, audio.ts}`, `src/game/rig/*`, `src/game/render/*`, `src/game/audio/*`, `src/styles/01..08*.css` |
 | **PvP / Co-op / LAN Server** | `src/game/features/{localPvpSessionRuntime, localPvpHitAndVisuals, localPvpRewards, localPvpVfx, pvpHeroBridge, coopLanRuntime, duelAi, duelOpponentUpdater}.ts`, `server/{localPvpPlugin, coopLanPlugin, playerAccountsPlugin}.mjs` |
 
 ## 2. Automation & Quality Tooling (`scripts/`)
@@ -31,8 +31,8 @@
 | `npm run check:docs` | `scripts/checkDocsSync.mjs` | Verify 100+ live runtime-vs-docs invariants & skill index |
 | `npm run bench:workflow` | `scripts/benchmarkWorkflow.mjs` | Benchmark v0.1.0 vs v0.2.0 docs tokens, i18n, AI & CLI efficiency |
 
-## 3. Creative & Reference Docs (Vietnamese Preserved)
+## 3. Creative & Reference Docs
 
-- **Design & Lore (Vietnamese):** `GAME_DESIGN_DOC.md`, `docs/LORE_AND_WORLD.md`, `docs/ART_DIRECTION.md`
+- **Design & Lore (Vietnamese):** `GAME_DESIGN_DOC.md`, `docs/LORE_AND_WORLD.md`
 - **Auto-Synced Reference Tables:** `docs/HERO_ROSTER_REFERENCE.md`, `HERO_AND_GEAR_FULL_REFERENCE.md`, `docs/ENEMY_AND_BOSS_CODEX.md`, `docs/GAME_ARCHITECTURE_SPEC.md`
 - **Workflow Evaluation Report:** `docs/WORKFLOW_BENCHMARK_V0_2.md`

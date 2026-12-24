@@ -11,6 +11,8 @@ interface TrainingTelemetryCardProps {
 export function TrainingTelemetryCard({ telemetry, onReset }: TrainingTelemetryCardProps) {
   const [collapsed, setCollapsed] = useState(false);
   const { locale, t, tx, tr } = useI18n();
+  const bucketLabel = (bucket: TrainingTelemetrySnapshot['buckets'][number]) =>
+    bucket.key === 'other' ? tr('Khác', 'Other') : tx(bucket.label);
   const numFmt = locale === 'en' ? 'en-US' : 'vi-VN';
 
   return (
@@ -95,7 +97,7 @@ export function TrainingTelemetryCard({ telemetry, onReset }: TrainingTelemetryC
                       width: `${bucket.sharePct}%`,
                       background: bucket.color,
                     }}
-                    title={`${tx(bucket.label)}: ${bucket.damage.toLocaleString(numFmt)} (${bucket.sharePct}%)`}
+                    title={`${bucketLabel(bucket)}: ${bucket.damage.toLocaleString(numFmt)} (${bucket.sharePct}%)`}
                   />
                 ) : null
               )
@@ -108,7 +110,7 @@ export function TrainingTelemetryCard({ telemetry, onReset }: TrainingTelemetryC
             {telemetry.buckets.map((bucket) => (
               <div key={bucket.key} className="training-dps-legend-item">
                 <span className="training-dps-dot" style={{ background: bucket.color }} />
-                <span className="training-dps-legend-label">{tx(bucket.label)}</span>
+                <span className="training-dps-legend-label">{bucketLabel(bucket)}</span>
                 <b>{bucket.sharePct}%</b>
               </div>
             ))}

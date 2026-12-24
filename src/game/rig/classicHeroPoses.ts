@@ -1,3 +1,4 @@
+import { DENRAI_Q } from '../heroes/denrai';
 import type { BonePose, FighterState } from '../types';
 import {
   AIR_ATTACK_1_FRAMES,
@@ -218,7 +219,7 @@ export function evaluateClassicHeroPose(
       return sampleKeyframes(DENRAI_TOSS_COIN, norm);
     case 'denraiHighNoon': {
       // Phase 1 (0..0.72): Farther backward gunslinger leap firing Dual Revolvers alternating Left & Right!
-      if (norm < 0.72) {
+      if (norm < DENRAI_Q.recovery) {
         const alt = Math.sin(animClock * 42) * 0.16;
         return {
           hipY: -4,
@@ -238,7 +239,7 @@ export function evaluateClassicHeroPose(
         };
       }
       // Phase 2 (0.72..1.0): Stylish Backward Somersault (Lộn Ngược Về Sau) while holstering 1 gun!
-      const flipT = clamp((norm - 0.72) / 0.28, 0, 1);
+      const flipT = clamp((norm - DENRAI_Q.recovery) / (1 - DENRAI_Q.recovery), 0, 1);
       const flipAngle = -flipT * Math.PI * 2; // Full clean 360° backward flip!
       const tuck = Math.sin(flipT * Math.PI);
       return {

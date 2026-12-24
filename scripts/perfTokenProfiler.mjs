@@ -175,6 +175,10 @@ export async function benchmarkRenderLoop(options = {}) {
       game.step(1 / 60, draw);
     }
 
+    if (options.highNoon) {
+      const dummy = game.enemies[0];
+      game.startDenraiHighNoon(game.player, { x: dummy.x, y: dummy.y - 50 });
+    }
     hudEmits = 0;
     const heapBefore = process.memoryUsage().heapUsed;
     const samples = new Array(frames);
@@ -182,6 +186,9 @@ export async function benchmarkRenderLoop(options = {}) {
       const t0 = performance.now();
       game.step(1 / 60, draw);
       samples[i] = performance.now() - t0;
+    }
+    if (options.highNoon && game.player.denraiHighNoonShotsFired !== 12) {
+      throw new Error('Benchmark missed High Noon shots');
     }
     const heapAfter = process.memoryUsage().heapUsed;
     const stats = computeFrameStats(samples);
@@ -261,6 +268,8 @@ export async function runLiveBenchmarkSuite(options = {}) {
   const renderOnly = Boolean(options.renderOnly);
 
   const renderResults = [
+    await benchmarkRenderLoop({ scenario: 'render (Denrai)', leader: 'denrai', reserve: null }),
+    await benchmarkRenderLoop({ scenario: 'render (High Noon)', leader: 'denrai', reserve: null, highNoon: true, frames: 120 }),
     await benchmarkRenderLoop({
       scenario: 'sim-only (kazetsu solo)',
       leader: 'kazetsu',

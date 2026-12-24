@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n/i18n';
 import type { StickmanGameEngine } from '../../engine';
 import type { Fighter } from '../../engineTypes';
 import { ENEMY_ATTACKS, PLAYER_ATTACKS } from '../../attacks';
@@ -23,8 +24,8 @@ export function tickAttackState(eng: StickmanGameEngine, f: Fighter, dt: number)
   if (spec.state === 'denraiHighNoon') {
     f.vx *= Math.pow(0.972, dt * 60);
     const norm = f.stateTime / Math.max(0.01, f.stateDuration);
-    if (norm >= 0.16 && f.denraiHighNoonShotsFired < DENRAI_Q.shots) {
-      const shotWindow = (norm - 0.16) / 0.56;
+    if (norm >= DENRAI_Q.fireStart && f.denraiHighNoonShotsFired < DENRAI_Q.shots) {
+      const shotWindow = (norm - DENRAI_Q.fireStart) / DENRAI_Q.fireWindow;
       const expectedShots = Math.min(DENRAI_Q.shots, Math.floor(shotWindow * DENRAI_Q.shots) + 1);
       while (f.denraiHighNoonShotsFired < expectedShots) {
         const idx = f.denraiHighNoonShotsFired;
@@ -41,7 +42,7 @@ export function tickAttackState(eng: StickmanGameEngine, f: Fighter, dt: number)
         if (!point) continue;
         const path = eng.getDenraiHighNoonPath(f, point, idx % 2 === 0);
         eng.vfx.spawnBlinkBeam(path.from.x, path.from.y, path.to.x, path.to.y,
-          idx % 2 === 0 ? 0xf59e0b : 0xfbbf24, 0xfef9c3);
+          f.palette.slashMid, f.palette.slashCore, { index: idx, scale: vfxScale, brass: f.palette.slashOuter });
         const targets = f.isPlayer ? eng.targetableEnemies() : eng.getEnemyAttackTargets();
         for (const target of targets) {
           if (target.hp <= 0 || target.killed || target.state === 'death') continue;
@@ -53,7 +54,7 @@ export function tickAttackState(eng: StickmanGameEngine, f: Fighter, dt: number)
         }
       }
     }
-    if (norm >= 0.72 && norm < 0.76 && !f.denraiCoinTossed) {
+    if (norm >= DENRAI_Q.recovery && norm < 0.76 && !f.denraiCoinTossed) {
       // Trigger crisp backflip hop & holster flourish!
       f.denraiCoinTossed = true;
       f.vy = Math.min(f.vy, -240);
@@ -61,8 +62,8 @@ export function tickAttackState(eng: StickmanGameEngine, f: Fighter, dt: number)
       eng.targetCamTilt = 0;
       sound.playDash(true);
       if (eng.showFighterMovementVfx(f)) {
-        eng.vfx.spawnAfterimage(f.joints, 0xf59e0b, f.scale);
-        eng.vfx.spawnFloatingText(f.x, f.y - 108, 'LỘN NGƯỢC CẤT SÚNG!', 0xfef08a, 17);
+        eng.vfx.spawnAfterimage(f.joints, f.palette.slashMid, f.scale);
+        eng.vfx.spawnFloatingText(f.x, f.y - 108, tr('LỘN NGƯỢC CẤT SÚNG!', 'BACKFLIP HOLSTER!'), 0xfef08a, 17);
       }
     }
     if (norm >= 0.88) {

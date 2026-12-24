@@ -99,7 +99,7 @@ function extractDirectImports(filePath) {
 }
 
 function collectProjectSourceFiles(rootDir, includeDocs = false) {
-  const roots = includeDocs ? ['src', 'tests', 'scripts', 'server', 'docs'] : ['src', 'tests', 'scripts', 'server'];
+  const roots = includeDocs ? ['src', 'tests', 'scripts', 'server', 'docs', '.agents/skills'] : ['src', 'tests', 'scripts', 'server'];
   const out = [];
   const walk = (dir) => {
     if (!fs.existsSync(dir)) return;
@@ -292,7 +292,7 @@ export function resolveAffectedTests(changedRelFiles, rootDir = ROOT, options = 
       continue;
     }
 
-    if (DOC_SYNC_FILES.has(rel) || rel.startsWith('src/data/')) {
+    if (DOC_SYNC_FILES.has(rel) || rel.startsWith('src/data/') || rel.startsWith('.agents/skills/') || rel.startsWith('docs/')) {
       selected.add(path.join(rootDir, 'tests', 'docsSync.test.mjs'));
       selected.add(path.join(rootDir, 'tests', 'tokenOptimization.test.mjs'));
     }

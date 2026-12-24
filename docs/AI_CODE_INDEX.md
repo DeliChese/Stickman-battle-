@@ -21,4 +21,4 @@ L822 Public Lobby & UI Controls · L837 EconomyState facade & Progression method
 `01-base-and-lobby.css` (344L) · `02-combat-hud.css` (576L) · `03-hero-vault.css` (810L) · `04-armory-and-shop.css` (1056L) · `05-pvp-and-expedition.css` (1575L) · `06-campaign-and-radial-armory.css` (681L) · `06b-radial-armory.css` (1608L) · `07-bestiary-and-cinematics.css` (1137L) · `08-progression-coop-and-charts.css` (1194L)
 
 ## 4. Largest Files (Skip Full Reads)
-`src/game/engine.ts` (3129L/146.6KB) · `src/data/attacks/wave2Heroes.json` (2155L/46KB) · `src/data/attacks/coreHeroes.json` (2064L/44.8KB) · `src/game/features/heroCircuitGrid.ts` (2046L/65KB) · `src/game/vfx.ts` (2006L/64.3KB)
+`src/game/engine.ts` (3129L/149.7KB) · `src/data/attacks/wave2Heroes.json` (2155L/48.1KB) · `src/data/attacks/coreHeroes.json` (2064L/46.8KB) · `src/game/features/heroCircuitGrid.ts` (2046L/67KB) · `src/game/vfx.ts` (2011L/66.5KB)

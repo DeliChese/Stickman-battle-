@@ -5,6 +5,8 @@ description: Studio pipeline for adding gameplay modes, progression systems, UI 
 
 # Add Feature / Refactor System (Scale: Medium–Large)
 
+For visuals use the matching SKILL.md route and docs/VISUAL_ACCEPTANCE.md.
+
 ## 1. Scope & Impact Check
 - For core gameplay/mode additions, apply `game-director` (Core Pillars, scope check) and `balance-and-audit` (if touching Gold/Emeralds/Gacha/combat math).
 - Verify target flow against `GAME_DESIGN_DOC.md` and `docs/GAME_ARCHITECTURE_SPEC.md`.

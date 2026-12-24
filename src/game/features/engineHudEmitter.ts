@@ -1,3 +1,4 @@
+import { denraiReloadProgress } from '../heroes/denrai';
 import { partyHud } from './soloParty';
 import type { StickmanGameEngine } from '../engine';
 import { HeroHudLazyReaders, buildActiveHeroHud } from './heroHudRegistry';
@@ -44,6 +45,7 @@ export function hudRt_buildLazyHeroHudReaders(eng: StickmanGameEngine) : HeroHud
         denraiAmmo: eng.denraiAmmo,
         denraiMaxAmmo: eng.denraiMaxAmmo,
         denraiReloading: eng.denraiReloadTimer > 0,
+        denraiReloadProgress: denraiReloadProgress(eng.denraiReloadTimer, eng.stats.cooldownMult),
         denraiStealthTimer: Number(eng.denraiStealthTimer.toFixed(1)),
         denraiFocusTimer: Number(eng.denraiFocusTimer.toFixed(1)),
         denraiCoinActive: coinInfo !== null,

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/i18n';
 import type { AttackSpec } from '../attacks';
 import { PLAYER_ATTACKS } from '../attacks';
 import type { Fighter, RevolverBullet, TossedCoin } from '../engineTypes';
@@ -10,6 +11,7 @@ export const DENRAI_REVOLVER = {
   speed: 1620,
   lifetime: 0.85,
   shotDamage: 22,
+  reloadSeconds: 0.78,
   lastShotMultiplier: 1.2,
 };
 
@@ -21,6 +23,10 @@ export const DENRAI_Q = {
   bodyRadius: 55,
   headRadius: 12,
   shots: 12,
+  fireStart: 0.16,
+  fireWindow: 0.56,
+  recovery: 0.72,
+  holster: 0.8,
   botShotDamage: 13,
 };
 
@@ -117,13 +123,18 @@ export interface DenraiCombatHost {
   pushEvent(kind: string, label: string): void;
 }
 
+export function denraiReloadProgress(remaining: number, cooldownMult: number) {
+  if (remaining <= 0) return undefined;
+  return Math.max(0, 1 - remaining / Math.max(0.01, DENRAI_REVOLVER.reloadSeconds * cooldownMult));
+}
+
 export function startDenraiReloadAction(host: DenraiCombatHost): void {
   if (host.denraiReloadTimer > 0) return;
-  host.denraiReloadTimer = 0.78 * host.cooldownMult;
+  host.denraiReloadTimer = DENRAI_REVOLVER.reloadSeconds * host.cooldownMult;
   host.player.state = 'denraiReload';
   host.player.stateTime = 0;
   host.player.stateDuration = host.denraiReloadTimer;
-  host.spawnFloatingText(host.player.x, host.player.y - 102, 'RELOADING...', 0xfde68a, 17);
+  host.spawnFloatingText(host.player.x, host.player.y - 102, tr('NẠP ĐẠN...', 'RELOADING...'), 0xfde68a, 17);
 }
 
 export function fireDenraiShotAction(host: DenraiCombatHost, f: Fighter, isAerial: boolean): void {

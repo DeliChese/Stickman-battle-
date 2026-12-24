@@ -5,6 +5,8 @@ description: End-to-end studio pipeline to design, rig, program Smart AI, spawn,
 
 # Add Enemy or Boss Pipeline (Scale: Large)
 
+For visuals use the matching SKILL.md route and docs/VISUAL_ACCEPTANCE.md.
+
 ## 1. Tactical Design & Balance (`game-director` + `balance-and-audit`)
 - Define clear tactical role (Common / Advanced / Boss) without duplicating existing Bestiary archetypes.
 - Lock base stats (`hp`, `atk`, `armor`, `magicArmor`, speed, range) and readable Gold `✦` / Red `⚠` telegraphs.

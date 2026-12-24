@@ -1,0 +1,88 @@
+/* Brass & Thunder. Magazine state comes from the Denrai HUD reader. */
+.combat-hud[data-hero="denrai"] {
+  --brass: #f5a623;
+  --ivory: #fff3d6;
+  --steel: #55949c;
+  --gunmetal: #102d38;
+}
+
+.combat-hud[data-hero="denrai"] .ammo-chamber {
+  position: relative;
+  gap: 5px;
+  padding: 5px 13px 6px 8px;
+  border: 1px solid #b77935;
+  border-left: 3px solid var(--brass);
+  border-radius: 3px 13px 3px 3px;
+  background: linear-gradient(109deg, #22505b, #102d38 42%, #0b1720 43%);
+  box-shadow: inset 0 1px #a4e7ef40, 0 3px 9px #03070f60;
+}
+.ammo-chamber .denrai-cylinder {
+  width: 22px;
+  height: 22px;
+  color: var(--ivory);
+  margin-right: 2px;
+}
+.combat-hud[data-hero="denrai"] .bullet-pip {
+  width: 10px;
+  height: 19px;
+  border-radius: 5px 5px 1px 1px;
+  background: #051218;
+  border: 1px solid #41606b;
+  transition: border-color 100ms;
+}
+.combat-hud[data-hero="denrai"] .bullet-pip.loaded {
+  border-color: #f6c373;
+  background: linear-gradient(transparent 32%, #66330f 33% 40%, transparent 41% 78%, #66330f 79% 87%, transparent 88%),
+    linear-gradient(90deg, #b77935, var(--ivory) 32%, var(--brass) 73%, #91452f);
+  box-shadow: 0 0 5px #f5a62338;
+}
+.combat-hud[data-hero="denrai"] .bullet-pip.last-crit {
+  position: relative;
+  background: var(--ivory);
+  box-shadow: 0 0 8px var(--brass);
+}
+.ammo-chamber .denrai-cylinder ~ .last-crit::after {
+  content: "";
+  position: absolute;
+  inset: 5px 1px;
+  transform: rotate(45deg);
+  background: #91452f;
+}
+.ammo-chamber .reload-track {
+  position: absolute;
+  height: 2px;
+  inset: auto 0 0;
+  background: var(--ivory);
+  transform-origin: left;
+}
+.combat-hud[data-hero="denrai"] .coin-gauge-box {
+  max-width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(110deg, var(--gunmetal), #09131cf5);
+}
+.combat-hud[data-hero="denrai"] .coin-gauge-track {
+  background-image: repeating-linear-gradient(115deg, transparent 0 5px, #1407125c 5px 8px),
+    linear-gradient(90deg, #be2649 15.55%, #b77935 15.55% 40%, #1dba84 40% 60%, #b77935 60% 84.45%, #be2649 84.45%);
+}
+.combat-hud[data-hero="denrai"] .coin-gauge-needle { box-shadow: 0 0 0 2px #061b21; }
+.combat-hud .skill-card.denrai-q {
+  color: var(--steel);
+  background: linear-gradient(130deg, var(--gunmetal), #0b121e);
+}
+.combat-hud .skill-card.denrai-q.ready-ult {
+  color: var(--ivory);
+  border-color: var(--brass);
+  box-shadow: inset 0 0 13px #f5a62336, 0 0 8px #f5a62335;
+  background: radial-gradient(ellipse, #835224, #251b19 72%);
+}
+.combat-hud .denrai-q .denrai-cylinder { width: 23px; height: 23px; }
+.combat-hud .denrai-q:focus-visible { outline: 2px solid var(--ivory); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ammo-chamber[data-reloading="true"] .denrai-cylinder,
+  .ammo-chamber .reload-track { transition: transform 65ms linear; }
+  .combat-hud .denrai-q.ready-ult .denrai-cylinder { animation: denrai-cock 340ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ammo-chamber .denrai-cylinder { transform: none !important; }
+}
+@keyframes denrai-cock { from { transform: rotate(-60deg); } to { transform: rotate(0); } }

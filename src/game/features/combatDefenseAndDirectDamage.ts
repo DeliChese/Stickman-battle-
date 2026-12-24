@@ -557,7 +557,10 @@ export function cmbDef_applyDirectDamage(eng: StickmanGameEngine, attacker: Figh
   target.flashTimer = 0.1;
 
   const dir: 1 | -1 = target.x >= attacker.x ? 1 : -1;
-  eng.vfx.spawnImpact(target.x, target.y - 52 * target.scale, dir, attacker.palette, heavy, eng.stats.vfxScale);
+  const highNoon = attacker.currentAttack?.state === 'denraiHighNoon';
+  if (!highNoon || traitAdjusted > 0) {
+    eng.vfx.spawnImpact(target.x, target.y - 52 * target.scale, dir, attacker.palette, heavy, eng.stats.vfxScale, highNoon);
+  }
   sound.playHit(heavy);
   cmbDef_spawnDamageNumber(eng, target.x, target.y - 94 * target.scale, finalDmg.dmg, {
     kind: 'physical',

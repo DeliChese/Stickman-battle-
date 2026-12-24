@@ -1,3 +1,4 @@
+import { drawHighNoonTrace, drawCylinderSight, type HighNoonTrace } from './render/denraiEffects';
 import { battleRandom } from './features/duelRandom';
 import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { FighterPalette, SkeletonJoints, Vec2 } from './types';
@@ -103,7 +104,8 @@ interface GroundShard {
   edgeColor: number;
 }
 
-interface BlinkBeam {
+export interface BlinkBeam {
+  highNoon?: HighNoonTrace;
   x1: number;
   y1: number;
   x2: number;
@@ -181,6 +183,8 @@ export interface RenderableLockOn {
   x: number;
   y: number;
   progress: number; // 0..1 shrinking crosshair
+  shots: number;
+  palette: FighterPalette;
 }
 
 export interface RenderableChain {
@@ -375,8 +379,11 @@ export class VfxManager {
     this.dynamicGfx.clear();
   }
 
-  public spawnBlinkBeam(x1: number, y1: number, x2: number, y2: number, color = 0xf43f5e, coreColor = 0xfff1f2): void {
-    this.blinkBeams.push({ x1, y1, x2, y2, color, coreColor, life: 0, maxLife: 0.24 });
+  public spawnBlinkBeam(
+    x1: number, y1: number, x2: number, y2: number,
+    color = 0xf43f5e, coreColor = 0xfff1f2, highNoon?: HighNoonTrace,
+  ): void {
+    this.blinkBeams.push({ x1, y1, x2, y2, color, coreColor, highNoon, life: 0, maxLife: highNoon ? 0.145 : 0.24 });
     if (this.mirrorEnabled && this.onMirrorVfx) {
       this.onMirrorVfx({
         kind: 'beam',
@@ -690,18 +697,7 @@ export class VfxManager {
     }
 
     // 7. Denrai High Noon Lock-On Crosshairs!
-    for (const lk of lockOns) {
-      const r = 46 - lk.progress * 20;
-      const rot = lk.progress * Math.PI * 1.2;
-      g.circle(lk.x, lk.y, r).stroke({ width: 3, color: 0xf59e0b, alpha: 0.92 });
-      g.circle(lk.x, lk.y, r * 0.45).stroke({ width: 2, color: 0xfef08a, alpha: 0.85 });
-      for (let k = 0; k < 4; k++) {
-        const a = rot + (k * Math.PI) / 2;
-        g.moveTo(lk.x + Math.cos(a) * (r - 8), lk.y + Math.sin(a) * (r - 8))
-          .lineTo(lk.x + Math.cos(a) * (r + 12), lk.y + Math.sin(a) * (r + 12))
-          .stroke({ width: 3.2, color: 0xfef08a, alpha: 0.98 });
-      }
-    }
+    for (const lk of lockOns) drawCylinderSight(g, lk);
 
     // 8. ChinD Conical Radar Sweep (Skill E — NO auto-aim assist!)
     if (radar) {
@@ -1222,47 +1218,52 @@ export class VfxManager {
     facing: 1 | -1,
     palette: FighterPalette,
     heavy: boolean,
-    vfxScale = 1
+    vfxScale = 1,
+    highNoon = false,
   ): void {
+    const size = highNoon ? 0.42 * vfxScale : vfxScale;
     this.starbursts.push({
       x,
       y,
-      radius: (heavy ? 78 : 44) * vfxScale,
+      radius: (heavy ? 78 : 44) * size,
       spikes: heavy ? 12 : 8,
       rotation: battleRandom() * Math.PI,
       life: 0,
-      maxLife: heavy ? 0.22 : 0.14,
+      maxLife: highNoon ? 0.11 : heavy ? 0.22 : 0.14,
       outerColor: palette.slashMid,
       coreColor: palette.slashCore,
     });
     if (heavy) {
-      this.spawnImpactFlareAsset(x, y, palette.slashMid, 0.24 * vfxScale);
+      this.spawnImpactFlareAsset(x, y, palette.slashMid, 0.24 * size);
     }
 
     this.rings.push({
       x,
       y,
       radius: 10,
-      maxRadius: (heavy ? 135 : 70) * vfxScale,
+      maxRadius: (heavy ? 135 : 70) * size,
       life: 0,
       maxLife: heavy ? 0.28 : 0.19,
       color: heavy ? palette.slashMid : palette.slashCore,
-      width: heavy ? 6 : 3.5,
+      width: highNoon ? 2 : heavy ? 6 : 3.5,
       scaleY: 1,
     });
 
     const count = Math.round((heavy ? 28 : 14) * vfxScale);
     for (let i = 0; i < count; i++) {
-      const spread = (battleRandom() - 0.5) * 2.1;
+      // Consume the same four random samples per shard on both duel peers.
+      const spread = (battleRandom() - 0.5) * (highNoon ? 1.55 : 2.1);
       const speed = (heavy ? 320 : 190) + battleRandom() * 380;
+      const sizeRoll = battleRandom(), lifeRoll = battleRandom();
+      if (highNoon && i >= Math.min(12, Math.round(10 * vfxScale))) continue;
       this.particles.push({
         x,
         y,
         vx: Math.cos(spread) * speed * facing,
         vy: Math.sin(spread) * speed - 70,
-        size: (heavy ? 4 : 2.5) + battleRandom() * 3,
+        size: (highNoon ? 1.3 : heavy ? 4 : 2.5) + sizeRoll * (highNoon ? 1.6 : 3),
         life: 0,
-        maxLife: 0.22 + battleRandom() * 0.28,
+        maxLife: highNoon ? 0.08 + lifeRoll * 0.1 : 0.22 + lifeRoll * 0.28,
         color: i % 3 === 0 ? palette.slashCore : i % 2 === 0 ? palette.slashMid : palette.slashOuter,
         gravity: 520,
         drag: 0.93,
@@ -1850,6 +1851,10 @@ export class VfxManager {
 
     // 8. Blink Teleport Lightning Beams (Alkone!)
     for (const b of this.blinkBeams) {
+      if (b.highNoon) {
+        drawHighNoonTrace(g, b, b.highNoon);
+        continue;
+      }
       const alpha = Math.max(0, 1 - b.life / b.maxLife);
       g.moveTo(b.x1, b.y1).lineTo(b.x2, b.y2).stroke({
         width: 14 * alpha,

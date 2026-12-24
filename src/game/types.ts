@@ -625,6 +625,8 @@ export interface SkeletonJoints {
 }
 
 export interface FighterPalette {
+  coreShadow?: number;
+  coreHighlight?: number;
   core: number;
   outline: number;
   glow: number;
@@ -764,6 +766,7 @@ export interface SkillExtraButtonHint {
 }
 
 export interface HeroAmmoChamberHud {
+  reloadProgress?: number;
   current: number;
   max: number;
   reloading: boolean;

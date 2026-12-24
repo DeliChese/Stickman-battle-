@@ -70,6 +70,8 @@ function hydratePalette(raw: JsonHexPalette): FighterPalette {
     bladeEdge: parseHexColor(raw.bladeEdge, 0xe0f2fe),
     bladeHilt: parseHexColor(raw.bladeHilt, 0x334155),
   };
+  if (raw.coreShadow !== undefined) palette.coreShadow = parseHexColor(raw.coreShadow, palette.core);
+  if (raw.coreHighlight !== undefined) palette.coreHighlight = parseHexColor(raw.coreHighlight, palette.core);
   if (raw.scarfPrimary !== undefined) {
     palette.scarfPrimary = parseHexColor(raw.scarfPrimary);
   }

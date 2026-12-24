@@ -69,12 +69,13 @@ export interface BuildHeroRenderParams {
   energyAura?: number;
   vfxIntensity?: number;
   attackProgress?: number;
+  previewVariant?: number;
   boeshokoCharged?: boolean;
 }
 
 /**
  * Produces the exact FighterRenderer.render(...) options object used by the live Lobby & Engine
- * so all 17 heroes render 100% identically in cutscenes and hero reveal frames.
+ * so all heroes render 100% identically in cutscenes and hero reveal frames.
  */
 export function buildHeroRenderOptions(heroId: CharacterId, params: BuildHeroRenderParams) {
   const char = CHARACTER_DEFINITIONS[heroId];
@@ -102,6 +103,7 @@ export function buildHeroRenderOptions(heroId: CharacterId, params: BuildHeroRen
     scarfNodes: params.scarfNodes && params.scarfNodes.length >= 2 ? params.scarfNodes : undefined,
     hasCowboyHat: heroId === 'denrai',
     hasRevolver: char.weaponStyle === 'revolver',
+    previewVariant: params.previewVariant,
     gunSpinning: heroId === 'denrai' && (st === 'idle' || st === 'denraiReload'),
     spineEntityId: heroId,
     sonLamHero: isSonLam(heroId) ? heroId : undefined,

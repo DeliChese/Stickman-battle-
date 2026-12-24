@@ -9,7 +9,7 @@ import {
 } from '../types';
 import { HeroStatusPillSource } from './heroStatusPills';
 import { hasCombatResolve } from './combatResolve';
-import { tx } from '../../i18n/i18n';
+import { tr, tx } from '../../i18n/i18n';
 
 export interface HeroSkillHintSource extends HeroStatusPillSource {
   moutteLockRemaining?: number;
@@ -26,6 +26,7 @@ export interface HeroSkillHintSource extends HeroStatusPillSource {
   denraiAmmo: number;
   denraiMaxAmmo: number;
   denraiReloading: boolean;
+  denraiReloadProgress?: number;
   denraiCoinActive: boolean;
   denraiCoinAngleDeg: number;
   denraiCoinZone: CoinZone;
@@ -739,7 +740,9 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
           current: s.denraiAmmo,
           max: s.denraiMaxAmmo,
           reloading: s.denraiReloading,
-          label: s.denraiReloading ? 'RELOADING...' : `Ổ ĐẠN ${s.denraiAmmo}/6`,
+          reloadProgress: s.denraiReloadProgress,
+          label: s.denraiReloading ? tr('NẠP ĐẠN', 'RELOADING') :
+            `${tr('Ổ ĐẠN', 'AMMO')} ${s.denraiAmmo}/${s.denraiMaxAmmo}`,
           highlightLastCrit: s.denraiAmmo === 1,
         }
       : s.characterId === 'enader' && !s.enaderSniperActive

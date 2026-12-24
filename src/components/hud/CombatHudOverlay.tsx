@@ -1,5 +1,5 @@
 import { GoldAmount } from '../GoldAmount';
-import type { MutableRefObject, RefObject } from 'react';
+import { memo, type MutableRefObject, type RefObject } from 'react';
 import {
   Crosshair,
   Eye,
@@ -33,6 +33,21 @@ import { NewHeroStatusPills } from '../NewHeroStatusPills';
 import { StyleRankHud } from '../StyleRankHud';
 import { TrainingTelemetryCard } from './TrainingTelemetryCard';
 import '../storyDialogue.css';
+import './denraiHud.css';
+
+const Cylinder = memo(function Cylinder({ progress = 0 }: { progress?: number }) {
+  return (
+    <svg aria-hidden="true" className="denrai-cylinder" viewBox="0 0 32 32" fill="none"
+      style={{ transform: `rotate(${progress * 360}deg)` }}>
+      <circle cx="16" cy="16" r="14.5" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="16" cy="16" r="2.3" fill="currentColor" />
+      {[0, 60, 120, 180, 240, 300].map(angle => (
+        <circle key={angle} transform={`rotate(${angle} 16 16)`} cx="16" cy="7" r="3.1"
+          stroke="currentColor" strokeWidth="1.6" />
+      ))}
+    </svg>
+  );
+});
 
 const EXTRA_SKILL_ICONS: Record<SkillExtraIcon, typeof Flame> = {
   shield: Shield,
@@ -70,21 +85,23 @@ export function CombatHudOverlay({
   onToggleMatchInspector,
   onOpenMatchInspector,
 }: CombatHudOverlayProps) {
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
+  const brass = hud.characterId === 'denrai';
+  const qLocked = hud.skillLockActive && hud.lockedSkills.includes('Q');
   const { skillHint } = hud;
   const isDenrai = hud.characterId === 'denrai' || hud.characterId === 'veldris';
   const isAether = hud.characterId === 'aether';
   const isAberrantTheme = skillHint.hudThemeVariant === 'aberrant';
   const hpPct = Math.max(0, Math.min(100, (hud.playerHp / hud.playerMaxHp) * 100));
   const energyPct = Math.max(0, Math.min(100, (hud.energy / hud.maxEnergy) * 100));
-  const ultReady = skillHint.ultReady;
+  const ultReady = skillHint.ultReady && !(brass && qLocked);
   const atkCdPct =
     hud.attackCooldown > 0 && hud.attackMaxCooldown > 0
       ? Math.min(100, (hud.attackCooldown / hud.attackMaxCooldown) * 100)
       : 0;
 
   return (
-    <div className="hud-layer combat-hud" data-mode={hud.mode}>
+    <div className="hud-layer combat-hud" data-mode={hud.mode} data-hero={hud.characterId}>
       <div className="hud-top">
         <div className="vitals-column">
           <div
@@ -135,7 +152,7 @@ export function CombatHudOverlay({
               </span>
               <span className="souls-tag"><GoldAmount>{hud.souls}</GoldAmount></span>
               <span style={{ color: ultReady ? '#fde047' : '#7dd3fc' }}>
-                {ultReady ? 'Q SẴN SÀNG' : `NL ${hud.energy}%`}
+                {brass && qLocked ? tr('Q KHÓA', 'Q LOCKED') : ultReady ? tr('Q SẴN SÀNG', 'Q READY') : `${tr('NL', 'EN')} ${hud.energy}%`}
               </span>
             </div>
             {hud.voidMaxLives > 0 && (
@@ -266,7 +283,8 @@ export function CombatHudOverlay({
             </div>
           )}
           {skillHint.ammoChamber && (
-            <div className="ammo-chamber font-display">
+            <div className="ammo-chamber font-display" data-reloading={skillHint.ammoChamber.reloading}>
+              {brass && <Cylinder progress={skillHint.ammoChamber.reloadProgress} />}
               <span style={{ fontSize: 11, color: '#fde68a', marginRight: 4 }}>
                 {skillHint.ammoChamber.label}
               </span>
@@ -278,6 +296,9 @@ export function CombatHudOverlay({
                   }`}
                 />
               ))}
+              {brass && skillHint.ammoChamber.reloadProgress !== undefined && (
+                <span className="reload-track" style={{ transform: `scaleX(${skillHint.ammoChamber.reloadProgress})` }} />
+              )}
             </div>
           )}
 
@@ -303,10 +324,10 @@ export function CombatHudOverlay({
                   }}
                 >
                   {skillHint.coinGauge.zone === 'perfect'
-                    ? '★ GÓC CHUẨN · ĐẠN ĐỘC'
+                    ? tr('★ GÓC CHUẨN · ĐẠN ĐỘC', '★ PERFECT · POISON')
                     : skillHint.coinGauge.zone === 'danger'
-                    ? '⚠ GÓC PHẢN · TỰ TRÚNG'
-                    : '↗ LỆCH GÓC'}
+                    ? tr('⚠ GÓC PHẢN · TỰ TRÚNG', '⚠ RICOCHET · SELF HIT')
+                    : tr('↗ LỆCH GÓC', '↗ DEFLECT')}
                 </span>
                 <span style={{ color: '#e2e8f0' }}>{skillHint.coinGauge.angleDeg}°</span>
               </div>
@@ -317,11 +338,11 @@ export function CombatHudOverlay({
                 />
               </div>
               <div className="coin-gauge-legend">
-                <span style={{ color: '#fb7185' }}>Tự phản</span>
-                <span style={{ color: '#fbbf24' }}>Lệch</span>
-                <span style={{ color: '#4ade80' }}>★ Độc +25%</span>
-                <span style={{ color: '#fbbf24' }}>Lệch</span>
-                <span style={{ color: '#fb7185' }}>Tự phản</span>
+                <span style={{ color: '#fb7185' }}>{tr('Tự phản', 'Self hit')}</span>
+                <span style={{ color: '#fbbf24' }}>{tr('Lệch', 'Deflect')}</span>
+                <span style={{ color: '#4ade80' }}>{tr('★ Độc +25%', '★ Poison +25%')}</span>
+                <span style={{ color: '#fbbf24' }}>{tr('Lệch', 'Deflect')}</span>
+                <span style={{ color: '#fb7185' }}>{tr('Tự phản', 'Self hit')}</span>
               </div>
             </div>
           )}
@@ -908,20 +929,20 @@ export function CombatHudOverlay({
           </button>
 
           <button
-            className={`skill-card ${skillHint.ultHighlight ? 'ready-ult' : ''} ${
+            className={`skill-card ${brass ? 'denrai-q' : ''} ${skillHint.ultHighlight && !(brass && qLocked) ? 'ready-ult' : ''} ${
               hud.skillLockActive && hud.lockedSkills.includes('Q') ? 'skill-locked' : ''
             }`}
             onClick={() => engineRef.current?.triggerSkillQFromUi()}
           >
             <span className="skill-key font-display">Q</span>
-            <Flame
+            {brass ? <Cylinder /> : <Flame
               size={24}
               color={skillHint.skillQIconActive ? '#fde047' : '#fb7185'}
-            />
+            />}
             <span className="skill-name font-display">{skillHint.skillQLabel}</span>
             {hud.skillLockActive && hud.lockedSkills.includes('Q') ? (
               <div className="skill-lock-overlay font-display">
-                <span>KHÓA</span>
+                <span>{tr('KHÓA', 'LOCKED')}</span>
                 <small>{hud.skillLockRemaining.toFixed(1)}s</small>
               </div>
             ) : !skillHint.skillQHideOverlay ? (

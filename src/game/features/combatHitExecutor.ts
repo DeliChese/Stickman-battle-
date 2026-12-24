@@ -699,9 +699,12 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
   }
 
   const vfxScale = attacker.isPlayer ? eng.stats.vfxScale : 1;
-  const impactX = (attacker.x + target.x) * 0.5 + dir * 14;
+  const highNoon = spec.state === 'denraiHighNoon';
+  const impactX = highNoon ? target.x : (attacker.x + target.x) * 0.5 + dir * 14;
   const impactY = target.y - 54 * target.scale;
-  eng.vfx.spawnImpact(impactX, impactY, dir, attacker.palette, spec.heavy || fromGuardBreak || rageResult.isRageCrit, vfxScale);
+  if (!highNoon || finalDmg > 0) {
+    eng.vfx.spawnImpact(impactX, impactY, dir, attacker.palette, spec.heavy || fromGuardBreak || rageResult.isRageCrit, vfxScale, highNoon);
+  }
   if (!fromGuardBreak) sound.playHit(spec.heavy || rageResult.isRageCrit);
 
   const isCritHit = rolledCrit || rageResult.isRageCrit;

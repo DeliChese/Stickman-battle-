@@ -5,6 +5,8 @@ description: End-to-end studio pipeline to design, balance, rig, localize, test,
 
 # Add Playable Hero Pipeline (Scale: Large)
 
+For visuals use the matching SKILL.md route and docs/VISUAL_ACCEPTANCE.md.
+
 ## 1. Concept & Balance Lock (`game-director` + `balance-and-audit`)
 - Check `GAME_DESIGN_DOC.md` for existing drafts; confirm unique silhouette, weapon, and resource loop (no reskins).
 - Lock Role, Tier (`B→SS`), Difficulty (`1–7★`), Lv.1 stats within Tier Power Budget (`±15` at Lv.5), Boss rules (`bossMarkScale = 0.7`, hard CC → `25%` slow), and max 1 extra key (`R`/`F`).

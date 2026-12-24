@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { battleRandom, withDuelSeed } from '../src/game/features/duelRandom.ts';
+import { CHARACTER_LIST } from '../src/game/classes.ts';
+import { computeSkeleton, evaluateTargetPose } from '../src/game/rig.ts';
+import { denraiMotion } from '../src/game/rig/denraiMotion.ts';
+import { buildActiveHeroHud } from '../src/game/features/heroHudRegistry.ts';
+import { getLocale, setLocale } from '../src/i18n/i18n.ts';
 import { sound } from '../src/game/audio.ts';
 import { StickmanGameEngine } from '../src/game/engine.ts';
 import { localPvpClient } from '../src/game/features/localPvpClient.ts';
@@ -223,4 +229,125 @@ test('PvP Denrai avoids pins while hidden and the lethal hit interrupts a runnin
     const collapseDirection = fighter.deathStyle === 'kneel_collapse' ? 1 : -1;
     assert.ok(fighter.pose.torso * collapseDirection > 1.4, 'the defeated fighter stays down');
   }
+});
+
+test('High Noon traces use alternating authoritative paths even on catch-up and whiffs', (t) => {
+  const game = training(t);
+  const p = game.player;
+  const aim = { x: p.x - 560, y: p.y - 390 };
+  const target = game.enemies[0];
+  target.invincibleTimer = 10;
+  const hp = target.hp;
+  const impact = t.mock.method(game.vfx, 'spawnImpact');
+  game.startDenraiHighNoon(p, aim);
+  const advance = norm => {
+    p.stateTime = norm * p.stateDuration;
+    game.updateAttackState(p, 1 / 60);
+  };
+  advance(0.159);
+  assert.equal(game.vfx.blinkBeams.length, 0);
+  advance(0.16);
+  assert.equal(game.vfx.blinkBeams.length, 1);
+  advance(0.71);
+  assert.equal(game.vfx.blinkBeams.length, 12);
+  for (const [i, b] of game.vfx.blinkBeams.entries()) {
+    const path = game.getDenraiHighNoonPath(p, aim, i % 2 === 0);
+    assert.equal(b.highNoon.index, i);
+    assert.deepEqual([b.x1,b.y1,b.x2,b.y2], [path.from.x,path.from.y,path.to.x,path.to.y]);
+  }
+  assert.equal(target.hp, hp);
+  assert.equal(impact.mock.calls.length, 0);
+  game.vfx.update(0.2, false);
+  assert.equal(game.vfx.blinkBeams.length, 0);
+  game.vfx.spawnBlinkBeam(1,2,3,4);
+  assert.equal(game.vfx.blinkBeams[0].highNoon, undefined);
+  game.vfx.clear();
+  assert.equal(game.vfx.blinkBeams.length, 0);
+});
+
+test('High Noon sight converges on the first shot and clears on interruption', (t) => {
+  const game = training(t);
+  const p = game.player, dummy = game.enemies[0];
+  const sightings = [];
+  t.mock.method(game.vfx, 'renderWorldEntities', (...args) => sightings.push(args[5]));
+  game.startDenraiHighNoon(p, {x: dummy.x, y: dummy.y - 50});
+  for (let i = 0; i < 26; i++) game.step(1/60, true);
+  const visible = sightings.flat();
+  assert.ok(visible.some(s => s.progress > 0 && s.progress < 1 && !s.shots));
+  assert.equal(visible.find(s => s.shots === 1)?.progress, 1);
+  p.state = 'idle';
+  p.currentAttack = null;
+  game.step(1/60, true);
+  assert.deepEqual(sightings.at(-1), []);
+});
+
+test('Denrai draw variants preserve both simulation skeletons and the other 29 palettes', () => {
+  assert.deepEqual(CHARACTER_LIST.filter(c => c.palette.coreHighlight !== undefined).map(c => c.id), ['denrai']);
+  assert.equal(CHARACTER_LIST.length, 30);
+  for (const facing of [1, -1]) {
+    const pose = evaluateTargetPose('idle', 0, 1, 0, 0, 'denrai', false, false);
+    const base = computeSkeleton(200,300,facing,pose,1);
+    const before = structuredClone(base);
+    const sample = (clock, options = {}) => denraiMotion(base, facing, 1,
+      { fighterState: 'idle', gunSpinning: true, clock, ...options });
+    assert.equal(sample(1).joints, base);
+    assert.notEqual(sample(3).rightAngle, sample(1).rightAngle);
+    assert.deepEqual(sample(3), sample(12));
+    assert.ok(sample(6.9).tip > 0.99);
+    assert.equal(sample(6.9, {fighterState:'death'}).joints, base);
+    assert.equal(sample(6.9, {revolverWorldAimAngle:0}).tip, 0);
+    const preview = {fighterState:'denraiShoot', attackProgress:0.7};
+    assert.notEqual(sample(1, preview).rightAngle, sample(1, {...preview, previewVariant:1}).rightAngle);
+    const q = {fighterState:'denraiHighNoon', highNoonAim:{x:200, y:10}};
+    assert.ok(sample(1,{...q,attackProgress:0.17}).dual);
+    assert.equal(sample(1,{...q,attackProgress:0.8}).dual,false);
+    assert.deepEqual(base,before);
+  }
+});
+
+test('HUD keeps the cylinder count and reload phase separate from Q readiness in both locales', (t) => {
+  const original = getLocale();
+  t.after(() => setLocale(original));
+  for (const locale of ['vi','en']) {
+    setLocale(locale);
+    const hud = reloading => buildActiveHeroHud({ characterId:'denrai', ultReady:true }, {
+      denrai: () => ({denraiAmmo:1,denraiMaxAmmo:6,denraiReloading:reloading,denraiReloadProgress:0.4}),
+    }).skillHint;
+    assert.equal(hud(false).ammoChamber.label, locale === 'vi' ? 'Ổ ĐẠN 1/6' : 'AMMO 1/6');
+    assert.ok(hud(false).ammoChamber.highlightLastCrit);
+    assert.equal(hud(true).ammoChamber.label, locale === 'vi' ? 'NẠP ĐẠN' : 'RELOADING');
+    assert.equal(hud(true).ammoChamber.reloadProgress,0.4);
+    assert.equal(hud(true).ultReady,true);
+  }
+});
+
+test('Denrai reload progress follows the independent timer through locomotion and ends cleanly', t => {
+  const game = training(t);
+  game.denraiAmmo = 0;
+  game.startDenraiReload();
+  game.denraiReloadTimer *= 0.5;
+  game.player.state = 'run';
+  const readers = game.buildLazyHeroHudReaders();
+  const reloadProgress = readers.denrai().denraiReloadProgress;
+  assert.equal(reloadProgress, 0.5);
+  const draw = denraiMotion(game.player.joints, 1, 1, { clock: 3, fighterState: 'run', reloadProgress });
+  assert.equal(draw.reload, 1);
+  assert.equal(draw.cylinderAngle, Math.PI);
+  game.denraiReloadTimer = 0;
+  assert.equal(readers.denrai().denraiReloadProgress, undefined);
+});
+
+test('High Noon bounds impact shards without advancing the duel stream differently', t => {
+  const { vfx, player } = training(t);
+  const impact = highNoon => withDuelSeed(42, () => {
+    vfx.clear();
+    vfx.spawnImpact(80,120,1,player.palette,true,1,highNoon);
+    return battleRandom();
+  });
+  const regular = impact(false);
+  assert.equal(vfx.particles.length, 28);
+  assert.equal(impact(true), regular);
+  assert.ok(vfx.particles.length > 0 && vfx.particles.length <= 12);
+  vfx.update(0.5, false);
+  assert.equal(vfx.particles.length, 0);
 });

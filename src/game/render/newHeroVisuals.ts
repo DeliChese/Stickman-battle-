@@ -17,8 +17,6 @@ export interface NewHeroVisualOptions extends Wave2HeroVisualOptions {
   huyiyangChargingQ?: boolean;
   huyiyangChargePower?: number;
   huyiyangChargeAimAngle?: number;
-  // Denrai Q Dual-Wield Left Revolver!
-  hasDualRevolver?: boolean;
   // New Debuff indicators on enemies
   isAtkDebuffed?: boolean;
   isBurning?: boolean;
@@ -205,18 +203,6 @@ export function renderNewHeroVisuals(
         alpha: 0.98,
       });
     }
-  }
-
-  // 4. DENRAI Q UPGRADE — Dual-Wield Second Revolver in Left Hand!
-  if (opts.hasDualRevolver) {
-    const h = joints.handL;
-    const barrelDirX = facing;
-    const barrelDirY = 0.08;
-    const tipX = h.x + barrelDirX * 22 * scale;
-    const tipY = h.y + barrelDirY * 22 * scale;
-    gl.moveTo(h.x, h.y).lineTo(tipX, tipY).stroke({ width: 7 * scale, color: palette.slashMid, alpha: 0.45 * alphaMult, cap: 'round' });
-    bd.moveTo(h.x, h.y).lineTo(tipX, tipY).stroke({ width: 4.4 * scale, color: 0x1e293b, alpha: 0.98 * alphaMult, cap: 'round' });
-    gl.moveTo(h.x + barrelDirX * 3 * scale, h.y).lineTo(tipX, tipY).stroke({ width: 2.2 * scale, color: 0xfef08a, alpha: 0.95 * alphaMult, cap: 'round' });
   }
 
   // 5. ENEMY DEBUFF INDICATORS (Takayo -20% ATK Debuff / Huyiyang Burn DoT!)

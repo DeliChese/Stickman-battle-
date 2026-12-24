@@ -129,7 +129,7 @@ import {
   editCircuitInEconomy,
   forgeCircuitCoreInEconomy,
   fuseHeroShardsInEconomy,
-  useCircuitLineTicketInEconomy,
+  useCircuitLineTicketInEconomy as redeemCircuitLineTicket,
   recruitHeroInEconomy,
   refreshShopRotationInEconomy,
   rollEmeraldGachaInEconomy,
@@ -914,7 +914,7 @@ export class StickmanGameEngine {
     id: CharacterId,
     targetNodes: readonly CircuitNodeId[]
   ): { ok: boolean; unlockedCount: number; equippedCount: number; reason?: string } {
-    const res = useCircuitLineTicketInEconomy(this.economyState, id, targetNodes, this.phase === 'playing');
+    const res = redeemCircuitLineTicket(this.economyState, id, targetNodes, this.phase === 'playing');
     if (res.ok) this.commitEconomyMutation(id);
     return res;
   }

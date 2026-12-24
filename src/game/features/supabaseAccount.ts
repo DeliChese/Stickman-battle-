@@ -933,10 +933,10 @@ async function invokeUsernameAuth<T>(
     return body;
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('Máy chủ xác thực phản hồi quá lâu. Hãy thử lại.');
+      throw new Error('Máy chủ xác thực phản hồi quá lâu. Hãy thử lại.', { cause: err });
     }
     if (err instanceof Error && err.message.toLowerCase().includes('failed to fetch')) {
-      throw new Error('Không kết nối được tới máy chủ đám mây. Hãy kiểm tra mạng.');
+      throw new Error('Không kết nối được tới máy chủ đám mây. Hãy kiểm tra mạng.', { cause: err });
     }
     throw err;
   } finally {

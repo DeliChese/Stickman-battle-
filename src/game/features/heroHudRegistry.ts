@@ -166,6 +166,7 @@ export interface HeroHudLazyReaders {
     | 'denraiAmmo'
     | 'denraiMaxAmmo'
     | 'denraiReloading'
+    | 'denraiReloadProgress'
     | 'denraiStealthTimer'
     | 'denraiFocusTimer'
     | 'denraiCoinActive'
@@ -533,7 +534,7 @@ function makeStandardAdapter(
 }
 
 /**
- * Compile-time exhaustive adapter registry for all 27 playable heroes.
+ * Compile-time exhaustive adapter registry for all playable heroes.
  * Adding a new hero to `CharacterId` requires registering its lazy HUD adapter here.
  */
 export const HERO_HUD_ADAPTERS: Record<CharacterId, HeroHudAdapter> = {

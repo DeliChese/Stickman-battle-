@@ -344,8 +344,8 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
 
   check(
     'studio-skills-non-empty',
-    skillFolders.length >= 11,
-    `Expected at least 11 studio skills in .agents/skills/, found ${skillFolders.length}.`,
+    skillFolders.length >= 14,
+    `Expected at least 14 studio skills in .agents/skills/, found ${skillFolders.length}.`,
   );
 
   for (const folder of skillFolders) {
@@ -368,6 +368,34 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
       skillIndex.includes(`.agents/skills/${folder}/SKILL.md`),
       `Skill "${folder}" exists in .agents/skills/ but is not indexed in root SKILL.md.`,
     );
+  }
+
+  const routes = {
+    'visual-art': ['ART_DIRECTION', 'PREMIUM_GRAPHICS', 'COLOR_SYSTEM'],
+    'advanced-vfx': ['VFX_DESIGN_SYSTEM'],
+    'vfx-audio-rig': ['ANIMATION_SYSTEM'],
+    'premium-ui': ['UI_DESIGN_SYSTEM'],
+    'graphics-sync': ['GRAPHICS_SYNC'],
+    'visual-qa': ['VISUAL_ACCEPTANCE'],
+  };
+  for (const [skill, names] of Object.entries(routes)) {
+    const file = path.join(skillsDir, skill, 'SKILL.md');
+    const guide = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    for (const name of new Set([...names, 'VISUAL_ACCEPTANCE'])) {
+      const rel = `docs/${name}.md`;
+      const target = path.join(rootDir, rel);
+      check(`visual-route:${skill}:${name}`,
+        guide.includes(rel) && fs.existsSync(target) && /^## /m.test(fs.readFileSync(target, 'utf8')),
+        `Restore ${skill} → ${rel} and its sections.`);
+    }
+  }
+  check('visual-evidence', [agents, skillIndex].every(d => d.includes('docs/VISUAL_ACCEPTANCE.md')),
+    'AGENTS.md and SKILL.md must route visual changes to acceptance criteria.');
+
+  for (const skill of ['game-director', 'add-hero', 'add-enemy-boss', 'add-feature', 'qa-tester']) {
+    const rel = `.agents/skills/${skill}/SKILL.md`;
+    check(`visual-handoff:${skill}`, fs.existsSync(path.join(rootDir, rel)) &&
+      readDoc(rootDir, rel).includes('docs/VISUAL_ACCEPTANCE.md'), `Missing visual handoff in ${rel}.`);
   }
 
   return {

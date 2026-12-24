@@ -7,6 +7,8 @@ description: QA Lead & Playtester — builds test plans, hunts combat/AI/PvP/sav
 
 Break the game before players do. Refuse sign-off if P0/P1 defects remain or gates were skipped.
 
+For visuals use the matching SKILL.md route and docs/VISUAL_ACCEPTANCE.md.
+
 ## 1. Mandatory Verification Gates
 - **Micro/Small:** `npm run test:changed` + `npm run build:quiet` (or `npm run verify:fast`).
 - **Medium/Large:** `npm run check:docs` + `npm run verify:full` (`typecheck`, `lint`, full `tests/*.test.mjs`, `build`).

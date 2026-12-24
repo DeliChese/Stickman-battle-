@@ -1,5 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
-import { FighterPalette, FighterState, SkeletonJoints, TelegraphKind, Vec2 } from './types';
+import { FighterPalette, SkeletonJoints, TelegraphKind, Vec2 } from './types';
+import { denraiMotion, type DenraiDrawState } from './rig/denraiMotion';
+import { drawDenrai } from './render/denraiVisuals';
 import { RIG_DIMS } from './rig';
 import { NewHeroVisualOptions, renderNewHeroVisuals } from './render/newHeroVisuals';
 import { EnemyVisualOptions, renderEnemyVisuals } from './render/enemyVisuals';
@@ -243,7 +245,7 @@ export class FighterRenderer {
     facing: 1 | -1,
     palette: FighterPalette,
     scale: number,
-    options: NewHeroVisualOptions & EnemyVisualOptions & SignatureHeroVisualOptions & {
+    options: NewHeroVisualOptions & EnemyVisualOptions & SignatureHeroVisualOptions & DenraiDrawState & {
       flashWhite: boolean;
       invincible: boolean;
       isBlocking: boolean;
@@ -254,18 +256,15 @@ export class FighterRenderer {
       guardRatio: number; // 0..1
       telegraph: number;
       telegraphKind?: TelegraphKind;
+      clearHighNoonSight?: boolean;
       bladeTrailR: Vec2[];
       bladeTrailL: Vec2[];
       scarfNodes?: Vec2[];
       hasCowboyHat?: boolean;
       hasRevolver?: boolean;
-      gunSpinning?: boolean;
-      revolverAngleOffset?: number;
-      revolverWorldAimAngle?: number;
       spineEntityId?: string;
       sonLamHero?: SonLamId;
       sonLamAimAngle?: number;
-      fighterState?: FighterState;
       isStealthed?: boolean;
       isPoisoned?: boolean;
       // Ronin Fighter Light Armor + Single Longsword
@@ -310,7 +309,6 @@ export class FighterRenderer {
       substituteActive?: boolean; // Q 60s Sakura Substitute aura!
       // Signature flourishes for earlier heroes
       hasBackwardsCap?: boolean; // Alkone backwards baseball cap + layered crimson assassin outfit
-      hatGlint?: boolean;
       eyeCrossFlash?: number;
       juggleDaggerPhase?: number; // 0..1 when Alkone is idle juggling dagger
       dmgResistActive?: boolean; // Ronin 3s 20% DR
@@ -322,7 +320,6 @@ export class FighterRenderer {
       showHpBar: boolean;
       isBoss: boolean;
       energyAura: number;
-      clock: number;
     }
   ): void {
     const sh = this.shadowGfx;
@@ -350,6 +347,10 @@ export class FighterRenderer {
       });
       return;
     }
+
+    const denrai = options.hasCowboyHat && options.hasRevolver
+      ? denraiMotion(joints, facing, scale, options) : undefined;
+    if (denrai) joints = denrai.joints;
 
     // Ground contact shadow + subtle glow reflection
     const altitude = Math.max(0, groundY - y);
@@ -540,7 +541,7 @@ export class FighterRenderer {
       alpha: 0.98 * alphaMult,
     });
 
-    // 3. Obsidian Inner Core
+    // 3. Material core
     strokeLimbs(bd, 6.8 * scale, 9.6 * scale, coreColor, 0.96 * alphaMult);
     bd.circle(joints.head.x, joints.head.y, headR - 0.5 * scale).fill({
       color: coreColor,
@@ -896,94 +897,7 @@ export class FighterRenderer {
       });
     }
 
-    // 4d. Denrai Wide-Brimmed Cowboy Hat + Revolver Pistol (with idle gun-spin!)
-    if (options.hasCowboyHat) {
-      const hx = joints.head.x;
-      const hy = joints.head.y - headR * 0.72;
-      // Wide curved western brim
-      bd.ellipse(hx, hy + 2 * scale, headR * 1.95, 4.2 * scale).fill({
-        color: 0x1a1109,
-        alpha: 0.98 * alphaMult,
-      });
-      bd.ellipse(hx, hy + 2 * scale, headR * 1.95, 4.2 * scale).stroke({
-        width: 1.8 * scale,
-        color: palette.outline,
-        alpha: 0.9 * alphaMult,
-      });
-      // Pinched western hat crown
-      bd.poly([
-        hx - headR * 0.95, hy + 1 * scale,
-        hx - headR * 0.65, hy - headR * 0.95,
-        hx, hy - headR * 0.72,
-        hx + headR * 0.65, hy - headR * 0.95,
-        hx + headR * 0.95, hy + 1 * scale,
-      ]).fill({ color: 0x1f140a, alpha: 0.98 * alphaMult });
-      // Golden glowing hatband
-      gl.moveTo(hx - headR * 0.88, hy - 1.5 * scale)
-        .lineTo(hx + headR * 0.88, hy - 1.5 * scale)
-        .stroke({ width: 2.6 * scale, color: 0xfef08a, alpha: 0.92 * alphaMult });
-      // Signature Hat-Tip Reload Star Glint!
-      if (options.hatGlint) {
-        const gx = hx + facing * headR * 1.45;
-        const gy = hy + 1 * scale;
-        gl.moveTo(gx - 14, gy).lineTo(gx + 14, gy).stroke({ width: 2.5, color: 0xfef08a, alpha: 0.95 });
-        gl.moveTo(gx, gy - 14).lineTo(gx, gy + 14).stroke({ width: 2.5, color: 0xffffff, alpha: 0.95 });
-      }
-    }
-
-    if (options.hasRevolver) {
-      const h = joints.handR;
-      let dx: number;
-      let dy: number;
-      if (options.gunSpinning) {
-        const spinAngle = options.clock * 11 * facing;
-        dx = Math.cos(spinAngle) * facing;
-        dy = Math.sin(spinAngle);
-      } else if (options.revolverWorldAimAngle !== undefined) {
-        dx = Math.cos(options.revolverWorldAimAngle);
-        dy = Math.sin(options.revolverWorldAimAngle);
-      } else {
-        const aimAngle = options.revolverAngleOffset ?? 0;
-        dx = Math.cos(aimAngle) * facing;
-        dy = Math.sin(aimAngle);
-      }
-      // True downward perpendicular vector for BOTH left & right facing so grip always points DOWN into palm!
-      const downX = -dy * facing;
-      const downY = dx * facing;
-
-      const barrelStart = { x: h.x + dx * 2 * scale - downX * 3 * scale, y: h.y + dy * 2 * scale - downY * 3 * scale };
-      const barrelTip = { x: barrelStart.x + dx * 23 * scale, y: barrelStart.y + dy * 23 * scale };
-      const gripEnd = { x: h.x - dx * 5 * scale + downX * 10 * scale, y: h.y - dy * 5 * scale + downY * 10 * scale };
-
-      // Glow aura when spinning or primed
-      gl.moveTo(barrelStart.x, barrelStart.y).lineTo(barrelTip.x, barrelTip.y).stroke({
-        width: 8 * scale,
-        color: palette.slashMid,
-        alpha: 0.36 * alphaMult,
-        cap: 'round',
-      });
-      // Wooden Cowboy Grip pointing properly downward into hand
-      bd.moveTo(h.x, h.y).lineTo(gripEnd.x, gripEnd.y).stroke({
-        width: 4.5 * scale,
-        color: 0x78350f,
-        alpha: 0.98 * alphaMult,
-        cap: 'round',
-      });
-      // Cylinder & Steel Barrel aligned upright above grip
-      bd.circle(barrelStart.x + dx * 5 * scale, barrelStart.y + dy * 5 * scale, 4.2 * scale).fill({
-        color: 0x334155,
-        alpha: 0.98 * alphaMult,
-      });
-      bd.moveTo(barrelStart.x, barrelStart.y).lineTo(barrelTip.x, barrelTip.y).stroke({
-        width: 4.6 * scale,
-        color: 0x1e293b,
-        alpha: 0.98 * alphaMult,
-        cap: 'round',
-      });
-      gl.moveTo(barrelStart.x + dx * 3 * scale, barrelStart.y + dy * 3 * scale)
-        .lineTo(barrelTip.x, barrelTip.y)
-        .stroke({ width: 2.0 * scale, color: 0xfef08a, alpha: 0.92 * alphaMult, cap: 'round' });
-    }
+    if (denrai) drawDenrai(bd, gl, denrai, facing, scale, palette, alphaMult, outlineColor, options.flashWhite);
 
     // 4d2. Aether Mage Hood, Floating Magic Spell Pouch & Tall Astral Thunder Staff!
     if (options.hasWindHeadband) {
@@ -1376,7 +1290,7 @@ export class FighterRenderer {
       gl.poly(cPts).stroke({ width: 1.4 * scale, color: 0xffffff, alpha: 0.98 });
     }
 
-    // 4d3. New Heroes (Takayo Giant Robot, Oceanor Trident, Huyiyang Firecrackers) + Denrai Dual Revolver + Debuffs!
+    // 4d3. New Heroes (Takayo Giant Robot, Oceanor Trident, Huyiyang Firecrackers) + Debuffs!
     renderNewHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, options.clock, options);
     if (options.sonLamHero) {
       drawSonLamWeapon(
@@ -1534,10 +1448,12 @@ export class FighterRenderer {
     // 7. 2-Tier Enemy Attack Telegraph (Gold Cross-Flash ✦ = Parryable | Red Triangle ⚠ = Unblockable)
     if (options.telegraph > 0.05) {
       const t = Math.min(1, options.telegraph);
+      // Separate the warning from the chamber sight, hit flashes and damage numbers.
+      const aboveSight = joints.head.y - headR - 54 * scale - (options.showHpBar && !options.isBoss ? 14 : 0);
       if (options.telegraphKind === 'unblockable') {
         // Non-hue-only Perilous Red Warning Triangle + Contracting Ring above head
         const wx = joints.head.x;
-        const wy = joints.head.y - headR - 30 * scale;
+        const wy = options.clearHighNoonSight ? aboveSight : joints.head.y - headR - 30 * scale;
         const ringR = (11 + (1 - t) * 20) * scale;
         gl.circle(wx, wy, ringR).stroke({ width: 2.8, color: 0xef4444, alpha: 0.55 + t * 0.4 });
         const triH = 15 * scale;
@@ -1552,15 +1468,17 @@ export class FighterRenderer {
         gl.circle(wx, wy + triH * 0.38, 1.8 * scale).fill({ color: 0xffffff, alpha: 0.98 });
       } else {
         // Parryable Gold Cross-Flash ✦ + Timing Ring centered on weapon/head
-        const gx = joints.handR.x * 0.45 + joints.head.x * 0.55;
-        const gy = joints.handR.y * 0.45 + joints.head.y * 0.55;
+        const gx = options.clearHighNoonSight ? joints.head.x : joints.handR.x * 0.45 + joints.head.x * 0.55;
+        const gy = options.clearHighNoonSight ? aboveSight : joints.handR.y * 0.45 + joints.head.y * 0.55;
         const r = (14 + (1 - t) * 18) * scale;
         const ringR = (8 + (1 - t) * 20) * scale;
-        gl.circle(gx, gy, ringR).stroke({ width: 2.2, color: 0xfacc15, alpha: t * 0.8 });
-        gl.moveTo(gx - r, gy)
+        if (options.clearHighNoonSight) bd.circle(gx, gy, ringR + 2).fill({ color: 0x150e0a, alpha: 0.8 });
+        const cue = options.clearHighNoonSight ? bd : gl;
+        cue.circle(gx, gy, ringR).stroke({ width: 2.2, color: 0xfacc15, alpha: t * 0.8 });
+        cue.moveTo(gx - r, gy)
           .lineTo(gx + r, gy)
           .stroke({ width: 3.4, color: 0xfacc15, alpha: t });
-        gl.moveTo(gx, gy - r * 0.9)
+        cue.moveTo(gx, gy - r * 0.9)
           .lineTo(gx, gy + r * 0.9)
           .stroke({ width: 3.2, color: 0xffffff, alpha: t });
       }

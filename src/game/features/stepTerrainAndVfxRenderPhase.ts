@@ -1,3 +1,4 @@
+import { DENRAI_Q } from '../heroes/denrai';
 import type { StickmanGameEngine } from '../engine';
 import { resolveDominoCollisions, resolveWallBounce } from './mapPhysics';
 import { renderFlyingEnemyTelegraphs } from './flyingEnemyAi';
@@ -646,16 +647,19 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
   // High Noon lock-on reticles during Phase 1 of Denrai Q
   const lockOns: RenderableLockOn[] = [];
   const highNoonPoint = eng.player.denraiHighNoonPoint;
-  if (eng.player.state === 'denraiHighNoon' && highNoonPoint) {
+  if (drawWorld && eng.player.state === 'denraiHighNoon' && highNoonPoint) {
     const norm = eng.player.stateTime / Math.max(0.01, eng.player.stateDuration);
-    if (norm < 0.68) {
-      const prog = Math.min(1, norm / 0.62);
+    if (norm < DENRAI_Q.recovery) {
+      const prog = Math.min(1, norm / DENRAI_Q.fireStart);
       const right = eng.getDenraiHighNoonPath(eng.player, highNoonPoint, true);
       const left = eng.getDenraiHighNoonPath(eng.player, highNoonPoint, false);
       for (const e of eng.enemies) {
-        if (e.state === 'death' || eng.isDenraiHiddenFromViewer(e)) continue;
+        if (e.hp <= 0 || e.killed || e.state === 'death' || eng.isDenraiHiddenFromViewer(e)) continue;
         if (eng.highNoonHits(e, right) || eng.highNoonHits(e, left)) {
-          lockOns.push({ x: e.x, y: e.y - 50 * e.scale, progress: prog });
+          lockOns.push({
+            x: e.x, y: e.y - 50 * e.scale, progress: prog,
+            shots: eng.player.denraiHighNoonShotsFired, palette: eng.player.palette,
+          });
         }
       }
     }

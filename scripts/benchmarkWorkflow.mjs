@@ -76,22 +76,22 @@ const IDE_BRIDGE_FILES = [
   '.github/copilot-instructions.md',
 ];
 
-const STUDIO_SKILL_FILES = [
-  '.agents/skills/add-enemy-boss/SKILL.md',
-  '.agents/skills/add-feature/SKILL.md',
-  '.agents/skills/add-hero/SKILL.md',
-  '.agents/skills/advanced-vfx/SKILL.md',
-  '.agents/skills/balance-and-audit/SKILL.md',
-  '.agents/skills/game-director/SKILL.md',
-  '.agents/skills/lore-and-docs/SKILL.md',
-  '.agents/skills/narrative-and-voice/SKILL.md',
-  '.agents/skills/qa-tester/SKILL.md',
-  '.agents/skills/vfx-audio-rig/SKILL.md',
-  '.agents/skills/visual-art/SKILL.md',
-];
+const STUDIO_SKILL_FILES = fs.readdirSync(path.join(DEFAULT_ROOT, '.agents/skills'), { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => `.agents/skills/${entry.name}/SKILL.md`).sort();
+
+const visualProfiles = {
+  UI: [['premium-ui'], ['UI_DESIGN_SYSTEM']],
+  VFX: [['advanced-vfx', 'graphics-sync'], ['VFX_DESIGN_SYSTEM', 'GRAPHICS_SYNC']],
+  Animation: [['vfx-audio-rig'], ['ANIMATION_SYSTEM']],
+  Map: [['visual-art'], ['ART_DIRECTION', 'PREMIUM_GRAPHICS']],
+  Color: [['visual-art'], ['ART_DIRECTION', 'COLOR_SYSTEM']],
+};
+const guides = [...new Set(Object.values(visualProfiles).flatMap(([, names]) => names).concat('VISUAL_ACCEPTANCE'))]
+  .map(name => `docs/${name}.md`);
 
 const ALL_AI_OP_FILES = Array.from(
-  new Set([...ROUTING_CORE_FILES, ...IDE_BRIDGE_FILES, ...STUDIO_SKILL_FILES])
+  new Set([...ROUTING_CORE_FILES, ...IDE_BRIDGE_FILES, ...STUDIO_SKILL_FILES, ...guides])
 );
 
 const SCALE_PROFILES = [
@@ -157,6 +157,7 @@ function sumGroup(fileMap, relPaths) {
   return relPaths.reduce(
     (acc, rel) => {
       const m = fileMap[rel];
+      if (!m) return acc; // New playbooks have no historical cost.
       acc.bytes += m.bytes;
       acc.tokens += m.tokens;
       acc.lines += m.lines;
@@ -278,7 +279,7 @@ export function runWorkflowBenchmark(rootDir = DEFAULT_ROOT) {
   });
 
   const fileComparison = ALL_AI_OP_FILES.map((rel) => {
-    const o = V0_1_0_BASELINE.files[rel];
+    const o = V0_1_0_BASELINE.files[rel] ?? { bytes: 0, tokens: 0 };
     const n = liveFiles[rel];
     return {
       file: rel,
@@ -290,6 +291,12 @@ export function runWorkflowBenchmark(rootDir = DEFAULT_ROOT) {
     };
   });
 
+  const visualComparison = Object.entries(visualProfiles).map(([task, [skills, names]]) => {
+    const files = [...SCALE_PROFILES[2].files.slice(0, 4),
+      ...skills.map(s => `.agents/skills/${s}/SKILL.md`),
+      ...names.concat('VISUAL_ACCEPTANCE').map(n => `docs/${n}.md`)];
+    return { task, files, tokens: sumGroup(liveFiles, files).tokens };
+  });
   const docsSync = runDocsSyncChecks(rootDir);
   const i18n = measureLiveI18nCoverage(rootDir);
   const enemyAi = evaluateEnemyAiSmartnessBenchmark();
@@ -323,6 +330,7 @@ export function runWorkflowBenchmark(rootDir = DEFAULT_ROOT) {
       },
     },
     scaleComparison,
+    visualComparison,
     fileComparison,
     docsSync: {
       ok: docsSync.ok,
@@ -351,9 +359,9 @@ export function renderBenchmarkReportMarkdown(report) {
     '',
     '| Pillar | v0.1.0 Baseline | v0.2.0 Measured | Real Delta |',
     '|---|---:|---:|---:|',
-    `| **AI Operational Docs Total (19 files)** | ${g.totalAiOperational.old.tokens.toLocaleString('en-US')} tok (${g.totalAiOperational.old.bytes.toLocaleString('en-US')} B) | **${g.totalAiOperational.new.tokens.toLocaleString('en-US')} tok** (${g.totalAiOperational.new.bytes.toLocaleString('en-US')} B) | **${fmtPct(g.totalAiOperational.tokensDeltaPct)} tokens** (${fmtPct(g.totalAiOperational.bytesDeltaPct)} bytes) |`,
+    `| **AI Operational Docs Total (${report.fileComparison.length} files)** | ${g.totalAiOperational.old.tokens.toLocaleString('en-US')} tok (${g.totalAiOperational.old.bytes.toLocaleString('en-US')} B) | **${g.totalAiOperational.new.tokens.toLocaleString('en-US')} tok** (${g.totalAiOperational.new.bytes.toLocaleString('en-US')} B) | **${fmtPct(g.totalAiOperational.tokensDeltaPct)} tokens** (${fmtPct(g.totalAiOperational.bytesDeltaPct)} bytes) |`,
     `| **Cold-Start AI Routing Core (5 files)** | ${g.routingCore.old.tokens.toLocaleString('en-US')} tok (${g.routingCore.old.bytes.toLocaleString('en-US')} B) | **${g.routingCore.new.tokens.toLocaleString('en-US')} tok** (${g.routingCore.new.bytes.toLocaleString('en-US')} B) | **${fmtPct(g.routingCore.tokensDeltaPct)} tokens** |`,
-    `| **All 11 Studio Playbooks** | ${g.studioSkills.old.tokens.toLocaleString('en-US')} tok (${g.studioSkills.old.bytes.toLocaleString('en-US')} B) | **${g.studioSkills.new.tokens.toLocaleString('en-US')} tok** (${g.studioSkills.new.bytes.toLocaleString('en-US')} B) | **${fmtPct(g.studioSkills.tokensDeltaPct)} tokens** |`,
+    `| **All ${STUDIO_SKILL_FILES.length} Studio Playbooks** | ${g.studioSkills.old.tokens.toLocaleString('en-US')} tok (${g.studioSkills.old.bytes.toLocaleString('en-US')} B) | **${g.studioSkills.new.tokens.toLocaleString('en-US')} tok** (${g.studioSkills.new.bytes.toLocaleString('en-US')} B) | **${fmtPct(g.studioSkills.tokensDeltaPct)} tokens** |`,
     `| **4 IDE Thin Bridges** | ${g.ideBridges.old.tokens.toLocaleString('en-US')} tok (${g.ideBridges.old.bytes.toLocaleString('en-US')} B) | **${g.ideBridges.new.tokens.toLocaleString('en-US')} tok** (${g.ideBridges.new.bytes.toLocaleString('en-US')} B) | **${fmtPct(g.ideBridges.tokensDeltaPct)} tokens** |`,
     `| **Active Doc-Drift Defects** | ${report.docsSync.oldStaleDefects} stale count/text bugs | **${report.docsSync.newStaleDefects} defects** (${report.docsSync.passedCount}/${report.docsSync.totalChecks} checks pass) | **-100.0% drift** |`,
     `| **Enemy AI Smartness Score** | ${ai.v01Score} / 100 | **${ai.v02Score} / 100** | **+${ai.deltaPoints} pts (+${ai.improvementPct.toFixed(1)}%)** |`,
@@ -371,6 +379,9 @@ export function renderBenchmarkReportMarkdown(report) {
         `| **${s.scale}** | ${s.desc} | ${s.fileCount} | ${s.oldTokens.toLocaleString('en-US')} | **${s.newTokens.toLocaleString('en-US')}** | -${s.tokenSaved.toLocaleString('en-US')} | **${fmtPct(s.tokenDeltaPct)}** |`
     ),
     '',
+    '### Visual tasks including full routed guides (estimated tokens)',
+    ...report.visualComparison.map(v => `- ${v.task} — ${v.tokens} across ${v.files.length} files`),
+    '',
     '## 3. File-by-File AI Operational Doc Savings',
     '',
     '| File | v0.1.0 Bytes | v0.2.0 Bytes | v0.1.0 Tokens | v0.2.0 Tokens | Delta |',
@@ -385,7 +396,7 @@ export function renderBenchmarkReportMarkdown(report) {
     '### Documentation Accuracy (Zero-Drift Upgrade)',
     `- **Fixed 7 real v0.1.0 drift files** caught across docs & tests: stale \`27 tướng\` (×3 in \`SYSTEM_MAP_FOR_AI.md\`, ×6 in \`GAME_DESIGN_DOC.md\`, ×1 in \`docs/GAME_ARCHITECTURE_SPEC.md\`), stale \`27-hero\` (in \`scripts/generateAiIndex.mjs\`), stale \`25 tướng / 16 thực thể\` (in \`.agents/skills/game-director/SKILL.md\`), stale \`25 tướng / 16 Bestiary / 52 trang bị / 2 thẻ Cầu Vồng\` (in \`.agents/skills/lore-and-docs/SKILL.md\`), and stale \`27 playable heroes\` (in \`tests/storyEliteAndI18n.test.mjs\`).`,
     `- **Hardened automated gates:** \`npm run check:docs\` now passes **${report.docsSync.passedCount}/${report.docsSync.totalChecks}** live runtime-vs-doc assertions and explicitly forbids stale hero count regressions, while \`tests/tokenOptimization.test.mjs\` enforces stricter v0.2.0 byte ceilings (\`AGENTS.md <= 2.8 KB\`, IDE bridges \`<= 600 B\`, \`AI_CODE_INDEX.md <= 3.5 KB\`).`,
-    '- **Creative Vietnamese preserved:** `GAME_DESIGN_DOC.md` and `docs/LORE_AND_WORLD.md` remain rich Vietnamese Hán-Việt design/lore sources, while all 19 AI operational files are now compact English (~2x token density vs UTF-8 accented Vietnamese).',
+    '- **Creative Vietnamese preserved:** `GAME_DESIGN_DOC.md` and `docs/LORE_AND_WORLD.md` remain rich Vietnamese Hán-Việt design/lore sources, while AI operational files are now compact English (~2x token density vs UTF-8 accented Vietnamese).',
     '',
     '### Progressive +20 Smart Enemy AI Evaluation',
     `- **Smartness Benchmark Score:** **${ai.v01Score} → ${ai.v02Score}** (**+${ai.deltaPoints} points / +${ai.improvementPct.toFixed(1)}%** tactical intelligence improvement).`,
@@ -433,6 +444,7 @@ if (isDirectRun) {
     console.log(
       `[bench:workflow] AI Ops: ${g.totalAiOperational.old.tokens} -> ${g.totalAiOperational.new.tokens} tok (${g.totalAiOperational.tokensDeltaPct}%) | Core: ${g.routingCore.old.tokens} -> ${g.routingCore.new.tokens} tok (${g.routingCore.tokensDeltaPct}%) | Skills: ${g.studioSkills.old.tokens} -> ${g.studioSkills.new.tokens} tok (${g.studioSkills.tokensDeltaPct}%)`
     );
+    console.log('[bench:workflow] Visual estimates:', report.visualComparison.map(v => v.task + '=' + v.tokens).join(' '));
     for (const s of report.scaleComparison) {
       console.log(
         `  - ${s.scale}: ${s.oldTokens} -> ${s.newTokens} tok (${s.tokenDeltaPct}%, saved ${s.tokenSaved} tok)`

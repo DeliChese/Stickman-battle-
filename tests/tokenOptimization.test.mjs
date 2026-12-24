@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { runWorkflowBenchmark } from '../scripts/benchmarkWorkflow.mjs';
 import { syncDocTables } from '../scripts/syncDocTables.mjs';
 import { buildAiCodeIndex } from '../scripts/generateAiIndex.mjs';
 import { resolveAffectedTests } from '../scripts/affectedTests.mjs';
@@ -15,6 +16,17 @@ import {
 } from '../src/game/features/cameraAndFlash.ts';
 
 const ROOT = process.cwd();
+
+test('routed context stays within estimated task budgets including visual guides', () => {
+  const { scaleComparison, visualComparison } = runWorkflowBenchmark();
+  const limits = { Micro: 1058, Small: 2500, Medium: 3500, Large: 4800 };
+  for (const { scale, newTokens } of scaleComparison) {
+    assert.ok(newTokens <= limits[scale], `${scale}: ${newTokens} > ${limits[scale]}`);
+  }
+  for (const { task, tokens } of visualComparison) {
+    assert.ok(tokens <= 4500, `${task}: ${tokens} > 4500`);
+  }
+});
 
 test('AGENTS.md stays ultra-lean (<=2.8 KB) while preserving 4-Scale workflow, pushback policy, and core invariants', () => {
   const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');

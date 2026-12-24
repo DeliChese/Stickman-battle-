@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Application, Graphics } from 'pixi.js';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
 import { FighterRenderer } from '../game/fighterRenderer';
+import { drawDenraiBackdrop } from '../game/render/denraiVisuals';
 import { HERO_PORTRAIT_FRAME } from '../game/render/heroPortraits';
 import {
   buildHeroRenderOptions,
@@ -111,14 +112,15 @@ export function HeroInGamePreviewCanvas({
   compact = false,
 }: HeroInGamePreviewCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const triggerStateRef = useRef<{ active: boolean; elapsed: number }>({
+  const triggerStateRef = useRef<{ active: boolean; elapsed: number; variant: number }>({
     active: false,
     elapsed: 0,
+    variant: 0,
   });
 
   useEffect(() => {
     if (actionTrigger > 0) {
-      triggerStateRef.current = { active: true, elapsed: 0 };
+      triggerStateRef.current = { active: true, elapsed: 0, variant: (actionTrigger - 1) % 2 };
     }
   }, [actionTrigger]);
 
@@ -169,6 +171,10 @@ export function HeroInGamePreviewCanvas({
       // Subtle lobby backdrop + crisp neon floor line (exact Lobby look)
       const drawBackdrop = (w: number, h: number, gY: number, scale: number) => {
         bgGfx.clear();
+        if (heroId === 'denrai') {
+          drawDenraiBackdrop(bgGfx, w, h, gY, scale, hero.palette);
+          return;
+        }
         // Upper dark twilight sky
         bgGfx.rect(0, 0, w, gY).fill({ color: 0x131026, alpha: 1 });
         // Soft ambient haze behind character
@@ -213,7 +219,7 @@ export function HeroInGamePreviewCanvas({
           y: y - (initial ? Math.random() * 110 : 8 + Math.random() * 78) * scale,
           vx: (Math.random() - 0.5) * 14 + (isPetal ? 10 : 0),
           vy: isPetal ? 8 + Math.random() * 10 : -(12 + Math.random() * 22),
-          r: (isPetal ? 4.2 : 2.8 + Math.random() * 2.6) * (scale * 0.78),
+          r: (isPetal ? 4.2 : heroId === 'denrai' ? 0.8 + Math.random() * 0.6 : 2.8 + Math.random() * 2.6) * (scale * 0.78),
           life: initial ? Math.random() * 1.4 : 0,
           maxLife: 1.1 + Math.random() * 1.2,
           isPetal,
@@ -296,6 +302,7 @@ export function HeroInGamePreviewCanvas({
           scale,
           buildHeroRenderOptions(heroId, {
             state: activeState,
+            previewVariant: triggerStateRef.current.variant,
             clock,
             facing,
             scarfNodes,

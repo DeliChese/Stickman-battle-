@@ -1,3 +1,4 @@
+import { denraiReloadProgress } from '../heroes/denrai';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter, LOBBY_CAM_X } from '../engineTypes';
 import { isSonLam, isSonLamAction } from '../heroes/sonLamAttacks';
@@ -53,13 +54,17 @@ export function rndRt_renderFighterFrame(
       guardRatio: f.guardHp / Math.max(1, f.maxGuardHp),
       telegraph: f.telegraphTimer > 0 ? Math.min(1, f.telegraphTimer / Math.max(0.16, f.telegraphMax)) : 0,
       telegraphKind: f.telegraphKind,
+      clearHighNoonSight: !f.isPlayer && eng.player?.state === 'denraiHighNoon',
       bladeTrailR: f.bladeTrailR,
       bladeTrailL: f.bladeTrailL,
       scarfNodes: f.scarfNodes.length >= 2 ? f.scarfNodes : undefined,
       hasCowboyHat: f.stance === 'denrai',
       hasRevolver: f.hasRevolver,
       gunSpinning: f.stance === 'denrai' && (f.state === 'idle' || f.state === 'denraiReload') && !(f.isPlayer && eng.denraiAimHoldTimer > 0),
-      revolverAngleOffset: f.state === 'denraiAirShoot' ? 0.55 : f.state === 'denraiHighNoon' && f.stateTime < f.stateDuration * 0.64 ? 0.65 : 0,
+      reloadProgress: f.isPlayer && f.stance === 'denrai'
+        ? denraiReloadProgress(eng.denraiReloadTimer, eng.stats.cooldownMult) : undefined,
+      highNoonAim: f.denraiHighNoonPoint,
+      highNoonShots: f.denraiHighNoonShotsFired,
       revolverWorldAimAngle: denraiUsingIkAim ? eng.denraiAimAngle : undefined,
       spineEntityId: f.isPlayer ? eng.characterId : f.archetype,
       sonLamHero: isSonLam(f.stance) ? f.stance : undefined,
@@ -259,10 +264,6 @@ export function rndRt_renderFighterFrame(
         f.isPlayer && eng.characterId === 'aether' && eng.aetherStormTimer > 0
           ? Math.max(0, Math.min(1, (eng.arena.groundY - f.y) / 360))
           : -1,
-      hasDualRevolver:
-        f.stance === 'denrai' &&
-        f.state === 'denraiHighNoon' &&
-        f.stateTime < f.stateDuration * 0.8, // Holsters 2nd revolver mid-backflip!
       aberrationActive: f.isPlayer && eng.isChindAberration(),
       substituteActive: f.isPlayer && eng.characterId === 'chind' && eng.chindSubstituteTimer > 0,
       hatGlint:
