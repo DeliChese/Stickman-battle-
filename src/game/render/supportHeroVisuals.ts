@@ -15,6 +15,7 @@ export interface SupportHeroVisualOptions {
   msCapetankIntegrity?: 'normal' | 'damaged' | 'critical';
   msCapetankArmorRatio?: number;
   msCapetankOverload?: boolean;
+  msCapetankHullPitch?: number;
   pileraPylonActive?: boolean;
   lortenchaFieldActive?: boolean;
 }
@@ -399,173 +400,170 @@ function drawMsCapetankSiegeTank(
         : 0x38bdf8;
 
   // Ground contact shadow & subtle fortress aura ellipse
-  gl.ellipse(cx, baseY + 2 * s, 90 * s, 14 * s).fill({ color: 0x020617, alpha: 0.44 * alpha });
-  gl.ellipse(cx, baseY, 96 * s, 15 * s).stroke({
+  gl.ellipse(cx, baseY + 2 * s, 108 * s, 13 * s).fill({ color: 0x020617, alpha: 0.44 * alpha });
+  gl.ellipse(cx, baseY, 114 * s, 14 * s).stroke({
     width: (overload ? 3.4 : 2.2) * s,
     color: integrity === 'critical' ? 0xef4444 : accentCol,
     alpha: (overload ? 0.8 : 0.36 * pulse) * alpha,
   });
 
-  // ===== 1. HEAVY DUAL ARMORED TREADS (Full-Scale ~166px wide) =====
-  const treadW = 166 * s;
-  const treadH = 30 * s;
+  // ===== 1. LOW-PROFILE LONG ARMORED TREADS (~198px wide x 24px tall) =====
+  const treadW = 198 * s;
+  const treadH = 24 * s;
   const treadY = baseY - treadH;
-  // Outer track housing
-  bd.roundRect(cx - treadW * 0.5, treadY, treadW, treadH, 14 * s)
+  bd.roundRect(cx - treadW * 0.5, treadY, treadW, treadH, 12 * s)
     .fill({ color: 0x0f172a, alpha: 0.99 * alpha })
-    .stroke({ width: 3.0 * s, color: 0x64748b, alpha: 0.96 * alpha });
-  // Track cleats animating with movement
-  const cleatCount = 12;
+    .stroke({ width: 2.8 * s, color: 0x64748b, alpha: 0.96 * alpha });
+  // Track cleats animating smoothly with horizontal distance
+  const cleatCount = 15;
   for (let i = 0; i < cleatCount; i++) {
     const frac = ((i / cleatCount) + (treadPhase * 0.08)) % 1;
     const norm = frac < 0 ? frac + 1 : frac;
-    const tx = cx - treadW * 0.44 + norm * (treadW * 0.88);
-    bd.moveTo(tx, treadY + 2 * s).lineTo(tx, treadY + 5 * s).stroke({
-      width: 3.2 * s,
+    const tx = cx - treadW * 0.45 + norm * (treadW * 0.9);
+    bd.moveTo(tx, treadY + 2 * s).lineTo(tx, treadY + 4.5 * s).stroke({
+      width: 2.8 * s,
       color: 0x475569,
       alpha: 0.9 * alpha,
     });
-    bd.moveTo(tx, baseY - 5 * s).lineTo(tx, baseY - 2 * s).stroke({
-      width: 3.2 * s,
+    bd.moveTo(tx, baseY - 4.5 * s).lineTo(tx, baseY - 2 * s).stroke({
+      width: 2.8 * s,
       color: 0x475569,
       alpha: 0.9 * alpha,
     });
   }
-  // 5 heavy road wheels + drive sprockets rotating via treadPhase
-  for (let w = -58; w <= 58; w += 29) {
+  // 6 heavy road wheels + drive sprockets rotating via treadPhase
+  for (let w = -76; w <= 76; w += 30.4) {
     const wx = cx + w * s;
-    const wy = baseY - 15 * s;
-    const wr = (Math.abs(w) === 58 ? 10.5 : 8.5) * s;
+    const wy = baseY - 12 * s;
+    const wr = (Math.abs(w) > 65 ? 8.8 : 7.4) * s;
     bd.circle(wx, wy, wr)
       .fill({ color: 0x1e293b, alpha: alpha })
-      .stroke({ width: 2.0 * s, color: 0x94a3b8, alpha: 0.95 * alpha });
+      .stroke({ width: 1.9 * s, color: 0x94a3b8, alpha: 0.95 * alpha });
     const spokeA = treadPhase * 1.4;
     bd.moveTo(wx - Math.cos(spokeA) * wr * 0.72, wy - Math.sin(spokeA) * wr * 0.72)
       .lineTo(wx + Math.cos(spokeA) * wr * 0.72, wy + Math.sin(spokeA) * wr * 0.72)
-      .stroke({ width: 2.0 * s, color: accentCol, alpha: 0.9 * alpha });
-    bd.circle(wx, wy, 3.0 * s).fill({ color: accentCol, alpha: 0.96 * alpha });
+      .stroke({ width: 1.8 * s, color: accentCol, alpha: 0.9 * alpha });
+    bd.circle(wx, wy, 2.6 * s).fill({ color: accentCol, alpha: 0.96 * alpha });
   }
 
-  // ===== 2. SLOPED REACTIVE ARMOR HULL (~1.8x character scale) =====
+  // ===== 2. LONGER, FLATTER SLOPED REACTIVE ARMOR HULL (with suspension pitch!) =====
+  const hullPitch = opts.msCapetankHullPitch ?? 0;
   const hullBase = treadY + 6 * s;
-  const hullTop = hullBase - 42 * s;
-  const hull = localFrame({ x: cx, y: hullBase }, facing, s, 0);
+  const hullTop = hullBase - 32 * s;
+  const hull = localFrame({ x: cx, y: hullBase }, facing, s, hullPitch * facing);
   // Dark armored under-skirt
-  bd.poly(hull([-76, 4, -74, -18, 76, -18, 78, 4]))
+  bd.poly(hull([-94, 4, -92, -13, 94, -13, 96, 4]))
     .fill({ color: 0x1e293b, alpha: 0.98 * alpha })
     .stroke({ width: 2.2 * s, color: 0x475569, alpha: 0.95 * alpha, join: 'round' });
-  // Sloped upper glacis hull
-  bd.poly(hull([-72, -16, -62, -44, 48, -44, 80, -20, 74, -12, -72, -12]))
+  // Sleek low-profile sloped upper glacis hull
+  bd.poly(hull([-90, -12, -78, -32, 56, -32, 98, -14, 92, -8, -90, -8]))
     .fill({ color: 0x334155, alpha: 0.99 * alpha })
-    .stroke({ width: 2.6 * s, color: accentCol, alpha: 0.94 * alpha, join: 'round' });
-  // Reactive armor bevel plates along skirt
-  for (let p = -50; p <= 44; p += 23) {
-    bd.poly(hull([p, -13, p + 18, -13, p + 15, -3, p - 3, -3]))
+    .stroke({ width: 2.4 * s, color: accentCol, alpha: 0.94 * alpha, join: 'round' });
+  // Reactive armor bevel plates along elongated side skirt
+  for (let p = -72; p <= 60; p += 26) {
+    bd.poly(hull([p, -10, p + 21, -10, p + 18, -2, p - 3, -2]))
       .fill({ color: 0x0f172a, alpha: 0.96 * alpha })
-      .stroke({ width: 1.5 * s, color: 0x94a3b8, alpha: 0.85 * alpha });
+      .stroke({ width: 1.4 * s, color: 0x94a3b8, alpha: 0.85 * alpha });
   }
   // Highlight bevel ridge on upper glacis
-  bd.poly(hull([-58, -42, 46, -42, 72, -23])).stroke({
-    width: 2.0 * s,
+  bd.poly(hull([-74, -30, 54, -30, 88, -16])).stroke({
+    width: 1.9 * s,
     color: 0xe2e8f0,
     alpha: 0.65 * alpha,
   });
   // Glowing reactor cooling vents on rear flank (reflects integrity color)
-  for (let v = 0; v < 3; v++) {
-    const vx = -52 + v * 12;
-    gl.poly(hull([vx, -36, vx + 8, -36, vx + 6, -24, vx - 2, -24])).fill({
+  for (let v = 0; v < 4; v++) {
+    const vx = -72 + v * 12;
+    gl.poly(hull([vx, -27, vx + 8, -27, vx + 6, -18, vx - 2, -18])).fill({
       color: coreGlowCol,
       alpha: (0.45 + 0.35 * pulse) * alpha,
     });
-    bd.poly(hull([vx, -36, vx + 8, -36, vx + 6, -24, vx - 2, -24])).stroke({
+    bd.poly(hull([vx, -27, vx + 8, -27, vx + 6, -18, vx - 2, -18])).stroke({
       width: 1.2 * s,
       color: 0x0f172a,
       alpha: 0.9 * alpha,
     });
   }
-  // Front tactical LED headlights
-  const hlPt = hull([75, -24]);
-  gl.circle(hlPt[0], hlPt[1], 8 * s).fill({ color: 0xfef08a, alpha: 0.42 * alpha });
-  bd.circle(hlPt[0], hlPt[1], 3.2 * s).fill({ color: 0xffffff, alpha: 0.96 * alpha });
+  // Front tactical LED headlight
+  const hlPt = hull([92, -18]);
+  gl.circle(hlPt[0], hlPt[1], 7.5 * s).fill({ color: 0xfef08a, alpha: 0.42 * alpha });
+  bd.circle(hlPt[0], hlPt[1], 3.0 * s).fill({ color: 0xffffff, alpha: 0.96 * alpha });
   // Compact diegetic hull armor strip etched on chassis side
-  const barPts = hull([-24, -29, 32, -29]);
+  const barPts = hull([-20, -22, 42, -22]);
   bd.moveTo(barPts[0], barPts[1]).lineTo(barPts[2], barPts[3]).stroke({
-    width: 4.5 * s,
+    width: 4.2 * s,
     color: 0x020617,
     alpha: 0.88 * alpha,
     cap: 'round',
   });
   if (armorRatio > 0.01) {
-    const fillEnd = hull([-24, -29, -24 + 56 * armorRatio, -29]);
+    const fillEnd = hull([-20, -22, -20 + 62 * armorRatio, -22]);
     gl.moveTo(fillEnd[0], fillEnd[1]).lineTo(fillEnd[2], fillEnd[3]).stroke({
-      width: 3.0 * s,
+      width: 2.8 * s,
       color: integrity === 'critical' ? 0xef4444 : integrity === 'damaged' ? 0xf97316 : 0x38bdf8,
       alpha: 0.95 * alpha,
       cap: 'round',
     });
   }
 
-  // ===== 3. INDEPENDENT 360° TURRET & PARABOLIC ARTILLERY BARREL (rotates freely including backwards!) =====
-  const turretPivot = { x: cx, y: hullTop - 16 * s };
+  // ===== 3. INDEPENDENT 360° LOW-PROFILE TURRET & LONG 128px DIRECT-FIRE RAIL BARREL =====
+  const turretPivot = { x: cx, y: hullTop - 12 * s }; // matches MSCAPETANK_CONFIG.turretPivotOffsetY = 62!
   const tAngle =
     opts.msCapetankTurretAngle !== undefined
       ? opts.msCapetankTurretAngle
       : facing === 1
-        ? -0.22
-        : Math.PI + 0.22;
+        ? -0.06
+        : Math.PI + 0.06;
   const turretFacing = Math.cos(tAngle) >= 0 ? 1 : -1;
-  const tf = localFrame({ x: cx, y: hullTop }, turretFacing, s, 0);
+  const tf = localFrame({ x: cx, y: hullTop }, turretFacing, s, hullPitch * turretFacing * 0.7);
   const bf = worldFrame(turretPivot, s, tAngle);
 
-  // Heavy rifled cannon barrel drawn along true 360° tAngle (with recoil kickback)
+  // Extended 128px heavy rifled cannon barrel drawn along true 360° tAngle (with recoil kickback)
   const rOff = recoilPx / s;
-  bd.poly(bf([12 - rOff, -8.5, 92 - rOff, -6.2, 92 - rOff, 6.2, 12 - rOff, 8.5]))
+  bd.poly(bf([12 - rOff, -7.8, 122 - rOff, -5.0, 122 - rOff, 5.0, 12 - rOff, 7.8]))
     .fill({ color: 0x334155, alpha: 0.99 * alpha })
-    .stroke({ width: 2.2 * s, color: 0x0f172a, alpha: 0.98 * alpha, join: 'round' });
+    .stroke({ width: 2.1 * s, color: 0x0f172a, alpha: 0.98 * alpha, join: 'round' });
   // Upper steel specular highlight along barrel
-  bd.poly(bf([14 - rOff, -5.2, 86 - rOff, -4.0])).stroke({
-    width: 2.2 * s,
+  bd.poly(bf([14 - rOff, -4.6, 118 - rOff, -3.2])).stroke({
+    width: 2.0 * s,
     color: 0xcbd5e1,
     alpha: 0.8 * alpha,
   });
   // Coil-gun energy rails glowing along barrel
-  gl.poly(bf([24 - rOff, 0, 84 - rOff, 0])).stroke({
-    width: 2.8 * s,
+  gl.poly(bf([24 - rOff, 0, 116 - rOff, 0])).stroke({
+    width: 2.5 * s,
     color: accentCol,
     alpha: 0.9 * pulse * alpha,
   });
   // Bore evacuator sleeve mid-barrel
-  bd.poly(bf([44 - rOff, -10.5, 62 - rOff, -10.5, 62 - rOff, 10.5, 44 - rOff, 10.5]))
+  bd.poly(bf([54 - rOff, -9.8, 76 - rOff, -9.8, 76 - rOff, 9.8, 54 - rOff, 9.8]))
     .fill({ color: 0x1e293b, alpha: 0.99 * alpha })
-    .stroke({ width: 1.8 * s, color: accentCol, alpha: 0.92 * alpha });
-  // Heavy perforated muzzle brake
-  bd.poly(bf([88 - rOff, -10.2, 100 - rOff, -10.2, 100 - rOff, 10.2, 88 - rOff, 10.2]))
+    .stroke({ width: 1.7 * s, color: accentCol, alpha: 0.92 * alpha });
+  // Heavy perforated muzzle brake ending right at 128px (= exact shell spawn coordinate!)
+  bd.poly(bf([118 - rOff, -9.2, 129 - rOff, -9.2, 129 - rOff, 9.2, 118 - rOff, 9.2]))
     .fill({ color: 0x0f172a, alpha: 0.99 * alpha })
-    .stroke({ width: 2.0 * s, color: accentCol, alpha: 0.96 * alpha });
-  // Muzzle blast bloom
-  if (opts.fighterState === 'mscapetankCannon' && (opts.attackProgress ?? 1) < 0.36) {
-    const mz = bf([110 - rOff, 0]);
+    .stroke({ width: 1.9 * s, color: accentCol, alpha: 0.96 * alpha });
+  // Crisp directional muzzle blast bloom right at 128px tip
+  if (opts.fighterState === 'mscapetankCannon' && (opts.attackProgress ?? 1) < 0.34) {
+    const mz = bf([134 - rOff, 0]);
     gl.circle(mz[0], mz[1], 24 * s).fill({ color: 0xfef08a, alpha: 0.72 * alpha });
-    gl.poly(bf([100 - rOff, -4, 134 - rOff, -14, 122 - rOff, 0, 134 - rOff, 14, 100 - rOff, 4])).fill({
+    gl.poly(bf([128 - rOff, -3.5, 168 - rOff, -13, 152 - rOff, 0, 168 - rOff, 13, 128 - rOff, 3.5])).fill({
       color: 0xffffff,
-      alpha: 0.86 * alpha,
+      alpha: 0.88 * alpha,
     });
   }
 
-  // ===== 4. OPEN TURRET HATCH + SEATED COMMANDER PILOT (tracks turretFacing!) =====
-  // Rear turret housing & turret collar
-  bd.poly(tf([-44, -2, -38, -28, 32, -28, 46, -12, 42, -2]))
+  // ===== 4. LOW-PROFILE OPEN TURRET HATCH + SEATED COMMANDER PILOT (tracks turretFacing!) =====
+  bd.poly(tf([-48, -1, -42, -24, 34, -24, 48, -10, 44, -1]))
     .fill({ color: 0x1e293b, alpha: 0.99 * alpha })
-    .stroke({ width: 2.4 * s, color: 0x94a3b8, alpha: 0.95 * alpha, join: 'round' });
-  // Turret front cheek armor & sensor optics
-  bd.poly(tf([18, -26, 36, -24, 42, -12, 20, -12]))
+    .stroke({ width: 2.3 * s, color: 0x94a3b8, alpha: 0.95 * alpha, join: 'round' });
+  bd.poly(tf([18, -22, 36, -20, 44, -10, 20, -10]))
     .fill({ color: 0x334155, alpha: 0.99 * alpha })
     .stroke({ width: 1.6 * s, color: accentCol, alpha: 0.94 * alpha });
-  gl.poly(tf([28, -21, 38, -20, 39, -15, 29, -15])).fill({ color: coreGlowCol, alpha: 0.96 * alpha });
-  // Rear turret radio whip antenna
-  const tAnt = tf([-34, -28, -40, -56]);
+  gl.poly(tf([28, -18, 39, -17, 40, -12, 29, -12])).fill({ color: coreGlowCol, alpha: 0.96 * alpha });
+  const tAnt = tf([-38, -24, -46, -54]);
   bd.moveTo(tAnt[0], tAnt[1]).lineTo(tAnt[2], tAnt[3]).stroke({
-    width: 1.7 * s,
+    width: 1.6 * s,
     color: 0x94a3b8,
     alpha: 0.92 * alpha,
   });

@@ -19,7 +19,7 @@
 | 7 | `gnyx` | **G-NYX** | Chủ Nhân Con Rối | Triệu Hồi · A+ | 6★ | 218 | 29 | Phép | 6 / 16 | 356 | 0.98x | 7.2 / 16.8 | `puppet_strings` |
 | 8 | `juraen` | **JURAEN** | Hiệp Sĩ Xích Thương | Đa Năng · A+ | 6★ | 235 | 28 | Lai | 12 / 8 | 360 | 1.00x | 6.6 / 12.0 | `gun_lance` |
 | 9 | `mujinkafu` | **MUJINKAFU** | Vô Ảnh Kiếm Tôn | Sát Thủ · SS | 7★ | 190 | 24 | Vật lý | 0 / 6 | 420 | 1.18x | 8.4 / 16.8 | `invisible_blade` |
-| 10 | `takayo` | **TAKAYO** | Chiến Giáp Titan | Đấu Sĩ · A+ | 3★ | 280 | 31 | Vật lý | 26 / 16 | 348 | 0.96x | 7.8 / 16.8 | `cyber_gauntlet` |
+| 10 | `takayo` | **TAKAYO** | Chiến Giáp Titan | Đấu Sĩ · S+ | 3★ | 298 | 36 | Vật lý | 30 / 20 | 358 | 0.96x | 7.8 / 16.8 | `cyber_gauntlet` |
 | 11 | `oceanor` | **OCEANOR** | Hải Vương Đinh Ba | Triệu Hồi · A | 3★ | 238 | 30 | Lai | 10 / 18 | 374 | 1.02x | 7.2 / 14.4 | `trident` |
 | 12 | `huyiyang` | **HUYIYANG** | Bạo Pháo Hoa Đăng | Xạ Thủ · A | 3★ | 215 | 28 | Lai | 5 / 10 | 394 | 1.08x | 6.6 / 13.2 | `firecrackers` |
 | 13 | `kensei` | **KENSEI** | Vô Kiếm Phản Đao | Đấu Sĩ · S+ | 6★ | 240 | 29 | Vật lý | 14 / 10 | 374 | 1.00x | 5.4 / 11.0 | `nodachi_parry` |
@@ -37,7 +37,7 @@
 | 25 | `takiiro` | **TAKII-RO** | Chúa Tể Trọng Lực | Đa Năng · S+ | 6★ | 225 | 30 | Lai | 11 / 17 | 376 | 1.04x | 11.0 / 22.0 (`R: 18.0`) | `gravity_sigil` |
 | 26 | `centone` | **CENTONE** | Đại Tông Sư Âm Thoa | Xạ Thủ · S+ | 5★ | 206 | 34 | Vật lý | 6 / 12 | 382 | 1.05x | 5.8 / 11.0 (`R: 12.0`) | `resonance_fork` |
 | 27 | `boeshoko` | **BOESHOKO** | Hộ Vệ Song Côn | Đấu Sĩ · A+ | 4★ | 252 | 31 | Vật lý | 17 / 11 | 356 | 1.04x | 5.0 / 10.0 | `twin_tonfa` |
-| 28 | `mscapetank` | **MS-CAPETANK** | Cơ Giáp Biến Hình Hộ Vệ | Trợ Thủ · SS (`0.35×` Gacha) | 5★ | 285 | 31 | Vật lý | 26 / 22 | 350 | 0.98x | 6.8 / 14.5 | `aegis_cape` |
+| 28 | `mscapetank` | **MS-CAPETANK** | Cơ Giáp Biến Hình Hộ Vệ | Trợ Thủ · SS (`0.35×` Gacha) | 5★ | 285 | 31 | Vật lý | 26 / 22 | 392 | 0.98x | 6.8 / 14.5 | `aegis_cape` |
 | 29 | `pilera` | **PILERA** | Thánh Trụ Hộ Sinh | Trợ Thủ · A (`0.38×` Gacha · Thưởng Map 6–8) | 3★ | 235 | 26 | Phép | 12 / 16 | 350 | 1.02x | 7.0 / 13.0 | `pylon_staff` |
 | 30 | `lortencha` | **LORTENCHA** | Quân Sư Đèn Hồn | Trợ Thủ · A (`0.40×` Gacha) | 4★ | 218 | 27 | Phép | 9 / 15 | 372 | 1.08x | 6.2 / 12.5 | `soul_lantern` |
 

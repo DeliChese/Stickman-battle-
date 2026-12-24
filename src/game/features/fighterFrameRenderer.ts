@@ -93,6 +93,7 @@ export function rndRt_renderFighterFrame(
       msCapetankIntegrity: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.getIntegrityState() : 'normal',
       msCapetankArmorRatio: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.getArmorRatio() : 1,
       msCapetankOverload: f.stance === 'mscapetank' && f.isPlayer && eng.mscapetank.overloadTimer > 0,
+      msCapetankHullPitch: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.hullPitch : 0,
       pileraPylonActive: f.stance === 'pilera' && f.isPlayer && eng.pilera.pylon.active,
       lortenchaFieldActive: f.stance === 'lortencha' && f.isPlayer && eng.lortencha.field.active,
       fighterState: renderState,
@@ -210,6 +211,10 @@ export function rndRt_renderFighterFrame(
             ? undefined
             : eng.huyiyang.chargeStanceActive ? eng.huyiyang.chargeAimAngle : eng.huyiyangThrowAimAngle
           : undefined,
+      huyiyangFuseProgress:
+        f.isPlayer && eng.characterId === 'huyiyang' && eng.attackCooldown > 0
+          ? Math.max(0, Math.min(1, 1 - eng.attackCooldown / Math.max(0.01, eng.attackMaxCooldown)))
+          : 1,
       hasNodachiParry: f.stance === 'kensei',
       kenseiDomainActive:
         f.stance === 'kensei' && (f.isPlayer ? eng.kensei.isDomainActive() : eng.duelAi.isBuffActive('kensei')),

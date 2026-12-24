@@ -3,13 +3,13 @@ import { Container, Graphics } from 'pixi.js';
 export const TAKAYO_ROBOT_DURATION = 10.0;
 export const TAKAYO_VISION_DURATION = 10.0;
 export const TAKAYO_DEBUFF_DURATION = 10.0;
-export const TAKAYO_ROBOT_BONUS_ARMOR = 85;
-export const TAKAYO_ROBOT_BONUS_MAGIC_ARMOR = 45;
-export const TAKAYO_ROBOT_MOVE_MULT = 1.08;
-export const TAKAYO_ROBOT_DMG_MULT = 1.55;
-export const TAKAYO_ROBOT_ATK_SPEED_MULT = 0.72;
-export const TAKAYO_ROBOT_E_CD = 4.2;
-export const TAKAYO_ROCKET_PUNCH = { attackScale: 2.6, stun: 1.35, reach: 138, radius: 62, thrust: 1070 } as const;
+export const TAKAYO_ROBOT_BONUS_ARMOR = 105;
+export const TAKAYO_ROBOT_BONUS_MAGIC_ARMOR = 58;
+export const TAKAYO_ROBOT_MOVE_MULT = 1.1;
+export const TAKAYO_ROBOT_DMG_MULT = 1.72;
+export const TAKAYO_ROBOT_ATK_SPEED_MULT = 0.8;
+export const TAKAYO_ROBOT_E_CD = 3.8;
+export const TAKAYO_ROCKET_PUNCH = { attackScale: 3.1, stun: 1.5, reach: 152, radius: 70, thrust: 1120 } as const;
 
 export interface TakayoEnemyTarget {
   id: number;
@@ -79,7 +79,7 @@ export class TakayoController {
 
   public robotTimer = 0; // 10s Giant Robot Transformation!
   public visionTimer = 0; // 10s +20% Vision Boost (ONLY granted when normal E grabs an enemy!)
-  public robotScaleLerp = 1.0; // Smoothly grows 1.0 -> 1.48 during Q!
+  public robotScaleLerp = 1.0; // Smoothly grows 1.0 -> 1.64 during Q!
 
   private shockRings: ShockRing[] = [];
   private grabDash: GrabDashState = {
@@ -174,7 +174,7 @@ export class TakayoController {
     ctx.addShake(22);
     ctx.playBurst();
 
-    const burstDmg = Math.round(44 * ctx.damageMult);
+    const burstDmg = Math.round(64 * ctx.damageMult);
     for (const e of enemies) {
       if (e.state === 'death') continue;
       if (Math.abs(e.x - playerX) <= 290 && Math.abs(e.y - playerY) <= 145) {
@@ -220,7 +220,7 @@ export class TakayoController {
       this.visionTimer = Math.max(0, this.visionTimer - dt);
     }
 
-    const targetScale = this.robotTimer > 0 ? 1.48 : 1.0;
+    const targetScale = this.robotTimer > 0 ? 1.64 : 1.0;
     this.robotScaleLerp += (targetScale - this.robotScaleLerp) * Math.min(1, dt * 8.5);
 
     // 2. Normal E: Grab-Dash -> Must catch an enemy to slam backward & unlock +20% Vision!
@@ -257,7 +257,7 @@ export class TakayoController {
           ctx.arenaLeft + 70,
           Math.min(ctx.arenaRight - 70, curX - this.grabDash.facing * 205)
         );
-        const slamDmg = Math.round((caught.isBoss ? 46 : 38) * ctx.damageMult);
+        const slamDmg = Math.round((caught.isBoss ? 62 : 52) * ctx.damageMult);
         if (!caught.isBoss) {
           ctx.slamThrowEnemyBehind(caught.id, slamDestX, 0.95);
           ctx.dealPhysicalDamage(caught.id, slamDmg, -this.grabDash.facing * 220, -140, 0.95, true, 'VẬT NGÃ!');

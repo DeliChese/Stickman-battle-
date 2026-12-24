@@ -41,7 +41,7 @@ const EXPECTED_ROSTER = {
   juraen: { role: 'hybrid', tier: 'A+', diff: 6, label: 'Siêu Khó', power: 7, mobility: 6 },
   achiko: { role: 'hybrid', tier: 'A+', diff: 4, label: 'Tâm Ngắm', power: 7, mobility: 6 },
   gnyx: { role: 'summoner', tier: 'A+', diff: 6, label: 'Kỹ Thuật', power: 7, mobility: 5 },
-  takayo: { role: 'fighter', tier: 'A+', diff: 3, label: 'Chiến Thuật', power: 8, mobility: 4 },
+  takayo: { role: 'fighter', tier: 'S+', diff: 3, label: 'Chiến Thuật', power: 8, mobility: 4 },
   aodawa: { role: 'fighter', tier: 'A+', diff: 3, label: 'Chiến Thuật', power: 8, mobility: 4 },
   nagozae: { role: 'assassin', tier: 'A', diff: 5, label: 'Tốc Biến', power: 7, mobility: 9 },
   oceanor: { role: 'summoner', tier: 'A', diff: 3, label: 'Kỹ Thuật', power: 7, mobility: 5 },
@@ -72,12 +72,12 @@ test('all 30 heroes match the standardized tier, difficulty, label, and power/mo
     counts[hero.tier] += 1;
   }
 
-  assert.deepEqual(counts, { SS: 4, 'S+': 5, S: 6, 'A+': 6, A: 6, B: 3 });
+  assert.deepEqual(counts, { SS: 4, 'S+': 6, S: 6, 'A+': 5, A: 6, B: 3 });
 
   const gachaOnlyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier, h) === null).length;
   const directBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier, h) !== null).length;
-  assert.equal(gachaOnlyCount, 11);
-  assert.equal(directBuyCount, 19);
+  assert.equal(gachaOnlyCount, 12);
+  assert.equal(directBuyCount, 18);
 });
 
 test('Ronin and Alkone outlier base stats and growth curves match rebalance spec', () => {
@@ -184,7 +184,7 @@ test('General Hero Gacha rates sum to 100%, stay strictly monotonic per tier and
     SS: 'chind',
     'S+': 'chronos',
     S: 'ronin',
-    'A+': 'takayo',
+    'A+': 'aodawa',
     A: 'veldris',
     B: 'aether',
   };
@@ -213,7 +213,8 @@ test('General Hero Gacha rates sum to 100%, stay strictly monotonic per tier and
   assert.equal(HERO_TIER_META[CHARACTER_DEFINITIONS.ronin.tier].hasCinematicSlot, false);
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.tfuneon.tier), 12750);
 
-  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.takayo.tier), 7200);
+  assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.takayo.tier), null);
+  assert.equal(HERO_TIER_META[CHARACTER_DEFINITIONS.takayo.tier].hasCinematicSlot, true);
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.aodawa.tier), 7200);
   assert.equal(getHeroDirectBuyPrice(CHARACTER_DEFINITIONS.aether.tier), 1800);
 });

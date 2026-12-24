@@ -358,11 +358,15 @@ export function dispatchSupportBasicAttack(eng: StickmanGameEngine, clickWorld?:
 
   if (id === 'mscapetank') {
     if (eng.mscapetank.isTankModeActive()) {
-      if (eng.attackCooldown > 0 || p.currentAttack) return true;
+      if (eng.attackCooldown > 0 || eng.mscapetank.reloadTimer > 0 || p.currentAttack) return true;
+      const reloadDur =
+        (MSCAPETANK_CONFIG.cannonReloadBase * eng.mscapetank.getCannonCooldownMult()) /
+        Math.max(0.65, eng.stats.attackSpeedMult);
       eng.beginAttack(p, PLAYER_ATTACKS.mscapetankCannon, p.facing);
-      eng.attackCooldown = 0.42 * eng.mscapetank.getCannonCooldownMult();
-      eng.mscapetank.fireTankCannon(p.x, p.y, p.facing, eng.arena.groundY, mw);
-      eng.shakeIntensity = Math.max(eng.shakeIntensity, 6.5);
+      eng.attackCooldown = reloadDur;
+      eng.attackMaxCooldown = reloadDur;
+      eng.mscapetank.fireTankCannon(p.x, p.y, p.facing, eng.arena.groundY, mw, reloadDur);
+      eng.shakeIntensity = Math.max(eng.shakeIntensity, 8.5);
       sound.playSignature('mscapetank', 'basic');
       return true;
     }

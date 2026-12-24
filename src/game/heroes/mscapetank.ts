@@ -48,19 +48,25 @@ export const MSCAPETANK_CONFIG = Object.freeze({
   tankShockwaveRadiusPx: 290,
   tankShockwaveDamageScale: 1.4,
   tankShockwaveShieldPct: 0.1,
-  tankMoveSpeedNormal: 0.88,
-  tankMoveSpeedDamaged: 0.68,
-  tankMoveSpeedCritical: 0.52,
-  tankCannonCdMultDamaged: 1.45,
+  tankMoveSpeedNormal: 0.56,
+  tankMoveSpeedDamaged: 0.44,
+  tankMoveSpeedCritical: 0.34,
+  tankCannonCdMultDamaged: 1.4,
 
-  // Parabolic Artillery ("Rainbow") Shell Physics
-  cannonGravity: 980,
-  cannonMaxRangePx: 920,
-  cannonMinFlightTime: 0.34,
-  cannonMaxFlightTime: 1.08,
-  cannonSplashRadiusPx: 145,
-  cannonDamageScale: 1.58,
-  cannonBarrelLength: 92,
+  // Straight-Line Direct-Fire Heavy Cannon (muzzle-exact, reload cadence, aim stabilization)
+  cannonSpeed: 1580,
+  cannonMaxRangePx: 1080,
+  cannonLife: 0.82,
+  cannonSplashRadiusPx: 162,
+  cannonDamageScale: 2.35,
+  cannonReloadBase: 0.95,
+  cannonBarrelLength: 128,
+  turretPivotOffsetY: 62, // matches low-profile hull top + turret ring
+  cannonSpreadMinDeg: 0.5,
+  cannonSpreadMaxDeg: 8.5,
+  cannonFocusTimeSec: 0.95,
+  cannonMoveSpreadPenalty: 0.55,
+  cannonShotKickSpread: 0.85,
 });
 
 export type MsCapetankIntegrityState = 'normal' | 'damaged' | 'critical';
@@ -195,7 +201,14 @@ export class MsCapetankController {
   treadPhase = 0;
   lastOwnerX = 0;
   hasLastOwnerX = false;
+  lastOwnerVx = 0;
+  hullPitch = 0;
+  hullPitchVel = 0;
   damageHitFlash = 0;
+  reloadTimer = 0;
+  reloadMaxTimer: number = MSCAPETANK_CONFIG.cannonReloadBase;
+  aimFocus = 1; // 0 = wide rushed spread, 1 = fully stabilized pinpoint
+  lastTurretAngle = 0;
 
   shieldChargeStacks = 0;
   wall: MsCapetankWallState = {
@@ -236,7 +249,14 @@ export class MsCapetankController {
     this.recoil = 0;
     this.treadPhase = 0;
     this.hasLastOwnerX = false;
+    this.lastOwnerVx = 0;
+    this.hullPitch = 0;
+    this.hullPitchVel = 0;
     this.damageHitFlash = 0;
+    this.reloadTimer = 0;
+    this.reloadMaxTimer = MSCAPETANK_CONFIG.cannonReloadBase;
+    this.aimFocus = 1;
+    this.lastTurretAngle = 0;
     this.shieldChargeStacks = 0;
     this.wall.active = false;
     this.wall.timer = 0;
@@ -326,8 +346,28 @@ export class MsCapetankController {
     return (heroLevel >= 4 ? MSCAPETANK_CONFIG.tankLv4ExtraMitigation : 0) + (supportMods.guardianMitigationPct ?? 0);
   }
 
+  getCannonReloadRatio(): number {
+    if (this.reloadMaxTimer <= 0 || this.reloadTimer <= 0) return 1;
+    return Math.max(0, Math.min(1, 1 - this.reloadTimer / this.reloadMaxTimer));
+  }
+
+  getAimSpreadRad(): number {
+    const deg =
+      MSCAPETANK_CONFIG.cannonSpreadMinDeg +
+      (1 - this.aimFocus) * (MSCAPETANK_CONFIG.cannonSpreadMaxDeg - MSCAPETANK_CONFIG.cannonSpreadMinDeg);
+    return (deg * Math.PI) / 180;
+  }
+
+  getMuzzleWorldPos(ownerX: number, ownerY: number, angle = this.turretAngle): { x: number; y: number } {
+    const pivotY = ownerY - MSCAPETANK_CONFIG.turretPivotOffsetY;
+    return {
+      x: ownerX + Math.cos(angle) * MSCAPETANK_CONFIG.cannonBarrelLength,
+      y: pivotY + Math.sin(angle) * MSCAPETANK_CONFIG.cannonBarrelLength,
+    };
+  }
+
   updateAimFromCursor(ownerX: number, ownerY: number, ownerFacing: 1 | -1, mouseWorld?: { x: number; y: number } | null): void {
-    const pivotY = this.isTankModeActive() ? ownerY - 82 : ownerY - 58;
+    const pivotY = this.isTankModeActive() ? ownerY - MSCAPETANK_CONFIG.turretPivotOffsetY : ownerY - 58;
     if (mouseWorld && Number.isFinite(mouseWorld.x) && Number.isFinite(mouseWorld.y)) {
       const dx = mouseWorld.x - ownerX;
       const dy = mouseWorld.y - pivotY;
@@ -340,45 +380,57 @@ export class MsCapetankController {
     } else {
       const fallback = ownerFacing === 1 ? 0 : Math.PI;
       this.aimAngle = fallback;
-      this.turretAngle = ownerFacing === 1 ? -0.22 : Math.PI + 0.22;
+      this.turretAngle = ownerFacing === 1 ? -0.06 : Math.PI + 0.06;
       this.aimTargetWorld = null;
     }
   }
 
   /**
-   * Computes exact parabolic artillery launch velocity and target point so
-   * the barrel elevation, dashed preview arc, and live shell match 1:1.
+   * Computes exact straight-line direct-fire cannon trajectory emitted from the
+   * true rotated barrel tip, keeping barrel angle, sightline, and shell 1:1.
    */
-  solveParabolicShot(
-    originX: number,
-    originY: number,
+  solveDirectShot(
+    ownerX: number,
+    ownerY: number,
     facing: 1 | -1,
     targetWorld: { x: number; y: number } | null,
-    groundY: number
-  ): { vx: number; vy: number; targetX: number; targetY: number; flightTime: number; launchAngle: number } {
-    const fallbackX = originX + facing * 420;
-    const rawTx = targetWorld ? targetWorld.x : fallbackX;
-    const rawTy = targetWorld ? targetWorld.y : groundY;
-    let dx = rawTx - originX;
+    spreadRadOffset = 0
+  ): {
+    vx: number;
+    vy: number;
+    muzzleX: number;
+    muzzleY: number;
+    targetX: number;
+    targetY: number;
+    flightTime: number;
+    launchAngle: number;
+  } {
+    const pivotY = ownerY - MSCAPETANK_CONFIG.turretPivotOffsetY;
+    let aimAngle = facing === 1 ? -0.04 : Math.PI + 0.04;
+    if (targetWorld && Number.isFinite(targetWorld.x) && Number.isFinite(targetWorld.y)) {
+      const dx = targetWorld.x - ownerX;
+      const dy = targetWorld.y - pivotY;
+      if (Math.hypot(dx, dy) > 8) aimAngle = Math.atan2(dy, dx);
+    }
+    const launchAngle = aimAngle + spreadRadOffset;
+    const muzzle = this.getMuzzleWorldPos(ownerX, ownerY, launchAngle);
+    const speed = MSCAPETANK_CONFIG.cannonSpeed;
+    const vx = Math.cos(launchAngle) * speed;
+    const vy = Math.sin(launchAngle) * speed;
     const maxR = MSCAPETANK_CONFIG.cannonMaxRangePx;
-    if (Math.abs(dx) > maxR) dx = Math.sign(dx) * maxR;
-    if (Math.abs(dx) < 85) dx = (dx >= 0 ? 1 : -1) * 85;
-    const tx = originX + dx;
-    const ty = Math.min(groundY, Math.max(groundY - 460, rawTy));
-    const dy = ty - originY;
-
-    const dist = Math.hypot(dx, dy);
-    const flightTime = Math.max(
-      MSCAPETANK_CONFIG.cannonMinFlightTime,
-      Math.min(MSCAPETANK_CONFIG.cannonMaxFlightTime, 0.36 + dist / 980)
-    );
-    const g = MSCAPETANK_CONFIG.cannonGravity;
-    const vx = dx / flightTime;
-    const vy = (dy - 0.5 * g * flightTime * flightTime) / flightTime;
-    // Slight rainbow loft so shots always clear low lips/terrain cleanly
-    const loftVy = vy - Math.min(180, Math.abs(dx) * 0.14);
-    const launchAngle = Math.atan2(loftVy, vx);
-    return { vx, vy: loftVy, targetX: tx, targetY: ty, flightTime, launchAngle };
+    const dist = targetWorld
+      ? Math.min(maxR, Math.max(120, Math.hypot(targetWorld.x - muzzle.x, targetWorld.y - muzzle.y)))
+      : maxR * 0.65;
+    return {
+      vx,
+      vy,
+      muzzleX: muzzle.x,
+      muzzleY: muzzle.y,
+      targetX: muzzle.x + Math.cos(launchAngle) * dist,
+      targetY: muzzle.y + Math.sin(launchAngle) * dist,
+      flightTime: MSCAPETANK_CONFIG.cannonLife,
+      launchAngle,
+    };
   }
 
   /**
@@ -690,30 +742,36 @@ export class MsCapetankController {
     originX: number,
     originY: number,
     facing: 1 | -1,
-    groundY: number,
-    targetWorld: { x: number; y: number } | null
+    _groundY: number,
+    targetWorld: { x: number; y: number } | null,
+    reloadDuration: number = MSCAPETANK_CONFIG.cannonReloadBase
   ): void {
-    const turretPivotX = originX;
-    const turretPivotY = originY - 82;
-    const shot = this.solveParabolicShot(turretPivotX, turretPivotY, facing, targetWorld, groundY);
-    this.turretAngle = shot.launchAngle;
+    const maxSpread = this.getAimSpreadRad();
+    const spreadOffset = (Math.random() * 2 - 1) * maxSpread;
+    const cleanShot = this.solveDirectShot(originX, originY, facing, targetWorld, 0);
+    const firedShot = this.solveDirectShot(originX, originY, facing, targetWorld, spreadOffset);
+    this.turretAngle = cleanShot.launchAngle;
     this.recoil = 1.0;
+    this.reloadMaxTimer = Math.max(0.25, reloadDuration);
+    this.reloadTimer = this.reloadMaxTimer;
+    // Hull rocks back realistically on main cannon fire!
+    this.hullPitchVel -= Math.cos(cleanShot.launchAngle) * 2.15;
+    // Firing disrupts stabilization until the crew steadies aim again
+    this.aimFocus = Math.max(0, this.aimFocus - MSCAPETANK_CONFIG.cannonShotKickSpread);
 
-    const muzzleX = turretPivotX + Math.cos(shot.launchAngle) * MSCAPETANK_CONFIG.cannonBarrelLength;
-    const muzzleY = turretPivotY + Math.sin(shot.launchAngle) * MSCAPETANK_CONFIG.cannonBarrelLength;
     this.shells.push({
-      x: muzzleX,
-      y: muzzleY,
-      vx: shot.vx,
-      vy: shot.vy,
-      startX: muzzleX,
-      startY: muzzleY,
-      targetX: shot.targetX,
-      targetY: shot.targetY,
-      facing: shot.vx >= 0 ? 1 : -1,
-      life: shot.flightTime + 0.55,
+      x: cleanShot.muzzleX,
+      y: cleanShot.muzzleY,
+      vx: firedShot.vx,
+      vy: firedShot.vy,
+      startX: cleanShot.muzzleX,
+      startY: cleanShot.muzzleY,
+      targetX: firedShot.targetX,
+      targetY: firedShot.targetY,
+      facing: firedShot.vx >= 0 ? 1 : -1,
+      life: firedShot.flightTime,
       exploded: false,
-      trail: [{ x: muzzleX, y: muzzleY }],
+      trail: [{ x: cleanShot.muzzleX, y: cleanShot.muzzleY }],
     });
   }
 
@@ -750,19 +808,49 @@ export class MsCapetankController {
     const mods = cb.supportMods ?? DEFAULT_SUPPORT_SPEC_MODS;
     this.syncMaxArmor(cb.ownerMaxHp);
 
-    // Track horizontal motion for animated treads
+    // Track horizontal motion for animated treads & spring-damped hull suspension pitch
+    const safeDt = Math.max(0.001, dt);
+    const vxEst = this.hasLastOwnerX ? (cb.ownerX - this.lastOwnerX) / safeDt : 0;
+    const axEst = (vxEst - this.lastOwnerVx) / safeDt;
     if (this.hasLastOwnerX) {
       this.treadPhase += (cb.ownerX - this.lastOwnerX) * 0.14;
+      // Gentle nose-up on acceleration, nose-down on braking
+      this.hullPitchVel += Math.max(-2.2, Math.min(2.2, axEst * -0.00055));
     }
     this.lastOwnerX = cb.ownerX;
+    this.lastOwnerVx = vxEst;
     this.hasLastOwnerX = true;
 
-    this.recoil = Math.max(0, this.recoil - dt * 4.5);
+    // Critically damped suspension spring for weighty 60 FPS tank pitch
+    const springK = 52;
+    const dampC = 11.5;
+    this.hullPitchVel += (-springK * this.hullPitch - dampC * this.hullPitchVel) * dt;
+    this.hullPitch = Math.max(-0.085, Math.min(0.085, this.hullPitch + this.hullPitchVel * dt));
+
+    this.recoil = Math.max(0, this.recoil - dt * 4.2);
+    if (this.reloadTimer > 0) this.reloadTimer = Math.max(0, this.reloadTimer - dt);
     this.damageHitFlash = Math.max(0, this.damageHitFlash - dt * 4.0);
     if (this.tankCooldown > 0) this.tankCooldown = Math.max(0, this.tankCooldown - dt);
 
     // Continuously aim turret / pistol / shield toward live mouse cursor
     this.updateAimFromCursor(cb.ownerX, cb.ownerY, cb.ownerFacing, cb.mouseWorld);
+
+    // Aim stabilization timer: steady aiming tightens spread, moving or swinging turret widens it
+    const turretDelta = Math.abs(Math.atan2(
+      Math.sin(this.turretAngle - this.lastTurretAngle),
+      Math.cos(this.turretAngle - this.lastTurretAngle)
+    ));
+    this.lastTurretAngle = this.turretAngle;
+    const movingFast = Math.abs(vxEst) > 30;
+    const turningFast = turretDelta / safeDt > 2.4;
+    if (movingFast || turningFast) {
+      this.aimFocus = Math.max(
+        0,
+        this.aimFocus - dt * (movingFast ? MSCAPETANK_CONFIG.cannonMoveSpreadPenalty : 0.35)
+      );
+    } else {
+      this.aimFocus = Math.min(1, this.aimFocus + dt / MSCAPETANK_CONFIG.cannonFocusTimeSec);
+    }
 
     if (this.tankModeTimer > 0) {
       this.tankModeTimer = Math.max(0, this.tankModeTimer - dt);
@@ -873,15 +961,14 @@ export class MsCapetankController {
       }
     }
 
-    // Update Parabolic ("Rainbow") Siege Artillery Shells
-    const lv3Posture = cb.heroLevel >= 3 ? 1.55 : 1.28;
+    // Update Straight-Line High-Velocity Explosive Siege Shells (zero gravity drop!)
+    const lv3Posture = cb.heroLevel >= 3 ? 1.62 : 1.35;
     const lv5DmgMult = cb.heroLevel >= 5 ? 1.22 : 1;
     const splashR = MSCAPETANK_CONFIG.cannonSplashRadiusPx * (cb.heroLevel >= 3 ? 1.18 : 1);
 
     for (let i = this.shells.length - 1; i >= 0; i--) {
       const s = this.shells[i];
       s.life -= dt;
-      s.vy += MSCAPETANK_CONFIG.cannonGravity * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.trail.push({ x: s.x, y: s.y });
@@ -890,13 +977,14 @@ export class MsCapetankController {
       let hit = false;
       for (const en of cb.enemies) {
         if (en.hp <= 0 || en.state === 'death') continue;
-        if (Math.abs(en.x - s.x) <= 42 && Math.abs((en.y - 48) - s.y) <= 64) {
+        if (Math.abs(en.x - s.x) <= 44 && Math.abs((en.y - 48) - s.y) <= 66) {
           hit = true;
           break;
         }
       }
       const gy = cb.getGroundYAt ? cb.getGroundYAt(s.x) : cb.groundY;
-      if (hit || s.y >= gy - 6 || s.life <= 0) {
+      const dist = Math.hypot(s.x - s.startX, s.y - s.startY);
+      if (hit || s.y >= gy - 4 || dist >= MSCAPETANK_CONFIG.cannonMaxRangePx || s.life <= 0) {
         const expY = Math.min(s.y, gy - 8);
         const rawDmg = Math.max(
           1,
@@ -904,13 +992,13 @@ export class MsCapetankController {
         );
         for (const en of cb.enemies) {
           if (en.hp <= 0 || en.state === 'death') continue;
-          if (Math.hypot(en.x - s.x, (en.y - 48) - expY) <= splashR + 28) {
-            cb.dealExplosionDamage(en.id, rawDmg, true, s.facing * (en.isBoss ? 120 : 300), lv3Posture);
+          if (Math.hypot(en.x - s.x, (en.y - 48) - expY) <= splashR + 30) {
+            cb.dealExplosionDamage(en.id, rawDmg, true, s.facing * (en.isBoss ? 140 : 340), lv3Posture);
           }
         }
         cb.spawnAuraRing(s.x, expY, 0xf59e0b, splashR);
-        cb.spawnAuraRing(s.x, expY, 0xfef08a, splashR * 0.55);
-        cb.addShake(11);
+        cb.spawnAuraRing(s.x, expY, 0xfef08a, splashR * 0.58);
+        cb.addShake(14);
         cb.playExplosionSfx?.();
         this.shells.splice(i, 1);
       }
@@ -979,31 +1067,53 @@ export class MsCapetankController {
         .stroke({ width: 1.8, color: 0x38bdf8, alpha: 0.34 * fade });
     }
 
-    // 2. Tank Mode Parabolic Trajectory Preview, Guardian Link & Critical Countdown Ring
+    // 2. Tank Mode Straight-Line Muzzle Sightline, Aim-Dispersion Cone, Guardian Link & Critical Ring
     if (this.tankModeTimer > 0) {
       const pulse = 0.72 + Math.sin(clock * 6) * 0.18;
       const integrity = this.getIntegrityState();
       const ringCol = integrity === 'critical' ? 0xef4444 : integrity === 'damaged' ? 0xf59e0b : 0x38bdf8;
 
-      g.ellipse(ownerX, ownerY - 4, 96, 18);
+      g.ellipse(ownerX, ownerY - 4, 110, 16);
       g.fill({ color: ringCol, alpha: 0.1 * pulse });
       g.stroke({ width: 2.4, color: ringCol, alpha: 0.55 * pulse });
 
-      // Subtle parabolic rainbow aim curve + landing target ring
-      const shot = this.solveParabolicShot(ownerX, ownerY - 82, ownerFacing, this.aimTargetWorld, groundY);
-      const steps = 12;
-      for (let i = 1; i <= steps; i++) {
-        const t = (i / steps) * shot.flightTime;
-        const px = ownerX + shot.vx * t;
-        const py = ownerY - 82 + shot.vy * t + 0.5 * MSCAPETANK_CONFIG.cannonGravity * t * t;
-        if (py > groundY) break;
-        g.circle(px, py, i === steps ? 4.2 : 2.6).fill({
-          color: i % 2 === 0 ? 0xfbbf24 : 0x7dd3fc,
-          alpha: 0.42,
-        });
+      // Exact straight-line laser sightline & converging aim-dispersion cone from true muzzle tip
+      const shot = this.solveDirectShot(ownerX, ownerY, ownerFacing, this.aimTargetWorld, 0);
+      const spread = this.getAimSpreadRad();
+      const guideLen = Math.min(340, Math.hypot(shot.targetX - shot.muzzleX, shot.targetY - shot.muzzleY));
+      const mx = shot.muzzleX;
+      const my = shot.muzzleY;
+      const endX = mx + Math.cos(shot.launchAngle) * guideLen;
+      const endY = my + Math.sin(shot.launchAngle) * guideLen;
+      const reloadReady = this.getCannonReloadRatio() >= 0.99;
+
+      g.moveTo(mx, my).lineTo(endX, endY).stroke({
+        width: reloadReady ? 1.8 : 1.2,
+        color: this.aimFocus > 0.85 ? 0x7dd3fc : 0xfbbf24,
+        alpha: reloadReady ? 0.36 : 0.18,
+        cap: 'round',
+      });
+      // Outer converging dispersion rays showing current scatter width
+      for (const side of [-1, 1]) {
+        const ra = shot.launchAngle + side * spread;
+        g.moveTo(mx, my)
+          .lineTo(mx + Math.cos(ra) * guideLen, my + Math.sin(ra) * guideLen)
+          .stroke({
+            width: 1.2,
+            color: this.aimFocus > 0.85 ? 0x38bdf8 : 0xf59e0b,
+            alpha: 0.28,
+            cap: 'round',
+          });
       }
-      g.ellipse(shot.targetX, Math.min(groundY - 2, shot.targetY), 32, 8)
-        .stroke({ width: 1.8, color: 0xf59e0b, alpha: 0.48 });
+      // Subtle reload progress arc right around the muzzle tip when chambering next shell
+      if (this.reloadTimer > 0) {
+        const frac = this.getCannonReloadRatio();
+        g.arc(mx, my, 12, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac)
+          .stroke({ width: 2.6, color: 0xfef08a, alpha: 0.82 });
+      }
+      // Small crosshair dot at aimed point
+      g.circle(shot.targetX, Math.min(groundY - 4, shot.targetY), 4 + (1 - this.aimFocus) * 14)
+        .stroke({ width: 1.4, color: this.aimFocus > 0.85 ? 0x7dd3fc : 0xf59e0b, alpha: 0.42 });
 
       // Critical overload explosion warning ring!
       if (this.overloadTimer > 0) {

@@ -42,7 +42,7 @@ test('Support role filter and Pilera, MS-Capetank, Lortencha economy rules hold 
     if (id === 'mscapetank') {
       assert.equal(hero.tier, 'SS');
       assert.equal(hero.role, 'hybrid');
-      assert.equal(hero.roleLabelVi, 'Đa Năng · Quân Sự');
+      assert.equal(hero.roleLabelVi, 'Đa Năng');
       assert.ok(hero.secondaryRoles?.includes('support'));
     } else {
       assert.equal(hero.role, 'support');
@@ -420,3 +420,79 @@ test('MS-Capetank SS Military Hybrid enforces armor immunity, heavy damage degra
   assert.equal(tank.wall.blockedShots, 1);
 });
 
+test('Batch 2 rework: clean labels, MS-Capetank direct muzzle cannon/reload/dispersion/zero slash, Takayo S+, Haliyang rename', async () => {
+  const { PLAYER_ATTACKS } = await import('../src/game/attacks.ts');
+  const { TAKAYO_ROBOT_DMG_MULT, TAKAYO_ROBOT_BONUS_ARMOR } = await import('../src/game/heroes/takayo.ts');
+
+  // 1. Copy cleanup: no 'Quân Sự' on MS-Capetank, no 'Tỉ Lệ Thấp' unlock hints
+  const mc = CHARACTER_DEFINITIONS.mscapetank;
+  assert.equal(mc.titleVi.includes('Quân Sự'), false);
+  assert.equal(mc.roleLabelVi.includes('Quân Sự'), false);
+  assert.equal(mc.unlockHintVi, undefined);
+  assert.equal(CHARACTER_DEFINITIONS.lortencha.unlockHintVi, undefined);
+  assert.equal(CHARACTER_DEFINITIONS.pilera.unlockHintVi, 'Thưởng Ải Map 6–8');
+
+  // 2. Speed contrast: faster commander on foot, heavy slower tank
+  assert.ok(mc.stats.moveSpeed >= 390, 'Commander normal speed should feel snappy');
+  assert.ok(MSCAPETANK_CONFIG.tankMoveSpeedNormal <= 0.6, 'Heavy tank speed must be noticeably slower');
+  assert.ok(MSCAPETANK_CONFIG.cannonBarrelLength >= 120, 'Tank barrel must be elongated');
+  assert.ok(MSCAPETANK_CONFIG.cannonDamageScale >= 2.2, 'Cannon blast damage must be high');
+
+  // 3. Zero melee slash arc or melee damage on normal-mode pistol attacks
+  for (const key of ['mscapetankHit1', 'mscapetankHit2', 'mscapetankHit3', 'mscapetankAir']) {
+    const spec = PLAYER_ATTACKS[key];
+    assert.ok(spec, `Missing ${key}`);
+    assert.equal(spec.slashRadius, 0, `${key} must not spawn a slash arc`);
+    assert.equal(spec.rangeX, 0, `${key} must not have a melee hitbox`);
+    assert.equal(spec.damage, 0, `${key} must not deal duplicate melee damage`);
+    assert.equal(spec.lungeSpeed, 0, `${key} must not melee-lunge forward`);
+  }
+
+  // 4. Straight muzzle-exact cannon trajectory + reload + aim stabilization narrowing dispersion
+  const tank = new MsCapetankController();
+  tank.reset(285);
+  const cb = {
+    ownerX: 400,
+    ownerY: 560,
+    ownerMaxHp: 285,
+    ownerFacing: 1,
+    groundY: 560,
+    heroLevel: 5,
+    baseAtk: 35,
+    damageMult: 1.1,
+    enemies: [],
+    allies: [],
+    dealExplosionDamage: () => {},
+    shieldAlly: () => {},
+    addOwnerEnergy: () => {},
+    spawnAuraRing: () => {},
+    spawnFloatingText: () => {},
+    addShake: () => {},
+  };
+  tank.activateTankModeQ(cb);
+  const expectedMuzzle = tank.getMuzzleWorldPos(400, 560, 0);
+  tank.fireTankCannon(400, 560, 1, 560, { x: 900, y: 560 - MSCAPETANK_CONFIG.turretPivotOffsetY }, 0.95);
+  assert.equal(tank.shells.length, 1);
+  const sh = tank.shells[0];
+  assert.ok(Math.hypot(sh.startX - expectedMuzzle.x, sh.startY - expectedMuzzle.y) < 1.5, 'Shell must spawn at muzzle tip');
+  assert.ok(tank.reloadTimer > 0.8, 'Cannon must enforce reload timer after shot');
+  const spreadAfterShot = tank.getAimSpreadRad();
+  assert.ok(spreadAfterShot > (MSCAPETANK_CONFIG.cannonSpreadMinDeg * Math.PI) / 180);
+
+  // Straight flight (zero gravity drop) & dispersion narrows while holding aim steadily
+  const initialVy = sh.vy;
+  tank.update(0.1, 0.1, cb, false);
+  if (tank.shells.length > 0) {
+    assert.equal(tank.shells[0].vy, initialVy, 'Straight direct-fire shell must not suffer gravity arc');
+  }
+  tank.update(1.2, 1.3, cb, false);
+  assert.ok(tank.getAimSpreadRad() < spreadAfterShot, 'Holding steady aim must reduce dispersion');
+  assert.equal(tank.reloadTimer, 0);
+
+  // 5. Takayo S+ upgrade & Haliyang display rename preserving internal id 'huyiyang'
+  assert.equal(CHARACTER_DEFINITIONS.takayo.tier, 'S+');
+  assert.ok(TAKAYO_ROBOT_DMG_MULT >= 1.7);
+  assert.ok(TAKAYO_ROBOT_BONUS_ARMOR >= 100);
+  assert.equal(CHARACTER_DEFINITIONS.huyiyang.id, 'huyiyang');
+  assert.equal(CHARACTER_DEFINITIONS.huyiyang.name, 'HALIYANG');
+});

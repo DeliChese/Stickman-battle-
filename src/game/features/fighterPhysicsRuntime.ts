@@ -893,12 +893,17 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     f.state === 'dodge' || f.state === 'death'
       ? rawTargetPose
       : applyOrganicMotion(rawTargetPose, f.vx, f.vy, f.landSquash, f.facing);
+  const isFluidRigHero =
+    f.stance === 'mscapetank' ||
+    f.stance === 'takayo' ||
+    f.stance === 'oceanor' ||
+    f.stance === 'huyiyang';
   const blendRate =
     f.state === 'dodge'
       ? 44
       : f.currentAttack || f.state === 'block' || f.state === 'hit'
-      ? 25
-      : 15;
+      ? isFluidRigHero ? 19 : 25
+      : isFluidRigHero ? 12 : 15;
   f.pose = lerpPose(f.pose, targetPose, 1 - Math.exp(-blendRate * dt));
   const pose = f.state === 'kazetsuStormSlash' ? rotateKazetsuStormPose(f.pose, f.stateTime) : f.pose;
   f.joints = computeSkeleton(f.x, f.y, f.facing, pose, f.scale, {

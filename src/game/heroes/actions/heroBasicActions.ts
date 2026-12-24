@@ -296,7 +296,7 @@ export function dispatchBasicAttackImpl(eng: StickmanGameEngine, clickWorld?: Ve
     }
     eng.huyiyang.throwBasicFirecracker(eng.buildHuyiyangCtx(aim), air);
     eng.beginAttack(p, air ? PLAYER_ATTACKS.huyiyangAirThrow : PLAYER_ATTACKS.huyiyangThrow);
-    eng.attackCooldown = 0.24 / eng.stats.attackSpeedMult;
+    eng.attackCooldown = 1.2 / eng.stats.attackSpeedMult;
     eng.attackMaxCooldown = eng.attackCooldown;
     return;
   }

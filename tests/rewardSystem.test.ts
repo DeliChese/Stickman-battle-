@@ -145,7 +145,7 @@ test('duplicate hero conversion grants exact shards + Souls and exact Vietnamese
     expectedShards: number;
     expectedSouls: number;
   }> = [
-    { heroId: 'huyiyang', heroName: 'HUYIYANG', tier: 'A', expectedShards: 15, expectedSouls: 500 },
+    { heroId: 'huyiyang', heroName: 'HALIYANG', tier: 'A', expectedShards: 15, expectedSouls: 500 },
     { heroId: 'takayo', heroName: 'TAKAYO', tier: 'S', expectedShards: 20, expectedSouls: 1200 },
     { heroId: 'ronin', heroName: 'RONIN', tier: 'S+', expectedShards: 25, expectedSouls: 2500 },
   ];

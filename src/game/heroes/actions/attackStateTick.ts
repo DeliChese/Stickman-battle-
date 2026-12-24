@@ -225,7 +225,7 @@ export function tickAttackState(eng: StickmanGameEngine, f: Fighter, dt: number)
       eng.vfx.spawnAuraRing(fist.x + f.facing * 12, fist.y, 0x7dd3fc, 36 * f.scale);
       eng.vfx.spawnEmber(fist.x, fist.y, f.palette.slashCore);
     }
-  } else if (spawnAttackFx && spec.state !== 'enemyVoidArrow' && spec.state !== 'enemySniperCritShot' && (!isSonLamAction(spec.state) || spec.slashRadius > 0)) {
+  } else if (spawnAttackFx && spec.slashRadius > 0 && spec.state !== 'enemyVoidArrow' && spec.state !== 'enemySniperCritShot' && (!isSonLamAction(spec.state) || spec.slashRadius > 0)) {
     const sx = f.x + f.facing * (spec.offsetX * 0.45);
     const sy = f.y - 52 * f.scale;
 
@@ -274,7 +274,7 @@ export function tickAttackState(eng: StickmanGameEngine, f: Fighter, dt: number)
 
   // Active Hitbox Check
   const pvpStormWindup = eng.mode === 'pvp_local' && spec.state === 'kazetsuSkillQ';
-  if (!pvpStormWindup && spec.state !== 'enemyVoidArrow' && spec.state !== 'enemySniperCritShot' && f.stateTime >= activeStart && f.stateTime <= activeEnd && (!isSonLamAction(spec.state) || spec.rangeX > 0)) {
+  if (!pvpStormWindup && spec.state !== 'enemyVoidArrow' && spec.state !== 'enemySniperCritShot' && spec.rangeX > 0 && (spec.damage > 0 || Math.abs(spec.knockbackX) > 0 || Math.abs(spec.knockbackY) > 0) && f.stateTime >= activeStart && f.stateTime <= activeEnd && (!isSonLamAction(spec.state) || spec.rangeX > 0)) {
     const targets = f.isPlayer ? eng.targetableEnemies() : eng.getEnemyAttackTargets();
     const hitCenterX = f.x + f.facing * spec.offsetX;
     const hitCenterY = f.y - 48 * f.scale;

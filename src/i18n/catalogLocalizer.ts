@@ -66,8 +66,7 @@ export const EXACT_VI_TO_EN: Record<string, string> = {
   'Hải Vương Đinh Ba': 'Abyssal Trident Lord',
   'Thánh Trụ Hộ Sinh': 'Sanctuary Pillar Support',
   'Cơ Giáp Biến Hình Hộ Vệ': 'Transforming Tank Guardian',
-  'Chỉ Huy Thiết Giáp Quân Sự': 'Military Armored Commander',
-  'Đa Năng · Quân Sự': 'Hybrid · Military',
+  'Chỉ Huy Thiết Giáp': 'Armored Commander',
   'Quân Sư Đèn Hồn': 'Soul-Lantern Tactician',
 
   // Vietnamese Weapon Names
@@ -84,8 +83,7 @@ export const EXACT_VI_TO_EN: Record<string, string> = {
   'Lư Đèn Dẫn Hồn': 'Soul-Guiding Lantern',
 
   // Hero Unlock Hints
-  'Thưởng Ải Map 6–8 · Chiêu Mộ Tỉ Lệ Thấp': 'Map 6–8 Stage Reward · Low Recruit Rate',
-  'Chỉ Chiêu Mộ · Tỉ Lệ Thấp': 'Recruit Only · Low Rate',
+  'Thưởng Ải Map 6–8': 'Map 6–8 Stage Reward',
 
   // All 21 Bestiary Titles, Categories & Weapons
   'Quái Thường': 'Common',

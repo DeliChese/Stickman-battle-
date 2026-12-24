@@ -125,7 +125,7 @@
     "id": "takayo",
     "name": "TAKAYO",
     "titleVi": "Chiến Giáp Titan",
-    "tier": "A+",
+    "tier": "S+",
     "summonQuote": "Kích hoạt giáp Titan. Chuẩn bị địa chấn.",
     "role": "fighter",
     "roleLabelVi": "Đấu Sĩ",
@@ -139,12 +139,12 @@
       "power": 8,
       "mobility": 4
     },
-    "description": "Đấu sĩ cơ giáp hạng A+. Dạng Robot Đại Cỡ dùng hai găng thủy lực và đẩy cú đấm bằng tên lửa ở khuỷu tay.",
+    "description": "Đấu sĩ cơ giáp hạng S+. Dạng Mini-Gundam cỡ lớn trắng-xanh-đỏ dùng hai găng thủy lực và đẩy cú đấm tên lửa khuỷu tay.",
     "skills": {
-      "passive": "Giáp Titan (+26 Giáp, +16 GP). Trong dạng Q nhận thêm +85 Giáp, +45 GP & đòn đấm tạo chấn động.",
+      "passive": "Giáp Titan (+30 Giáp, +20 GP). Trong dạng Q nhận thêm +105 Giáp, +58 GP & đòn đấm tạo chấn động.",
       "basic": "Combo 4 đòn luân phiên hai tay. Đòn 3 đấm móc hất tung (115% ATK), đòn 4 đập bằng cả hai găng và phá giáp.",
-      "skillE": "Vật Ngã (7,8 giây) — Tóm ném ra sau (-20% ATK địch 10 giây, +20% tầm nhìn). Trong Q (4,2 giây): đấm theo hướng chuột, gây 260% ATK trước hệ số Robot và choáng 1,35 giây.",
-      "skillQ": "Robot Đại Cỡ (10s · 16.8s) — +85 Giáp, +45 Giáp Phép, +8% tốc chạy, +55% ST, -28% tốc đánh. Chỉ chịu sát thương trực tiếp. Ánh vàng báo miễn khống chế, khựng đòn và hiệu ứng xấu trong suốt dạng Robot. Đáp đất gây địa chấn choáng 0,3s."
+      "skillE": "Vật Ngã (7,0 giây) — Tóm ném ra sau (-20% ATK địch 10 giây, +20% tầm nhìn). Trong Q (3,8 giây): đấm tên lửa theo hướng chuột, gây 310% ATK trước hệ số Robot và choáng 1,5 giây.",
+      "skillQ": "Robot Đại Cỡ (10s · 15.2s) — +105 Giáp, +58 Giáp Phép, +10% tốc chạy, +72% ST, -20% tốc đánh. Chỉ chịu sát thương trực tiếp. Ánh vàng báo miễn khống chế, khựng đòn và hiệu ứng xấu trong suốt dạng Robot. Đáp đất gây địa chấn choáng 0,3s."
     },
     "accentHex": "#6366f1",
     "palette": {
@@ -162,25 +162,25 @@
       "scarfTrim": "#ef4444"
     },
     "stats": {
-      "maxHp": 280,
-      "baseAtk": 31,
+      "maxHp": 298,
+      "baseAtk": 36,
       "damageType": "physical",
-      "critRate": 0.16,
-      "critDamage": 1.6,
-      "baseCdE": 7.8,
-      "baseCdQ": 16.8,
-      "armor": 26,
-      "magicArmor": 16,
-      "moveSpeed": 348,
-      "damageMult": 1.1,
-      "reachMult": 1.08,
-      "attackSpeedMult": 0.96,
-      "cooldownMult": 1,
+      "critRate": 0.19,
+      "critDamage": 1.68,
+      "baseCdE": 7.0,
+      "baseCdQ": 15.2,
+      "armor": 30,
+      "magicArmor": 20,
+      "moveSpeed": 358,
+      "damageMult": 1.18,
+      "reachMult": 1.1,
+      "attackSpeedMult": 1.02,
+      "cooldownMult": 0.98,
       "bladeLengthMult": 0.85,
       "bladeCurvature": 0,
-      "vfxScale": 1.22,
+      "vfxScale": 1.28,
       "dodgeSpeedMult": 0.98,
-      "energyGainMult": 1.06
+      "energyGainMult": 1.08
     }
   },
   "kensei": {

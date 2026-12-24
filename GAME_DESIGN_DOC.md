@@ -47,7 +47,7 @@
 | :--- | :-: | :--- | :--- |
 | **Đấu Sĩ (`fighter`)** | 5 | Công thủ cân bằng, combo đầm tay, mở `[X]` Kết Liễu | `RONIN`, `TAKAYO`, `KENSEI`, `AODAWA`, `BOESHOKO` |
 | **Sát Thủ (`assassin`)** | 6 | Cơ động/tốc biến cao, giáp mỏng, trần kỹ năng & sốc ST lớn | `KAZETSU`, `ALKONE`, `NAGOZAE`, `CHIND`, `MUJINKAFU`, `KOHANO` |
-| **Xạ Thủ (`marksman`)** | 5 | Tầm xa, quản lý đạn/pháo/vị trí, căn góc & giữ cự ly | `DENRAI`, `HUYIYANG`, `VELDRIS`, `ENADER`, `CENTONE` |
+| **Xạ Thủ (`marksman`)** | 5 | Tầm xa, quản lý đạn/pháo/vị trí, căn góc & giữ cự ly | `DENRAI`, `HALIYANG`, `VELDRIS`, `ENADER`, `CENTONE` |
 | **Pháp Sư (`mage`)** | 5 | Kiểm soát nguyên tố/thời không diện rộng, combo phép tầm trung-xa | `AETHER`, `CHRONOS`, `ZHIMING`, `FUTUGO`, `MOUTTE` |
 | **Triệu Hồi (`summoner`)** | 2 | Điều phối thực thể phụ (rối, cá mập) phối hợp khống chế & dồn ST | `G-NYX`, `OCEANOR` |
 | **Đa Năng (`hybrid`)** | 4 | Chuyển dạng cận chiến ↔ tầm xa, đa tài nguyên hoặc kiểm soát không gian | `JURAEN`, `TFUNEON`, `ACHIKO`, `TAKII-RO` |
@@ -110,7 +110,7 @@
 - **Chỉ số Lv.1:** `238 HP` · `30 ATK` (Lai) · `10 Giáp / 18 GP` · `374 SPD` · `damageMult 1.08` · `AS 1.02x` · `CD E 7.2s / Q 14.4s` · `trident`.
 - **Bộ chiêu:** Đánh thường xa thêm `10%`, gắn **Thủy Ấn (`5s`)**, đòn 3 tạo Xoáy Nước. **E (*Đinh Ba Lôi Hải*)** bắn Tia Sét Đại Dương (`+15%` ST lên địch có Thủy Ấn, choáng `1.2s`). **Q (*Cá Mập Trắng & Đinh Ba Khổng Lồ*)** thả cá mập lớn hơn `45%` săn toàn sàn đấu (`250%` ATK lượt đi, `150%` ATK lượt về kéo mọi mục tiêu đủ điều kiện xuyên qua Oceanor kể cả đối thủ PvP, rồi đâm xiên ném nổ sét; né đúng lúc chạm lượt về có `40%` thoát gắp; Boss nhận Sóng Thủy Lôi Xung Kích).
 
-### 12. HUYIYANG — *Bạo Pháo Hoa Đăng* (Xạ Thủ · Hạng `A` · `3★` · Mua thẳng `3,900` Xu Vàng)
+### 12. HALIYANG — *Bạo Pháo Hoa Đăng* (Xạ Thủ · Hạng `A` · `3★` · Mua thẳng `3,900` Xu Vàng)
 - **Chỉ số Lv.1:** `215 HP` · `28 ATK` (Lai) · `5 Giáp / 10 GP` · `394 SPD` · `damageMult 1.06` · `AS 1.08x` · `CD E 6.6s / Q 13.2s` (`cdM 0.98`) · `firecrackers`.
 - **Bộ chiêu:** Ném pháo tự do `100%` không khóa mục tiêu; mỗi quả thứ 3 tung Tam Liên Pháo, `4` tầng Ngòi Nổ kích Nổ Dây Chuyền (`-0.8s` CD E). **E (*Tràng Pháo Bát Quái*)** nổ `6` tiếng đẩy lùi, phát cuối choáng `0.75s` + Guard Break. **Q (*Long Pháo Khai Xuân*)** mở `+45%` tầm nhìn từ lúc căn lực đến hết loạt pháo (hủy bằng `RMB`/`Esc`/`Shift` không mất NL/CD): thả lên trời gọi `8` chùm Mưa Pháo Hoa (choáng `2s` + đốt `6.5s`) hoặc bắn ngang dồn `100%` `6` đợt nổ + đốt `8s` tại điểm va chạm.
 

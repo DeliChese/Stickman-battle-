@@ -130,7 +130,7 @@
   },
   "huyiyang": {
     "id": "huyiyang",
-    "name": "HUYIYANG",
+    "name": "HALIYANG",
     "titleVi": "Bạo Pháo Hoa Đăng",
     "tier": "A",
     "summonQuote": "Pháo đã châm ngòi, đứng tránh ra kẻo bỏng.",
@@ -146,10 +146,10 @@
       "power": 7,
       "mobility": 6
     },
-    "description": "Xạ thủ ném pháo nổ lan tự do 100% và căn lực tung Long Pháo đốt cháy toàn sàn.",
+    "description": "Xạ thủ diện áo gấm Tết nón tua rua rộng, ném pháo nổ lan tự do 100% (châm pháo 1.2s/lần) và căn lực tung Long Pháo đốt cháy toàn sàn.",
     "skills": {
       "passive": "Ngòi Nổ: 4 tầng nổ dây chuyền AoE & -0.8s CD E. Mỗi quả thứ 3 ném Tam Liên Pháo.",
-      "basic": "Ném pháo parabol tự do nổ lan (quả thứ 3 tung 3 pháo quạt).",
+      "basic": "Ném pháo parabol tự do nổ lan (hồi chiêu 1.2s sau khi ném để châm pháo mới, hiển thị tia lửa; quả thứ 3 tung 3 pháo quạt).",
       "skillE": "Tràng Pháo (6.6s) — Dây pháo lăn nổ 6 tiếng đẩy lùi, phát cuối Choáng 0.7s & Phá Giáp.",
       "skillQ": "Long Pháo (13,2 giây) — Tăng 45% tầm nhìn từ lúc căn lực đến khi hết loạt pháo. Giữ chuột trái rồi thả để ném lên trời gọi Mưa Pháo Hoa hoặc ném ngang gây nổ dồn. RMB/Esc hủy căn lực."
     },

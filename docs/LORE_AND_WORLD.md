@@ -68,7 +68,7 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 | **Kiếm Đạo & Lãng Khách Cổ Đại** | `RONIN`, `KENSEI`, `KAZETSU`, `MUJINKAFU`, `ZHIMING`, `BOESHOKO` | Kiếm ý, phản đòn Iaido, ngự phong, vết trảm vô hình, thần long tửu hỏa, song côn tá lực. |
 | **Hội Bóng Đêm & Đô Thị Ngầm** | `ALKONE`, `CHIND`, `NAGOZAE`, `KOHANO`, `ENADER` | Phi đao tốc biến, xích giáo & hoa anh đào, ảnh độn phân thân, săn lẻ hẻm đêm, ảo ảnh đô thị & súng tỉa Scouter. |
 | **Tháp Pháp Thuật, Thời Không & Trọng Lực** | `AETHER`, `CHRONOS`, `G-NYX`, `OCEANOR`, `TAKII-RO`, `PILERA`, `LORTENCHA` | Lôi pháp 360°, đóng băng & tua thời gian, sân khấu dây rối, hải vương cá mập, xiềng trọng lực, Thánh Trụ hồi sinh và Lư Đèn Dẫn Hồn. |
-| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HUYIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS`, `CENTONE`, `MS-CAPETANK` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray nhật thực, sóng âm cộng hưởng, áo choàng lục giác biến hình Xe Tăng. |
+| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HALIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS`, `CENTONE`, `MS-CAPETANK` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray nhật thực, sóng âm cộng hưởng, áo choàng lục giác biến hình Xe Tăng. |
 | **Sơn Lâm** | `FUTUGO`, `AODAWA`, `MOUTTE`, `ACHIKO` | Trượng mầm, đại đao đá, cánh điện vàng, cung với ưng linh. |
 
 - **Sơn Lâm:** Bảo vệ dải rừng nằm giữa Rừng Anh Đào Đêm và Đỉnh Lôi Đài Cổ. Khi Nhật Thực tràn qua, Futugo giữ giống cây bản địa, Aodawa khoác giáp đá và dùng Đại Đao Vân Thạch dựng vách chắn lối lên núi, Moutte bay dọc sườn núi dùng tia điện vàng dẫn dân qua lối mòn, còn Achiko tuần tra tán rừng cùng ưng linh.

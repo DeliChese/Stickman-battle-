@@ -78,53 +78,70 @@ export function supportPose(
   if (hero === 'mscapetank') {
     const inTank = tankMode || state === 'mscapetankCannon' || state === 'mscapetankTransformQ';
     if (inTank) {
-      // Compact seated pilot inside the open-hatch Siege Tank (hull drawn by supportHeroVisuals)
-      const recoil = state === 'mscapetankCannon' ? strike * 0.22 : 0;
-      pose.hipY = 14 + breath * 0.6;
-      pose.hipX = -recoil * 6;
-      pose.torso = 0.02 - recoil * 0.14;
-      pose.head = -0.04;
+      // Relaxed, breathing seated pilot inside the open-hatch low-profile Siege Tank
+      const pNorm = Math.min(1, progress);
+      const kick = state === 'mscapetankCannon' ? Math.sin(pNorm * Math.PI) * (1 - pNorm * 0.45) : 0;
+      pose.hipY = 14 + breath * 0.9 + kick * 1.4;
+      pose.hipX = -kick * 5.2;
+      pose.torso = 0.03 + breath * 0.018 - kick * 0.16;
+      pose.head = -pose.torso * 0.6 + kick * 0.05;
       pose.upperLegL = -0.46;
       pose.lowerLegL = -0.42;
       pose.upperLegR = 0.46;
       pose.lowerLegR = -0.42;
-      pose.upperArmL = 0.32;
-      pose.lowerArmL = 0.9;
-      pose.upperArmR = 0.46 - recoil * 0.2;
-      pose.lowerArmR = 0.72 + recoil * 0.18;
+      pose.upperArmL = 0.34 + breath * 0.025;
+      pose.lowerArmL = 0.88;
+      pose.upperArmR = 0.48 - kick * 0.18;
+      pose.lowerArmR = 0.7 + kick * 0.14;
       pose.scaleX = 0.92;
       pose.scaleY = 0.92;
       return pose;
     }
 
-    // Upright Futuristic Armored Commander posture (short-range tactical pistol)
-    pose.hipY = 2 + breath * 1.1 - Math.abs(step) * 2.4;
-    pose.hipX = -strike * 2.5;
-    pose.torso = 0.08 + (moving ? 0.16 : 0) - strike * 0.05;
-    pose.head = -pose.torso * 0.55;
-    pose.upperLegL = air ? -0.52 : -0.32 - step * 0.56;
-    pose.lowerLegL = air ? -0.38 : -0.2 - Math.max(0, step) * 0.6;
-    pose.upperLegR = air ? 0.68 : 0.4 + step * 0.56;
-    pose.lowerLegR = air ? -0.62 : -0.26 + Math.min(0, step) * 0.6;
+    // Agile Armored Commander with fluid 60 FPS stride weight shift, counter-twist & crisp pistol recoil
+    const phase = clock * (state === 'run' ? 11.8 : 8.2);
+    const sSin = moving ? Math.sin(phase) : 0;
+    const sCos = moving ? Math.cos(phase) : 0;
+    const doubleBob = moving ? Math.abs(sSin) : 0;
+    const snapRecoil = isOwnAttack
+      ? Math.pow(Math.max(0, 1 - progress * 1.35), 2) * (state === 'mscapetankHit3' ? 1.35 : 1.0)
+      : 0;
+    const hipShift = moving ? sSin * 2.4 : 0;
+
+    pose.hipY = 2.4 + breath * 1.25 - doubleBob * 3.8 + (air ? -2.0 : 0);
+    pose.hipX = hipShift - snapRecoil * 3.2;
+    pose.torso = 0.06 + breath * 0.018 + (moving ? 0.19 + sCos * 0.045 : 0) - snapRecoil * 0.085;
+    // Subtle counter-stabilized head tracks horizon like a real sprinter/marksman
+    pose.head = -pose.torso * 0.68 + (moving ? -sCos * 0.025 : breath * -0.01);
+
+    // Asymmetric knee drive & ankle lift for human-like gait
+    pose.upperLegL = air ? -0.56 : -0.18 - sSin * 0.64;
+    pose.lowerLegL = air ? -0.44 : -0.14 - Math.max(0, -sCos) * 0.62 - Math.max(0, sSin) * 0.25;
+    pose.upperLegR = air ? 0.66 : 0.22 + sSin * 0.64;
+    pose.lowerLegR = air ? -0.64 : -0.18 - Math.max(0, sCos) * 0.62 - Math.max(0, -sSin) * 0.25;
 
     if (state === 'mscapetankWallE') {
-      pose.hipY = 5;
-      pose.torso = 0.05;
-      pose.upperArmL = 1.1;
-      pose.lowerArmL = 0.38;
-      pose.upperArmR = 0.88;
-      pose.lowerArmR = 0.48;
+      const deploy = Math.sin(Math.min(1, progress) * Math.PI);
+      pose.hipY = 4.2 - deploy * 1.8;
+      pose.torso = 0.04 + deploy * 0.09;
+      pose.head = -pose.torso * 0.55;
+      pose.upperArmL = 0.95 + deploy * 0.3;
+      pose.lowerArmL = 0.45 - deploy * 0.16;
+      pose.upperArmR = 0.85 + deploy * 0.2;
+      pose.lowerArmR = 0.5 - deploy * 0.14;
     } else if (isOwnAttack) {
-      const kick = state === 'mscapetankHit3' ? 0.26 : 0.14;
-      pose.upperArmL = -0.32 + strike * 0.55;
-      pose.lowerArmL = 0.86;
-      pose.upperArmR = 1.38 - strike * kick;
-      pose.lowerArmR = 0.18 + strike * kick * 0.7;
+      const kick = state === 'mscapetankHit3' ? 0.3 : 0.17;
+      // Off-hand braces forward smoothly while firing hand absorbs muzzle kick
+      pose.upperArmL = -0.14 + snapRecoil * 0.18 + (moving ? sSin * 0.18 : 0);
+      pose.lowerArmL = 0.88 - snapRecoil * 0.12;
+      pose.upperArmR = 1.42 - snapRecoil * kick;
+      pose.lowerArmR = 0.16 + snapRecoil * (kick * 0.85);
     } else {
-      pose.upperArmL = -0.28 + breath * 0.04;
-      pose.lowerArmL = 0.76;
-      pose.upperArmR = 1.05 - breath * 0.03;
-      pose.lowerArmR = 0.42;
+      // Natural shoulder counter-swing while sprinting with tactical sidearm ready
+      pose.upperArmL = -0.22 + breath * 0.04 + (moving ? sSin * 0.44 : 0);
+      pose.lowerArmL = 0.78 - (moving ? Math.abs(sSin) * 0.14 : 0);
+      pose.upperArmR = 1.06 - breath * 0.03 - (moving ? sSin * 0.22 : 0);
+      pose.lowerArmR = 0.44 + (moving ? sCos * 0.08 : 0);
     }
     return pose;
   }
