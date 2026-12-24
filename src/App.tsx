@@ -28,6 +28,7 @@ import { BattleHubOverlay } from './components/BattleHubOverlay';
 import { CampaignMapPage } from './components/CampaignMapPage';
 import { BestiaryOverlay } from './components/BestiaryOverlay';
 import { CoopLanLobbyModal } from './components/CoopLanLobbyModal';
+import { FriendsModal } from './components/FriendsModal';
 import { EliteBattleOverlay } from './components/EliteBattleOverlay';
 import { StoryChronicleModal } from './components/StoryChronicleModal';
 import { StoryDialogueOverlay } from './components/StoryDialogueOverlay';
@@ -91,6 +92,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
     setCoopModalOpen,
     coopClientId,
     coopTransport,
+    coopPingMs,
     coopOnlinePlayers,
     coopParty,
     coopPendingInvite,
@@ -98,9 +100,23 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
     coopLaunchPayload,
     setCoopLaunchPayload,
     coopNotice,
+    friendsModalOpen,
+    setFriendsModalOpen,
+    isCloudSignedIn,
+    socialConnected,
+    friendsList,
+    presenceMap,
+    directInvite,
+    refreshFriendsList,
+    inviteFriendToPvp,
+    inviteFriendToCoop,
+    acceptDirectInvite,
+    declineDirectInvite,
     lobbyRoute,
     navigateLobby,
     initialRoomCode,
+    initialOnlinePvpCode,
+    initialOnlineCoopCode,
     pvpModalOpen,
     setPvpModalOpen,
     pvpRoom,
@@ -184,6 +200,24 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
   const unclaimedMailCount = useMemo(
     () => mailboxItems.filter((m) => !m.claimed_at).length,
     [mailboxItems]
+  );
+
+  const onlineFriends = useMemo(
+    () =>
+      friendsList
+        .filter((f) => f.status === 'accepted' && Boolean(presenceMap[f.userId]))
+        .map((f) => ({
+          userId: f.userId,
+          username: f.username,
+          playerUid: f.playerUid,
+          status: presenceMap[f.userId]?.status ?? 'online',
+        })),
+    [friendsList, presenceMap]
+  );
+
+  const pendingFriendReqCount = useMemo(
+    () => friendsList.filter((f) => f.status === 'pending' && f.direction === 'incoming').length,
+    [friendsList]
   );
 
   const runUpdateCheck = useCallback(async () => {
@@ -490,10 +524,16 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           bestiaryDiscoveredCount={bestiaryDiscoveredCount}
           chronicleUnlockedCount={chronicleUnlockedCount}
           coopBadgeText={coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}
+          onlineFriendsCount={onlineFriends.length}
+          pendingFriendReqCount={pendingFriendReqCount}
           unclaimedMailCount={unclaimedMailCount}
           versionLabel={versionLabel}
           updateAvailable={Boolean(updateInfo?.updateAvailable)}
           checkingUpdate={checkingUpdate}
+          onOpenFriends={() => {
+            setFriendsModalOpen(true);
+            if (isCloudSignedIn) void refreshFriendsList();
+          }}
           onOpenMailbox={() => {
             setMailboxOpen(true);
             void refreshMailbox();
@@ -620,15 +660,60 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
         </div>
       )}
 
+      {hud.phase === 'lobby' && directInvite && (
+        <div className={`direct-invite-toast ${directInvite.kind === 'pvp' ? 'is-pvp' : ''}`}>
+          <div className="direct-invite-title">
+            {directInvite.kind === 'pvp'
+              ? t('friends.inviteToastPvp', { name: directInvite.fromUsername })
+              : t('friends.inviteToastCoop', { name: directInvite.fromUsername })}
+          </div>
+          <div className="direct-invite-meta">
+            #{directInvite.fromPlayerUid} · {CHARACTER_DEFINITIONS[directInvite.fromHeroId]?.name ?? directInvite.fromHeroId} · Lv.{directInvite.fromHeroLevel} · #{directInvite.roomId}
+          </div>
+          <div className="direct-invite-actions">
+            <button type="button" className="accept" onClick={() => acceptDirectInvite(directInvite)}>
+              {t('friends.accept')}
+            </button>
+            <button type="button" className="decline" onClick={declineDirectInvite}>
+              {t('friends.decline')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hud.phase === 'lobby' && friendsModalOpen && (
+        <FriendsModal
+          open={friendsModalOpen}
+          isCloudSignedIn={isCloudSignedIn}
+          myPlayerUid={progress?.profile.playerUid}
+          myUsername={profileNameOverride ?? progress?.profile.username ?? 'Khách'}
+          socialConnected={socialConnected}
+          friends={friendsList}
+          presenceMap={presenceMap}
+          onRefresh={refreshFriendsList}
+          onInvitePvp={(uid) => void inviteFriendToPvp(uid)}
+          onInviteCoop={(uid) => void inviteFriendToCoop(uid)}
+          onOpenProfile={() => setLobbyDialog('profile')}
+          onClose={() => setFriendsModalOpen(false)}
+        />
+      )}
+
       {hud.phase === 'lobby' && coopModalOpen && (
         <CoopLanLobbyModal
           myClientId={coopClientId}
           transport={coopTransport}
+          pingMs={coopPingMs}
+          onlineRoomId={coopClientRef.current?.getOnlineRoomId() ?? null}
+          initialOnlineCode={initialOnlineCoopCode}
+          onlineFriends={onlineFriends}
           onlinePlayers={coopOnlinePlayers}
           party={coopParty}
           pendingInvite={coopPendingInvite}
           launchPayload={coopLaunchPayload}
           notice={coopNotice}
+          onCreateOnlineParty={() => coopClientRef.current?.createOnlineParty()}
+          onJoinOnlineParty={(code) => coopClientRef.current?.joinOnlineParty(code)}
+          onInviteOnlineFriend={(uid) => void inviteFriendToCoop(uid)}
           onInvite={(targetId) => coopClientRef.current?.sendInvite(targetId)}
           onRespondInvite={(inviteId, accept) => {
             coopClientRef.current?.respondInvite(inviteId, accept);
@@ -900,6 +985,10 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
         defaultHeroId={hud.characterId}
         defaultArenaTheme={hud.arenaTheme}
         initialJoinRoomId={initialRoomCode}
+        initialOnlineRoomId={initialOnlinePvpCode}
+        defaultOnlineMode={isCloudSignedIn}
+        onlineFriends={onlineFriends}
+        onInviteFriend={(uid) => void inviteFriendToPvp(uid)}
         getLoadoutForHero={(heroId) => engineRef.current?.getPvpLoadout(heroId) ?? null}
         onClearError={() => setPvpError(null)}
         onClose={() => setPvpModalOpen(false)}

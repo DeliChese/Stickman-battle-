@@ -4,15 +4,23 @@ import { StickmanGameEngine } from '../game/engine';
 import { INITIAL_HUD } from '../game/features/hudDefaults';
 import { localPvpClient } from '../game/features/localPvpClient';
 import { CoopLanClient } from '../game/features/coopLanClient';
-import type {
+import {
   CoopInviteView,
   CoopLaunchPayload,
   CoopOnlinePlayer,
   CoopPartyView,
+  CoopTransportKind,
 } from '../game/features/coopLanTypes';
 import { getCircuitSpentPoints } from '../game/features/heroCircuitGrid';
 import { getHeroLevel } from '../game/features/heroProgression';
-import type { PvpRoomView, PvpTransportKind } from '../game/features/localPvpTypes';
+import type { PvpRoomView, PvpTeamMode, PvpTransportKind } from '../game/features/localPvpTypes';
+import {
+  onlineSocialClient,
+  type DirectGameInvite,
+  type FriendRecord,
+  type OnlineActivityStatus,
+  type OnlinePresenceEntry,
+} from '../game/features/onlineSocialClient';
 import type { SyncAccountProgress } from '../game/features/playerAccounts';
 import type { HudSnapshot } from '../game/types';
 import type { LobbyRoute } from '../components/BattleHubOverlay';
@@ -39,12 +47,20 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
   const coopClientRef = useRef<CoopLanClient | null>(null);
   const [coopModalOpen, setCoopModalOpen] = useState(false);
   const [coopClientId, setCoopClientId] = useState('');
-  const [coopTransport, setCoopTransport] = useState<'ws' | 'bc' | 'offline'>('offline');
+  const [coopTransport, setCoopTransport] = useState<CoopTransportKind>('offline');
+  const [coopPingMs, setCoopPingMs] = useState(0);
   const [coopOnlinePlayers, setCoopOnlinePlayers] = useState<CoopOnlinePlayer[]>([]);
   const [coopParty, setCoopParty] = useState<CoopPartyView | null>(null);
   const [coopPendingInvite, setCoopPendingInvite] = useState<CoopInviteView | null>(null);
   const [coopLaunchPayload, setCoopLaunchPayload] = useState<CoopLaunchPayload | null>(null);
   const [coopNotice, setCoopNotice] = useState<{ text: string; tone: 'info' | 'err' | 'ok' } | null>(null);
+
+  // Friends, Realtime Presence & Direct Invites (Supabase Cloud)
+  const [friendsModalOpen, setFriendsModalOpen] = useState(false);
+  const [socialConnected, setSocialConnected] = useState(false);
+  const [friendsList, setFriendsList] = useState<FriendRecord[]>([]);
+  const [presenceMap, setPresenceMap] = useState<Record<string, OnlinePresenceEntry>>({});
+  const [directInvite, setDirectInvite] = useState<DirectGameInvite | null>(null);
 
   const [lobbyRoute, setLobbyRoute] = useState<LobbyRoute>(() => {
     if (typeof window === 'undefined') return 'home';
@@ -94,11 +110,33 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
       return '';
     }
   });
-  const [pvpModalOpen, setPvpModalOpen] = useState<boolean>(() => Boolean(initialRoomCode));
+  const [initialOnlinePvpCode] = useState<string>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get('pvp_online') ?? '').trim().toUpperCase().slice(0, 8);
+    } catch {
+      return '';
+    }
+  });
+  const [initialOnlineCoopCode] = useState<string>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get('coop_online') ?? '').trim().toUpperCase().slice(0, 8);
+    } catch {
+      return '';
+    }
+  });
+  const [pvpModalOpen, setPvpModalOpen] = useState<boolean>(() => Boolean(initialRoomCode || initialOnlinePvpCode));
   const [pvpRoom, setPvpRoom] = useState<PvpRoomView | null>(null);
   const [pvpTransport, setPvpTransport] = useState<PvpTransportKind>('disconnected');
   const [pvpPingMs, setPvpPingMs] = useState(0);
   const [pvpError, setPvpError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialOnlineCoopCode) {
+      setCoopModalOpen(true);
+    }
+  }, [initialOnlineCoopCode]);
 
   useEffect(() => {
     const client = new CoopLanClient();
@@ -110,7 +148,9 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
       },
       onConnectionChange: (connected, transport) => {
         setCoopTransport(connected ? transport : 'offline');
+        if (!connected || transport !== 'webrtc') setCoopPingMs(0);
       },
+      onPingChange: (pingMs) => setCoopPingMs(pingMs),
       onPresenceChange: (players) => setCoopOnlinePlayers(players),
       onPartyChange: (party) => setCoopParty(party),
       onInviteReceived: (inv) => setCoopPendingInvite(inv),
@@ -137,6 +177,148 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
       coopClientRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const isCloudSignedIn = Boolean(progress && progress.backend === 'supabase' && !progress.offlineOnly);
+
+  useEffect(() => {
+    if (!isCloudSignedIn || !progress) {
+      onlineSocialClient.disconnect();
+      setSocialConnected(false);
+      setFriendsList([]);
+      setPresenceMap({});
+      setDirectInvite(null);
+      return;
+    }
+    onlineSocialClient.setListeners({
+      onConnectedChange: (connected) => setSocialConnected(connected),
+      onFriendsChange: (list) => setFriendsList(list),
+      onPresenceChange: (map) => setPresenceMap(map),
+      onInviteReceived: (invite) => setDirectInvite(invite),
+      onError: (msg) => setCoopNotice({ text: msg, tone: 'err' }),
+    });
+    onlineSocialClient.connect({
+      userId: progress.profile.id,
+      playerUid: progress.profile.playerUid ?? 0,
+      username: progress.profile.username || 'Chiến Binh',
+      heroId: hud.characterId,
+      heroLevel: getHeroLevel(hud.characterId, hud.heroLevels),
+      circuitPoints: getCircuitSpentPoints(hud.heroCircuits[hud.characterId]),
+      status: 'online',
+    });
+    return () => {
+      onlineSocialClient.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCloudSignedIn, progress?.profile.id]);
+
+  useEffect(() => {
+    if (!isCloudSignedIn || !progress) return;
+    let status: OnlineActivityStatus = 'online';
+    if (pvpRoom || (hud.phase === 'playing' && hud.mode === 'pvp_local')) {
+      status = 'in_pvp';
+    } else if (coopParty || hud.coop?.active) {
+      status = 'in_coop';
+    } else if (hud.phase === 'playing') {
+      status = 'in_battle';
+    }
+    onlineSocialClient.updatePresence({
+      playerUid: progress.profile.playerUid ?? 0,
+      username: progress.profile.username || 'Chiến Binh',
+      heroId: hud.characterId,
+      heroLevel: getHeroLevel(hud.characterId, hud.heroLevels),
+      circuitPoints: getCircuitSpentPoints(hud.heroCircuits[hud.characterId]),
+      status,
+    });
+  }, [
+    isCloudSignedIn,
+    progress,
+    hud.phase,
+    hud.mode,
+    hud.coop?.active,
+    hud.characterId,
+    hud.heroLevels,
+    hud.heroCircuits,
+    pvpRoom,
+    coopParty,
+  ]);
+
+  const inviteFriendToPvp = useCallback(
+    async (friendUserId: string, opts?: { teamMode?: PvpTeamMode; bestOf?: 1 | 3 | 5 }) => {
+      const playerName = progress?.profile.username || 'Player 1';
+      let roomId = localPvpClient.getTransport() === 'webrtc' ? localPvpClient.getOnlineRoomId() : null;
+      if (!roomId || !pvpRoom || pvpRoom.phase !== 'waiting') {
+        roomId = localPvpClient.createOnlineRoom(
+          playerName,
+          hud.characterId,
+          hud.arenaTheme,
+          opts?.bestOf ?? 3,
+          engineRef.current?.getPvpLoadout(hud.characterId) ?? null,
+          opts?.teamMode ?? '1v1',
+          'pilera'
+        );
+      }
+      setFriendsModalOpen(false);
+      setArmoryOpen(false);
+      setShopTab(null);
+      setPvpModalOpen(true);
+      await onlineSocialClient.sendGameInvite(friendUserId, {
+        kind: 'pvp',
+        roomId,
+        teamMode: opts?.teamMode ?? pvpRoom?.teamMode ?? '1v1',
+        bestOf: opts?.bestOf ?? pvpRoom?.bestOf ?? 3,
+      });
+    },
+    [progress?.profile.username, hud.characterId, hud.arenaTheme, pvpRoom]
+  );
+
+  const inviteFriendToCoop = useCallback(async (friendUserId: string) => {
+    const client = coopClientRef.current;
+    if (!client) return;
+    let roomId = client.getTransport() === 'webrtc' ? client.getOnlineRoomId() : null;
+    if (!roomId) {
+      roomId = client.createOnlineParty();
+    }
+    setFriendsModalOpen(false);
+    setArmoryOpen(false);
+    setShopTab(null);
+    setCoopModalOpen(true);
+    await onlineSocialClient.sendGameInvite(friendUserId, {
+      kind: 'coop',
+      roomId,
+    });
+  }, []);
+
+  const acceptDirectInvite = useCallback(
+    (invite: DirectGameInvite) => {
+      setDirectInvite(null);
+      setFriendsModalOpen(false);
+      setArmoryOpen(false);
+      setShopTab(null);
+      if (invite.kind === 'pvp') {
+        const playerName = progress?.profile.username || 'Player 2';
+        localPvpClient.joinOnlineRoom(
+          invite.roomId,
+          playerName,
+          hud.characterId,
+          engineRef.current?.getPvpLoadout(hud.characterId) ?? null,
+          'lortencha'
+        );
+        setPvpModalOpen(true);
+      } else {
+        coopClientRef.current?.joinOnlineParty(invite.roomId);
+        setCoopModalOpen(true);
+      }
+    },
+    [progress?.profile.username, hud.characterId]
+  );
+
+  const declineDirectInvite = useCallback(() => {
+    setDirectInvite(null);
+  }, []);
+
+  const refreshFriendsList = useCallback(async () => {
+    await onlineSocialClient.refreshFriends();
   }, []);
 
   useEffect(() => {
@@ -351,6 +533,7 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
     setCoopModalOpen,
     coopClientId,
     coopTransport,
+    coopPingMs,
     coopOnlinePlayers,
     coopParty,
     coopPendingInvite,
@@ -358,9 +541,23 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
     coopLaunchPayload,
     setCoopLaunchPayload,
     coopNotice,
+    friendsModalOpen,
+    setFriendsModalOpen,
+    isCloudSignedIn,
+    socialConnected,
+    friendsList,
+    presenceMap,
+    directInvite,
+    refreshFriendsList,
+    inviteFriendToPvp,
+    inviteFriendToCoop,
+    acceptDirectInvite,
+    declineDirectInvite,
     lobbyRoute,
     navigateLobby,
     initialRoomCode,
+    initialOnlinePvpCode,
+    initialOnlineCoopCode,
     pvpModalOpen,
     setPvpModalOpen,
     pvpRoom,

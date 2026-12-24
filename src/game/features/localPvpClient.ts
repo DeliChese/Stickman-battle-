@@ -9,6 +9,12 @@ import {
   PvpTeamMode,
   PvpTransportKind,
 } from './localPvpTypes';
+import { computeDraftCommitHash, generateDraftSalt } from './pvpCommitHash';
+import {
+  WebRtcP2pPeer,
+  generateOnlineRoomCode,
+  type WebRtcP2pPeerOptions,
+} from './webrtcP2pTransport';
 
 export interface LocalPvpClientListeners {
   onConnectionChange?: (transport: PvpTransportKind, pingMs: number) => void;
@@ -22,12 +28,6 @@ export interface LocalPvpClientListeners {
 const BC_CHANNEL_NAME = 'stickman-battle-pvp-local-v1';
 const DRAFT_SECONDS = 25;
 
-/**
- * Dual-transport Local Realtime PvP Client:
- * 1. Primary: Ultra-low-latency LAN WebSocket (/ws/pvp on Vite dev/preview server)
- *    - Works across Phone + PC, 2 Phones, 2 PCs on the same Wi-Fi, or 2 browser tabs!
- * 2. Fallback: BroadcastChannel for same-browser 2-tab static builds when /ws/pvp is unavailable.
- */
 interface BroadcastRoomPlayer {
   id: string;
   name: string;
@@ -37,13 +37,62 @@ interface BroadcastRoomPlayer {
   locked: boolean;
 }
 
+interface RtcRoomPlayer {
+  id: string;
+  name: string;
+  heroId: CharacterId;
+  partnerHeroId?: CharacterId | null;
+  loadout: PvpLoadout | null;
+  locked: boolean;
+  commit: string | null;
+  salt: string | null;
+  revealed: boolean;
+}
+
+interface RtcHostRoom {
+  id: string;
+  phase: 'waiting' | 'draft' | 'reveal' | 'playing';
+  arenaTheme: ArenaThemeId;
+  bestOf: 1 | 3 | 5;
+  teamMode: PvpTeamMode;
+  draftSecondsLeft: number;
+  draftTimer: ReturnType<typeof setInterval> | null;
+  revealTimer: ReturnType<typeof setTimeout> | null;
+  revealSyncSent: boolean;
+  p1: RtcRoomPlayer;
+  p2: RtcRoomPlayer | null;
+}
+
+/**
+ * Tri-transport Realtime PvP Client:
+ * 1. LAN: /ws/pvp WebSocket (Vite dev/preview or standalone LAN server)
+ * 2. Online P2P: Pure WebRTC DataChannels (STUN-only Wi-Fi + Supabase Realtime signaling)
+ *    with SHA-256 Commit–Reveal Blind Pick (no server holds secret picks!)
+ * 3. Fallback: BroadcastChannel for same-browser 2-tab static builds.
+ */
 export class LocalPvpClient {
   private ws: WebSocket | null = null;
   private bc: BroadcastChannel | null = null;
+  private rtcPeer: WebRtcP2pPeer | null = null;
+  private rtcRole: PvpSlot | null = null;
+  private rtcRoomId: string | null = null;
+  private rtcHostRoom: RtcHostRoom | null = null;
+  private rtcGuestProfile: {
+    name: string;
+    heroId: CharacterId;
+    partnerHeroId: CharacterId | null;
+    loadout: PvpLoadout | null;
+    locked: boolean;
+    salt: string | null;
+    commit: string | null;
+  } | null = null;
+  private rtcGuestLastView: PvpRoomView | null = null;
+  private readonly createRtcPeer: (opts: WebRtcP2pPeerOptions) => WebRtcP2pPeer;
+
   private transport: PvpTransportKind = 'disconnected';
   private pingMs = 0;
-  private pingInterval: number | null = null;
-  private reconnectTimer: number | null = null;
+  private pingInterval: ReturnType<typeof setInterval> | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private closedByUser = false;
   private listeners: LocalPvpClientListeners = {};
   private room: PvpRoomView | null = null;
@@ -65,6 +114,10 @@ export class LocalPvpClient {
   private bcMyRoomId: string | null = null;
   private bcMySlot: PvpSlot | null = null;
 
+  constructor(createRtcPeer?: (opts: WebRtcP2pPeerOptions) => WebRtcP2pPeer) {
+    this.createRtcPeer = createRtcPeer ?? ((opts) => new WebRtcP2pPeer(opts));
+  }
+
   public setListeners(listeners: LocalPvpClientListeners): void {
     this.listeners = listeners;
   }
@@ -81,8 +134,13 @@ export class LocalPvpClient {
     return this.room;
   }
 
+  public getOnlineRoomId(): string | null {
+    return this.rtcRoomId;
+  }
+
   public connect(): void {
     this.closedByUser = false;
+    if (this.transport === 'webrtc') return;
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
@@ -95,8 +153,8 @@ export class LocalPvpClient {
       this.ws = ws;
       let opened = false;
 
-      const fallbackTimeout = window.setTimeout(() => {
-        if (!opened && this.transport !== 'ws') {
+      const fallbackTimeout = setTimeout(() => {
+        if (!opened && this.transport !== 'ws' && this.transport !== 'webrtc') {
           try {
             ws.close();
           } catch {
@@ -108,7 +166,15 @@ export class LocalPvpClient {
 
       ws.onopen = () => {
         opened = true;
-        window.clearTimeout(fallbackTimeout);
+        clearTimeout(fallbackTimeout);
+        if (this.transport === 'webrtc') {
+          try {
+            ws.close();
+          } catch {
+            // ignore
+          }
+          return;
+        }
         this.teardownBroadcastFallback();
         this.transport = 'ws';
         this.listeners.onConnectionChange?.('ws', this.pingMs);
@@ -125,9 +191,10 @@ export class LocalPvpClient {
       };
 
       ws.onclose = () => {
-        window.clearTimeout(fallbackTimeout);
+        clearTimeout(fallbackTimeout);
         this.stopPingLoop();
         if (this.ws === ws) this.ws = null;
+        if (this.transport === 'webrtc') return;
         if (!opened) {
           this.activateBroadcastFallback();
           return;
@@ -140,7 +207,7 @@ export class LocalPvpClient {
           this.listeners.onRoomUpdate?.(null);
         }
         if (!this.closedByUser) {
-          this.reconnectTimer = window.setTimeout(() => this.connect(), 1500);
+          this.reconnectTimer = setTimeout(() => this.connect(), 1500);
         }
       };
 
@@ -155,8 +222,9 @@ export class LocalPvpClient {
   public disconnect(): void {
     this.closedByUser = true;
     this.stopPingLoop();
+    this.teardownRtc(false);
     if (this.reconnectTimer !== null) {
-      window.clearTimeout(this.reconnectTimer);
+      clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
     if (this.ws) {
@@ -183,6 +251,591 @@ export class LocalPvpClient {
       return null;
     }
   }
+
+  // ==================== Online P2P WebRTC Mode (Commit–Reveal Blind Pick) ====================
+
+  public createOnlineRoom(
+    playerName: string,
+    heroId: CharacterId,
+    arenaTheme: ArenaThemeId,
+    bestOf: 1 | 3 | 5,
+    loadout: PvpLoadout | null,
+    teamMode: PvpTeamMode = '1v1',
+    partnerHeroId: CharacterId | null = 'pilera',
+    customRoomId?: string
+  ): string {
+    this.teardownRtc(false);
+    this.stopPingLoop();
+    const roomId = (customRoomId?.trim().toUpperCase() || generateOnlineRoomCode(6)).slice(0, 8);
+    this.rtcRoomId = roomId;
+    this.rtcRole = 'p1';
+    this.transport = 'webrtc';
+    this.pingMs = 0;
+
+    this.rtcHostRoom = {
+      id: roomId,
+      phase: 'waiting',
+      arenaTheme,
+      bestOf,
+      teamMode,
+      draftSecondsLeft: DRAFT_SECONDS,
+      draftTimer: null,
+      revealTimer: null,
+      revealSyncSent: false,
+      p1: {
+        id: this.bcClientId,
+        name: playerName.trim().slice(0, 16) || 'Player 1',
+        heroId,
+        partnerHeroId,
+        loadout,
+        locked: false,
+        commit: null,
+        salt: null,
+        revealed: false,
+      },
+      p2: null,
+    };
+
+    this.listeners.onConnectionChange?.('webrtc', 0);
+    this.rtcBroadcastHostRoom();
+    this.startRtcPeer('host', roomId);
+    return roomId;
+  }
+
+  public joinOnlineRoom(
+    roomId: string,
+    playerName: string,
+    heroId: CharacterId,
+    loadout: PvpLoadout | null,
+    partnerHeroId: CharacterId | null = 'lortencha'
+  ): void {
+    const cleanId = roomId.trim().toUpperCase();
+    if (!cleanId) {
+      this.listeners.onRoomError?.('Hãy nhập mã Phòng ID!');
+      return;
+    }
+    this.teardownRtc(false);
+    this.stopPingLoop();
+    this.rtcRoomId = cleanId;
+    this.rtcRole = 'p2';
+    this.transport = 'webrtc';
+    this.pingMs = 0;
+    this.rtcGuestProfile = {
+      name: playerName.trim().slice(0, 16) || 'Player 2',
+      heroId,
+      partnerHeroId,
+      loadout,
+      locked: false,
+      salt: null,
+      commit: null,
+    };
+    this.listeners.onConnectionChange?.('webrtc', 0);
+    this.startRtcPeer('guest', cleanId);
+  }
+
+  public leaveOnlineRoom(reconnectLan = true): void {
+    if (this.rtcPeer?.isOpen()) {
+      this.rtcPeer.sendReliable({ kind: 'room', payload: { type: 'leave_room' } });
+    }
+    this.teardownRtc(true);
+    this.room = null;
+    this.listeners.onRoomUpdate?.(null);
+    if (reconnectLan && !this.closedByUser && typeof window !== 'undefined') {
+      this.transport = 'disconnected';
+      this.listeners.onConnectionChange?.('disconnected', 0);
+      this.connect();
+    } else if (!reconnectLan) {
+      this.transport = 'disconnected';
+      this.listeners.onConnectionChange?.('disconnected', 0);
+    }
+  }
+
+  private startRtcPeer(role: 'host' | 'guest', roomId: string): void {
+    const peer = this.createRtcPeer({
+      namespace: 'pvp',
+      roomId,
+      role,
+      localPeerId: `${role}_${this.bcClientId}`,
+      onOpen: () => {
+        if (this.rtcPeer !== peer) return;
+        this.transport = 'webrtc';
+        this.listeners.onConnectionChange?.('webrtc', this.pingMs);
+        if (role === 'guest' && this.rtcGuestProfile) {
+          peer.sendReliable({
+            kind: 'room',
+            payload: {
+              type: 'rtc_join',
+              playerName: this.rtcGuestProfile.name,
+            },
+          });
+        }
+      },
+      onPing: (pingMs) => {
+        if (this.rtcPeer !== peer) return;
+        this.pingMs = pingMs;
+        this.listeners.onConnectionChange?.('webrtc', pingMs);
+      },
+      onMessage: (data) => {
+        if (this.rtcPeer !== peer || !data || typeof data !== 'object') return;
+        const msg = data as { kind?: string; packet?: DuelWire; payload?: Record<string, unknown> };
+        if (msg.kind === 'combat' && msg.packet) {
+          this.listeners.onCombatPacket?.(msg.packet);
+          return;
+        }
+        if (msg.kind === 'room' && msg.payload) {
+          void this.handleRtcRoomMessage(msg.payload);
+        }
+      },
+      onDisconnect: (reason) => {
+        if (this.rtcPeer !== peer) return;
+        this.handleRtcDisconnected(reason);
+      },
+      onError: (reason) => {
+        if (this.rtcPeer !== peer) return;
+        this.listeners.onRoomError?.(reason);
+        if (this.rtcRole === 'p2') {
+          this.teardownRtc(true);
+          this.room = null;
+          this.listeners.onRoomUpdate?.(null);
+          if (!this.closedByUser && typeof window !== 'undefined') {
+            this.transport = 'disconnected';
+            this.listeners.onConnectionChange?.('disconnected', 0);
+            this.connect();
+          }
+        }
+      },
+    });
+    this.rtcPeer = peer;
+    peer.start();
+  }
+
+  private teardownRtc(clearHostRoom: boolean): void {
+    if (this.rtcHostRoom) {
+      if (this.rtcHostRoom.draftTimer) clearInterval(this.rtcHostRoom.draftTimer);
+      if (this.rtcHostRoom.revealTimer) clearTimeout(this.rtcHostRoom.revealTimer);
+      this.rtcHostRoom.draftTimer = null;
+      this.rtcHostRoom.revealTimer = null;
+      if (clearHostRoom) this.rtcHostRoom = null;
+    }
+    if (this.rtcPeer) {
+      const p = this.rtcPeer;
+      this.rtcPeer = null;
+      p.close();
+    }
+    this.rtcRole = null;
+    this.rtcRoomId = null;
+    this.rtcGuestProfile = null;
+    this.rtcGuestLastView = null;
+    this.pingMs = 0;
+  }
+
+  private handleRtcDisconnected(reason: string): void {
+    if (this.rtcRole === 'p1' && this.rtcHostRoom) {
+      const room = this.rtcHostRoom;
+      if (room.draftTimer) clearInterval(room.draftTimer);
+      if (room.revealTimer) clearTimeout(room.revealTimer);
+      room.draftTimer = null;
+      room.revealTimer = null;
+      room.p2 = null;
+      room.phase = 'waiting';
+      room.revealSyncSent = false;
+      room.p1.locked = false;
+      room.p1.commit = null;
+      room.p1.salt = null;
+      room.p1.revealed = false;
+      this.listeners.onPeerLeft?.(reason || 'Đối thủ đã rời phòng Online.');
+      this.rtcBroadcastHostRoom();
+      // Re-open host signaling so a new friend can join the same room code
+      const roomId = room.id;
+      this.teardownRtc(false);
+      this.rtcRoomId = roomId;
+      this.rtcRole = 'p1';
+      this.rtcHostRoom = room;
+      this.transport = 'webrtc';
+      this.startRtcPeer('host', roomId);
+      return;
+    }
+    this.teardownRtc(true);
+    this.listeners.onPeerLeft?.(reason || 'Chủ phòng đã thoát.');
+    this.room = null;
+    this.listeners.onRoomUpdate?.(null);
+    if (!this.closedByUser && typeof window !== 'undefined') {
+      this.transport = 'disconnected';
+      this.listeners.onConnectionChange?.('disconnected', 0);
+      this.connect();
+    }
+  }
+
+  private rtcBuildView(slot: PvpSlot): PvpRoomView | null {
+    const r = this.rtcHostRoom;
+    if (!r) return null;
+    const me = slot === 'p1' ? r.p1 : r.p2;
+    const opp = slot === 'p1' ? r.p2 : r.p1;
+    const reveal = r.phase === 'reveal' || r.phase === 'playing';
+    return {
+      roomId: r.id,
+      phase: r.phase,
+      arenaTheme: r.arenaTheme,
+      bestOf: r.bestOf,
+      teamMode: r.teamMode,
+      draftSecondsLeft: r.draftSecondsLeft,
+      mySlot: slot,
+      me: me
+        ? {
+            name: me.name,
+            heroId: me.heroId,
+            partnerHeroId: me.partnerHeroId ?? null,
+            locked: me.locked,
+            connected: true,
+          }
+        : null,
+      opponent: opp
+        ? {
+            name: opp.name,
+            // Strictly NULL during 'waiting' and 'draft' (Commit–Reveal Blind Pick!)
+            heroId: reveal ? opp.heroId : null,
+            partnerHeroId: reveal ? opp.partnerHeroId ?? null : null,
+            hasPicked: Boolean(opp.commit || reveal),
+            locked: opp.locked,
+            connected: true,
+          }
+        : null,
+    };
+  }
+
+  private rtcBroadcastHostRoom(): void {
+    const r = this.rtcHostRoom;
+    if (!r) return;
+    const v1 = this.rtcBuildView('p1');
+    if (v1) {
+      this.room = v1;
+      this.listeners.onRoomUpdate?.(v1);
+    }
+    if (r.p2 && this.rtcPeer?.isOpen()) {
+      const v2 = this.rtcBuildView('p2');
+      if (v2) {
+        this.rtcPeer.sendReliable({ kind: 'room', payload: { type: 'room_update', room: v2 } });
+      }
+    }
+  }
+
+  private rtcStartDraft(): void {
+    const r = this.rtcHostRoom;
+    if (!r || !r.p2) return;
+    if (r.draftTimer) clearInterval(r.draftTimer);
+    if (r.revealTimer) clearTimeout(r.revealTimer);
+    r.phase = 'draft';
+    r.draftSecondsLeft = DRAFT_SECONDS;
+    r.revealSyncSent = false;
+    r.p1.locked = false;
+    r.p1.commit = null;
+    r.p1.salt = null;
+    r.p1.revealed = false;
+    r.p2.locked = false;
+    r.p2.commit = null;
+    r.p2.salt = null;
+    r.p2.revealed = false;
+    this.rtcBroadcastHostRoom();
+
+    r.draftTimer = setInterval(() => {
+      if (!this.rtcHostRoom || this.rtcHostRoom.phase !== 'draft') return;
+      this.rtcHostRoom.draftSecondsLeft = Math.max(0, this.rtcHostRoom.draftSecondsLeft - 1);
+      if (this.rtcHostRoom.draftSecondsLeft <= 0) {
+        if (!this.rtcHostRoom.p1.locked) {
+          void this.rtcLockLocal(
+            this.rtcHostRoom.p1.heroId,
+            this.rtcHostRoom.p1.loadout,
+            this.rtcHostRoom.p1.partnerHeroId ?? null
+          );
+        }
+        if (this.rtcHostRoom.p2 && !this.rtcHostRoom.p2.locked) {
+          this.rtcPeer?.sendReliable({ kind: 'room', payload: { type: 'draft_force_lock' } });
+        }
+      } else {
+        this.rtcBroadcastHostRoom();
+      }
+    }, 1000);
+  }
+
+  private async rtcLockLocal(
+    heroId: CharacterId,
+    loadout: PvpLoadout | null,
+    partnerHeroId: CharacterId | null
+  ): Promise<void> {
+    if (!this.rtcRoomId || !this.rtcRole) return;
+    const salt = generateDraftSalt();
+    const commit = await computeDraftCommitHash(
+      this.rtcRoomId,
+      this.rtcRole,
+      heroId,
+      partnerHeroId,
+      salt
+    );
+
+    if (this.rtcRole === 'p1' && this.rtcHostRoom) {
+      const p1 = this.rtcHostRoom.p1;
+      p1.heroId = heroId;
+      p1.partnerHeroId = partnerHeroId;
+      p1.loadout = loadout;
+      p1.salt = salt;
+      p1.commit = commit;
+      p1.locked = true;
+      p1.revealed = false;
+      this.rtcMaybeBeginRevealSync();
+      return;
+    }
+
+    if (this.rtcRole === 'p2' && this.rtcGuestProfile) {
+      const g = this.rtcGuestProfile;
+      g.heroId = heroId;
+      g.partnerHeroId = partnerHeroId;
+      g.loadout = loadout;
+      g.salt = salt;
+      g.commit = commit;
+      g.locked = true;
+      if (this.rtcGuestLastView?.me) {
+        this.room = {
+          ...this.rtcGuestLastView,
+          me: {
+            ...this.rtcGuestLastView.me,
+            heroId,
+            partnerHeroId,
+            locked: true,
+          },
+        };
+        this.rtcGuestLastView = this.room;
+        this.listeners.onRoomUpdate?.(this.room);
+      }
+      this.rtcPeer?.sendReliable({ kind: 'room', payload: { type: 'draft_commit', commit } });
+    }
+  }
+
+  private rtcMaybeBeginRevealSync(): void {
+    const r = this.rtcHostRoom;
+    if (!r || !r.p2 || r.phase !== 'draft') return;
+    if (!r.p1.commit || !r.p2.commit) {
+      this.rtcBroadcastHostRoom();
+      return;
+    }
+    if (r.revealSyncSent) return;
+    r.revealSyncSent = true;
+    if (r.draftTimer) {
+      clearInterval(r.draftTimer);
+      r.draftTimer = null;
+    }
+    r.p1.revealed = true;
+    // Only send our commit + reveal AFTER both commitments are locked
+    this.rtcPeer?.sendReliable({
+      kind: 'room',
+      payload: {
+        type: 'draft_reveal_sync',
+        p1Commit: r.p1.commit,
+        p1Reveal: {
+          heroId: r.p1.heroId,
+          partnerHeroId: r.p1.partnerHeroId ?? null,
+          loadout: r.p1.loadout,
+          salt: r.p1.salt,
+        },
+      },
+    });
+  }
+
+  private rtcEmitMatchStart(): void {
+    const r = this.rtcHostRoom;
+    if (!r || !r.p2) return;
+    r.phase = 'playing';
+    this.rtcBroadcastHostRoom();
+    const base = {
+      type: 'match_start',
+      matchId: `rtc-${r.id}-${Date.now().toString(36)}`,
+      roomId: r.id,
+      arenaTheme: r.arenaTheme,
+      bestOf: r.bestOf,
+      teamMode: r.teamMode,
+      p1: {
+        name: r.p1.name,
+        heroId: r.p1.heroId,
+        partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? 'pilera' : null,
+        loadout: r.p1.loadout,
+      },
+      p2: {
+        name: r.p2.name,
+        heroId: r.p2.heroId,
+        partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? 'lortencha' : null,
+        loadout: r.p2.loadout,
+      },
+    };
+    this.handleServerMessage({ ...base, mySlot: 'p1' });
+    this.rtcPeer?.sendReliable({
+      kind: 'room',
+      payload: { ...base, mySlot: 'p2' },
+    });
+  }
+
+  private async handleRtcRoomMessage(payload: Record<string, unknown>): Promise<void> {
+    const type = String(payload.type ?? '');
+
+    if (this.rtcRole === 'p1' && this.rtcHostRoom) {
+      const r = this.rtcHostRoom;
+      if (type === 'rtc_join') {
+        if (r.p2) {
+          this.rtcPeer?.sendReliable({
+            kind: 'room',
+            payload: { type: 'room_error', message: `Phòng ${r.id} đã đủ 2 người!` },
+          });
+          return;
+        }
+        r.p2 = {
+          id: 'p2',
+          name: String(payload.playerName || 'Player 2').slice(0, 16),
+          heroId: 'denrai',
+          partnerHeroId: 'lortencha',
+          loadout: null,
+          locked: false,
+          commit: null,
+          salt: null,
+          revealed: false,
+        };
+        this.rtcStartDraft();
+        return;
+      }
+      if (type === 'draft_commit' && r.p2 && r.phase === 'draft' && typeof payload.commit === 'string') {
+        r.p2.commit = payload.commit;
+        r.p2.locked = true;
+        this.rtcMaybeBeginRevealSync();
+        return;
+      }
+      if (type === 'draft_reveal' && r.p2 && r.phase === 'draft' && r.p2.commit && r.revealSyncSent) {
+        const heroId = String(payload.heroId ?? '') as CharacterId;
+        const partnerHeroId =
+          typeof payload.partnerHeroId === 'string'
+            ? (payload.partnerHeroId as CharacterId)
+            : null;
+        const salt = String(payload.salt ?? '');
+        const expected = await computeDraftCommitHash(r.id, 'p2', heroId, partnerHeroId, salt);
+        if (expected !== r.p2.commit) {
+          this.listeners.onRoomError?.('Phát hiện lựa chọn tướng không khớp mã cam kết (Commit–Reveal)!');
+          this.rtcPeer?.sendReliable({
+            kind: 'room',
+            payload: {
+              type: 'room_error',
+              message: 'Phát hiện lựa chọn tướng không khớp mã cam kết! Chọn lại tướng.',
+            },
+          });
+          this.rtcStartDraft();
+          return;
+        }
+        r.p2.heroId = heroId;
+        r.p2.partnerHeroId = partnerHeroId;
+        r.p2.loadout = (payload.loadout as PvpLoadout | null) ?? null;
+        r.p2.salt = salt;
+        r.p2.revealed = true;
+        r.phase = 'reveal';
+        this.rtcBroadcastHostRoom();
+        r.revealTimer = setTimeout(() => {
+          this.rtcEmitMatchStart();
+        }, 2300);
+        return;
+      }
+      if (type === 'request_redraft' && r.p2) {
+        this.rtcStartDraft();
+        return;
+      }
+      if (type === 'wait_in_room' && r.phase === 'playing') {
+        r.phase = 'waiting';
+        this.rtcBroadcastHostRoom();
+        return;
+      }
+      if (type === 'request_rematch' && r.p2 && (r.phase === 'playing' || r.phase === 'waiting')) {
+        this.rtcEmitMatchStart();
+        return;
+      }
+      if (type === 'leave_room') {
+        this.handleRtcDisconnected('Đối thủ đã rời phòng Online.');
+        return;
+      }
+      return;
+    }
+
+    // Guest handles room messages from Host
+    if (this.rtcRole === 'p2') {
+      if (type === 'room_update' && payload.room) {
+        const incoming = payload.room as PvpRoomView;
+        // During draft, keep local selected hero preview intact so Host never overwrites it
+        const merged: PvpRoomView =
+          incoming.phase === 'draft' && incoming.me && this.rtcGuestProfile
+            ? {
+                ...incoming,
+                me: {
+                  ...incoming.me,
+                  heroId: this.rtcGuestProfile.heroId,
+                  partnerHeroId: this.rtcGuestProfile.partnerHeroId,
+                  locked: this.rtcGuestProfile.locked,
+                },
+              }
+            : incoming;
+        if (incoming.phase === 'draft' && incoming.opponent && !incoming.opponent.locked && this.rtcGuestLastView?.phase !== 'draft') {
+          if (this.rtcGuestProfile) {
+            this.rtcGuestProfile.locked = false;
+            this.rtcGuestProfile.commit = null;
+            this.rtcGuestProfile.salt = null;
+          }
+          if (merged.me) merged.me.locked = false;
+        }
+        this.rtcGuestLastView = merged;
+        this.room = merged;
+        this.listeners.onRoomUpdate?.(merged);
+        return;
+      }
+      if (type === 'draft_force_lock' && this.rtcGuestProfile && !this.rtcGuestProfile.locked) {
+        await this.rtcLockLocal(
+          this.rtcGuestProfile.heroId,
+          this.rtcGuestProfile.loadout,
+          this.rtcGuestProfile.partnerHeroId
+        );
+        return;
+      }
+      if (type === 'draft_reveal_sync' && this.rtcGuestProfile && this.rtcRoomId) {
+        const p1Commit = String(payload.p1Commit ?? '');
+        const p1Reveal = payload.p1Reveal as {
+          heroId?: string;
+          partnerHeroId?: string | null;
+          salt?: string;
+        } | undefined;
+        if (p1Commit && p1Reveal?.heroId && p1Reveal.salt) {
+          const check = await computeDraftCommitHash(
+            this.rtcRoomId,
+            'p1',
+            p1Reveal.heroId,
+            p1Reveal.partnerHeroId ?? null,
+            p1Reveal.salt
+          );
+          if (check !== p1Commit) {
+            this.listeners.onRoomError?.('Chủ phòng gửi dữ liệu lộ diện không khớp mã cam kết!');
+            return;
+          }
+        }
+        this.rtcPeer?.sendReliable({
+          kind: 'room',
+          payload: {
+            type: 'draft_reveal',
+            heroId: this.rtcGuestProfile.heroId,
+            partnerHeroId: this.rtcGuestProfile.partnerHeroId,
+            loadout: this.rtcGuestProfile.loadout,
+            salt: this.rtcGuestProfile.salt,
+          },
+        });
+        return;
+      }
+      if (type === 'leave_room') {
+        this.handleRtcDisconnected('Chủ phòng đã rời phòng Online.');
+        return;
+      }
+      this.handleServerMessage(payload);
+    }
+  }
+
+  // ==================== Unified Room & Combat API ====================
 
   public createRoom(
     playerName: string,
@@ -226,6 +879,10 @@ export class LocalPvpClient {
   }
 
   public leaveRoom(): void {
+    if (this.transport === 'webrtc') {
+      this.leaveOnlineRoom(true);
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'leave_room' }));
     } else if (this.transport === 'broadcast') {
@@ -236,6 +893,13 @@ export class LocalPvpClient {
   }
 
   public updateRoomConfig(arenaTheme: ArenaThemeId, bestOf: 1 | 3 | 5, teamMode?: PvpTeamMode): void {
+    if (this.transport === 'webrtc' && this.rtcRole === 'p1' && this.rtcHostRoom) {
+      this.rtcHostRoom.arenaTheme = arenaTheme;
+      this.rtcHostRoom.bestOf = bestOf;
+      if (teamMode) this.rtcHostRoom.teamMode = teamMode;
+      this.rtcBroadcastHostRoom();
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'update_room_config', arenaTheme, bestOf, teamMode }));
     } else if (this.transport === 'broadcast' && this.bcHostRoom) {
@@ -251,6 +915,20 @@ export class LocalPvpClient {
     loadout: PvpLoadout | null,
     partnerHeroId?: CharacterId | null
   ): void {
+    if (this.transport === 'webrtc') {
+      // Secret local selection only — never transmitted until both players commit!
+      if (this.rtcRole === 'p1' && this.rtcHostRoom && !this.rtcHostRoom.p1.locked) {
+        this.rtcHostRoom.p1.heroId = heroId;
+        this.rtcHostRoom.p1.loadout = loadout;
+        if (partnerHeroId !== undefined) this.rtcHostRoom.p1.partnerHeroId = partnerHeroId;
+        this.rtcBroadcastHostRoom();
+      } else if (this.rtcRole === 'p2' && this.rtcGuestProfile && !this.rtcGuestProfile.locked) {
+        this.rtcGuestProfile.heroId = heroId;
+        this.rtcGuestProfile.loadout = loadout;
+        if (partnerHeroId !== undefined) this.rtcGuestProfile.partnerHeroId = partnerHeroId;
+      }
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'draft_select', heroId, loadout, partnerHeroId }));
     } else if (this.transport === 'broadcast') {
@@ -263,6 +941,10 @@ export class LocalPvpClient {
     loadout: PvpLoadout | null,
     partnerHeroId?: CharacterId | null
   ): void {
+    if (this.transport === 'webrtc') {
+      void this.rtcLockLocal(heroId, loadout, partnerHeroId ?? null);
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'draft_lock', heroId, loadout, partnerHeroId }));
     } else if (this.transport === 'broadcast') {
@@ -271,6 +953,11 @@ export class LocalPvpClient {
   }
 
   public requestRedraft(): void {
+    if (this.transport === 'webrtc') {
+      if (this.rtcRole === 'p1' && this.rtcHostRoom?.p2) this.rtcStartDraft();
+      else this.rtcPeer?.sendReliable({ kind: 'room', payload: { type: 'request_redraft' } });
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'request_redraft' }));
     } else if (this.transport === 'broadcast') {
@@ -279,6 +966,18 @@ export class LocalPvpClient {
   }
 
   public requestRematch(): void {
+    if (this.transport === 'webrtc') {
+      if (
+        this.rtcRole === 'p1' &&
+        this.rtcHostRoom?.p2 &&
+        (this.rtcHostRoom.phase === 'playing' || this.rtcHostRoom.phase === 'waiting')
+      ) {
+        this.rtcEmitMatchStart();
+      } else {
+        this.rtcPeer?.sendReliable({ kind: 'room', payload: { type: 'request_rematch' } });
+      }
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'request_rematch' }));
     } else if (this.transport === 'broadcast') {
@@ -287,6 +986,15 @@ export class LocalPvpClient {
   }
 
   public waitInRoom(): void {
+    if (this.transport === 'webrtc') {
+      if (this.rtcRole === 'p1' && this.rtcHostRoom?.phase === 'playing') {
+        this.rtcHostRoom.phase = 'waiting';
+        this.rtcBroadcastHostRoom();
+      } else {
+        this.rtcPeer?.sendReliable({ kind: 'room', payload: { type: 'wait_in_room' } });
+      }
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'wait_in_room' }));
     } else if (this.transport === 'broadcast') {
@@ -295,6 +1003,10 @@ export class LocalPvpClient {
   }
 
   public sendCombatPacket(packet: DuelWire): void {
+    if (this.transport === 'webrtc' && this.rtcPeer) {
+      this.rtcPeer.sendReliable({ kind: 'combat', packet });
+      return;
+    }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(packet));
     } else if (this.transport === 'broadcast' && this.bc && this.bcMyRoomId) {
@@ -315,12 +1027,12 @@ export class LocalPvpClient {
       }
     };
     sendPing();
-    this.pingInterval = window.setInterval(sendPing, 1400);
+    this.pingInterval = setInterval(sendPing, 1400);
   }
 
   private stopPingLoop(): void {
     if (this.pingInterval !== null) {
-      window.clearInterval(this.pingInterval);
+      clearInterval(this.pingInterval);
       this.pingInterval = null;
     }
   }

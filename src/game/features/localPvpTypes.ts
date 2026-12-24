@@ -7,7 +7,7 @@ export type PvpSlot = 'p1' | 'p2';
 export type PvpTeamMode = '1v1' | '2v2';
 export const PVP_SLOT_COLORS = { p1: '#67e8f9', p2: '#fda4af' } as const;
 export type PvpRoomPhase = 'waiting' | 'draft' | 'reveal' | 'playing';
-export type PvpTransportKind = 'ws' | 'broadcast' | 'disconnected';
+export type PvpTransportKind = 'ws' | 'broadcast' | 'webrtc' | 'disconnected';
 // Only the selected build travels with the pick. Never import it into inventory.
 export type PvpLoadout = HeroLoadout & { heroLevel?: number; circuitNodes?: CircuitNodeId[] };
 

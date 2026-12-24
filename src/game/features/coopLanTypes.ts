@@ -1,6 +1,7 @@
 import type { CharacterId } from '../types';
 
 export type CoopModeId = 'campaign' | 'expansion' | 'expedition' | 'survival' | 'boss_rush';
+export type CoopTransportKind = 'ws' | 'bc' | 'webrtc' | 'offline';
 
 export interface CoopPlayerProfile {
   name: string;

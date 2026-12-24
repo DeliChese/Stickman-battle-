@@ -7,18 +7,26 @@ import {
   CoopNetworkInfo,
   CoopOnlinePlayer,
   CoopPartyConfig,
+  CoopPartyMember,
   CoopPartyView,
   CoopPlayerProfile,
+  CoopTransportKind,
 } from './coopLanTypes';
+import {
+  WebRtcP2pPeer,
+  generateOnlineRoomCode,
+  type WebRtcP2pPeerOptions,
+} from './webrtcP2pTransport';
 
 export interface CoopLanClientListeners {
-  onWelcome?: (clientId: string, transport: 'ws' | 'bc') => void;
+  onWelcome?: (clientId: string, transport: 'ws' | 'bc' | 'webrtc') => void;
   onPresenceChange?: (players: CoopOnlinePlayer[]) => void;
   onPartyChange?: (party: CoopPartyView | null) => void;
   onInviteReceived?: (invite: CoopInviteView) => void;
   onNotice?: (message: string, tone: 'info' | 'err' | 'ok') => void;
   onLaunch?: (payload: CoopLaunchPayload) => void;
-  onConnectionChange?: (connected: boolean, transport: 'ws' | 'bc' | 'offline') => void;
+  onConnectionChange?: (connected: boolean, transport: CoopTransportKind) => void;
+  onPingChange?: (pingMs: number) => void;
 }
 
 export interface CoopCombatListeners {
@@ -29,6 +37,13 @@ export interface CoopCombatListeners {
 }
 
 const COOP_BC_NAME = 'stickman-battle-coop-lan-v1';
+
+const DEFAULT_PARTY_CONFIG: CoopPartyConfig = {
+  mode: 'campaign',
+  mapId: 'crimson_moon',
+  stage: 1,
+  difficulty: 'NORMAL',
+};
 
 export async function fetchCoopNetworkInfo(): Promise<CoopNetworkInfo | null> {
   try {
@@ -41,21 +56,33 @@ export async function fetchCoopNetworkInfo(): Promise<CoopNetworkInfo | null> {
 }
 
 /**
- * Dual-transport LAN Co-op Lobby & Real-Time Combat Client:
- * 1. Primary: /ws/coop WebSocket served by server/pvpRelayPlugin.mjs
- * 2. Fallback: BroadcastChannel for 2 browser tabs when running without the WS relay.
+ * Tri-transport Co-op Lobby & Real-Time Combat Client:
+ * 1. LAN: /ws/coop WebSocket served by server/pvpRelayPlugin.mjs
+ * 2. Online P2P: Pure WebRTC DataChannels (STUN-only Wi-Fi + Supabase Realtime signaling)
+ * 3. Fallback: BroadcastChannel for 2 browser tabs when running without the WS relay.
  */
 export class CoopLanClient {
   private ws: WebSocket | null = null;
   private bc: BroadcastChannel | null = null;
-  private transport: 'ws' | 'bc' | 'offline' = 'offline';
+  private rtcPeer: WebRtcP2pPeer | null = null;
+  private rtcRole: 'host' | 'guest' | null = null;
+  private rtcRoomId: string | null = null;
+  private rtcPingMs = 0;
+  private onlineParty: CoopPartyView | null = null;
+  private readonly createRtcPeer: (opts: WebRtcP2pPeerOptions) => WebRtcP2pPeer;
+
+  private transport: CoopTransportKind = 'offline';
   private clientId = '';
   private closedByUser = false;
-  private reconnectTimer: number | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private profile: CoopPlayerProfile | null = null;
   private listeners: CoopLanClientListeners = {};
   private combatListeners: CoopCombatListeners = {};
   private bcPeers = new Map<string, CoopOnlinePlayer>();
+
+  constructor(createRtcPeer?: (opts: WebRtcP2pPeerOptions) => WebRtcP2pPeer) {
+    this.createRtcPeer = createRtcPeer ?? ((opts) => new WebRtcP2pPeer(opts));
+  }
 
   public setListeners(listeners: CoopLanClientListeners): void {
     this.listeners = listeners;
@@ -73,13 +100,25 @@ export class CoopLanClient {
     return this.clientId;
   }
 
-  public getTransport(): 'ws' | 'bc' | 'offline' {
+  public getTransport(): CoopTransportKind {
     return this.transport;
+  }
+
+  public getPingMs(): number {
+    return this.rtcPingMs;
+  }
+
+  public getOnlineRoomId(): string | null {
+    return this.rtcRoomId;
   }
 
   public connect(profile: CoopPlayerProfile): void {
     this.closedByUser = false;
     this.profile = profile;
+    if (this.transport === 'webrtc') {
+      this.updateProfile(profile);
+      return;
+    }
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       this.updateProfile(profile);
       return;
@@ -91,8 +130,8 @@ export class CoopLanClient {
       const ws = new WebSocket(wsUrl);
       this.ws = ws;
       let opened = false;
-      const fallbackTimer = window.setTimeout(() => {
-        if (!opened && this.transport !== 'ws') {
+      const fallbackTimer = setTimeout(() => {
+        if (!opened && this.transport !== 'ws' && this.transport !== 'webrtc') {
           try {
             ws.close();
           } catch {
@@ -104,7 +143,15 @@ export class CoopLanClient {
 
       ws.onopen = () => {
         opened = true;
-        window.clearTimeout(fallbackTimer);
+        clearTimeout(fallbackTimer);
+        if (this.transport === 'webrtc') {
+          try {
+            ws.close();
+          } catch {
+            // ignore
+          }
+          return;
+        }
         this.teardownBroadcastFallback();
         this.transport = 'ws';
         this.listeners.onConnectionChange?.(true, 'ws');
@@ -120,8 +167,9 @@ export class CoopLanClient {
       };
 
       ws.onclose = () => {
-        window.clearTimeout(fallbackTimer);
+        clearTimeout(fallbackTimer);
         if (this.ws === ws) this.ws = null;
+        if (this.transport === 'webrtc') return;
         if (!opened) {
           this.activateBroadcastFallback();
           return;
@@ -129,8 +177,8 @@ export class CoopLanClient {
         this.transport = 'offline';
         this.listeners.onConnectionChange?.(false, 'offline');
         if (!this.closedByUser) {
-          this.reconnectTimer = window.setTimeout(() => {
-            if (this.profile) this.connect(this.profile);
+          this.reconnectTimer = setTimeout(() => {
+            if (this.profile && this.transport !== 'webrtc') this.connect(this.profile);
           }, 2000);
         }
       };
@@ -145,8 +193,9 @@ export class CoopLanClient {
 
   public disconnect(): void {
     this.closedByUser = true;
+    this.teardownRtcPeer();
     if (this.reconnectTimer !== null) {
-      window.clearTimeout(this.reconnectTimer);
+      clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
     if (this.ws) {
@@ -162,8 +211,309 @@ export class CoopLanClient {
     this.listeners.onConnectionChange?.(false, 'offline');
   }
 
+  // ==================== Online P2P WebRTC Mode ====================
+
+  public createOnlineParty(customRoomId?: string): string {
+    this.teardownRtcPeer();
+    const roomId = (customRoomId?.trim().toUpperCase() || generateOnlineRoomCode(6)).slice(0, 8);
+    this.rtcRoomId = roomId;
+    this.rtcRole = 'host';
+    if (!this.clientId) this.clientId = `rtc_h_${Math.random().toString(36).slice(2, 8)}`;
+
+    const hostMember = this.buildMember('host', this.clientId, this.profile);
+    this.onlineParty = {
+      id: roomId,
+      host: hostMember,
+      guest: null,
+      config: { ...DEFAULT_PARTY_CONFIG },
+      phase: 'forming',
+      lastLaunchId: null,
+    };
+
+    this.transport = 'webrtc';
+    this.listeners.onWelcome?.(this.clientId, 'webrtc');
+    this.listeners.onConnectionChange?.(true, 'webrtc');
+    this.listeners.onPartyChange?.(this.onlineParty);
+    this.listeners.onNotice?.(`Đã tạo tổ đội Online P2P #${roomId} — mời bạn bè hoặc gửi mã phòng!`, 'info');
+
+    this.startRtcPeer('host', roomId);
+    return roomId;
+  }
+
+  public joinOnlineParty(roomId: string): void {
+    const cleanId = roomId.trim().toUpperCase();
+    if (!cleanId) {
+      this.listeners.onNotice?.('Hãy nhập mã phòng Co-op Online!', 'err');
+      return;
+    }
+    this.teardownRtcPeer();
+    this.rtcRoomId = cleanId;
+    this.rtcRole = 'guest';
+    if (!this.clientId) this.clientId = `rtc_g_${Math.random().toString(36).slice(2, 8)}`;
+
+    this.transport = 'webrtc';
+    this.listeners.onWelcome?.(this.clientId, 'webrtc');
+    this.listeners.onConnectionChange?.(true, 'webrtc');
+    this.listeners.onNotice?.(`Đang kết nối P2P tới tổ đội #${cleanId}...`, 'info');
+
+    this.startRtcPeer('guest', cleanId);
+  }
+
+  public leaveOnlineSession(reconnectLan = true): void {
+    if (this.rtcPeer && this.rtcPeer.isOpen()) {
+      this.rtcPeer.sendReliable({ type: 'coop_leave_party' });
+    }
+    this.teardownRtcPeer();
+    this.onlineParty = null;
+    this.listeners.onPartyChange?.(null);
+    if (reconnectLan && this.profile && !this.closedByUser && typeof window !== 'undefined') {
+      this.transport = 'offline';
+      this.connect(this.profile);
+    } else if (!reconnectLan) {
+      this.transport = 'offline';
+      this.listeners.onConnectionChange?.(false, 'offline');
+    }
+  }
+
+  private startRtcPeer(role: 'host' | 'guest', roomId: string): void {
+    const peer = this.createRtcPeer({
+      namespace: 'coop',
+      roomId,
+      role,
+      localPeerId: this.clientId,
+      onOpen: () => {
+        if (this.rtcPeer !== peer) return;
+        this.transport = 'webrtc';
+        this.listeners.onConnectionChange?.(true, 'webrtc');
+        if (role === 'guest' && this.profile) {
+          peer.sendReliable({
+            type: 'coop_rtc_join',
+            clientId: this.clientId,
+            profile: this.profile,
+          });
+          this.listeners.onNotice?.(`Đã kết nối P2P trực tiếp tới phòng #${roomId}!`, 'ok');
+        } else {
+          this.listeners.onNotice?.(`Đồng đội đã kết nối P2P vào phòng #${roomId}!`, 'ok');
+        }
+      },
+      onPing: (pingMs) => {
+        if (this.rtcPeer !== peer) return;
+        this.rtcPingMs = pingMs;
+        this.listeners.onPingChange?.(pingMs);
+      },
+      onMessage: (data) => {
+        if (this.rtcPeer !== peer || !data || typeof data !== 'object') return;
+        this.handleRtcMessage(data as Record<string, unknown>);
+      },
+      onDisconnect: (reason) => {
+        if (this.rtcPeer !== peer) return;
+        this.handleRtcPeerGone(reason);
+      },
+      onError: (reason) => {
+        if (this.rtcPeer !== peer) return;
+        this.listeners.onNotice?.(reason, 'err');
+        if (this.rtcRole === 'guest') {
+          this.teardownRtcPeer();
+          this.onlineParty = null;
+          this.listeners.onPartyChange?.(null);
+          if (this.profile && !this.closedByUser && typeof window !== 'undefined') {
+            this.transport = 'offline';
+            this.connect(this.profile);
+          }
+        }
+      },
+    });
+    this.rtcPeer = peer;
+    peer.start();
+  }
+
+  private teardownRtcPeer(): void {
+    if (this.rtcPeer) {
+      const p = this.rtcPeer;
+      this.rtcPeer = null;
+      p.close();
+    }
+    this.rtcRole = null;
+    this.rtcRoomId = null;
+    this.rtcPingMs = 0;
+  }
+
+  private handleRtcPeerGone(reason: string): void {
+    if (this.rtcRole === 'host' && this.onlineParty) {
+      this.onlineParty = {
+        ...this.onlineParty,
+        guest: null,
+        phase: 'forming',
+        host: { ...this.onlineParty.host, ready: false },
+      };
+      this.listeners.onPartyChange?.(this.onlineParty);
+      this.listeners.onNotice?.(reason || 'Đồng đội đã rời tổ đội Online.', 'info');
+      // Re-open signaling as fresh host peer so another friend can join the same code
+      const roomId = this.rtcRoomId;
+      this.teardownRtcPeer();
+      if (roomId) {
+        this.rtcRoomId = roomId;
+        this.rtcRole = 'host';
+        this.startRtcPeer('host', roomId);
+      }
+      return;
+    }
+    this.teardownRtcPeer();
+    this.onlineParty = null;
+    this.listeners.onPartyChange?.(null);
+    this.listeners.onNotice?.(reason || 'Đã mất kết nối với chủ đội.', 'err');
+    if (this.profile && !this.closedByUser && typeof window !== 'undefined') {
+      this.transport = 'offline';
+      this.connect(this.profile);
+    }
+  }
+
+  private buildMember(
+    role: 'host' | 'guest',
+    clientId: string,
+    profile: CoopPlayerProfile | null
+  ): CoopPartyMember {
+    return {
+      clientId,
+      role,
+      name: (profile?.name || (role === 'host' ? 'Chủ Đội' : 'Đồng Đội')).slice(0, 24),
+      heroId: profile?.heroId ?? 'kazetsu',
+      heroLevel: profile?.heroLevel ?? 1,
+      circuitPoints: profile?.circuitPoints ?? 0,
+      ready: false,
+      loadoutSummary: profile?.loadoutSummary,
+    };
+  }
+
+  private syncRtcParty(): void {
+    if (!this.onlineParty) return;
+    const bothReady = Boolean(
+      this.onlineParty.guest && this.onlineParty.host.ready && this.onlineParty.guest.ready
+    );
+    if (this.onlineParty.phase !== 'launched') {
+      this.onlineParty = {
+        ...this.onlineParty,
+        phase: bothReady ? 'ready' : 'forming',
+      };
+    }
+    this.listeners.onPartyChange?.(this.onlineParty);
+    this.rtcPeer?.sendReliable({ type: 'coop_party_update', party: this.onlineParty });
+  }
+
+  private handleRtcMessage(msg: Record<string, unknown>): void {
+    const type = String(msg.type ?? '');
+    if (type === 'coop_guest_state') {
+      this.combatListeners.onGuestState?.(msg as unknown as CoopGuestStatePacket);
+      return;
+    }
+    if (type === 'coop_host_snapshot') {
+      this.combatListeners.onHostSnapshot?.(msg as unknown as CoopHostSnapshotPacket);
+      return;
+    }
+    if (type === 'coop_combat_end') {
+      this.combatListeners.onCombatEnd?.(msg as unknown as CoopCombatEndPacket);
+      return;
+    }
+
+    if (this.rtcRole === 'host' && this.onlineParty) {
+      if (type === 'coop_rtc_join' && msg.profile) {
+        const guestId = String(msg.clientId ?? `rtc_g_${Math.random().toString(36).slice(2, 6)}`);
+        this.onlineParty = {
+          ...this.onlineParty,
+          guest: this.buildMember('guest', guestId, msg.profile as CoopPlayerProfile),
+          phase: 'forming',
+        };
+        this.syncRtcParty();
+        return;
+      }
+      if (type === 'coop_update_profile' && msg.profile && this.onlineParty.guest) {
+        const p = msg.profile as CoopPlayerProfile;
+        this.onlineParty = {
+          ...this.onlineParty,
+          guest: {
+            ...this.onlineParty.guest,
+            name: (p.name || this.onlineParty.guest.name).slice(0, 24),
+            heroId: p.heroId ?? this.onlineParty.guest.heroId,
+            heroLevel: p.heroLevel ?? this.onlineParty.guest.heroLevel,
+            circuitPoints: p.circuitPoints ?? this.onlineParty.guest.circuitPoints,
+            loadoutSummary: p.loadoutSummary,
+          },
+        };
+        this.syncRtcParty();
+        return;
+      }
+      if (type === 'coop_toggle_ready' && this.onlineParty.guest) {
+        this.onlineParty = {
+          ...this.onlineParty,
+          guest: { ...this.onlineParty.guest, ready: Boolean(msg.ready) },
+        };
+        this.syncRtcParty();
+        return;
+      }
+      if (type === 'coop_leave_party') {
+        this.handleRtcPeerGone('Đồng đội đã rời tổ đội.');
+        return;
+      }
+      if (type === 'coop_return_party') {
+        this.onlineParty = {
+          ...this.onlineParty,
+          phase: 'forming',
+          host: { ...this.onlineParty.host, ready: false },
+          guest: this.onlineParty.guest ? { ...this.onlineParty.guest, ready: false } : null,
+        };
+        this.syncRtcParty();
+        this.combatListeners.onPeerReturned?.(this.onlineParty.guest?.name ?? 'Đồng đội');
+        return;
+      }
+      return;
+    }
+
+    // Guest receives authoritative party messages from Host
+    if (this.rtcRole === 'guest') {
+      if (type === 'coop_party_update') {
+        this.onlineParty = (msg.party as CoopPartyView | null) ?? null;
+        this.listeners.onPartyChange?.(this.onlineParty);
+      } else if (type === 'coop_launch' && msg.payload) {
+        const payload = msg.payload as CoopLaunchPayload;
+        if (this.onlineParty) {
+          this.onlineParty = { ...this.onlineParty, phase: 'launched', lastLaunchId: payload.sessionId };
+          this.listeners.onPartyChange?.(this.onlineParty);
+        }
+        this.listeners.onLaunch?.(payload);
+        this.listeners.onNotice?.('Cả 2 đã sẵn sàng — xuất trận Co-op Online P2P!', 'ok');
+      } else if (type === 'coop_leave_party') {
+        this.handleRtcPeerGone('Chủ đội đã giải tán tổ đội.');
+      } else if (type === 'coop_peer_returned') {
+        const fromName = String(msg.fromName ?? 'Chủ đội');
+        this.combatListeners.onPeerReturned?.(fromName);
+        this.listeners.onNotice?.(`${fromName} đã quay lại tổ đội.`, 'info');
+      }
+    }
+  }
+
+  // ==================== Shared Lobby & Combat API ====================
+
   public updateProfile(profile: CoopPlayerProfile): void {
     this.profile = profile;
+    if (this.transport === 'webrtc') {
+      if (this.rtcRole === 'host' && this.onlineParty) {
+        this.onlineParty = {
+          ...this.onlineParty,
+          host: {
+            ...this.onlineParty.host,
+            name: (profile.name || this.onlineParty.host.name).slice(0, 24),
+            heroId: profile.heroId,
+            heroLevel: profile.heroLevel,
+            circuitPoints: profile.circuitPoints,
+            loadoutSummary: profile.loadoutSummary,
+          },
+        };
+        this.syncRtcParty();
+      } else if (this.rtcRole === 'guest' && this.rtcPeer?.isOpen()) {
+        this.rtcPeer.sendReliable({ type: 'coop_update_profile', profile });
+      }
+      return;
+    }
     if (this.transport === 'ws') {
       this.send({ type: 'coop_update_profile', profile });
     } else if (this.transport === 'bc' && this.bc) {
@@ -180,34 +530,115 @@ export class CoopLanClient {
   }
 
   public updatePartyConfig(config: CoopPartyConfig): void {
+    if (this.transport === 'webrtc' && this.rtcRole === 'host' && this.onlineParty) {
+      this.onlineParty = { ...this.onlineParty, config: { ...config } };
+      this.syncRtcParty();
+      return;
+    }
     this.send({ type: 'coop_set_config', config });
   }
 
   public setReady(ready: boolean): void {
+    if (this.transport === 'webrtc') {
+      if (this.rtcRole === 'host' && this.onlineParty) {
+        this.onlineParty = {
+          ...this.onlineParty,
+          host: { ...this.onlineParty.host, ready },
+        };
+        this.syncRtcParty();
+      } else if (this.rtcRole === 'guest') {
+        this.rtcPeer?.sendReliable({ type: 'coop_toggle_ready', ready });
+      }
+      return;
+    }
     this.send({ type: 'coop_toggle_ready', ready });
   }
 
   public requestLaunch(): void {
+    if (this.transport === 'webrtc' && this.rtcRole === 'host' && this.onlineParty) {
+      if (!this.onlineParty.guest || !this.onlineParty.host.ready || !this.onlineParty.guest.ready) {
+        this.listeners.onNotice?.('Cả 2 người chơi phải xác nhận Sẵn sàng trước khi xuất trận.', 'err');
+        return;
+      }
+      const sessionId = `coop_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const seed = Math.floor(Math.random() * 2_000_000_000) + 1;
+      const payload: CoopLaunchPayload = {
+        partyId: this.onlineParty.id,
+        sessionId,
+        seed,
+        config: { ...this.onlineParty.config },
+        host: { ...this.onlineParty.host },
+        guest: { ...this.onlineParty.guest },
+      };
+      this.onlineParty = {
+        ...this.onlineParty,
+        phase: 'launched',
+        lastLaunchId: sessionId,
+      };
+      this.listeners.onPartyChange?.(this.onlineParty);
+      this.rtcPeer?.sendReliable({ type: 'coop_launch', payload });
+      this.listeners.onLaunch?.(payload);
+      this.listeners.onNotice?.('Cả 2 đã sẵn sàng — xuất trận Co-op Online P2P!', 'ok');
+      return;
+    }
     this.send({ type: 'coop_launch_request' });
   }
 
   public leaveParty(): void {
+    if (this.transport === 'webrtc') {
+      this.leaveOnlineSession(true);
+      return;
+    }
     this.send({ type: 'coop_leave_party' });
   }
 
   public sendGuestState(pkt: CoopGuestStatePacket): void {
-    this.sendCombat({ type: 'coop_guest_state', ...pkt });
+    const msg = { type: 'coop_guest_state', ...pkt };
+    if (this.transport === 'webrtc' && this.rtcPeer) {
+      if (Array.isArray(pkt.hits) && pkt.hits.length > 0) {
+        this.rtcPeer.sendReliable(msg);
+      } else {
+        this.rtcPeer.sendUnreliable(msg);
+      }
+      return;
+    }
+    this.sendCombat(msg);
   }
 
   public sendHostSnapshot(pkt: CoopHostSnapshotPacket): void {
-    this.sendCombat({ type: 'coop_host_snapshot', ...pkt });
+    const msg = { type: 'coop_host_snapshot', ...pkt };
+    if (this.transport === 'webrtc' && this.rtcPeer) {
+      this.rtcPeer.sendUnreliable(msg);
+      return;
+    }
+    this.sendCombat(msg);
   }
 
   public sendCombatEnd(pkt: CoopCombatEndPacket): void {
-    this.sendCombat({ type: 'coop_combat_end', ...pkt });
+    const msg = { type: 'coop_combat_end', ...pkt };
+    if (this.transport === 'webrtc' && this.rtcPeer) {
+      this.rtcPeer.sendReliable(msg);
+      return;
+    }
+    this.sendCombat(msg);
   }
 
   public returnToParty(): void {
+    if (this.transport === 'webrtc') {
+      if (this.rtcRole === 'host' && this.onlineParty) {
+        this.onlineParty = {
+          ...this.onlineParty,
+          phase: 'forming',
+          host: { ...this.onlineParty.host, ready: false },
+          guest: this.onlineParty.guest ? { ...this.onlineParty.guest, ready: false } : null,
+        };
+        this.syncRtcParty();
+        this.rtcPeer?.sendReliable({ type: 'coop_peer_returned', fromName: this.onlineParty.host.name });
+      } else if (this.rtcRole === 'guest') {
+        this.rtcPeer?.sendReliable({ type: 'coop_return_party' });
+      }
+      return;
+    }
     this.send({ type: 'coop_return_party' });
   }
 
@@ -223,7 +654,7 @@ export class CoopLanClient {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(obj));
     } else if (this.bc && this.transport === 'bc') {
-      this.listeners.onNotice?.('Chế độ dự phòng BroadcastChannel chỉ hỗ trợ hiện diện 2 tab; chạy server Vite để lập đội LAN đầy đủ.', 'info');
+      this.listeners.onNotice?.('Chế độ dự phòng BroadcastChannel chỉ hỗ trợ hiện diện 2 tab; hãy dùng Online P2P hoặc chạy server LAN để lập đội đầy đủ.', 'info');
     }
   }
 

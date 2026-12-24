@@ -13,6 +13,7 @@ import {
   Star,
   Swords,
   Trophy,
+  UserCheck,
   UserRound,
   UserRoundPlus,
   Users,
@@ -47,10 +48,13 @@ export interface LobbyStageViewProps {
   bestiaryDiscoveredCount: number;
   chronicleUnlockedCount: number;
   coopBadgeText: string | number;
+  onlineFriendsCount: number;
+  pendingFriendReqCount: number;
   unclaimedMailCount: number;
   versionLabel: string;
   updateAvailable: boolean;
   checkingUpdate: boolean;
+  onOpenFriends: () => void;
   onOpenMailbox: () => void;
   onRefreshGame: () => void;
   onCheckUpdate: () => void;
@@ -89,10 +93,13 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
     bestiaryDiscoveredCount,
     chronicleUnlockedCount,
     coopBadgeText,
+    onlineFriendsCount,
+    pendingFriendReqCount,
     unclaimedMailCount,
     versionLabel,
     updateAvailable,
     checkingUpdate,
+    onOpenFriends,
     onOpenMailbox,
     onRefreshGame,
     onCheckUpdate,
@@ -136,6 +143,24 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
         <button type="button" title={t('lobby.profile')} onClick={onOpenProfile}>
           <UserRound size={18} />
           <span>{username}</span>
+        </button>
+        <button
+          type="button"
+          className="home-bar-action"
+          title={`${t('friends.nav')} (${onlineFriendsCount} ${t('friends.statusOnline')})`}
+          aria-label={t('friends.nav')}
+          onClick={onOpenFriends}
+        >
+          <UserCheck size={18} />
+          {pendingFriendReqCount > 0 ? (
+            <span className="home-mail-badge" aria-hidden="true">
+              {pendingFriendReqCount > 9 ? '9+' : pendingFriendReqCount}
+            </span>
+          ) : onlineFriendsCount > 0 ? (
+            <span className="home-online-badge" aria-hidden="true">
+              {onlineFriendsCount > 9 ? '9+' : onlineFriendsCount}
+            </span>
+          ) : null}
         </button>
         <button
           type="button"

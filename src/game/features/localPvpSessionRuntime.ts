@@ -63,7 +63,8 @@ export function pvpSes_startLocalPvpMatch(
     eng.duelPartner = peer;
     peer.duelPartner = eng;
     eng.duelSession = peer.duelSession = new LocalPvpDuel(payload.mySlot, payload.matchId,
-      first.duelSide(), second.duelSide(), packet => localPvpClient.sendCombatPacket(packet));
+      first.duelSide(), second.duelSide(), packet => localPvpClient.sendCombatPacket(packet),
+      localPvpClient.getTransport() === 'webrtc' ? 2 : 0);
   }
   eng.syncBgmScene();
   eng.pushEvent('wave', `PVP LOCAL — ${me.name} VS ${opp.name}!`);

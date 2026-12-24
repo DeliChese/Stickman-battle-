@@ -720,7 +720,7 @@ export function CombatHudOverlay({
               <div>JS heap <b>{hud.frameStats.heapMiB == null ? 'N/A' : `${hud.frameStats.heapMiB} MiB`}</b></div>
               <div>Canvas <b>{hud.frameStats.resolution.toFixed(2)}×</b></div>
               {hud.mode === 'pvp_local' && (
-                <div>RTT relay <b>{pvpTransport === 'ws' && hud.pvpLocalPingMs > 0
+                <div>{pvpTransport === 'webrtc' ? 'RTT P2P' : 'RTT relay'} <b>{(pvpTransport === 'ws' || pvpTransport === 'webrtc') && hud.pvpLocalPingMs > 0
                   ? `${hud.pvpLocalPingMs} ms` : 'N/A'}</b></div>
               )}
             </div>

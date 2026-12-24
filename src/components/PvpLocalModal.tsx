@@ -5,6 +5,7 @@ import { publicUrl } from '../utils/publicUrl';
 import {
   Check,
   Copy,
+  Globe,
   HelpCircle,
   Lock,
   Radio,
@@ -47,6 +48,10 @@ interface PvpLocalModalProps {
   defaultHeroId: CharacterId;
   defaultArenaTheme: ArenaThemeId;
   initialJoinRoomId?: string;
+  initialOnlineRoomId?: string;
+  defaultOnlineMode?: boolean;
+  onlineFriends?: Array<{ userId: string; username: string; playerUid: number; status: string }>;
+  onInviteFriend?: (userId: string) => void;
   getLoadoutForHero: (heroId: CharacterId) => PvpLoadout | null;
   onClearError: () => void;
   onClose: () => void;
@@ -88,13 +93,20 @@ export function PvpLocalModal({
   defaultHeroId,
   defaultArenaTheme,
   initialJoinRoomId,
+  initialOnlineRoomId,
+  defaultOnlineMode = false,
+  onlineFriends = [],
+  onInviteFriend,
   getLoadoutForHero,
   onClearError,
   onClose,
 }: PvpLocalModalProps) {
   const { t } = useI18n();
   const [playerName, setPlayerName] = useState<string>(() => loadSavedPlayerName());
-  const [joinCode, setJoinCode] = useState<string>(initialJoinRoomId ?? '');
+  const [netMode, setNetMode] = useState<'online' | 'lan'>(() =>
+    initialOnlineRoomId || defaultOnlineMode ? 'online' : 'lan'
+  );
+  const [joinCode, setJoinCode] = useState<string>(initialOnlineRoomId || initialJoinRoomId || '');
   const [selectedArena, setSelectedArena] = useState<ArenaThemeId>(defaultArenaTheme);
   const [bestOf, setBestOf] = useState<1 | 3 | 5>(3);
   const [teamMode, setTeamMode] = useState<PvpTeamMode>('1v1');
@@ -109,10 +121,18 @@ export function PvpLocalModal({
   const [draftPickSlot, setDraftPickSlot] = useState<'main' | 'partner'>('main');
 
   useEffect(() => {
-    if (initialJoinRoomId) {
+    if (initialOnlineRoomId) {
+      setNetMode('online');
+      setJoinCode(initialOnlineRoomId.toUpperCase());
+    } else if (initialJoinRoomId) {
+      setNetMode('lan');
       setJoinCode(initialJoinRoomId.toUpperCase());
     }
-  }, [initialJoinRoomId]);
+  }, [initialJoinRoomId, initialOnlineRoomId]);
+
+  useEffect(() => {
+    if (transport === 'webrtc') setNetMode('online');
+  }, [transport]);
 
   useEffect(() => {
     if (room?.me?.heroId) {
@@ -159,11 +179,14 @@ export function PvpLocalModal({
 
   const lanUrl = useMemo(() => {
     if (!room?.roomId) return '';
+    if (transport === 'webrtc') {
+      return `${window.location.origin}/?pvp_online=${room.roomId}`;
+    }
     const ip = networkInfo?.lanIps?.[0];
     const port = networkInfo?.port || Number(window.location.port) || 5173;
     if (ip) return `http://${ip}:${port}/?room=${room.roomId}`;
     return `${window.location.origin}/?room=${room.roomId}`;
-  }, [networkInfo, room?.roomId]);
+  }, [networkInfo, room?.roomId, transport]);
 
   if (!open) return null;
 
@@ -197,6 +220,18 @@ export function PvpLocalModal({
   const handleCreateRoom = () => {
     onClearError();
     const cleanName = playerName.trim() || 'Player 1';
+    if (netMode === 'online') {
+      localPvpClient.createOnlineRoom(
+        cleanName,
+        defaultHeroId,
+        selectedArena,
+        bestOf,
+        getLoadoutForHero(defaultHeroId),
+        teamMode,
+        teamMode === '2v2' ? draftPartnerHeroId : null
+      );
+      return;
+    }
     localPvpClient.createRoom(
       cleanName,
       defaultHeroId,
@@ -212,6 +247,16 @@ export function PvpLocalModal({
     onClearError();
     const target = (overrideCode ?? joinCode).trim().toUpperCase();
     const cleanName = playerName.trim() || 'Player 2';
+    if (netMode === 'online' && !overrideCode) {
+      localPvpClient.joinOnlineRoom(
+        target,
+        cleanName,
+        defaultHeroId,
+        getLoadoutForHero(defaultHeroId),
+        draftPartnerHeroId
+      );
+      return;
+    }
     localPvpClient.joinRoom(
       target,
       cleanName,
@@ -260,7 +305,11 @@ export function PvpLocalModal({
   };
 
   const transportBadge =
-    transport === 'ws' ? (
+    transport === 'webrtc' ? (
+      <span className="pvp-net-badge webrtc font-display">
+        <Globe size={12} /> {t('online.badge')}{pingMs > 0 ? ` • ${pingMs}ms` : ''}
+      </span>
+    ) : transport === 'ws' ? (
       <span className="pvp-net-badge ok font-display">
         <Wifi size={12} /> LAN REALTIME • {pingMs}ms
       </span>
@@ -642,7 +691,9 @@ export function PvpLocalModal({
           <div className="pvp-waiting-box">
             <div className="pvp-waiting-code-block">
               <div className="font-display" style={{ fontSize: 11, color: '#94a3b8', letterSpacing: '0.16em' }}>
-                MÃ PHÒNG ID (CHIA SẺ CÙNG WI-FI / TAB KHÁC)
+                {transport === 'webrtc'
+                  ? 'MÃ PHÒNG ONLINE P2P (CHIA SẺ QUA MẠNG WI-FI KHÁC NHAU)'
+                  : 'MÃ PHÒNG ID (CHIA SẺ CÙNG WI-FI / TAB KHÁC)'}
               </div>
               <div className="pvp-big-room-id font-display">
                 <span>{room.roomId}</span>
@@ -656,8 +707,22 @@ export function PvpLocalModal({
                   <span className="pvp-lan-url" title={lanUrl}>{lanUrl}</span>
                   <button className="util-btn" onClick={() => copyText(lanUrl, 'link')}>
                     {copiedLink ? <Check size={13} /> : <Copy size={13} />}
-                    {copiedLink ? 'Đã chép Link LAN' : 'Chép Link Mobile LAN'}
+                    {copiedLink ? 'Đã chép Link' : transport === 'webrtc' ? 'Chép Link Online' : 'Chép Link Mobile LAN'}
                   </button>
+                </div>
+              )}
+              {transport === 'webrtc' && !room.opponent && onlineFriends.length > 0 && onInviteFriend && (
+                <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+                  {onlineFriends.map((fr) => (
+                    <button
+                      key={fr.userId}
+                      type="button"
+                      className="friends-action-btn pvp"
+                      onClick={() => onInviteFriend(fr.userId)}
+                    >
+                      <Swords size={12} /> Mời {fr.username} (#{fr.playerUid})
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -744,8 +809,24 @@ export function PvpLocalModal({
             )}
           </div>
         ) : (
-          /* Entry Hub: Custom Name + Create Room / Join Room by ID */
+          /* Entry Hub: Network Mode + Custom Name + Create Room / Join Room by ID */
           <div className="pvp-hub-body">
+            <div className="online-mode-switch">
+              <button
+                type="button"
+                className={`online-mode-tab font-display ${netMode === 'online' ? 'active' : ''}`}
+                onClick={() => setNetMode('online')}
+              >
+                <Globe size={14} /> {t('online.modeP2p')}
+              </button>
+              <button
+                type="button"
+                className={`online-mode-tab font-display ${netMode === 'lan' ? 'active' : ''}`}
+                onClick={() => setNetMode('lan')}
+              >
+                <Wifi size={14} /> {t('online.modeLan')}
+              </button>
+            </div>
             {/* Custom Player Name Bar */}
             <div className="pvp-name-bar">
               <label className="pvp-field-label font-display" htmlFor="pvp-player-name-input">
@@ -822,10 +903,10 @@ export function PvpLocalModal({
                 <button
                   className="pvp-primary-btn font-display"
                   style={{ marginTop: 'auto' }}
-                  disabled={transport === 'disconnected'}
+                  disabled={netMode === 'lan' && transport === 'disconnected'}
                   onClick={handleCreateRoom}
                 >
-                  ⚡ TẠO PHÒNG &amp; NHẬN MÃ ID
+                  {netMode === 'online' ? '🌐 TẠO PHÒNG ONLINE P2P' : '⚡ TẠO PHÒNG & NHẬN MÃ ID'}
                 </button>
               </div>
 
@@ -834,13 +915,15 @@ export function PvpLocalModal({
                 <div className="pvp-box-title font-display" style={{ color: '#fb923c' }}>
                   <Swords size={16} /> VÀO PHÒNG BẰNG ID
                 </div>
-                <div className="pvp-field-label font-display">NHẬP MÃ PHÒNG (4 KÝ TỰ)</div>
+                <div className="pvp-field-label font-display">
+                  {netMode === 'online' ? 'NHẬP MÃ PHÒNG ONLINE (6 KÝ TỰ)' : 'NHẬP MÃ PHÒNG (4 KÝ TỰ)'}
+                </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
                     type="text"
-                    maxLength={6}
+                    maxLength={8}
                     className="pvp-input pvp-code-input font-display"
-                    placeholder="VD: K7X4"
+                    placeholder={netMode === 'online' ? 'VD: A7K9P2' : 'VD: K7X4'}
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                     onKeyDown={(e) => {
@@ -849,7 +932,7 @@ export function PvpLocalModal({
                   />
                   <button
                     className="pvp-join-btn font-display"
-                    disabled={transport === 'disconnected' || !joinCode.trim()}
+                    disabled={(netMode === 'lan' && transport === 'disconnected') || !joinCode.trim()}
                     onClick={() => handleJoinRoom()}
                   >
                     VÀO NGAY

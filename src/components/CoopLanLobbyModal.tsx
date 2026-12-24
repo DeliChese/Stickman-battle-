@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
-import { Check, Copy, Play, ShieldCheck, UserPlus, Users, Wifi, X } from 'lucide-react';
+import { Check, Copy, Globe, Play, ShieldCheck, UserPlus, Users, Wifi, X } from 'lucide-react';
 import { ARENA_THEMES } from '../game/arena';
 import { EXPANSION_MAP_CONFIGS } from '../config/balanceRules';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
@@ -14,16 +14,24 @@ import {
   CoopOnlinePlayer,
   CoopPartyConfig,
   CoopPartyView,
+  CoopTransportKind,
 } from '../game/features/coopLanTypes';
 
 interface CoopLanLobbyModalProps {
   myClientId: string;
-  transport: 'ws' | 'bc' | 'offline';
+  transport: CoopTransportKind;
+  pingMs?: number;
+  onlineRoomId?: string | null;
+  initialOnlineCode?: string;
+  onlineFriends?: Array<{ userId: string; username: string; playerUid: number; status: string }>;
   onlinePlayers: CoopOnlinePlayer[];
   party: CoopPartyView | null;
   pendingInvite: CoopInviteView | null;
   launchPayload: CoopLaunchPayload | null;
   notice: { text: string; tone: 'info' | 'err' | 'ok' } | null;
+  onCreateOnlineParty?: () => void;
+  onJoinOnlineParty?: (roomId: string) => void;
+  onInviteOnlineFriend?: (userId: string) => void;
   onInvite: (targetClientId: string) => void;
   onRespondInvite: (inviteId: string, accept: boolean) => void;
   onUpdateConfig: (config: CoopPartyConfig) => void;
@@ -45,11 +53,18 @@ const MODE_LABELS: Record<CoopModeId, string> = {
 export function CoopLanLobbyModal({
   myClientId,
   transport,
+  pingMs = 0,
+  onlineRoomId = null,
+  initialOnlineCode = '',
+  onlineFriends = [],
   onlinePlayers,
   party,
   pendingInvite,
   launchPayload,
   notice,
+  onCreateOnlineParty,
+  onJoinOnlineParty,
+  onInviteOnlineFriend,
   onInvite,
   onRespondInvite,
   onUpdateConfig,
@@ -62,6 +77,12 @@ export function CoopLanLobbyModal({
   const { t } = useI18n();
   const [netInfo, setNetInfo] = useState<CoopNetworkInfo | null>(null);
   const [copiedIp, setCopiedIp] = useState(false);
+  const [joinOnlineCode, setJoinOnlineCode] = useState(initialOnlineCode);
+  const [copiedRoom, setCopiedRoom] = useState(false);
+
+  useEffect(() => {
+    if (initialOnlineCode) setJoinOnlineCode(initialOnlineCode);
+  }, [initialOnlineCode]);
 
   useEffect(() => {
     fetchCoopNetworkInfo().then((info) => {
@@ -166,13 +187,28 @@ export function CoopLanLobbyModal({
                 fontSize: '11px',
                 padding: '4px 9px',
                 borderRadius: '999px',
-                background: transport === 'ws' ? 'rgba(16, 185, 129, 0.16)' : 'rgba(251, 191, 36, 0.14)',
-                border: `1px solid ${transport === 'ws' ? 'rgba(16,185,129,0.5)' : 'rgba(251,191,36,0.45)'}`,
-                color: transport === 'ws' ? '#6ee7b7' : '#fde68a',
+                background:
+                  transport === 'ws' || transport === 'webrtc'
+                    ? 'rgba(16, 185, 129, 0.16)'
+                    : 'rgba(251, 191, 36, 0.14)',
+                border: `1px solid ${
+                  transport === 'ws' || transport === 'webrtc'
+                    ? 'rgba(16,185,129,0.5)'
+                    : 'rgba(251,191,36,0.45)'
+                }`,
+                color: transport === 'ws' || transport === 'webrtc' ? '#6ee7b7' : '#fde68a',
                 fontWeight: 700,
               }}
             >
-              <Wifi size={12} /> {transport === 'ws' ? 'LAN WS' : transport === 'bc' ? '2-Tab BC' : 'Offline'}
+              {transport === 'webrtc' ? (
+                <>
+                  <Globe size={12} /> {t('online.badge')}{pingMs > 0 ? ` · ${pingMs}ms` : ''}
+                </>
+              ) : (
+                <>
+                  <Wifi size={12} /> {transport === 'ws' ? 'LAN WS' : transport === 'bc' ? '2-Tab BC' : 'Offline'}
+                </>
+              )}
             </span>
             {lanUrl && (
               <button
@@ -227,7 +263,7 @@ export function CoopLanLobbyModal({
             overflowY: 'auto',
           }}
         >
-          {/* Left Column: Online LAN Players */}
+          {/* Left Column: Online P2P + Online Friends + LAN Players */}
           <div
             style={{
               background: 'rgba(15, 23, 42, 0.72)',
@@ -239,7 +275,138 @@ export function CoopLanLobbyModal({
               gap: '8px',
             }}
           >
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#7dd3fc', letterSpacing: '0.05em' }}>
+            {onCreateOnlineParty && onJoinOnlineParty && (
+              <div
+                style={{
+                  padding: '10px',
+                  borderRadius: '10px',
+                  background: 'rgba(16, 185, 129, 0.08)',
+                  border: '1px solid rgba(52, 211, 153, 0.35)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '7px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11.5px', fontWeight: 800, color: '#6ee7b7' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <Globe size={13} /> {t('online.modeP2p')}
+                  </span>
+                  {onlineRoomId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(onlineRoomId).catch(() => {});
+                        setCopiedRoom(true);
+                        window.setTimeout(() => setCopiedRoom(false), 1500);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '2px 7px',
+                        borderRadius: '6px',
+                        border: '1px solid rgba(52,211,153,0.45)',
+                        background: 'rgba(15,23,42,0.8)',
+                        color: '#a7f3d0',
+                        fontSize: '10.5px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {copiedRoom ? <Check size={11} /> : <Copy size={11} />} #{onlineRoomId}
+                    </button>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    onClick={onCreateOnlineParty}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: 'linear-gradient(135deg, #10b981, #0ea5e9)',
+                      color: '#022c22',
+                      fontWeight: 800,
+                      fontSize: '11px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t('online.createRoom')}
+                  </button>
+                  <input
+                    type="text"
+                    maxLength={8}
+                    value={joinOnlineCode}
+                    onChange={(e) => setJoinOnlineCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                    placeholder={t('online.roomPlaceholder')}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      padding: '5px 8px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(148,163,184,0.3)',
+                      background: '#0f172a',
+                      color: '#f8fafc',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={!joinOnlineCode.trim()}
+                    onClick={() => onJoinOnlineParty(joinOnlineCode.trim().toUpperCase())}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(56,189,248,0.55)',
+                      background: 'rgba(56,189,248,0.18)',
+                      color: '#bae6fd',
+                      fontWeight: 800,
+                      fontSize: '11px',
+                      cursor: joinOnlineCode.trim() ? 'pointer' : 'not-allowed',
+                    }}
+                  >
+                    {t('coop.join')}
+                  </button>
+                </div>
+                {onlineFriends.length > 0 && onInviteOnlineFriend && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '2px' }}>
+                    <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#94a3b8' }}>
+                      {t('online.friendsHeader', { count: onlineFriends.length })}
+                    </div>
+                    {onlineFriends.map((fr) => (
+                      <div
+                        key={fr.userId}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '5px 8px',
+                          borderRadius: '8px',
+                          background: 'rgba(15, 23, 42, 0.7)',
+                          fontSize: '11.5px',
+                        }}
+                      >
+                        <span>
+                          <span className={`friends-status-dot ${fr.status}`} style={{ marginRight: 6 }} />
+                          <strong>{fr.username}</strong> <span style={{ color: '#64748b' }}>#{fr.playerUid}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onInviteOnlineFriend(fr.userId)}
+                          className="friends-action-btn coop"
+                        >
+                          <UserPlus size={11} /> {t('coop.invite')}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{ fontSize: '12px', fontWeight: 800, color: '#7dd3fc', letterSpacing: '0.05em', marginTop: '2px' }}>
               ĐANG ONLINE TRONG LAN ({peers.length})
             </div>
 
@@ -305,7 +472,7 @@ export function CoopLanLobbyModal({
             ) : (
               peers.map((p) => {
                 const heroName = CHARACTER_DEFINITIONS[p.heroId]?.name ?? p.heroId;
-                const canInvite = !party && p.status === 'idle' && transport === 'ws';
+                const canInvite = !party && p.status === 'idle' && (transport === 'ws' || transport === 'webrtc');
                 return (
                   <div
                     key={p.clientId}

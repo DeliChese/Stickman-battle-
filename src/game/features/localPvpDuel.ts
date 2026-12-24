@@ -88,10 +88,12 @@ export class LocalPvpDuel {
   private current?: Tick;
   public paused = false;
   public applying = false;
+  private bufferPrimed = false;
   private readonly sides: Record<PvpSlot, DuelSide>;
   constructor(
     readonly local: PvpSlot, readonly match: string,
-    p1: DuelSide, p2: DuelSide, private send: (message: DuelWire) => void
+    p1: DuelSide, p2: DuelSide, private send: (message: DuelWire) => void,
+    private readonly jitterBufferTicks = 0
   ) {
     this.sides = { p1, p2 };
     for (const ch of match) this.seed = Math.imul(31, this.seed) + ch.charCodeAt(0);
@@ -217,9 +219,14 @@ export class LocalPvpDuel {
       return true;
     } else {
       this.flushAim();
-      // Catch up on bursts without playing a whole queue in one screen refresh.
       const queued = this.incoming.length;
-      const extra = Math.min(3, Math.max(0, Math.floor((queued - 1) / 3)));
+      if (this.jitterBufferTicks > 0 && !this.bufferPrimed) {
+        if (queued < this.jitterBufferTicks) return false;
+        this.bufferPrimed = true;
+      }
+      // Catch up on bursts without playing a whole queue in one screen refresh.
+      const surplus = this.jitterBufferTicks > 0 ? Math.max(0, queued - this.jitterBufferTicks) : queued;
+      const extra = Math.min(3, Math.max(0, Math.floor((surplus - 1) / 3)));
       const count = Math.min(queued, 10, steps + extra);
       for (let i = 0; i < count; i++) {
         const t = this.incoming.shift()!;

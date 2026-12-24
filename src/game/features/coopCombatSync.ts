@@ -142,6 +142,10 @@ export class CoopCombatController {
   private lastPacketAge = 0;
   private hostSeq = 0;
   private guestSeq = 0;
+  private lastHostSeqReceived = 0;
+  private lastGuestSeqReceived = 0;
+  private receivedGuestHits: CoopHitReport[] = [];
+  private lastKnownGuestState: CoopGuestStatePacket | null = null;
   private clock = 0;
 
   constructor() {
@@ -214,6 +218,10 @@ export class CoopCombatController {
     this.lastPacketAge = 0;
     this.hostSeq = 0;
     this.guestSeq = 0;
+    this.lastHostSeqReceived = 0;
+    this.lastGuestSeqReceived = 0;
+    this.receivedGuestHits = [];
+    this.lastKnownGuestState = null;
     this.gfx.clear();
     this.nameLabel.visible = false;
     this.reviveLabel.visible = false;
@@ -352,19 +360,37 @@ export class CoopCombatController {
 
   public onReceiveGuestState(pkt: CoopGuestStatePacket): void {
     if (!this.isHostActive() || pkt.sessionId !== this.sessionId) return;
-    this.latestGuestState = pkt;
+    if (Array.isArray(pkt.hits) && pkt.hits.length > 0) {
+      this.receivedGuestHits.push(...pkt.hits);
+    }
+    if (this.lastGuestSeqReceived === 0 || pkt.seq > this.lastGuestSeqReceived) {
+      this.lastGuestSeqReceived = pkt.seq;
+      this.latestGuestState = pkt;
+      this.lastKnownGuestState = pkt;
+    }
     this.lastPacketAge = 0;
     this.disconnected = false;
   }
 
   public consumeGuestState(): CoopGuestStatePacket | null {
-    const pkt = this.latestGuestState;
-    this.latestGuestState = null;
-    return pkt;
+    const drainedHits = this.receivedGuestHits.length > 0 ? this.receivedGuestHits : [];
+    if (drainedHits.length > 0) this.receivedGuestHits = [];
+
+    if (this.latestGuestState) {
+      const pkt = this.latestGuestState;
+      this.latestGuestState = null;
+      return drainedHits.length > 0 ? { ...pkt, hits: drainedHits } : { ...pkt, hits: [] };
+    }
+    if (drainedHits.length > 0 && this.lastKnownGuestState) {
+      return { ...this.lastKnownGuestState, hits: drainedHits };
+    }
+    return null;
   }
 
   public onReceiveHostSnapshot(pkt: CoopHostSnapshotPacket): void {
     if (!this.isGuestActive() || pkt.sessionId !== this.sessionId) return;
+    if (this.lastHostSeqReceived > 0 && pkt.seq <= this.lastHostSeqReceived) return;
+    this.lastHostSeqReceived = pkt.seq;
     this.latestHostSnapshot = pkt;
     this.lastPacketAge = 0;
     this.disconnected = false;
