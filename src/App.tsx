@@ -52,6 +52,10 @@ import { Minimap } from './components/Minimap';
 import { AccountSaveNotice, ProfileDialog, SettingsDialog } from './components/LobbyDialogs';
 import { CombatHudOverlay } from './components/hud/CombatHudOverlay';
 import { PostMatchModals } from './components/hud/PostMatchModals';
+import { CelestialStoneRevealPanel } from './components/CelestialStoneRevealPanel';
+import { CelestialGateModal } from './components/CelestialGateModal';
+import { RescueLegendaryModal } from './components/RescueLegendaryModal';
+import { isExpansionMapId } from './config/balanceRules';
 
 export default function App({ progress, staticWebMode = false, grantNotices = [], onDismissGrantNotices, onAccountExit }: {
   progress: SyncAccountProgress | null;
@@ -140,6 +144,8 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
   const [mailboxLoading, setMailboxLoading] = useState(false);
   const [cloudAdminRole, setCloudAdminRole] = useState<CloudAdminRole>(null);
   const [profileNameOverride, setProfileNameOverride] = useState<string | null>(null);
+  const [celestialGateOpen, setCelestialGateOpen] = useState(false);
+  const [rescueModalOpen, setRescueModalOpen] = useState(false);
 
   useEffect(() => {
     setProfileNameOverride(null);
@@ -251,8 +257,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
       if (!hasSeenStoryScene(hud.storyProgress, PROLOGUE_SCENE.id)) {
         queue.push(PROLOGUE_SCENE);
       }
-      const isBossStage =
-        (mapId === 'map6' || mapId === 'map7' || mapId === 'map8') ? stage === 20 : stage === 15;
+      const isBossStage = isExpansionMapId(mapId) ? stage === 20 : stage === 15;
       const preScene = getCampaignPreScene(mapId, stage);
       if (isBossStage) {
         const alreadySeen = preScene ? hasSeenStoryScene(hud.storyProgress, preScene.id) : true;
@@ -419,7 +424,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           </section>
         </main>
       )}
-      {hud.phase === 'playing' && !hud.campaignVictory && !hud.expansionVictory && !hud.eliteVictory && (
+      {hud.phase === 'playing' && !hud.campaignVictory && !hud.expansionVictory && !hud.eliteVictory && !hud.rescueVictory && (
         <Minimap map={hud.minimap} onToggle={() => engineRef.current?.toggleMinimap()} />
       )}
       {progress && <AccountSaveNotice progress={progress} />}
@@ -663,6 +668,8 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
             setShopTab(null);
             setPvpModalOpen(true);
           }}
+          onOpenRescueModal={() => setRescueModalOpen(true)}
+          onOpenCelestialGate={() => setCelestialGateOpen(true)}
         />
       )}
 
@@ -678,6 +685,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           }}
           onSetDifficultyMode={(mode) => engineRef.current?.setDifficultyMode(mode)}
           onOpenChronicle={handleOpenChronicle}
+          onOpenCelestialGate={() => setCelestialGateOpen(true)}
         />
       )}
 
@@ -857,8 +865,45 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
         pvpError={pvpError}
         navigateLobby={navigateLobby}
         onOpenMatchInspector={() => setMatchInspectorOpen(true)}
+        onOpenRescueModal={() => setRescueModalOpen(true)}
         onWaitInPvpRoom={waitInPvpRoom}
         onLeavePvpRoom={leavePvpRoom}
+      />
+
+      {hud.recentCelestialStoneDrop && (
+        <CelestialStoneRevealPanel
+          drop={hud.recentCelestialStoneDrop}
+          gateState={hud.celestialGate}
+          onOpenGate={() => {
+            engineRef.current?.dismissCelestialStoneDrop();
+            setCelestialGateOpen(true);
+          }}
+          onDismiss={() => engineRef.current?.dismissCelestialStoneDrop()}
+        />
+      )}
+
+      <CelestialGateModal
+        open={celestialGateOpen}
+        gateState={hud.celestialGate}
+        onSocketStone={(stoneId) => engineRef.current?.socketCelestialStone(stoneId)}
+        onSocketAll={() => engineRef.current?.socketAllCelestialStones()}
+        onOpenGate={() => engineRef.current?.openCelestialGate()}
+        onClose={() => setCelestialGateOpen(false)}
+      />
+
+      <RescueLegendaryModal
+        open={rescueModalOpen}
+        hud={hud}
+        onLaunchRescue={(heroId, selectedBranchIds) => {
+          setRescueModalOpen(false);
+          navigateLobby('home');
+          engineRef.current?.startRescueMission(heroId, selectedBranchIds);
+        }}
+        onOpenCelestialGate={() => {
+          setRescueModalOpen(false);
+          setCelestialGateOpen(true);
+        }}
+        onClose={() => setRescueModalOpen(false)}
       />
 
       <PvpLocalModal

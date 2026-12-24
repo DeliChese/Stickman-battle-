@@ -45,10 +45,14 @@ export function getNextCampaignMapId(mapId: ArenaThemeId | ExpansionMapId) {
   return index < 0 ? null : CAMPAIGN_WORLD_MAP_ORDER[index + 1] ?? null;
 }
 
-export function getCampaignMapCounts(campaign: CampaignProgressData, expansion: ExpansionProgressState) {
+export function getCampaignMapCounts(
+  campaign: CampaignProgressData,
+  expansion: ExpansionProgressState,
+  celestialGateOpened = false
+) {
   const unlockedClassic = CAMPAIGN_MAP_ORDER.filter((id) => isCampaignMapUnlocked(campaign, id)).length;
   const unlockedExpansion = EXPANSION_MAP_CONFIGS.filter(({ id }) =>
-    isExpansionMapUnlocked(campaign, expansion, id)
+    isExpansionMapUnlocked(campaign, expansion, id, celestialGateOpened)
   ).length;
   return {
     unlocked: unlockedClassic + unlockedExpansion,

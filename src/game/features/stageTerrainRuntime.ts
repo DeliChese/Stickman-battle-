@@ -358,6 +358,11 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
         if (pDistX <= radius + 16 && pDistY <= 165 &&
           !eng.terrain.voidRocks.lightningCover(eng.terrain.voidTower.towerX,
             eng.terrain.voidTower.crownY, eng.player.x, eng.player.y - 48)) {
+          if ((eng.player.immortalTimer ?? 0) > 0 || (eng.teamSupportBuffs?.immortalTimer ?? 0) > 0) {
+            eng.vfx.spawnAuraRing(eng.player.x, eng.player.y - 48, 0xfef08a, 118);
+            eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 126, 'BẤT TỬ — CHẶN SÉT HƯ KHÔNG!', 0xfef08a, 20);
+            return;
+          }
           if (eng.tryChindSubstitute()) return;
           blockRevival(eng.player);
           eng.voidLives = 0;

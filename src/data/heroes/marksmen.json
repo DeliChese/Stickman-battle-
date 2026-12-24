@@ -314,5 +314,75 @@
       "dodgeSpeedMult": 1.18,
       "energyGainMult": 1.08
     }
+  },
+  "onukatome": {
+    "id": "onukatome",
+    "name": "ONU-KATOME",
+    "titleVi": "Tinh Cung Nhật Thực",
+    "tier": "SSS",
+    "hasRevealCinematic": true,
+    "directBuyDisabled": true,
+    "rescueOnly": true,
+    "gachaWeight": 0,
+    "summonQuote": "Khoảng cách chỉ là ảo giác — mũi tên của ta chạm đích trước cả ánh sáng.",
+    "role": "marksman",
+    "roleLabelVi": "Xạ Thủ",
+    "archetype": "Trường Cung Nhật Thực · Mưa Sao Quỹ Đạo",
+    "weaponStyle": "eclipse_longbow",
+    "weaponName": "Trường Cung Nhật Thực Bạc",
+    "playable": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Huyền Thoại",
+    "ratings": {
+      "power": 9,
+      "mobility": 8
+    },
+    "description": "Thần tiễn Xạ Thủ bậc SSS chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Áp đảo bậc SS ở cả PvE lẫn PvP với tiễn năng lượng xuyên thấu 360°, né phản xạ và Mưa Tiễn Quỹ Đạo.",
+    "skills": {
+      "passive": "Thiên Nhãn Nhật Thực — +20% Xuyên Giáp và 20% tỷ lệ ST chuẩn; bắn ở khoảng cách >4m tăng +25% ST chí mạng.",
+      "basic": "Tinh Tiễn Xuyên Không — Bắn tiễn năng lượng bạc siêu tốc xuyên địch tầm xa theo hướng trỏ chuột.",
+      "skillE": "Ảnh Bộ Liên Tiễn (5.4s) — Lùi tốc biến tạo dư ảnh và bắn loạt 5 mũi tên quạt xuyên giáp làm chậm mục tiêu.",
+      "skillQ": "Thiên Hà Quỹ Đạo (100 NL · 12.5s) — Khóa toàn bộ kẻ địch trên đấu trường và giáng 9 trụ ánh sao nhật thực xuyên mọi lớp phòng thủ."
+    },
+    "accentHex": "#38bdf8",
+    "palette": {
+      "core": "#081426",
+      "coreShadow": "#030712",
+      "coreHighlight": "#1e3a5f",
+      "outline": "#7dd3fc",
+      "glow": "#38bdf8",
+      "slashOuter": "#0284c7",
+      "slashMid": "#38bdf8",
+      "slashCore": "#f0f9ff",
+      "eye": "#e0f2fe",
+      "aura": "#38bdf8",
+      "bladeEdge": "#e0f2fe",
+      "bladeHilt": "#1e293b",
+      "scarfPrimary": "#0284c7",
+      "scarfTrim": "#e0f2fe"
+    },
+    "stats": {
+      "maxHp": 268,
+      "baseAtk": 39,
+      "damageType": "physical",
+      "critRate": 0.34,
+      "critDamage": 2.05,
+      "armor": 18,
+      "magicArmor": 20,
+      "moveSpeed": 410,
+      "baseCdE": 5.4,
+      "baseCdQ": 12.5,
+      "damageMult": 1.32,
+      "attackSpeedMult": 1.22,
+      "reachMult": 1.28,
+      "cooldownMult": 0.92,
+      "bladeLengthMult": 1.1,
+      "bladeCurvature": 0,
+      "vfxScale": 1.28,
+      "dodgeSpeedMult": 1.26,
+      "energyGainMult": 1.18,
+      "armorPenPct": 0.2,
+      "trueDamageChance": 0.2
+    }
   }
 }

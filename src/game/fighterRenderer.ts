@@ -528,7 +528,30 @@ export class FighterRenderer {
     const headR = RIG_DIMS.headRadius * scale;
 
     const isTakayoGundam = Boolean(options.hasMechaGauntlets && options.takayoRobotActive);
-    if (!isTakayoGundam) {
+    const isDaritod = options.enemyArchetype === 'boss_daritod';
+    if (isDaritod) {
+      // Daritod: Completely pure pitch-black body (#000000), ZERO colored glow/armor aura,
+      // separated from dark arenas ONLY by a razor-thin negative-space rim (~1.5px) that flashes
+      // Gold (✦ parryable) or Red (⚠ unblockable) strictly when telegraphing an attack.
+      const daritodRimColor =
+        options.telegraph > 0.05
+          ? options.telegraphKind === 'unblockable'
+            ? 0xef4444
+            : 0xfacc15
+          : 0xf8fafc;
+      const rimAlpha = options.telegraph > 0.05 ? 0.98 * alphaMult : 0.72 * alphaMult;
+      strokeLimbs(bd, 10.0 * scale, 13.0 * scale, daritodRimColor, rimAlpha);
+      bd.circle(joints.head.x, joints.head.y, headR + 1.5 * scale).fill({
+        color: daritodRimColor,
+        alpha: rimAlpha,
+      });
+      // Absolute void-black core (#000000)
+      strokeLimbs(bd, 7.2 * scale, 10.2 * scale, 0x000000, 0.99 * alphaMult);
+      bd.circle(joints.head.x, joints.head.y, headR).fill({
+        color: 0x000000,
+        alpha: 0.99 * alphaMult,
+      });
+    } else if (!isTakayoGundam) {
       // 1. Wide Additive Neon Halo
       strokeLimbs(gl, 18 * scale, 22 * scale, glowColor, 0.17 * alphaMult);
       gl.circle(joints.head.x, joints.head.y, headR + 8 * scale).fill({

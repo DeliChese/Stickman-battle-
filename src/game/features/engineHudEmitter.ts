@@ -15,6 +15,7 @@ import { isSpecializationMaterialUnlocked } from './heroCircuitGrid';
 import { buildActiveMapDebuffHudItems } from './hazardManager';
 import { sound } from '../audio';
 import { tx } from '../../i18n/i18n';
+import { evaluateEarnedCrossModeSeals } from './rescueMode';
 
 export function hudRt_buildLazyHeroHudReaders(eng: StickmanGameEngine) : HeroHudLazyReaders {
 
@@ -543,8 +544,41 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     language: eng.language,
     storyProgress: meta.storyProgress,
     eliteProgress: meta.eliteProgress,
+    celestialGate: eng.celestialGate,
+    recentCelestialStoneDrop: eng.recentCelestialStoneDrop,
+    rescueProgress: eng.rescueProgress,
+    activeRescueMission: eng.activeRescueRun
+      ? {
+          heroId: eng.activeRescueRun.heroId,
+          targetHeroName: CHARACTER_DEFINITIONS[eng.activeRescueRun.heroId]?.name ?? eng.activeRescueRun.heroId,
+          tier: eng.activeRescueRun.mission.tier,
+          callToTeamSummaryVi: eng.activeRescueRun.mission.callToTeam.summaryVi,
+          callToTeamSummaryEn: eng.activeRescueRun.mission.callToTeam.summaryEn,
+          waveIndex: eng.activeRescueRun.waveIndex,
+          totalWaves: eng.activeRescueRun.mission.enemyWaves.length + 1,
+          elapsedSeconds: eng.activeRescueRun.elapsedSeconds,
+          maxTimeSec: eng.activeRescueRun.mission.callToTeam.maxClearSeconds ?? 0,
+          maxCombo: Math.max(eng.activeRescueRun.maxCombo, eng.maxCombo),
+          minMaxCombo: eng.activeRescueRun.mission.callToTeam.minMaxCombo ?? 0,
+          perfectCount: eng.activeRescueRun.perfectCount,
+          minPerfectCount: eng.activeRescueRun.mission.callToTeam.minPerfectParryOrDodge ?? 0,
+          bossBreakCount: eng.activeRescueRun.bossBreakCount,
+          minBossBreaks: eng.activeRescueRun.mission.callToTeam.minBossBreaks ?? 0,
+        }
+      : null,
+    rescueVictory: eng.rescueVictory,
+    earnedCrossModeSeals: evaluateEarnedCrossModeSeals({
+      expansionProgress: meta.expansionProgress,
+      celestialGate: eng.celestialGate,
+      bestExpeditionAct: eng.bestExpeditionAct,
+      bestExpeditionStage: eng.bestExpeditionStage,
+      bestWave: eng.bestWave,
+      bestBossKills: eng.bestBossKills,
+      highestStyleRank: eng.highestStyleRank,
+      eliteProgress: meta.eliteProgress,
+    }),
     matchSummary:
-      eng.phase === 'gameover' || eng.campaignVictory || eng.expansionVictory || eng.eliteVictory
+      eng.phase === 'gameover' || eng.campaignVictory || eng.expansionVictory || eng.eliteVictory || eng.rescueVictory
         ? eng.matchSummary.buildSnapshot(eng.getMatchSummaryLabels())
         : null,
     fps: eng.frameMonitor.stats.fps,

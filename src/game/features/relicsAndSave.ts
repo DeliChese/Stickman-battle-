@@ -35,6 +35,16 @@ import {
   type EliteProgressData,
 } from './eliteBattle';
 import {
+  createDefaultCelestialGateState,
+  sanitizeCelestialGateState,
+  type CelestialGateState,
+} from './celestialGate';
+import {
+  createDefaultRescueProgress,
+  sanitizeRescueProgress,
+  type RescueProgressState,
+} from './rescueMode';
+import {
   STARTER_SOULS,
   RAINBOW_CARDS,
   GEAR_BY_ID,
@@ -236,6 +246,8 @@ export interface PersistentSaveData {
   language: Locale;
   storyProgress: StoryProgressData;
   eliteProgress: EliteProgressData;
+  celestialGate: CelestialGateState;
+  rescueProgress: RescueProgressState;
 }
 
 export interface ProgressStorage {
@@ -283,6 +295,8 @@ export function createDefaultSave(): PersistentSaveData {
     language: 'vi',
     storyProgress: createDefaultStoryProgress(),
     eliteProgress: createDefaultEliteProgress(),
+    celestialGate: createDefaultCelestialGateState(),
+    rescueProgress: createDefaultRescueProgress(),
   };
 }
 
@@ -550,6 +564,8 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
       language: normalizeLocale(parsed.language),
       storyProgress: sanitizeStoryProgress(parsed.storyProgress),
       eliteProgress: sanitizeEliteProgress(parsed.eliteProgress),
+      celestialGate: sanitizeCelestialGateState(parsed.celestialGate),
+      rescueProgress: sanitizeRescueProgress(parsed.rescueProgress),
     };
   } catch {
     return fallback;

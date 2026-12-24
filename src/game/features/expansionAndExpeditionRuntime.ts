@@ -21,10 +21,11 @@ import { ECLIPSE_BOSS_PROFILE, BOSS_PROFILES, SHIELD_ENEMY_PALETTE, RANGER_ENEMY
 import { generateBossLoadout } from './gearEngine';
 import { campaignEnemyKey } from './campaignJourney';
 import { setupCampaignJourney } from './campaignJourneyRuntime';
+import { rollCelestialStoneDrop } from './celestialGate';
 
 export function expRt_activateExpansionStage(eng: StickmanGameEngine, mapId: ExpansionMapId, stage: number, mode?: DifficultyMode) : void {
 
-  if (!eng.coopBypassUnlock && !isExpansionStageUnlocked(eng.campaignProgress, eng.expansionProgress, mapId, stage)) return;
+  if (!eng.coopBypassUnlock && !isExpansionStageUnlocked(eng.campaignProgress, eng.expansionProgress, mapId, stage, eng.celestialGate.gateOpened)) return;
   const config = EXPANSION_MAP_BY_ID[mapId];
   const effectiveMode = mode ?? eng.expansionProgress.selectedDifficultyMode;
   eng.paused = false;
@@ -70,7 +71,7 @@ export function expRt_resolveExpansionStageVictory(eng: StickmanGameEngine, mapI
       [key]: stage,
     };
   }
-  const unlockedNextStage = isExpansionStageUnlocked(eng.campaignProgress, eng.expansionProgress, mapId, stage + 1)
+  const unlockedNextStage = isExpansionStageUnlocked(eng.campaignProgress, eng.expansionProgress, mapId, stage + 1, eng.celestialGate.gateOpened)
     ? stage + 1 : null;
 
   if (compareStyleGrades(eng.styleFinisher.peakGrade, eng.highestStyleRank) > 0) {
@@ -169,6 +170,14 @@ export function expRt_resolveExpansionStageVictory(eng: StickmanGameEngine, mapI
     materialsUnlocked: isSpecializationMaterialUnlocked(eng.campaignProgress),
   });
   summary.materialDrop = expDrop;
+  const stoneRoll = rollCelestialStoneDrop(mapId, stage, mode, eng.celestialGate);
+  if (stoneRoll.drop) {
+    eng.celestialGate = stoneRoll.nextState;
+    eng.recentCelestialStoneDrop = stoneRoll.drop;
+    summary.celestialStoneDrop = stoneRoll.drop;
+  } else {
+    summary.celestialStoneDrop = null;
+  }
   eng.expansionVictory = summary;
   eng.spawnVortex.clear();
   eng.circuitCores += expDrop.cores;

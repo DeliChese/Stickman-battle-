@@ -88,6 +88,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     f.vx *= Math.pow(1 - PVE_BALANCE.ccResistance, dt * 10);
   }
   f.invincibleTimer = Math.max(0, f.invincibleTimer - dt);
+  if ((f.immortalTimer ?? 0) > 0) f.immortalTimer = Math.max(0, (f.immortalTimer ?? 0) - dt);
   f.flashTimer = Math.max(0, f.flashTimer - dt);
   f.telegraphTimer = Math.max(0, f.telegraphTimer - dt);
   f.enemyDodgeCooldown = Math.max(0, f.enemyDodgeCooldown - dt);

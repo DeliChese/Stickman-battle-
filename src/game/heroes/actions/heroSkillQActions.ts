@@ -10,6 +10,7 @@ import { TAKIIRO_CONFIG } from '../takiiro';
 
 import { type KohanoTargetView } from '../kohano';
 import { dispatchSupportSkillQ } from '../supportHeroesRuntime';
+import { dispatchLegendarySkillQ } from '../legendaryHeroes';
 
 
 
@@ -73,6 +74,7 @@ export function dispatchSkillQImpl(eng: StickmanGameEngine): void {
   ) {
     return;
   }
+  if (dispatchLegendarySkillQ(eng)) return;
   if (eng.characterId === 'chind') {
     // If already waiting in 60s Substitute Trap, pressing Q again lets player manually shatter into Sakura Petals (handy vs passive dummies!)
     if (eng.chindSubstituteTimer > 0 && eng.chindSubstituteTimer < 59.5) {

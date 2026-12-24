@@ -42,11 +42,11 @@ function engineFixture(t, leader = 'kazetsu', reserve = null) {
   return { game, state };
 }
 
-test('Bestiary expands cleanly to 21 entries (4 common, 12 advanced, 5 boss) and Training Dummy stays excluded', (t) => {
-  assert.equal(BESTIARY_LIST.length, 21);
+test('Bestiary expands cleanly to 26 entries (4 common, 16 advanced, 6 boss) and Training Dummy stays excluded', (t) => {
+  assert.equal(BESTIARY_LIST.length, 26);
   assert.equal(BESTIARY_LIST.filter((e) => e.category === 'common').length, 4);
-  assert.equal(BESTIARY_LIST.filter((e) => e.category === 'advanced').length, 12);
-  assert.equal(BESTIARY_LIST.filter((e) => e.category === 'boss').length, 5);
+  assert.equal(BESTIARY_LIST.filter((e) => e.category === 'advanced').length, 16);
+  assert.equal(BESTIARY_LIST.filter((e) => e.category === 'boss').length, 6);
 
   const newIds = ['armor_breaker', 'pressure_sniper', 'frost_hunter', 'trap_setter', 'mutant_cocoon'];
   for (const id of newIds) {

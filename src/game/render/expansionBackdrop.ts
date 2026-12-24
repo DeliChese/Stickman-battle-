@@ -6,16 +6,20 @@ export const EXPANSION_PALETTES = {
   map6: { sky: [0x030c21, 0x164865, 0x57969e], mist: 0x7dd3fc, dark: 0x081c32, stone: 0x143652, light: 0x8bf7eb, particleStyle: 'snow' },
   map7: { sky: [0x140f23, 0x633039, 0xc5643e], mist: 0xc97051, dark: 0x1d101e, stone: 0x391d2b, light: 0xff9257, particleStyle: 'ash' },
   map8: { sky: [0x060821, 0x302654, 0x704689], mist: 0x9674db, dark: 0x100e29, stone: 0x231b43, light: 0xd8afff, particleStyle: 'star' },
+  map9: { sky: [0x1b0b07, 0x5c2312, 0xb8581f], mist: 0xf59e0b, dark: 0x1c0d08, stone: 0x3b1b0f, light: 0xfde047, particleStyle: 'ash' },
+  map10: { sky: [0x051426, 0x183f5e, 0x4b7f9e], mist: 0x67e8f9, dark: 0x091a2e, stone: 0x18344c, light: 0xe0f2fe, particleStyle: 'snow' },
+  map11: { sky: [0x15040d, 0x450b24, 0x881337], mist: 0xf43f5e, dark: 0x1a0610, stone: 0x340c1f, light: 0xfda4af, particleStyle: 'star' },
+  map12: { sky: [0x030308, 0x121324, 0x2a2b4a], mist: 0xcbd5e1, dark: 0x06060e, stone: 0x17182b, light: 0xf8fafc, particleStyle: 'star' },
 } as const;
 
 // Coordinates are local to each scrolling plane. Overdraw covers both ends of
-// the 156 m stage even during the wide camera used by ultimates.
+// the 176 m stage even during the wide camera used by ultimates.
 export function drawExpansionBackdrop(id: ExpansionMapId, seed: number, ground: number,
   far: Graphics, mid: Graphics, near: Graphics): void {
   const rng = createSeededRng(seed);
   const { mist, dark, stone, light } = EXPANSION_PALETTES[id];
-  const ice = id === 'map6';
-  const shrine = id === 'map8';
+  const ice = id === 'map6' || id === 'map10';
+  const shrine = id === 'map8' || id === 'map11' || id === 'map12';
   const horizon = ground - 160;
   const orb = ground - 418;
   const cx = 210 + rng() * 96;

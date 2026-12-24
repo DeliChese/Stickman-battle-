@@ -1,4 +1,5 @@
 import { rescueParty, withReserve } from './soloParty';
+import { resolveRescueRunAndPersist } from './rescueRuntime';
 import type { StickmanGameEngine } from '../engine';
 import { Fighter, LOBBY_PLAYER_X, LOBBY_DUMMY_X, BOSS_PALETTE } from '../engineTypes';
 import { roninStroke } from '../rig/roninPoses';
@@ -580,6 +581,11 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
       clock: eng.clock,
       damagePlayer: (rawDmg, kbDir, label, sourceId, isCrit = false) => {
         if (eng.player.state === 'death' || (label === 'DUNG NHAM!' && eng.isTakayoRobot(eng.player))) return;
+        if ((eng.player.immortalTimer ?? 0) > 0 || eng.teamSupportBuffs.immortalTimer > 0) {
+          eng.vfx.spawnAuraRing(eng.player.x, eng.player.y - 48, 0xfef08a, 76);
+          eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 118, 'BẤT TỬ!', 0xfef08a, 17);
+          return;
+        }
         if (eng.tryChindSubstitute()) return;
         const source = eng.enemies.find((enemy) => enemy.id === sourceId);
         if (
@@ -662,6 +668,13 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
         if (eng.player.hp <= 0) {
           eng.player.state = 'knockback';
           if (rescueParty(eng)) return;
+          if (eng.mode === 'rescue') {
+            resolveRescueRunAndPersist(eng, false);
+            eng.slowMoTimer = 0.5;
+            sound.stopAllSkillAudio(0.12);
+            eng.syncBgmScene();
+            return;
+          }
           eng.phase = 'gameover';
           eng.slowMoTimer = 0.5;
           sound.stopAllSkillAudio(0.12);

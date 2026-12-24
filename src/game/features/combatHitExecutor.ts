@@ -563,6 +563,10 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     ? eng.mitigateCombatResolveDamage(target, dmg)
     : eng.absorbPlayerDamageWithShield(dmg);
   if (eng.coopCombat?.isHostActive() && eng.coopAlly && target === eng.coopAlly && !attacker.isPlayer) {
+    if ((eng.coopAlly.immortalTimer ?? 0) > 0 || eng.teamSupportBuffs.immortalTimer > 0) {
+      eng.vfx.spawnFloatingText(eng.coopAlly.x, eng.coopAlly.y - 108, 'BẤT TỬ!', 0xfef08a, 17);
+      return;
+    }
     let allyDmg = scaleCoopEnemyDamage(Math.max(1, Math.round(dmg)));
     if (eng.teamSupportBuffs.guardianLinkTimer > 0 && eng.mscapetank.isTankModeActive() && eng.player && eng.player.hp > 1) {
       const redir = resolveGuardianDamageRedirect(

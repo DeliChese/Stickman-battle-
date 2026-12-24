@@ -230,6 +230,26 @@ import {
   type EliteVictorySummary,
 } from './features/eliteBattle';
 import {
+  createDefaultCelestialGateState,
+  openCelestialGateInState,
+  socketAllOwnedCelestialStones,
+  socketCelestialStoneInState,
+  type CelestialGateState,
+  type CelestialStoneDropEvent,
+  type CelestialStoneId,
+} from './features/celestialGate';
+import {
+  RESCUE_MISSION_BY_HERO,
+  canStartRescueMission,
+  createDefaultRescueProgress,
+  discoverCluesForArchetype,
+  evaluateEarnedCrossModeSeals,
+  type LegendaryHeroId,
+  type RescueProgressState,
+  type RescueRunSummary,
+} from './features/rescueMode';
+import type { ActiveRescueRunState } from './features/rescueRuntime';
+import {
   ArenaModifierId,
   CampaignProgressData,
   CampaignVictorySummary,
@@ -449,6 +469,11 @@ export class StickmanGameEngine {
   /** @internal */ language: Locale = 'vi';
   /** @internal */ storyProgress: StoryProgressData = createDefaultStoryProgress();
   /** @internal */ eliteProgress: EliteProgressData = createDefaultEliteProgress();
+  /** @internal */ celestialGate: CelestialGateState = createDefaultCelestialGateState();
+  /** @internal */ recentCelestialStoneDrop: CelestialStoneDropEvent | null = null;
+  /** @internal */ rescueProgress: RescueProgressState = createDefaultRescueProgress();
+  /** @internal */ activeRescueRun: ActiveRescueRunState | null = null;
+  /** @internal */ rescueVictory: RescueRunSummary | null = null;
   /** @internal */ activeEliteContract: { contractId: EliteContractId; tier: EliteTier } | null = null;
   /** @internal */ eliteRunTimer = 0;
   /** @internal */ activeBossCallout: { id: number; speakerName: string; textKey: string; accentHex: string; remainingSec: number } | null = null;
@@ -639,6 +664,8 @@ export class StickmanGameEngine {
     setGlobalLocale(this.language);
     this.storyProgress = saved.storyProgress ?? createDefaultStoryProgress();
     this.eliteProgress = saved.eliteProgress ?? createDefaultEliteProgress();
+    this.celestialGate = saved.celestialGate ?? createDefaultCelestialGateState();
+    this.rescueProgress = saved.rescueProgress ?? createDefaultRescueProgress();
     this.stats = computeHeroStatsWithLoadout(
       this.characterId,
       this.getHeroLoadout(this.characterId),
@@ -942,6 +969,8 @@ export class StickmanGameEngine {
     this.bestiaryProgress = saved.bestiaryProgress ?? {};
     this.storyProgress = saved.storyProgress ?? createDefaultStoryProgress();
     this.eliteProgress = saved.eliteProgress ?? createDefaultEliteProgress();
+    this.celestialGate = saved.celestialGate ?? createDefaultCelestialGateState();
+    this.rescueProgress = saved.rescueProgress ?? createDefaultRescueProgress();
     this.stats = computeHeroStatsWithLoadout(
       this.characterId,
       this.getHeroLoadout(this.characterId),
@@ -1072,7 +1101,7 @@ export class StickmanGameEngine {
     difficulty = this.expansionProgress.selectedDifficultyMode): boolean {
     const expansion = isExpansionMapId(mapId) ? EXPANSION_MAP_BY_ID[mapId] : null;
     const unlocked = isExpansionMapId(mapId)
-      ? isExpansionStageUnlocked(this.campaignProgress, this.expansionProgress, mapId, stage)
+      ? isExpansionStageUnlocked(this.campaignProgress, this.expansionProgress, mapId, stage, this.celestialGate.gateOpened)
       : isCampaignStageUnlocked(this.campaignProgress, mapId, stage);
     if (!Number.isInteger(stage) || stage < 1 || stage > (expansion?.stageCount ?? STAGES_PER_MAP)
       || (!this.coopBypassUnlock && !unlocked)) {
@@ -1145,6 +1174,86 @@ export class StickmanGameEngine {
     this.eliteVictory = null;
     this.activeEliteContract = null;
     this.activeBossCallout = null;
+    this.returnToLobby();
+  }
+
+  public socketCelestialStone(stoneId: CelestialStoneId): boolean {
+    const next = socketCelestialStoneInState(this.celestialGate, stoneId);
+    if (next === this.celestialGate) return false;
+    this.celestialGate = next;
+    sound.playUiClick();
+    this.persistSave();
+    this.emitHud(true);
+    return true;
+  }
+
+  public socketAllCelestialStones(): boolean {
+    const next = socketAllOwnedCelestialStones(this.celestialGate);
+    if (next.socketedStones.length === this.celestialGate.socketedStones.length) return false;
+    this.celestialGate = next;
+    sound.playUiClick();
+    this.persistSave();
+    this.emitHud(true);
+    return true;
+  }
+
+  public openCelestialGate(): boolean {
+    const next = openCelestialGateInState(this.celestialGate);
+    if (!next.gateOpened || this.celestialGate.gateOpened) return false;
+    this.celestialGate = next;
+    sound.playEliteVictory();
+    this.persistSave();
+    this.pushEvent('wave', 'CỔNG 8 ĐÁ THIÊN THỂ ĐÃ MỞ! MỞ KHÓA HỒI III (MAP 9–12)!');
+    this.emitHud(true);
+    return true;
+  }
+
+  public dismissCelestialStoneDrop(): void {
+    if (!this.recentCelestialStoneDrop) return;
+    this.recentCelestialStoneDrop = null;
+    this.emitHud(true);
+  }
+
+  public startRescueMission(heroId: LegendaryHeroId, selectedBranchIds: string[]): boolean {
+    const mission = RESCUE_MISSION_BY_HERO[heroId];
+    if (!mission) return false;
+    const earnedSeals = evaluateEarnedCrossModeSeals({
+      expansionProgress: this.expansionProgress,
+      celestialGate: this.celestialGate,
+      bestExpeditionAct: this.bestExpeditionAct,
+      bestExpeditionStage: this.bestExpeditionStage,
+      bestWave: this.bestWave,
+      bestBossKills: this.bestBossKills,
+      highestStyleRank: this.highestStyleRank,
+      eliteProgress: this.eliteProgress,
+    });
+    const gateCheck = canStartRescueMission(mission, earnedSeals, this.celestialGate, this.expansionProgress);
+    if (!gateCheck.unlocked) return false;
+    this.disposeExpansionSystems();
+    this.activeExpansionMap = null;
+    this.mode = 'rescue';
+    this.activeRescueRun = {
+      heroId,
+      mission,
+      selectedBranchIds: [...selectedBranchIds],
+      waveIndex: 0,
+      elapsedSeconds: 0,
+      maxCombo: 0,
+      perfectCount: 0,
+      bossBreakCount: 0,
+    };
+    this.rescueVictory = null;
+    this.campaignVictory = null;
+    this.expansionVictory = null;
+    this.eliteVictory = null;
+    this.persistSave();
+    this.startGame();
+    return true;
+  }
+
+  public dismissRescueVictory(): void {
+    this.rescueVictory = null;
+    this.activeRescueRun = null;
     this.returnToLobby();
   }
 
@@ -1302,10 +1411,15 @@ export class StickmanGameEngine {
     this.campaignVictory = null;
     this.expansionVictory = null;
     this.eliteVictory = null;
+    this.rescueVictory = null;
+    this.activeRescueRun = null;
+    this.recentCelestialStoneDrop = null;
     this.activeEliteContract = null;
     this.activeBossCallout = null;
     this.storyProgress = fresh.storyProgress;
     this.eliteProgress = fresh.eliteProgress;
+    this.celestialGate = fresh.celestialGate;
+    this.rescueProgress = fresh.rescueProgress;
     this.language = fresh.language;
     setGlobalLocale(this.language);
     this.bestiaryProgress = fresh.bestiaryProgress ?? {};
@@ -1367,6 +1481,8 @@ export class StickmanGameEngine {
       language: this.language,
       storyProgress: this.storyProgress,
       eliteProgress: this.eliteProgress,
+      celestialGate: this.celestialGate,
+      rescueProgress: this.rescueProgress,
     });
   }
 
@@ -1382,6 +1498,17 @@ export class StickmanGameEngine {
         kills: prev?.kills ?? 0,
       },
     };
+    const clueScan = discoverCluesForArchetype(this.rescueProgress.discoveredClueIds, archetype);
+    if (clueScan.newlyDiscovered) {
+      this.rescueProgress = {
+        ...this.rescueProgress,
+        discoveredClueIds: clueScan.nextClueIds,
+      };
+      this.pushEvent(
+        'bestiary',
+        `MANH MỐI ĐỊCH (${clueScan.newlyDiscovered.speakerNameVi}): ${clueScan.newlyDiscovered.quoteVi}`
+      );
+    }
     this.persistSave();
     if (isNew) {
       const entry = BESTIARY_CATALOG[archetype];
@@ -2289,6 +2416,9 @@ export class StickmanGameEngine {
 
   /** @internal */ environmentStatusPills(): HeroStatusPill[] {
     const pills: HeroStatusPill[] = [];
+    const immortalLeft = Math.max(this.teamSupportBuffs.immortalTimer, this.player?.immortalTimer ?? 0);
+    if (immortalLeft > 0) pills.push({ id: 'pilera.immortal', characterId: this.characterId,
+      kind: 'timer', label: 'BẤT TỬ THÁNH TRỤ', value: `${immortalLeft.toFixed(1)}s`, tone: 'empowered', icon: 'shield', priority: 0 });
     if (this.player?.revivalBlocked) pills.push({ id: 'void.noRevive', characterId: this.characterId,
       kind: 'text', label: 'CẤM HỒI SINH', value: 'HẾT MAP', tone: 'danger', icon: 'shield', priority: 0 });
     const zone = this.terrain.natural.zone;
@@ -2674,6 +2804,13 @@ export class StickmanGameEngine {
   /** @internal */ spawnModeWave(waveNum: number) : void { spawnRt_spawnModeWave(this, waveNum); }
 
   /** @internal */ pushEvent(type: NonNullable<HudSnapshot['lastEvent']>['type'], label: string): void {
+    if (this.mode === 'rescue' && this.activeRescueRun) {
+      if (type === 'dodge' || type === 'deflect') {
+        this.activeRescueRun.perfectCount += 1;
+      } else if (type === 'guardBreak') {
+        this.activeRescueRun.bossBreakCount += 1;
+      }
+    }
     this.lastEvent = { id: ++this.eventSeq, type, label: tx(label) };
     this.emitHud(true);
   }

@@ -72,22 +72,79 @@ function pickZoneArchetypes(mapNumber: ExpansionMapNumber, stage: number): Enemy
     ];
   }
 
-  // Map 8
+  if (mapNumber === 8) {
+    // Map 8 — Điện Thờ Hư Vô (Final Boss Stage 20 = DARITOD!)
+    return [
+      ['void_lancer', 'necro_summoner', 'aegis_tactician'],
+      ['mirage_weaver', 'rift_stalker', 'frost_hunter'],
+      ['void_lancer', 'aegis_tactician', 'pressure_sniper'],
+      isBossStage
+        ? ['boss_daritod']
+        : isMilestone
+        ? ['boss_eclipse']
+        : ['mirage_weaver', 'rift_stalker', 'chrono_warden'],
+    ];
+  }
+
+  if (mapNumber === 9) {
+    // Map 9 — Thành Quách Liệt Nhật
+    return [
+      ['void_lancer', 'aegis_tactician', 'armor_breaker'],
+      ['rift_stalker', 'mirage_weaver', 'slag_guard'],
+      ['void_lancer', 'pressure_sniper', 'aegis_tactician'],
+      isBossStage
+        ? ['boss_ignis', 'aegis_tactician']
+        : isMilestone
+        ? ['boss_kurogane']
+        : ['void_lancer', 'rift_stalker', 'mirage_weaver'],
+    ];
+  }
+
+  if (mapNumber === 10) {
+    // Map 10 — Vực Gió Sương Bạc
+    return [
+      ['mirage_weaver', 'frost_hunter', 'rift_stalker'],
+      ['aegis_tactician', 'cryomancer', 'void_lancer'],
+      ['rift_stalker', 'mirage_weaver', 'pressure_sniper'],
+      isBossStage
+        ? ['boss_raiden', 'mirage_weaver']
+        : isMilestone
+        ? ['boss_vexa']
+        : ['rift_stalker', 'aegis_tactician', 'frost_hunter'],
+    ];
+  }
+
+  if (mapNumber === 11) {
+    // Map 11 — Cấm Địa Bóng Khuyết
+    return [
+      ['void_lancer', 'mirage_weaver', 'aegis_tactician'],
+      ['rift_stalker', 'mutant_cocoon', 'chrono_warden'],
+      ['void_lancer', 'rift_stalker', 'aegis_tactician'],
+      isBossStage
+        ? ['boss_eclipse', 'void_lancer']
+        : isMilestone
+        ? ['boss_daritod']
+        : ['mirage_weaver', 'rift_stalker', 'void_lancer'],
+    ];
+  }
+
+  // Map 12 — Tinh Đài Hư Ảnh (Final Act III Pinnacle)
   return [
-    ['pressure_sniper', 'necro_summoner'],
-    ['mutant_cocoon', 'berserker', 'frost_hunter'],
-    ['armor_breaker', 'slag_guard', 'pressure_sniper'],
+    ['void_lancer', 'aegis_tactician', 'rift_stalker'],
+    ['mirage_weaver', 'rift_stalker', 'aegis_tactician'],
+    ['void_lancer', 'mirage_weaver', 'chrono_warden'],
     isBossStage
-      ? ['boss_eclipse']
+      ? ['boss_daritod', 'aegis_tactician']
       : isMilestone
-      ? ['boss_raiden']
-      : ['mutant_cocoon', 'chrono_warden'],
+      ? ['boss_eclipse', 'rift_stalker']
+      : ['void_lancer', 'mirage_weaver', 'rift_stalker'],
   ];
 }
 
 function enemyDisplayName(archetype: EnemyArchetype, isBoss: boolean): string {
   if (isBoss) {
     switch (archetype) {
+      case 'boss_daritod': return 'DARITOD — VÔ SẮC CHÚA TỂ';
       case 'boss_eclipse': return 'ECLIPSE SOVEREIGN (HC+)';
       case 'boss_raiden': return 'LÔI ĐẾ RAIDEN (HC+)';
       case 'boss_kurogane': return 'SHOGUN KUROGANE (HC+)';
@@ -110,6 +167,10 @@ function enemyDisplayName(archetype: EnemyArchetype, isBoss: boolean): string {
     case 'frost_hunter': return 'THỢ SĂN BĂNG';
     case 'trap_setter': return 'KẺ GÀI BẪY';
     case 'mutant_cocoon': return 'KÉN DỊ THỂ';
+    case 'void_lancer': return 'HƯ KHÔNG THƯƠNG KỴ';
+    case 'aegis_tactician': return 'QUÂN SƯ KẾT GIỚI';
+    case 'mirage_weaver': return 'ẢO ẢNH PHÁP SƯ';
+    case 'rift_stalker': return 'MA ƯNG KẼ NỨT';
     default: return 'KIẾM SĨ TINH NHUỆ';
   }
 }

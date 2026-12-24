@@ -37,6 +37,7 @@ interface PostMatchModalsProps {
   pvpError: string | null;
   navigateLobby: (route: LobbyRoute) => void;
   onOpenMatchInspector: () => void;
+  onOpenRescueModal?: () => void;
   onWaitInPvpRoom: () => void;
   onLeavePvpRoom: () => void;
 }
@@ -55,15 +56,19 @@ export function PostMatchModals({
   pvpError,
   navigateLobby,
   onOpenMatchInspector,
+  onOpenRescueModal,
   onWaitInPvpRoom,
   onLeavePvpRoom,
 }: PostMatchModalsProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isEn = locale === 'en';
   const pvpReward = hud.pvpLocalMatchReward;
   const pvpRewardGear = pvpReward ? GEAR_BY_ID[pvpReward.gearId] : null;
 
   const postMatchKey =
-    hud.phase === 'gameover'
+    hud.rescueVictory
+      ? `rescue:${hud.rescueVictory.heroId}:${hud.rescueVictory.recruitedHeroId ?? 'none'}:${hud.rescueVictory.elapsedSeconds.toFixed(1)}`
+      : hud.phase === 'gameover'
       ? `gameover:${hud.mode}:${hud.wave}:${hud.campaignStage}:${hud.duelPlayerRounds}-${hud.duelAiRounds}`
       : hud.phase === 'playing' && hud.campaignVictory
       ? `campaign:${hud.campaignVictory.mapId}:${hud.campaignVictory.stage}`
@@ -334,7 +339,7 @@ export function PostMatchModals({
           : null;
         const nextMapId = cv.stage === STAGES_PER_MAP ? getNextCampaignMapId(cv.mapId) : null;
         const nextExpansion = nextMapId && isExpansionMapId(nextMapId)
-          && isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, nextMapId)
+          && isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, nextMapId, hud.celestialGate.gateOpened)
           ? EXPANSION_MAP_BY_ID[nextMapId] : null;
         return (
           <div className={postMatchOverlayClass} onPointerDownCapture={handleOverlayPointerDownCapture}>
@@ -463,7 +468,7 @@ export function PostMatchModals({
         const mapCfg = EXPANSION_MAP_BY_ID[ev.mapId];
         const nextMapId = ev.stage === mapCfg.stageCount ? getNextCampaignMapId(ev.mapId) : null;
         const nextMap = nextMapId && isExpansionMapId(nextMapId)
-          && isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, nextMapId)
+          && isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, nextMapId, hud.celestialGate.gateOpened)
           ? EXPANSION_MAP_BY_ID[nextMapId] : null;
         const mr = ev.milestoneReward;
         const gearRarityMeta = ev.gearDrop
@@ -748,7 +753,114 @@ export function PostMatchModals({
         );
       })()}
 
-      {hud.phase === 'playing' && hud.mode !== 'pvp_local' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && !hud.expansionVictory && !hud.eliteVictory && (
+      {canRenderPostMatchOverlay && hud.rescueVictory && (() => {
+        const rv = hud.rescueVictory;
+        const targetDef = CHARACTER_DEFINITIONS[rv.heroId];
+        const isMax = rv.tier === 'SSS Max';
+        const recruited = Boolean(rv.recruitedHeroId);
+        return (
+          <div className={postMatchOverlayClass} onPointerDownCapture={handleOverlayPointerDownCapture}>
+            <div
+              className={`cmp-victory-card cmp-victory-card--summary ${recruited ? (isMax ? 'hero-frame-sss-max' : 'hero-frame-sss') : ''}`}
+              style={{
+                borderColor: recruited
+                  ? isMax ? '#f59e0b' : '#c084fc'
+                  : rv.won ? '#f59e0b88' : '#f43f5e88',
+              }}
+            >
+              <div
+                className="cmp-victory-kicker font-display"
+                style={{ color: recruited ? (isMax ? '#fde047' : '#e9d5ff') : '#fda4af' }}
+              >
+                {isEn
+                  ? `RESCUE LEGENDARY · ${rv.tier} · ${rv.won ? 'BOSS DEFEATED' : 'DEFEATED'}`
+                  : `GIẢI CỨU HUYỀN THOẠI · ${rv.tier} · ${rv.won ? 'HẠ CAI NGỤC' : 'THẤT BẠI'}`}
+              </div>
+              <h2 className="cmp-victory-title font-display" style={{ color: recruited ? '#fef08a' : '#f8fafc' }}>
+                {recruited
+                  ? isEn
+                    ? `${targetDef?.name ?? rv.heroId} JOINED YOUR TEAM!`
+                    : `${targetDef?.name ?? rv.heroId} GIA NHẬP ĐỘI HÌNH!`
+                  : isEn
+                    ? '0 LEGENDARIES RECRUITED'
+                    : 'KHÔNG THU PHỤC ĐƯỢC HUYỀN THOẠI (0/1)'}
+              </h2>
+
+              <div
+                className="cmp-unlock-banner font-display"
+                style={{
+                  borderColor: recruited ? 'rgba(250, 204, 21, 0.7)' : 'rgba(244, 63, 94, 0.55)',
+                  background: recruited ? 'rgba(120, 53, 15, 0.35)' : 'rgba(136, 19, 55, 0.28)',
+                  color: recruited ? '#fef08a' : '#fecdd3',
+                }}
+              >
+                <Sparkles size={16} color={recruited ? '#fde047' : '#fb7185'} />
+                <span>{isEn ? rv.reasonEn : rv.reasonVi}</span>
+              </div>
+
+              <div className="cmp-victory-stats font-display">
+                <div>
+                  <span>{isEn ? 'BRANCH PATH' : 'NHÁNH ĐÃ CHỌN'}</span>
+                  <strong style={{ color: rv.trueBranchMatched ? '#4ade80' : '#fb7185' }}>
+                    {rv.trueBranchMatched
+                      ? isEn ? 'TRUE BRANCH' : 'ĐÚNG NHÁNH THẬT'
+                      : isEn ? 'DECOY BRANCH' : 'NHÁNH GIẢ'}
+                  </strong>
+                </div>
+                <div>
+                  <span>{isEn ? 'CALL-TO-TEAM TRIAL' : 'THỬ THÁCH CHIÊU MỘ'}</span>
+                  <strong style={{ color: rv.callToTeamMet ? '#4ade80' : '#fbbf24' }}>
+                    {rv.callToTeamMet ? 'PASSED' : 'FAILED'} · {rv.elapsedSeconds.toFixed(1)}s
+                  </strong>
+                </div>
+                <div>
+                  <span>{isEn ? 'REWARD' : 'PHẦN THƯỞNG'}</span>
+                  <strong>
+                    {recruited ? (
+                      <span style={{ color: isMax ? '#fde047' : '#e9d5ff' }}>1 {rv.tier}</span>
+                    ) : (
+                      <GoldAmount>+{rv.soulsEarned}</GoldAmount>
+                    )}
+                  </strong>
+                </div>
+              </div>
+
+              <PostMatchSummaryChart
+                summary={hud.matchSummary}
+                heroName={CHARACTER_DEFINITIONS[hud.characterId].name}
+              />
+
+              <div className="cmp-victory-actions">
+                <button
+                  type="button"
+                  className="cta-btn font-display"
+                  onClick={() => {
+                    engineRef.current?.dismissRescueVictory();
+                    engineRef.current?.returnToLobby();
+                    navigateLobby('battle_modes');
+                    onOpenRescueModal?.();
+                  }}
+                >
+                  <Sparkles size={16} /> {isEn ? 'BACK TO RESCUE BRIEFING' : 'CHỌN LẠI NHÁNH GIẢI CỨU'}
+                </button>
+                <button
+                  type="button"
+                  className="util-btn font-display"
+                  style={{ padding: '11px 18px' }}
+                  onClick={() => {
+                    engineRef.current?.dismissRescueVictory();
+                    engineRef.current?.returnToLobby();
+                  }}
+                >
+                  <Home size={15} /> {t('hud.returnLobby')}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {hud.phase === 'playing' && hud.mode !== 'pvp_local' && hud.paused && !hud.pendingRelicChoices && !hud.campaignVictory && !hud.expansionVictory && !hud.eliteVictory && !hud.rescueVictory && (
         <div className="center-overlay">
           <div className="armory-modal" style={{ maxWidth: 460 }}>
             <div className="armory-header">
@@ -801,7 +913,7 @@ export function PostMatchModals({
         </div>
       )}
 
-      {canRenderPostMatchOverlay && hud.phase === 'gameover' && (
+      {canRenderPostMatchOverlay && hud.phase === 'gameover' && !hud.rescueVictory && (
         <div className={postMatchOverlayClass} onPointerDownCapture={handleOverlayPointerDownCapture}>
           <div className="title-badge font-display">
             {hud.mode === 'pvp_local'

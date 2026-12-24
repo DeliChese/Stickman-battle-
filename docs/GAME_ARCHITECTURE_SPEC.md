@@ -17,14 +17,14 @@ StickmanGameEngine (src/game/engine.ts)
    ├── Rendering: PixiJS v8 (WebGPU preferred + safe WebGL fallback via pixiBootstrap.ts)
    ├── Rig & Spine 2D: src/game/rig.ts + src/game/rig/ikSolver.ts (2-Bone IK) + src/game/render/spineAdapter.ts (@esotericsoftware/spine-pixi-v8)
    ├── Motion (GSAP — VFX/Camera/UI only): src/game/features/gsapMotion.ts
-   ├── Polymorphic HUD & Minimap: heroHudRegistry.ts (HudMetaSliceCache + 30 lazy hero adapters) + heroStatusPills.ts + heroSkillHints.ts + minimap.ts + Minimap.tsx + LobbyStageView.tsx
+   ├── Polymorphic HUD & Minimap: heroHudRegistry.ts (HudMetaSliceCache + 34 lazy hero adapters) + heroStatusPills.ts + heroSkillHints.ts + minimap.ts + Minimap.tsx + LobbyStageView.tsx
    ├── Combat Feel, Damage & Posture: combatDamageResolver.ts + combatFeel.ts + combatResolve.ts + hurtboxes.ts + revivalRules.ts
    ├── Simulation Pipeline & Legacy Reset: simulationPipeline.ts + legacyHeroReset.ts
    ├── Terrain & Hazards: stageTerrain.ts + terrainGenerator.ts + naturalHazards.ts + voidTowerHazard.ts + voidFloatingRocks.ts + hazardManager.ts
    ├── Combat Specs: src/game/attacks.ts + src/game/attacks/enemyAttacks.ts (loaded from JSON)
-   ├── Heroes (30): src/game/classes.ts + src/game/heroes/<hero>.ts + supportTeamBus.ts + liveAllyAi.ts + heroProgression.ts
-   ├── Enemies & Bosses (21): bestiaryCatalog.ts + enemiesAndBosses.ts + enemyAiController.ts + flyingEnemyAi.ts + enemyTraits.ts + newEnemyMechanics.ts + spawnVortex.ts
-   ├── Modes: campaignMode.ts + expeditionMode.ts + waveSpawner.ts + duelAi*.ts + localPvp*.ts
+   ├── Heroes (34): src/game/classes.ts + src/game/heroes/<hero>.ts + legendaryHeroes.ts + supportTeamBus.ts + liveAllyAi.ts + heroProgression.ts
+   ├── Enemies & Bosses (26): bestiaryCatalog.ts + enemiesAndBosses.ts + enemyAiController.ts + flyingEnemyAi.ts + enemyTraits.ts + newEnemyMechanics.ts + spawnVortex.ts
+   ├── Modes (12 maps / 215 stages + Rescue): campaignMode.ts + celestialGate.ts + rescueMode.ts + rescueRuntime.ts + expeditionMode.ts + waveSpawner.ts + duelAi*.ts + localPvp*.ts
    ├── Progression & Economy: progressionEconomyService.ts + heroProgression.ts + heroTierSystem.ts + gearCatalog.ts + gearExpansion.ts + gearEngine.ts + rewardSystem.ts + relicsAndSave.ts
    ├── LAN Services (Vite Plugins): server/pvpRelayPlugin.mjs + server/playerAccountsPlugin.mjs + server/audioAssetPlugin.mjs
    └── Audio: src/game/audio.ts (Hybrid file + Web Audio API synth)

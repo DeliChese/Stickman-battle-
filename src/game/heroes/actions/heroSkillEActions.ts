@@ -13,6 +13,7 @@ import { ENADER_CONFIG } from '../enader';
 import { KOHANO_CONFIG } from '../kohano';
 import { DENRAI_E } from '../denrai';
 import { dispatchSupportSkillE } from '../supportHeroesRuntime';
+import { dispatchLegendarySkillE } from '../legendaryHeroes';
 
 
 export function dispatchSkillEImpl(eng: StickmanGameEngine): void {
@@ -72,6 +73,7 @@ export function dispatchSkillEImpl(eng: StickmanGameEngine): void {
   }
 
   if (eng.skillECooldown > 0 && eng.phase === 'playing') return;
+  if (dispatchLegendarySkillE(eng)) return;
   if (eng.waitForRoninRecovery('skillE')) return;
 
   if (eng.characterId === 'takayo' && eng.takayo.isRobotActive()) {

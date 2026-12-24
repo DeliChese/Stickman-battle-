@@ -68,6 +68,10 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   pilera: { atk: 'PHA LÊ', e: 'TRỤ HỘ MỆNH', q: 'THÁNH TƯỢNG' },
   mscapetank: { atk: 'SÚNG LỤC / PHÁO', e: 'KHIÊN LỤC GIÁC', q: 'XE TĂNG Q' },
   lortencha: { atk: 'ĐÈN HỒN', e: 'SÓNG NHỊP', q: 'ĐẢO ĐÈN HỒN' },
+  ruanguang: { atk: 'THIÊN KÍCH', e: 'LIỆT NHẬT', q: 'THÁI DƯƠNG' },
+  onukatome: { atk: 'TINH TIỄN', e: 'LIÊN TIỄN', q: 'QUỸ ĐẠO' },
+  shurunji: { atk: 'SONG NHẬN', e: 'LIÊN TRẢM', q: 'ĐOẠN KHÔNG' },
+  mogolle: { atk: 'CẦU TINH TÚ', e: 'LĂNG KÍNH', q: 'SIÊU TÂN TINH' },
 };
 
 function buildBasicLabel(s: HeroSkillHintSource): string {

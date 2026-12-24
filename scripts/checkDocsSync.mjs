@@ -195,8 +195,8 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
       gdd.includes(`${campaignTotal}`) &&
       arch.includes(`${campaignTotal}`) &&
       gdd.includes('Map 6') &&
-      EXPANSION_MAP_CONFIGS.length === 3,
-    `Expected classic campaign ${campaignMaps}×${campaignStages} (${campaignTotal} stages) + ${EXPANSION_MAP_CONFIGS.length} expansion maps (Map 6–8) in GDD, ARCHITECTURE_SPEC, and AGENTS.md.`,
+      EXPANSION_MAP_CONFIGS.length === 7,
+    `Expected classic campaign ${campaignMaps}×${campaignStages} (${campaignTotal} stages) + ${EXPANSION_MAP_CONFIGS.length} expansion maps (Map 6–12) in GDD, ARCHITECTURE_SPEC, and AGENTS.md.`,
   );
 
   const campaignWorldMaps = campaignMaps + EXPANSION_MAP_CONFIGS.length;

@@ -263,5 +263,65 @@
     ],
     "counterTip": "Dùng Bệ Bật né Laser + Hố Đen, giữ Style S+ để hồi Q liên tục.",
     "lore": "Chủ nhân đỉnh Tháp Hư Không, hấp thụ chiêu thức của cả 4 Boss hộ vệ."
+  },
+  "boss_daritod": {
+    "id": "boss_daritod",
+    "code": "B-06",
+    "name": "DARITOD",
+    "titleVi": "Vô Sắc Chúa Tể Hư Vô",
+    "category": "boss",
+    "categoryLabelVi": "Boss Tuyệt Đối · Map 8",
+    "threatStars": 5,
+    "firstSeenHint": "Map 8 Ải 20 (Boss Cuối) · Boss Rush · Giải Cứu SSS Max",
+    "weaponLabel": "Hắc Kiếm Vô Sắc & Đôi Cánh Hư Không",
+    "accentHex": "#f8fafc",
+    "palette": {
+      "core": "#000000",
+      "coreShadow": "#000000",
+      "coreHighlight": "#000000",
+      "outline": "#f8fafc",
+      "glow": "#000000",
+      "slashOuter": "#000000",
+      "slashMid": "#f8fafc",
+      "slashCore": "#ffffff",
+      "eye": "#ffffff",
+      "aura": "#000000",
+      "bladeEdge": "#f8fafc",
+      "bladeHilt": "#000000"
+    },
+    "baseStats": {
+      "hp": 1480,
+      "atk": 44,
+      "armor": 36,
+      "magicArmor": 36,
+      "speed": 340,
+      "dodgePct": 34,
+      "blockPct": 58,
+      "guardHp": 460
+    },
+    "skills": [
+      {
+        "name": "Hư Không Phi Hành & Liên Kích 4–6 Nhịp",
+        "tag": "Cận Chiến",
+        "description": "Bay lơ lửng tự do, chuyển đổi tức thời giữa cận chiến tốc biến và đánh tầm xa bằng chuỗi combo nhiều nhịp có chớp Vàng/Đỏ."
+      },
+      {
+        "name": "Giáp Thế Tuyệt Đối",
+        "tag": "Nội Tại",
+        "description": "Lượng HP và Giáp Thế cực dày, tự phục hồi thế rất nhanh nếu không bị dồn áp lực liên tục; miễn khống chế cứng (chỉ làm chậm 25%)."
+      },
+      {
+        "name": "Ulti 1 — Hắc Nhật Trảm Vực",
+        "tag": "Địa Hình",
+        "description": "Lơ lửng giữa không trung vung 3 nhát trảm sóng hư vô kèm loạt cột sét thiên thạch càn quét cả sàn lẫn trên cao."
+      },
+      {
+        "name": "Ulti 2 — Vô Sắc Diệt Giới",
+        "tag": "Phase 2",
+        "description": "Dưới 50% HP: khóa toàn sàn bằng hố đen trọng lực, quét tia hủy diệt song tầng và kết liễu bằng cú lao chém không thể đỡ."
+      }
+    ],
+    "counterTip": "Đọc chớp Vàng ✦ để phản đòn bào mòn Giáp Thế cực dày của Daritod, giữ [Shift] cho báo Đỏ ⚠ và tận dụng 2s Bất Tử của Pilera hoặc pháo phá khiên MS-Capetank khi hắn tung Ulti 2.",
+    "lore": "Thực thể đen tuyệt đối không mang bất kỳ sắc màu hay chiến giáp nào — sinh ra từ tâm Nhật Thực nơi cả 8 viên Đá Thiên Thể từng vỡ vụn. Những lời hắn thì thầm trong chiến trận ẩn chứa manh mối mở đường Giải Cứu các Huyền Thoại."
   }
 }

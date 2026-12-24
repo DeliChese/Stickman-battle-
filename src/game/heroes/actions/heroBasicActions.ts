@@ -13,6 +13,7 @@ import { TAKIIRO_CONFIG } from '../takiiro';
 import { ENADER_CONFIG } from '../enader';
 import { KOHANO_CONFIG } from '../kohano';
 import { dispatchSupportBasicAttack } from '../supportHeroesRuntime';
+import { dispatchLegendaryBasicAttack } from '../legendaryHeroes';
 
 
 export function dispatchBasicAttackImpl(eng: StickmanGameEngine, clickWorld?: Vec2): void {
@@ -64,6 +65,7 @@ export function dispatchBasicAttackImpl(eng: StickmanGameEngine, clickWorld?: Ve
 
   if (eng.isPlayerActionLocked(p)) return;
   if (dispatchSupportBasicAttack(eng, clickWorld)) return;
+  if (dispatchLegendaryBasicAttack(eng, clickWorld)) return;
   if (eng.characterId === 'centone' || eng.characterId === 'boeshoko') {
     let facing = eng.getPointFacing(p, clickWorld) ?? eng.getRadarAimFacing(p);
     if (eng.characterId === 'centone') {

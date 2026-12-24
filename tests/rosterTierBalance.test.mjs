@@ -53,13 +53,17 @@ const EXPECTED_ROSTER = {
   mscapetank: { role: 'hybrid', tier: 'SS', diff: 5, label: 'Chiến Thuật', power: 9, mobility: 5 },
   pilera: { role: 'support', tier: 'A', diff: 3, label: 'Chiến Thuật', power: 7, mobility: 5 },
   lortencha: { role: 'support', tier: 'A', diff: 4, label: 'Kỹ Thuật', power: 7, mobility: 7 },
+  ruanguang: { role: 'fighter', tier: 'SSS Max', diff: 6, label: 'Huyền Thoại', power: 9, mobility: 8 },
+  onukatome: { role: 'marksman', tier: 'SSS', diff: 6, label: 'Huyền Thoại', power: 9, mobility: 8 },
+  shurunji: { role: 'assassin', tier: 'SSS Max', diff: 7, label: 'Huyền Thoại', power: 9, mobility: 9 },
+  mogolle: { role: 'mage', tier: 'SSS', diff: 6, label: 'Huyền Thoại', power: 9, mobility: 7 },
 };
 
-test('all 30 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
+test('all 34 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
   const playable = CHARACTER_LIST.filter((h) => h.playable);
-  assert.equal(playable.length, 30);
+  assert.equal(playable.length, 34);
 
-  const counts = { SS: 0, 'S+': 0, S: 0, 'A+': 0, A: 0, B: 0 };
+  const counts = { 'SSS Max': 0, SSS: 0, SS: 0, 'S+': 0, S: 0, 'A+': 0, A: 0, B: 0 };
   for (const [id, spec] of Object.entries(EXPECTED_ROSTER)) {
     const hero = CHARACTER_DEFINITIONS[id];
     assert.ok(hero, `Missing hero ${id}`);
@@ -72,11 +76,11 @@ test('all 30 heroes match the standardized tier, difficulty, label, and power/mo
     counts[hero.tier] += 1;
   }
 
-  assert.deepEqual(counts, { SS: 4, 'S+': 6, S: 6, 'A+': 5, A: 6, B: 3 });
+  assert.deepEqual(counts, { 'SSS Max': 2, SSS: 2, SS: 4, 'S+': 6, S: 6, 'A+': 5, A: 6, B: 3 });
 
-  const gachaOnlyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier, h) === null).length;
+  const nonDirectBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier, h) === null).length;
   const directBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier, h) !== null).length;
-  assert.equal(gachaOnlyCount, 12);
+  assert.equal(nonDirectBuyCount, 16); // 12 Gacha-only (SS/S+/etc) + 4 Rescue-only (SSS/SSS Max)
   assert.equal(directBuyCount, 18);
 });
 
@@ -171,10 +175,17 @@ test('General Hero Gacha rates sum to 100%, stay strictly monotonic per tier and
   assert.ok(Math.abs(emeraldSum - GENERAL_GACHA_EMERALD_TOTAL_PCT) < 1e-6);
   assert.ok(Math.abs(fullSum + shardSum + emeraldSum - 100) < 1e-6);
 
-  // Tier totals strictly increase from SS -> B
-  for (let i = 1; i < HERO_TIER_ORDER.length; i++) {
-    const rarer = HERO_TIER_META[HERO_TIER_ORDER[i - 1]];
-    const commoner = HERO_TIER_META[HERO_TIER_ORDER[i]];
+  // SSS & SSS Max are strictly 0% Gacha / Rescue-Only
+  assert.equal(HERO_TIER_META['SSS Max'].fullHeroDropRatePct, 0);
+  assert.equal(HERO_TIER_META['SSS Max'].shardDropRatePct, 0);
+  assert.equal(HERO_TIER_META.SSS.fullHeroDropRatePct, 0);
+  assert.equal(HERO_TIER_META.SSS.shardDropRatePct, 0);
+
+  // Gacha tier totals strictly increase from SS -> B
+  const gachaTiers = HERO_TIER_ORDER.filter((t) => t !== 'SSS Max' && t !== 'SSS');
+  for (let i = 1; i < gachaTiers.length; i++) {
+    const rarer = HERO_TIER_META[gachaTiers[i - 1]];
+    const commoner = HERO_TIER_META[gachaTiers[i]];
     assert.ok(rarer.fullHeroDropRatePct < commoner.fullHeroDropRatePct);
     assert.ok(rarer.shardDropRatePct < commoner.shardDropRatePct);
   }
@@ -188,9 +199,9 @@ test('General Hero Gacha rates sum to 100%, stay strictly monotonic per tier and
     A: 'veldris',
     B: 'aether',
   };
-  for (let i = 1; i < HERO_TIER_ORDER.length; i++) {
-    const rarerHero = sampleHeroByTier[HERO_TIER_ORDER[i - 1]];
-    const commonerHero = sampleHeroByTier[HERO_TIER_ORDER[i]];
+  for (let i = 1; i < gachaTiers.length; i++) {
+    const rarerHero = sampleHeroByTier[gachaTiers[i - 1]];
+    const commonerHero = sampleHeroByTier[gachaTiers[i]];
     assert.ok(
       getHeroEffectivePullRatePct(CHARACTER_LIST, rarerHero, 'hero') <
         getHeroEffectivePullRatePct(CHARACTER_LIST, commonerHero, 'hero')

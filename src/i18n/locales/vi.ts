@@ -179,6 +179,14 @@ export const vi: TranslationDictionary = {
   'maps.map7.subtitle': 'Thung lũng tro tàn rực lửa',
   'maps.map8.name': 'Điện Thờ Hư Vô',
   'maps.map8.subtitle': 'Đền thờ không gian hư vô',
+  'maps.map9.name': 'Thành Quách Liệt Nhật',
+  'maps.map9.subtitle': 'Pháo đài mặt trời thiêu đốt sau Cổng Nhật Thực',
+  'maps.map10.name': 'Vực Gió Sương Bạc',
+  'maps.map10.subtitle': 'Hẻm núi cuồng phong cắt ngang không gian',
+  'maps.map11.name': 'Cấm Địa Bóng Khuyết',
+  'maps.map11.subtitle': 'Mê cung gương ảo ảnh không đổ bóng',
+  'maps.map12.name': 'Tinh Đài Hư Ảnh',
+  'maps.map12.subtitle': 'Đỉnh đài thiên thể tối thượng của Hồi III',
 
   // 5 Factions
   'factions.sword_order.name': 'Kiếm Đạo & Lãng Khách',
@@ -372,6 +380,7 @@ export const vi: TranslationDictionary = {
   'story.callout.boss_raiden': 'QUÁ TẢI LÔI CẦU! Cẩn thận bầu trời!',
   'story.callout.boss_ignis': 'Mở hết van dung nham! Cháy thành tro!',
   'story.callout.boss_eclipse': 'Nhật thực toàn phần. Nhìn ta nuốt chửng ánh sáng!',
+  'story.callout.boss_daritod': 'Bóng tối tuyệt đối nuốt chửng mọi sắc màu — hãy xem ngươi phá nổi khiên hư không này không!',
   'story.callout.crimson_vanguard': 'Đội hình thép — phản chấn toàn lực!',
   'story.callout.sakura_phantom': 'Cánh hoa phủ mắt... tìm ta thử xem!',
   'story.callout.storm_arbiter': 'Bão tốc độ tối đa. Lên không chiến!',

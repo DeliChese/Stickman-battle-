@@ -2,6 +2,10 @@
   "maxDifficultyStars": 7,
   "maxStatRating": 9,
   "rosterOrder": [
+    "ruanguang",
+    "shurunji",
+    "onukatome",
+    "mogolle",
     "centone",
     "boeshoko",
     "takiiro",
@@ -99,6 +103,12 @@
       "name": "PVP LOCAL REALTIME",
       "subtitle": "Đấu 1v1 thời gian thực cực mượt qua Phòng ID (LAN Wi-Fi / 2 Tab), chọn tướng ẩn kiểu LOL Mini!",
       "badge": "REALTIME • LAN"
+    },
+    {
+      "id": "rescue",
+      "name": "GIẢI CỨU HUYỀN THOẠI",
+      "subtitle": "Chế độ cực khó gom Ấn Ký liên chế độ, chọn nhánh theo ẩn ý thoại quái/Boss để chiêu mộ 4 Huyền Thoại SSS/SSS Max.",
+      "badge": "SSS / SSS MAX"
     },
     {
       "id": "training",

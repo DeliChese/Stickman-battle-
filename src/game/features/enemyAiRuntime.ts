@@ -71,19 +71,41 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     isDummy: e.isDummy,
   });
 
-  // Route flying enemies (`sky_stalker`) to dedicated 2D flight & dive-telegraph AI!
+  // Boss Phase 2 announcement runs even for flying bosses (Daritod)!
+  if (e.isBoss && !e.phase2Announced && e.hp / Math.max(1, e.maxHp) <= (e.archetype === 'boss_daritod' ? 0.55 : 0.5)) {
+    e.phase2Announced = true;
+    eng.vfx.spawnAuraRing(e.x, e.y - 48, e.archetype === 'boss_daritod' ? 0xf8fafc : e.palette.outline, 195);
+    eng.vfx.spawnFloatingText(
+      e.x,
+      e.y - 128,
+      e.archetype === 'boss_daritod' ? 'DARITOD PHASE 2 — VÔ SẮC DIỆT GIỚI!' : 'PHASE 2 — CUỒNG NỘ!',
+      e.archetype === 'boss_daritod' ? 0xef4444 : 0xfef08a,
+      24
+    );
+    eng.shakeIntensity = Math.max(eng.shakeIntensity, 20);
+    sound.playUltimateCharge();
+    eng.pushEvent('wave', `${e.name} — PHASE 2!`);
+  }
+
+  // Route flying enemies (`sky_stalker`, `rift_stalker`, `boss_daritod`) to dedicated 2D flight AI!
   if (isFlyingArchetype(e.archetype)) {
     updateFlyingEnemyAI({
       enemy: e,
       player: aiTarget,
       dt,
+      wave: eng.wave,
       arenaLeft: eng.arena.arenaLeft,
       arenaRight: eng.arena.arenaRight,
       groundY: eng.arena.groundY,
       denraiStealthActive: aiTarget === eng.player && eng.characterId === 'denrai' && eng.denraiStealthTimer > 0,
       aetherStormActive: aiTarget === eng.player && eng.characterId === 'aether' && eng.aetherStormTimer > 0,
       smartProfile,
+      hazards: eng.hazards,
       beginAttack: (fighter, spec) => eng.beginAttack(fighter, spec),
+      queueTelegraphedAttack: (fighter, spec, kind, telegraphDuration, comboFollowup) =>
+        eng.queueEnemyTelegraph(fighter, spec, kind, telegraphDuration, comboFollowup ?? 0),
+      spawnBlinkBeam: (x1, y1, x2, y2, outer, core) =>
+        eng.vfx.spawnBlinkBeam(x1, y1, x2, y2, outer, core),
       spawnFloatingText: (x, y, text, color, size) =>
         eng.vfx.spawnFloatingText(x, y, text, color, size),
       spawnAuraRing: (x, y, color, radius) => eng.vfx.spawnAuraRing(x, y, color, radius),
@@ -138,10 +160,16 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
       e.archetype === 'armor_breaker' ||
       e.archetype === 'pressure_sniper' ||
       e.archetype === 'frost_hunter' ||
-      e.archetype === 'trap_setter')
+      e.archetype === 'trap_setter' ||
+      e.archetype === 'void_lancer' ||
+      e.archetype === 'aegis_tactician' ||
+      e.archetype === 'mirage_weaver' ||
+      e.archetype === 'rift_stalker')
     ? BESTIARY_CATALOG[e.archetype].baseStats.speed
     : e.isBoss
-    ? e.archetype === 'boss_ignis'
+    ? e.archetype === 'boss_daritod'
+      ? 340
+      : e.archetype === 'boss_ignis'
       ? 242
       : e.archetype === 'boss_raiden' || e.archetype === 'boss_eclipse'
       ? 305

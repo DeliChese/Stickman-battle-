@@ -49,8 +49,18 @@ test('Option A inflation compression caps hero tiers, stats, and expansion scali
     S: 955,
     'S+': 980,
     SS: 1005,
+    SSS: 1140,
+    'SSS Max': 1245,
   });
-  assert.deepEqual(EXPANSION_STAGE_SCALING.baseMapMultipliers, { 6: 2.25, 7: 2.8, 8: 3.5 });
+  assert.deepEqual(EXPANSION_STAGE_SCALING.baseMapMultipliers, {
+    6: 2.25,
+    7: 2.8,
+    8: 3.5,
+    9: 4.25,
+    10: 5.05,
+    11: 5.95,
+    12: 7.0,
+  });
 
   // Hard anti-inflation stat caps apply even with maxed specialization + mythic loadout
   const capped = computeHeroStatsWithLoadout(

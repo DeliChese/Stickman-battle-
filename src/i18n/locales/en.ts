@@ -179,6 +179,14 @@ export const en: TranslationDictionary = {
   'maps.map7.subtitle': 'Scorched canyon of collapsing monoliths',
   'maps.map8.name': 'Void Sanctum',
   'maps.map8.subtitle': 'Shrine of inverted gravity and arcs',
+  'maps.map9.name': 'Solar Citadel',
+  'maps.map9.subtitle': 'Scorched sun fortress beyond the Eclipse Gate',
+  'maps.map10.name': 'Silver Mist Gorge',
+  'maps.map10.subtitle': 'Gale-swept canyon slicing across the rift',
+  'maps.map11.name': 'Waning Shadow Sanctum',
+  'maps.map11.subtitle': 'Shadowless labyrinth of eclipse mirrors',
+  'maps.map12.name': 'Astral Mirage Observatory',
+  'maps.map12.subtitle': 'Apex celestial spire of Act III',
 
   // 5 Factions
   'factions.sword_order.name': 'Blade Order & Wanderers',
@@ -372,6 +380,7 @@ export const en: TranslationDictionary = {
   'story.callout.boss_raiden': 'OVERCHARGE! Watch the sky!',
   'story.callout.boss_ignis': 'Full magma! Burn to cinder!',
   'story.callout.boss_eclipse': 'Total eclipse. Watch me swallow the light!',
+  'story.callout.boss_daritod': 'Absolute pitch darkness swallows all color — try shattering this void guard!',
   'story.callout.crimson_vanguard': 'Iron line — full counter surge!',
   'story.callout.sakura_phantom': 'Petals blind you — find me!',
   'story.callout.storm_arbiter': 'Maximum tempo. Take to the sky!',

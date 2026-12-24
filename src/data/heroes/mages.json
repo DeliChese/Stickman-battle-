@@ -308,5 +308,75 @@
       "dodgeSpeedMult": 1,
       "energyGainMult": 1
     }
+  },
+  "mogolle": {
+    "id": "mogolle",
+    "name": "MOGOLLE",
+    "titleVi": "Tinh Giới Đại Pháp Sư",
+    "tier": "SSS",
+    "hasRevealCinematic": true,
+    "directBuyDisabled": true,
+    "rescueOnly": true,
+    "gachaWeight": 0,
+    "summonQuote": "Các vì sao đều khắc tên trong Ma Điển của ta — và ngươi chỉ là bụi tro.",
+    "role": "mage",
+    "roleLabelVi": "Pháp Sư",
+    "archetype": "Ma Điển Tinh Giới · Siêu Tân Tinh",
+    "weaponStyle": "astral_codex",
+    "weaponName": "Ma Điển Nhật Thực Cổ Đại",
+    "playable": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Huyền Thoại",
+    "ratings": {
+      "power": 9,
+      "mobility": 7
+    },
+    "description": "Đại Pháp Sư bậc SSS chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức mạnh phép thuật vượt xa bậc SS ở cả PvE lẫn PvP với Chùm Lăng Kính Trọng Lực và Siêu Tân Tinh Hư Không.",
+    "skills": {
+      "passive": "Tinh Giới Cộng Hưởng — Toàn bộ đòn gây Sát Thương Phép (+22% Xuyên Kháng Phép, 22% ST chuẩn) và hồi năng lượng cực nhanh.",
+      "basic": "Cầu Tinh Tú — Phóng cầu sao tím-vàng tự dẫn nhẹ phát nổ diện rộng khi chạm mục tiêu.",
+      "skillE": "Chùm Lăng Kính Trọng Lực (5.6s) — Khai mở Ma Điển bắn chùm tia tinh giới xuyên toàn hàng địch, kéo tụ vào tâm và làm chậm 35%.",
+      "skillQ": "Siêu Tân Tinh Hư Không (100 NL · 13s) — Triệu hồi Kỳ Dị Tinh Vân hút toàn bộ kẻ địch rồi kích nổ Siêu Tân Tinh 3 đợt gây sát thương phép hủy diệt."
+    },
+    "accentHex": "#c084fc",
+    "palette": {
+      "core": "#120624",
+      "coreShadow": "#070212",
+      "coreHighlight": "#2e1065",
+      "outline": "#d8b4fe",
+      "glow": "#a855f7",
+      "slashOuter": "#7e22ce",
+      "slashMid": "#c084fc",
+      "slashCore": "#fef9c3",
+      "eye": "#fef08a",
+      "aura": "#c084fc",
+      "bladeEdge": "#fef08a",
+      "bladeHilt": "#3b0764",
+      "scarfPrimary": "#6d28d9",
+      "scarfTrim": "#fde047"
+    },
+    "stats": {
+      "maxHp": 260,
+      "baseAtk": 40,
+      "damageType": "magic",
+      "critRate": 0.28,
+      "critDamage": 1.98,
+      "armor": 16,
+      "magicArmor": 30,
+      "moveSpeed": 385,
+      "baseCdE": 5.6,
+      "baseCdQ": 13,
+      "damageMult": 1.34,
+      "attackSpeedMult": 1.16,
+      "reachMult": 1.26,
+      "cooldownMult": 0.9,
+      "bladeLengthMult": 1.05,
+      "bladeCurvature": 0,
+      "vfxScale": 1.32,
+      "dodgeSpeedMult": 1.18,
+      "energyGainMult": 1.28,
+      "armorPenPct": 0.22,
+      "trueDamageChance": 0.22
+    }
   }
 }

@@ -171,6 +171,11 @@ export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: num
     archetype === 'frost_hunter' ||
     archetype === 'trap_setter' ||
     archetype === 'mutant_cocoon' ||
+    archetype === 'void_lancer' ||
+    archetype === 'aegis_tactician' ||
+    archetype === 'mirage_weaver' ||
+    archetype === 'rift_stalker' ||
+    archetype === 'boss_daritod' ||
     archetype === 'boss_ignis' ||
     archetype === 'boss_vexa';
   const isRealPveEnemy = isPveEnemy({ isPlayer: false, isDummy, archetype });
@@ -181,7 +186,12 @@ export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: num
     archetype === 'pressure_sniper' ||
     archetype === 'frost_hunter' ||
     archetype === 'trap_setter' ||
-    archetype === 'mutant_cocoon'
+    archetype === 'mutant_cocoon' ||
+    archetype === 'void_lancer' ||
+    archetype === 'aegis_tactician' ||
+    archetype === 'mirage_weaver' ||
+    archetype === 'rift_stalker' ||
+    archetype === 'boss_daritod'
   ) ? BESTIARY_CATALOG[archetype].baseStats : undefined;
   const hcMult = eng.isClassicHardcoreActive() && isRealPveEnemy ? HARDCORE_RULES.enemyStatMultiplier : 1;
   const baseArmor =
@@ -249,10 +259,12 @@ export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: num
       : maxHp,
     armor: Math.round(baseArmor * hcMult * mapMult * (isBoss && isRealPveEnemy ? PVE_BALANCE.bossOverallPowerMult : 1)),
     magicArmor: Math.round(baseMagicArmor * hcMult * mapMult * (isBoss && isRealPveEnemy ? PVE_BALANCE.bossOverallPowerMult : 1)),
-    maxGuardHp: isRealPveEnemy ? Math.max(1, Math.round(maxGuardHp * mapMult)) : maxGuardHp,
+    maxGuardHp: isRealPveEnemy
+      ? Math.max(1, Math.round((archetype === 'boss_daritod' ? Math.max(maxGuardHp, 460) : maxGuardHp) * mapMult))
+      : maxGuardHp,
     palette,
     dodgeChance: isRealPveEnemy ? Math.min(1, dodgeChance + PVE_BALANCE.dodgeBonus) : dodgeChance,
-    blockChance,
+    blockChance: archetype === 'boss_daritod' ? Math.max(blockChance, 0.58) : blockChance,
   });
   if (isFlyingArchetype(archetype)) {
     enemy.y = Math.max(MIN_AIR_Y + 68, (eng.player?.y ?? eng.arena.groundY) - 148);
@@ -279,7 +291,11 @@ export function spawnRt_spawnEnemy(eng: StickmanGameEngine, name: string, x: num
       archetype === 'cryomancer' ||
       archetype === 'chrono_warden' ||
       archetype === 'necro_summoner' ||
-      archetype === 'sky_stalker')
+      archetype === 'sky_stalker' ||
+      archetype === 'void_lancer' ||
+      archetype === 'aegis_tactician' ||
+      archetype === 'mirage_weaver' ||
+      archetype === 'rift_stalker')
   ) {
     eng.enemyTraits.attachTraits(enemy as unknown as EnemyTraitEntity, ['HARDCORE_SKILL_LOCK']);
   }

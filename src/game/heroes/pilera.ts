@@ -9,24 +9,26 @@ import {
 } from './supportTeamBus';
 
 export const PILERA_CONFIG = Object.freeze({
-  boltSpeed: 740,
-  boltRangePx: 460, // ~9.2m
-  boltDamageScale: 0.78,
-  bolt3DamageScale: 1.08,
-  bolt3AllyHealPct: 0.03,
+  boltSpeed: 770,
+  boltRangePx: 506, // +10% ranged reach (was 460)
+  boltLife: 0.79,
+  boltDamageScale: 0.858, // +10% ranged attack damage (was 0.78)
+  bolt3DamageScale: 1.188, // +10% ranged finisher damage (was 1.08)
+  bolt3AllyHealPct: 0.039, // +30% healing (was 0.03)
   pylonBaseDuration: 8.5,
   pylonLv3BonusDuration: 1.5,
   pylonRadiusPx: 300, // 6m
   pylonPulseInterval: 1.4,
-  pylonPulseHealPct: 0.055,
+  pylonPulseHealPct: 0.0715, // +30% healing (was 0.055)
   pylonPulseShieldPct: 0.06,
   pylonPulseDamageScale: 0.58,
   pylonSlowSec: 1.5,
   obeliskDuration: 3.4,
   obeliskRadiusPx: 380, // 7.6m
-  obeliskHealPct: 0.14,
+  obeliskHealPct: 0.182, // +30% healing (was 0.14)
   obeliskShieldPct: 0.22,
   obeliskLv5ShieldPct: 0.28,
+  obeliskImmortalSec: 2.0, // 2s team & self immortality blocking all damage including Void Tower lightning
   obeliskDamageScale: 1.65,
   passiveAuraRadiusPx: 275, // 5.5m
   passivePulseInterval: 4.0,
@@ -99,6 +101,7 @@ export interface PileraRuntimeCallbacks {
   healAlly: (allyId: string, amount: number) => void;
   shieldAlly: (allyId: string, nextShield: number, added: number) => void;
   cleanseAlly: (allyId: string) => void;
+  grantAllyImmortal?: (allyId: string, durationSec: number) => void;
   addOwnerEnergy: (amount: number) => void;
   spawnAuraRing: (x: number, y: number, color: number, radius: number) => void;
   spawnFloatingText: (x: number, y: number, text: string, color: number, size: number) => void;
@@ -176,7 +179,7 @@ export class PileraController {
       startX: originX,
       facing: baseVx >= 0 ? 1 : -1,
       isFinisher,
-      life: 0.72,
+      life: PILERA_CONFIG.boltLife,
       hitIds: new Set<number>(),
     });
     if (isFinisher) {
@@ -189,7 +192,7 @@ export class PileraController {
         startX: originX,
         facing: baseVx >= 0 ? 1 : -1,
         isFinisher: false,
-        life: 0.68,
+        life: PILERA_CONFIG.boltLife - 0.04,
         hitIds: new Set<number>(),
       });
     }
@@ -259,7 +262,9 @@ export class PileraController {
         cb.shieldAlly(ally.id, shieldRes.nextShield, shieldRes.added);
         this.totalShieldGranted += shieldRes.added;
       }
-      cb.spawnFloatingText(ally.x, ally.y - 118, `THANH TẨY +${healAmt} HP`, 0x34d399, 17);
+      cb.grantAllyImmortal?.(ally.id, PILERA_CONFIG.obeliskImmortalSec);
+      cb.spawnAuraRing(ally.x, ally.y - 46, 0xfef08a, 86);
+      cb.spawnFloatingText(ally.x, ally.y - 118, `BẤT TỬ 2s · +${healAmt} HP`, 0xfef08a, 18);
     }
 
     let enemiesHit = 0;

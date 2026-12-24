@@ -17,6 +17,7 @@ import { getCampaignStageDefinition, buildCampaignStageSpawns } from './campaign
 import { computePortalEntrySpawn } from './stageEntryPortal';
 import { DUEL_BOT_BALANCE } from './pveBalance';
 import { setupEliteBattleArenaAndSpawns } from './eliteBattleRuntime';
+import { setupRescueBattleArenaAndSpawns } from './rescueRuntime';
 import { createTeamSupportBuffState } from '../heroes/supportTeamBus';
 
 export function lifeRt_previewSkill(eng: StickmanGameEngine, kind: 'basic' | 'skillE' | 'skillQ') : void {
@@ -578,12 +579,18 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
   eng.campaignVictory = null;
   eng.expansionVictory = null;
   eng.eliteVictory = null;
+  eng.rescueVictory = null;
   eng.activeBossCallout = null;
   eng.bossDreadTimer = 4.5 + Math.random() * 3.0;
   eng.eliteRunTimer = 0;
   if (eng.mode === 'elite_battle') {
     eng.expedition.stop();
     setupEliteBattleArenaAndSpawns(eng);
+    return;
+  }
+  if (eng.mode === 'rescue') {
+    eng.expedition.stop();
+    setupRescueBattleArenaAndSpawns(eng);
     return;
   }
   if (eng.mode === 'campaign') {

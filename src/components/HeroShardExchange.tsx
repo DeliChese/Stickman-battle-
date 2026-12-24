@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { Check, Layers, UserRound } from 'lucide-react';
-import { HERO_TIER_META, SHARDS_PER_HERO, isHeroOwned } from '../game/features/heroTierSystem';
+import { HERO_TIER_META, SHARDS_PER_HERO, isHeroOwned, isLegendaryRescueTier } from '../game/features/heroTierSystem';
 import type { CharacterDefinition, CharacterId } from '../game/types';
 import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { TierBadge } from './TierBadge';
@@ -19,7 +19,11 @@ export function HeroShardExchange({
   heroes, heroLevels, heroCopies, heroShards, onExchange,
 }: HeroShardExchangeProps) {
   const { tr } = useI18n();
-  const heroIds = useMemo(() => heroes.map((hero) => hero.id), [heroes]);
+  const exchangeableHeroes = useMemo(
+    () => heroes.filter((hero) => !hero.rescueOnly && !isLegendaryRescueTier(hero.tier)),
+    [heroes]
+  );
+  const heroIds = useMemo(() => exchangeableHeroes.map((hero) => hero.id), [exchangeableHeroes]);
   const portraits = useHeroPortraits(heroIds);
 
   return (
@@ -29,7 +33,7 @@ export function HeroShardExchange({
         <p>{tr(`${SHARDS_PER_HERO} mảnh để mở khóa hoặc nhận thêm một bản sao.`, `${SHARDS_PER_HERO} shards to unlock or gain +1 duplicate copy.`)}</p>
       </div>
       <div className="shard-exchange-grid">
-        {heroes.map((hero) => {
+        {exchangeableHeroes.map((hero) => {
           const tier = HERO_TIER_META[hero.tier];
           const owned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
           const shards = heroShards[hero.id] ?? 0;

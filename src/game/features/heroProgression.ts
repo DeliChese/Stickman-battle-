@@ -16,6 +16,8 @@ export const TIER_POWER_CAP_TARGET: Record<HeroTier, number> = {
   S: 955,
   'S+': 980,
   SS: 1005,
+  SSS: 1140,
+  'SSS Max': 1245,
 };
 
 /**
@@ -28,6 +30,8 @@ const TIER_POWER_BASE_TARGET: Record<HeroTier, number> = {
   S: 536,
   'S+': 548,
   SS: 560,
+  SSS: 668,
+  'SSS Max': 743,
 };
 
 /**
@@ -41,6 +45,8 @@ export const TIER_EMERALD_UPGRADE_COSTS: Record<HeroTier, [number, number, numbe
   S: [100, 176, 280, 430],
   'S+': [136, 240, 380, 580],
   SS: [180, 320, 510, 780],
+  SSS: [240, 420, 660, 980],
+  'SSS Max': [300, 520, 820, 1200],
 };
 
 /**
@@ -53,6 +59,8 @@ const TIER_GROWTH_SCALAR: Record<HeroTier, number> = {
   S: 1.42,
   'S+': 1.49,
   SS: 1.56,
+  SSS: 1.72,
+  'SSS Max': 1.88,
 };
 
 /** Anti-inflation compression applied to base Lv.1→Lv.5 stat growth curves. */
@@ -1342,6 +1350,174 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
         title: 'Thức Tỉnh · Đảo Nghịch Đèn Hồn',
         effectText: 'Đảo Nghịch Đèn Hồn [Q] tăng +20% sát thương vụ nổ linh hồn, hồi thêm máu và +24 Năng Lượng cho toàn đội khi kết thúc trận đồ.',
         combatMods: { skillDmgPct: 0.2, critDmgBonus: 0.12 },
+      },
+    ],
+  },
+  ruanguang: {
+    powerCapOffset: 6,
+    powerBaseOffset: 8,
+    growth: {
+      hpPctAtMax: 0.78,
+      atkPctAtMax: 0.82,
+      armorAtMax: 32,
+      magicArmorAtMax: 28,
+      critRateAtMax: 0.16,
+      critDamageAtMax: 0.42,
+      attackSpeedPctAtMax: 0.16,
+      cdrPctAtMax: 0.14,
+      energyGainPctAtMax: 0.18,
+      moveSpeedFlatAtMax: 24,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Thái Dương Viêm Kích',
+        effectText: 'Mỗi nhát chém Thiên Kích [LMB/E] thiêu đốt và phá +28% Giáp Thế địch.',
+        combatMods: { guardBreakPct: 0.28, passiveProcDmgPct: 0.24 },
+      },
+      {
+        level: 3,
+        title: 'Nhật Luân Bá Thể',
+        effectText: 'Hút máu +7% và tăng +25% ST Chí Mạng khi giao chiến tầm gần.',
+        combatMods: { lifestealPct: 0.07, critDmgBonus: 0.25 },
+      },
+      {
+        level: 4,
+        title: 'Hoàng Hôn Phá Thần',
+        effectText: 'Giảm 8% hồi chiêu và hồi +3.5 Năng Lượng mỗi nhát trúng.',
+        combatMods: { cdrBonusPct: 0.08, energyOnHit: 3.5 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Nhật Thực Chí Tôn',
+        effectText: 'Kỹ năng [E]/[Q] +34% ST · Phá Giáp Thế +34% · Miễn khống chế trong Lĩnh Vực Mặt Trời [Q].',
+        combatMods: { skillDmgPct: 0.34, guardBreakPct: 0.34 },
+      },
+    ],
+  },
+  onukatome: {
+    powerCapOffset: 6,
+    powerBaseOffset: 6,
+    growth: {
+      hpPctAtMax: 0.62,
+      atkPctAtMax: 0.78,
+      armorAtMax: 20,
+      magicArmorAtMax: 22,
+      critRateAtMax: 0.18,
+      critDamageAtMax: 0.44,
+      attackSpeedPctAtMax: 0.18,
+      cdrPctAtMax: 0.13,
+      energyGainPctAtMax: 0.16,
+      moveSpeedFlatAtMax: 24,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Mũi Tên Nhật Thực Xuyên Giáp',
+        effectText: 'Tiễn Tinh Tú xuyên qua mục tiêu và gây thêm +24% sát thương nội tại.',
+        combatMods: { passiveProcDmgPct: 0.24, energyOnHit: 2.6 },
+      },
+      {
+        level: 3,
+        title: 'Ánh Chớp Lùi Bắn',
+        effectText: 'Tăng +26% ST Chí Mạng và giảm 7% hồi chiêu toàn bộ kỹ năng.',
+        combatMods: { critDmgBonus: 0.26, cdrBonusPct: 0.07 },
+      },
+      {
+        level: 4,
+        title: 'Khóa Mục Tiêu Quỹ Đạo',
+        effectText: 'Phá Giáp Thế +26% và tăng +22% ST kỹ năng [E]/[Q].',
+        combatMods: { guardBreakPct: 0.26, skillDmgPct: 0.22 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Mưa Sao Băng Quỹ Đạo',
+        effectText: 'Mưa Tiễn Quỹ Đạo [Q] +32% ST · Đòn chí mạng xuyên giáp cực đại.',
+        combatMods: { skillDmgPct: 0.32, critDmgBonus: 0.24 },
+      },
+    ],
+  },
+  shurunji: {
+    powerCapOffset: 8,
+    powerBaseOffset: 8,
+    growth: {
+      hpPctAtMax: 0.68,
+      atkPctAtMax: 0.86,
+      armorAtMax: 22,
+      magicArmorAtMax: 24,
+      critRateAtMax: 0.2,
+      critDamageAtMax: 0.48,
+      attackSpeedPctAtMax: 0.2,
+      cdrPctAtMax: 0.15,
+      energyGainPctAtMax: 0.18,
+      moveSpeedFlatAtMax: 28,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Song Nhận Trảm Ảnh',
+        effectText: 'Đòn tốc biến xuyên bóng gây thêm +26% sát thương nội tại và +22% ST Chí Mạng.',
+        combatMods: { passiveProcDmgPct: 0.26, critDmgBonus: 0.22 },
+      },
+      {
+        level: 3,
+        title: 'Hư Ảnh Hút Huyết',
+        effectText: 'Hút máu +7.5% và giảm 8% hồi chiêu kỹ năng ám sát.',
+        combatMods: { lifestealPct: 0.075, cdrBonusPct: 0.08 },
+      },
+      {
+        level: 4,
+        title: 'Đoạn Không Phá Giáp',
+        effectText: 'Phá Giáp Thế +30% và hồi +3.5 Năng Lượng mỗi nhát chém trúng.',
+        combatMods: { guardBreakPct: 0.3, energyOnHit: 3.5 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Trảm Diệt Không Gian',
+        effectText: 'Tuyệt Sát Cắt Không Gian [Q] +38% ST · Chí mạng sát thủ tối thượng.',
+        combatMods: { skillDmgPct: 0.38, critDmgBonus: 0.28 },
+      },
+    ],
+  },
+  mogolle: {
+    powerCapOffset: 6,
+    powerBaseOffset: 6,
+    growth: {
+      hpPctAtMax: 0.64,
+      atkPctAtMax: 0.78,
+      armorAtMax: 18,
+      magicArmorAtMax: 32,
+      critRateAtMax: 0.15,
+      critDamageAtMax: 0.38,
+      attackSpeedPctAtMax: 0.15,
+      cdrPctAtMax: 0.16,
+      energyGainPctAtMax: 0.22,
+      moveSpeedFlatAtMax: 20,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Ma Điển Đa Tinh Tú',
+        effectText: 'Cầu Ma Pháp cộng hưởng tăng +24% sát thương nội tại & +3 NL/đòn.',
+        combatMods: { passiveProcDmgPct: 0.24, energyOnHit: 3 },
+      },
+      {
+        level: 3,
+        title: 'Lăng Kính Trọng Lực',
+        effectText: 'Chùm Lăng Kính [E] phá +26% Giáp Thế và giảm 8% hồi chiêu.',
+        combatMods: { guardBreakPct: 0.26, cdrBonusPct: 0.08 },
+      },
+      {
+        level: 4,
+        title: 'Tinh Vân Phản Chấn',
+        effectText: 'Kỹ năng phép +24% ST và Hút Máu Phép +6%.',
+        combatMods: { skillDmgPct: 0.24, lifestealPct: 0.06 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Kỳ Dị Siêu Tân Tinh',
+        effectText: 'Siêu Tân Tinh Hư Không [Q] +34% ST · +24% ST Chí Mạng Phép.',
+        combatMods: { skillDmgPct: 0.34, critDmgBonus: 0.24 },
       },
     ],
   },

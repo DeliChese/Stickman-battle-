@@ -112,7 +112,7 @@ test('applyAdminGrantsToSave supports legacy add_souls fallback, unlock_heroes=a
   assert.ok(nextSave.campaignProgress.unlockedMaps.includes('thunder_citadel'));
   assert.equal(nextSave.campaignProgress.unlockedMaps.includes('obsidian_foundry'), false);
   const summary = extractPlayerSaveSummary(nextSave);
-  assert.equal(summary.owned_heroes_count, 30);
+  assert.equal(summary.owned_heroes_count, 34);
 });
 
 test('useCircuitLineTicketInEconomy unlocks full tier line for free and deducts 1 ticket', () => {

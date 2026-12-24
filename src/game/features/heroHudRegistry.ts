@@ -623,6 +623,10 @@ export const HERO_HUD_ADAPTERS: Record<CharacterId, HeroHudAdapter> = {
   pilera: makeStandardAdapter((r) => r.pilera()),
   mscapetank: makeStandardAdapter((r) => r.mscapetank()),
   lortencha: makeStandardAdapter((r) => r.lortencha()),
+  ruanguang: makeStandardAdapter(() => ({})),
+  onukatome: makeStandardAdapter(() => ({})),
+  shurunji: makeStandardAdapter(() => ({})),
+  mogolle: makeStandardAdapter(() => ({})),
 };
 
 export const REGISTERED_HERO_HUD_IDS = Object.keys(HERO_HUD_ADAPTERS) as CharacterId[];

@@ -137,6 +137,22 @@ function cleanseAllyId(eng: StickmanGameEngine, allyId: string): void {
   }
 }
 
+function grantImmortalToAllyId(eng: StickmanGameEngine, allyId: string, durationSec: number): void {
+  if (durationSec <= 0) return;
+  eng.teamSupportBuffs.immortalTimer = Math.max(eng.teamSupportBuffs.immortalTimer, durationSec);
+  if (allyId === 'owner' && eng.player) {
+    eng.player.immortalTimer = Math.max(eng.player.immortalTimer ?? 0, durationSec);
+    return;
+  }
+  if (allyId === 'live_ally' && eng.liveAlly?.fighter) {
+    eng.liveAlly.fighter.immortalTimer = Math.max(eng.liveAlly.fighter.immortalTimer ?? 0, durationSec);
+    return;
+  }
+  if (allyId === 'coop_ally' && eng.coopAlly) {
+    eng.coopAlly.immortalTimer = Math.max(eng.coopAlly.immortalTimer ?? 0, durationSec);
+  }
+}
+
 function grantEnergyToAllyId(eng: StickmanGameEngine, allyId: string, amount: number): void {
   if (amount <= 0) return;
   if (allyId === 'owner') {
@@ -183,6 +199,7 @@ export function buildPileraCallbacks(eng: StickmanGameEngine): PileraRuntimeCall
     healAlly: (allyId, amt) => applyHealToAllyId(eng, allyId, amt),
     shieldAlly: (allyId, nextShield) => applyShieldToAllyId(eng, allyId, nextShield),
     cleanseAlly: (allyId) => cleanseAllyId(eng, allyId),
+    grantAllyImmortal: (allyId, durationSec) => grantImmortalToAllyId(eng, allyId, durationSec),
     addOwnerEnergy: (amt) => {
       eng.energy = Math.min(eng.maxEnergy, eng.energy + amt * eng.stats.energyGainMult);
     },
@@ -225,7 +242,8 @@ export function buildMsCapetankCallbacks(eng: StickmanGameEngine): MsCapetankCal
       if (!target || !eng.player) return;
       eng.applyDirectDamage(eng.player, target, rawDmg, heavy, false);
       const dir: 1 | -1 = target.x >= eng.player.x ? 1 : -1;
-      eng.applyEnemyPostureDamage(target, Math.round(24 * postureMult * eng.stats.guardBreakMult), dir);
+      const shieldBreakBonus = target.state === 'block' || target.archetype === 'shield' || target.archetype === 'aegis_tactician' || target.isBoss ? 1.35 : 1.0;
+      eng.applyEnemyPostureDamage(target, Math.round(32 * postureMult * shieldBreakBonus * eng.stats.guardBreakMult), dir);
       if (target.hp > 0) {
         if (target.isBoss) target.bossControlSlowTimer = Math.max(target.bossControlSlowTimer ?? 0, 1.8);
         else if (kbX !== 0) target.vx = kbX;
@@ -471,7 +489,7 @@ export function dispatchSupportSkillQ(eng: StickmanGameEngine): boolean {
     eng.beginAttack(p, PLAYER_ATTACKS.pileraObeliskQ);
     eng.pilera.summonGrandObeliskQ(p.x, eng.arena.groundY, buildPileraCallbacks(eng));
     sound.playSignature('pilera', 'skill_q');
-    eng.pushEvent('pilera', 'Q: ĐÀI THÁNH TƯỢNG — THANH TẨY & KHIÊN TOÀN ĐỘI!');
+    eng.pushEvent('pilera', 'Q: ĐÀI THÁNH TƯỢNG — BẤT TỬ 2s · THANH TẨY & HỒI MÁU +30%!');
     return true;
   }
 
@@ -483,7 +501,7 @@ export function dispatchSupportSkillQ(eng: StickmanGameEngine): boolean {
     eng.skillECooldown = 0; // Tank Shockwave ready immediately!
     eng.beginAttack(p, PLAYER_ATTACKS.mscapetankTransformQ);
     sound.playSignature('mscapetank', 'skill_q');
-    eng.pushEvent('mscapetank', 'Q: XE TĂNG PHÁO ĐÀI (+60% TẦM NHÌN · BẤM [R] THOÁT XE)!');
+    eng.pushEvent('mscapetank', 'Q: XE TĂNG PHÁO ĐÀI (10s · +20% ST PHÁO · PHÁ KHIÊN · KHÓA NÉ SHIFT)!');
     eng.emitHud(true);
     return true;
   }

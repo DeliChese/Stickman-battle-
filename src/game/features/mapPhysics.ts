@@ -8,7 +8,11 @@ export type ActiveMapPhysicsKey =
   | 'astral_void_spire'
   | 'map6'
   | 'map7'
-  | 'map8';
+  | 'map8'
+  | 'map9'
+  | 'map10'
+  | 'map11'
+  | 'map12';
 
 export const MAP_PHYSICS_CONFIG = Object.freeze({
   // Map 1: Đêm Trăng Đỏ — Blood Moon Frenzy (buffs BOTH normal mobs & Boss) + Hanging Oil Lanterns
@@ -406,9 +410,9 @@ export class MapPhysicsController {
         { x: centerX + 150, halfWidth: 130, pullDir: 1 },
         { x: centerX + 690, halfWidth: 175, pullDir: -1 },
       ];
-    } else if (mapKey === 'map7') {
+    } else if (mapKey === 'map7' || mapKey === 'map9') {
       this.geyserTimer = 3.5;
-    } else if (mapKey === 'map8') {
+    } else if (mapKey === 'map8' || mapKey === 'map11' || mapKey === 'map12') {
       this.gravityTimer = 0;
       this.gravityPhase = 'heavy';
       this.vortexX = centerX;

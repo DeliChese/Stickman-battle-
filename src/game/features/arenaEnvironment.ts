@@ -7,6 +7,10 @@ export const EXPANSION_BATTLE_WIDTHS: Readonly<Record<string, number>> = Object.
   map6: 6600,
   map7: 7200,
   map8: 7800,
+  map9: 8000,
+  map10: 8200,
+  map11: 8400,
+  map12: 8800,
 });
 
 export type ArenaWeatherMode =

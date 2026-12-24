@@ -2,6 +2,7 @@ import { Graphics } from 'pixi.js';
 import type { CharacterId, FighterPalette, FighterState, SkeletonJoints } from '../types';
 import { signatureTiming } from '../rig/signaturePose';
 import { renderSupportHeroVisuals, type SupportHeroVisualOptions } from './supportHeroVisuals';
+import { isLegendaryVisualHero, renderLegendaryHeroVisuals } from './legendaryHeroVisuals';
 
 export interface SignatureHeroVisualOptions extends SupportHeroVisualOptions {
   weaponHero?: CharacterId;
@@ -26,6 +27,10 @@ export function renderSignatureHeroVisuals(
 ): void {
   if (opts.weaponHero === 'pilera' || opts.weaponHero === 'mscapetank' || opts.weaponHero === 'lortencha') {
     renderSupportHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, clock, opts);
+    return;
+  }
+  if (isLegendaryVisualHero(opts.weaponHero)) {
+    renderLegendaryHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, clock, opts.weaponHero, opts.fighterState);
     return;
   }
   if (opts.weaponHero !== 'centone' && opts.weaponHero !== 'boeshoko') return;

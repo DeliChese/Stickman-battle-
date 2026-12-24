@@ -42,7 +42,7 @@ function training(t, hero) {
 }
 
 test('CENTONE (S+) and BOESHOKO (A+) roster definitions, economy, and Lv.5 progression match spec', () => {
-  assert.equal(CHARACTER_LIST.filter((h) => h.playable).length, 30);
+  assert.equal(CHARACTER_LIST.filter((h) => h.playable).length, 34);
 
   const centone = CHARACTER_DEFINITIONS.centone;
   assert.ok(centone);
@@ -106,9 +106,9 @@ test('CENTONE (S+) and BOESHOKO (A+) roster definitions, economy, and Lv.5 progr
   assert.equal(boeshokoEmeralds, 680);
   const boeshokoLv5 = computeHeroPowerRating('boeshoko', 5).current;
   assert.ok(boeshokoLv5 >= 915 && boeshokoLv5 <= 945, `Expected boeshoko Lv.5 power ~930, got ${boeshokoLv5}`);
-  // A+ bucket now has 6 heroes (Centone promoted to S+)
-  assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, 'boeshoko', 'hero').toFixed(4), '0.4583');
-  assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, 'boeshoko', 'shards').toFixed(4), '1.9167');
+  // A+ bucket currently has 5 gacha-eligible heroes
+  assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, 'boeshoko', 'hero').toFixed(4), '0.5500');
+  assert.equal(getHeroEffectivePullRatePct(CHARACTER_LIST, 'boeshoko', 'shards').toFixed(4), '2.3000');
 
   assert.deepEqual(
     HERO_PROGRESSION_REGISTRY.centone.passiveMilestones.map((m) => m.title),
