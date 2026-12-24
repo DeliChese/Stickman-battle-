@@ -13,7 +13,6 @@ import {
   Star,
   Swords,
   Trophy,
-  UserCheck,
   UserRound,
   UserRoundPlus,
   Users,
@@ -50,6 +49,7 @@ export interface LobbyStageViewProps {
   coopBadgeText: string | number;
   onlineFriendsCount: number;
   pendingFriendReqCount: number;
+  teamMemberCount: number;
   unclaimedMailCount: number;
   versionLabel: string;
   updateAvailable: boolean;
@@ -95,6 +95,7 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
     coopBadgeText,
     onlineFriendsCount,
     pendingFriendReqCount,
+    teamMemberCount,
     unclaimedMailCount,
     versionLabel,
     updateAvailable,
@@ -143,24 +144,6 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
         <button type="button" title={t('lobby.profile')} onClick={onOpenProfile}>
           <UserRound size={18} />
           <span>{username}</span>
-        </button>
-        <button
-          type="button"
-          className="home-bar-action"
-          title={`${t('friends.nav')} (${onlineFriendsCount} ${t('friends.statusOnline')})`}
-          aria-label={t('friends.nav')}
-          onClick={onOpenFriends}
-        >
-          <UserCheck size={18} />
-          {pendingFriendReqCount > 0 ? (
-            <span className="home-mail-badge" aria-hidden="true">
-              {pendingFriendReqCount > 9 ? '9+' : pendingFriendReqCount}
-            </span>
-          ) : onlineFriendsCount > 0 ? (
-            <span className="home-online-badge" aria-hidden="true">
-              {onlineFriendsCount > 9 ? '9+' : onlineFriendsCount}
-            </span>
-          ) : null}
         </button>
         <button
           type="button"
@@ -298,9 +281,40 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
             <Flame /> {t('lobby.skillQ')}
           </button>
         </div>
-        <button className="battle-entry-cta" onClick={onEnterBattleHub}>
-          {t('lobby.battle')} <Play size={24} fill="currentColor" />
-        </button>
+        <div className="home-battle-cluster">
+          <button
+            type="button"
+            className={`home-team-cta ${teamMemberCount > 0 ? 'has-team' : ''}`}
+            onClick={onOpenFriends}
+            title={
+              teamMemberCount > 0
+                ? t('team.inTeamTooltip', { count: teamMemberCount })
+                : `${t('friends.nav')} (${onlineFriendsCount} ${t('friends.statusOnline')})`
+            }
+          >
+            <Users size={20} />
+            <span className="home-team-cta-text">
+              <strong>{teamMemberCount > 0 ? t('team.badgeLabel', { count: teamMemberCount }) : t('friends.nav')}</strong>
+              <small>
+                {teamMemberCount > 0
+                  ? t('team.returnHint')
+                  : t('team.onlineSub', { count: onlineFriendsCount })}
+              </small>
+            </span>
+            {pendingFriendReqCount > 0 ? (
+              <span className="home-team-badge req" aria-hidden="true">
+                {pendingFriendReqCount > 9 ? '9+' : pendingFriendReqCount}
+              </span>
+            ) : onlineFriendsCount > 0 && teamMemberCount === 0 ? (
+              <span className="home-team-badge online" aria-hidden="true">
+                {onlineFriendsCount > 9 ? '9+' : onlineFriendsCount}
+              </span>
+            ) : null}
+          </button>
+          <button className="battle-entry-cta" onClick={onEnterBattleHub}>
+            {t('lobby.battle')} <Play size={24} fill="currentColor" />
+          </button>
+        </div>
       </footer>
     </main>
   );

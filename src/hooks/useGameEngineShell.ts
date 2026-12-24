@@ -13,7 +13,7 @@ import {
 } from '../game/features/coopLanTypes';
 import { getCircuitSpentPoints } from '../game/features/heroCircuitGrid';
 import { getHeroLevel } from '../game/features/heroProgression';
-import type { PvpRoomView, PvpTeamMode, PvpTransportKind } from '../game/features/localPvpTypes';
+import type { PvpBanMode, PvpMapSelection, PvpRoomView, PvpTeamMode, PvpTransportKind } from '../game/features/localPvpTypes';
 import {
   onlineSocialClient,
   type DirectGameInvite,
@@ -244,18 +244,23 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
   ]);
 
   const inviteFriendToPvp = useCallback(
-    async (friendUserId: string, opts?: { teamMode?: PvpTeamMode; bestOf?: 1 | 3 | 5 }) => {
+    async (
+      friendUserId: string,
+      opts?: { teamMode?: PvpTeamMode; bestOf?: 1 | 3 | 5; arenaTheme?: PvpMapSelection; maxBans?: PvpBanMode }
+    ) => {
       const playerName = progress?.profile.username || 'Player 1';
       let roomId = localPvpClient.getTransport() === 'webrtc' ? localPvpClient.getOnlineRoomId() : null;
       if (!roomId || !pvpRoom || pvpRoom.phase !== 'waiting') {
         roomId = localPvpClient.createOnlineRoom(
           playerName,
           hud.characterId,
-          hud.arenaTheme,
+          opts?.arenaTheme ?? 'random',
           opts?.bestOf ?? 3,
           engineRef.current?.getPvpLoadout(hud.characterId) ?? null,
           opts?.teamMode ?? '1v1',
-          'pilera'
+          null,
+          undefined,
+          opts?.maxBans ?? 2
         );
       }
       setFriendsModalOpen(false);
@@ -269,7 +274,43 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
         bestOf: opts?.bestOf ?? pvpRoom?.bestOf ?? 3,
       });
     },
-    [progress?.profile.username, hud.characterId, hud.arenaTheme, pvpRoom]
+    [progress?.profile.username, hud.characterId, pvpRoom]
+  );
+
+  const launchPvpWithSettings = useCallback(
+    async (opts: {
+      teamMode: PvpTeamMode;
+      bestOf: 1 | 3 | 5;
+      arenaTheme: PvpMapSelection;
+      maxBans: PvpBanMode;
+      targetFriendUserId?: string | null;
+    }) => {
+      const playerName = progress?.profile.username || 'Player 1';
+      const roomId = localPvpClient.createOnlineRoom(
+        playerName,
+        hud.characterId,
+        opts.arenaTheme,
+        opts.bestOf,
+        engineRef.current?.getPvpLoadout(hud.characterId) ?? null,
+        opts.teamMode,
+        null,
+        undefined,
+        opts.maxBans
+      );
+      setFriendsModalOpen(false);
+      setArmoryOpen(false);
+      setShopTab(null);
+      setPvpModalOpen(true);
+      if (opts.targetFriendUserId) {
+        await onlineSocialClient.sendGameInvite(opts.targetFriendUserId, {
+          kind: 'pvp',
+          roomId,
+          teamMode: opts.teamMode,
+          bestOf: opts.bestOf,
+        });
+      }
+    },
+    [progress?.profile.username, hud.characterId]
   );
 
   const inviteFriendToCoop = useCallback(async (friendUserId: string) => {
@@ -279,10 +320,9 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
     if (!roomId) {
       roomId = client.createOnlineParty();
     }
-    setFriendsModalOpen(false);
+    setFriendsModalOpen(true);
     setArmoryOpen(false);
     setShopTab(null);
-    setCoopModalOpen(true);
     await onlineSocialClient.sendGameInvite(friendUserId, {
       kind: 'coop',
       roomId,
@@ -292,22 +332,22 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
   const acceptDirectInvite = useCallback(
     (invite: DirectGameInvite) => {
       setDirectInvite(null);
-      setFriendsModalOpen(false);
       setArmoryOpen(false);
       setShopTab(null);
       if (invite.kind === 'pvp') {
+        setFriendsModalOpen(false);
         const playerName = progress?.profile.username || 'Player 2';
         localPvpClient.joinOnlineRoom(
           invite.roomId,
           playerName,
           hud.characterId,
           engineRef.current?.getPvpLoadout(hud.characterId) ?? null,
-          'lortencha'
+          null
         );
         setPvpModalOpen(true);
       } else {
         coopClientRef.current?.joinOnlineParty(invite.roomId);
-        setCoopModalOpen(true);
+        setFriendsModalOpen(true);
       }
     },
     [progress?.profile.username, hud.characterId]
@@ -550,6 +590,7 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
     directInvite,
     refreshFriendsList,
     inviteFriendToPvp,
+    launchPvpWithSettings,
     inviteFriendToCoop,
     acceptDirectInvite,
     declineDirectInvite,

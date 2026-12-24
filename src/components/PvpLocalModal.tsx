@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { TierBadge } from './TierBadge';
 import { publicUrl } from '../utils/publicUrl';
 import {
+  Ban,
   Check,
   Copy,
   Globe,
@@ -19,7 +20,6 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { ARENA_THEMES } from '../game/arena';
 import {
   CHARACTER_DEFINITIONS,
   CHARACTER_LIST,
@@ -27,7 +27,8 @@ import {
   MAX_DIFFICULTY_STARS,
 } from '../game/classes';
 import { computeHeroStatsWithLoadout } from '../game/features/gearEngine';
-import type { PvpLoadout } from '../game/features/localPvpTypes';
+import type { PvpBanMode, PvpLoadout, PvpMapSelection } from '../game/features/localPvpTypes';
+import { PVP_MAP_OPTIONS } from '../game/features/pvpMaps';
 import { localPvpClient } from '../game/features/localPvpClient';
 import {
   PvpNetworkInfo,
@@ -52,6 +53,7 @@ interface PvpLocalModalProps {
   defaultOnlineMode?: boolean;
   onlineFriends?: Array<{ userId: string; username: string; playerUid: number; status: string }>;
   onInviteFriend?: (userId: string) => void;
+  ownedHeroIds?: CharacterId[];
   getLoadoutForHero: (heroId: CharacterId) => PvpLoadout | null;
   onClearError: () => void;
   onClose: () => void;
@@ -97,19 +99,23 @@ export function PvpLocalModal({
   defaultOnlineMode = false,
   onlineFriends = [],
   onInviteFriend,
+  ownedHeroIds,
   getLoadoutForHero,
   onClearError,
   onClose,
 }: PvpLocalModalProps) {
   const { t } = useI18n();
+  const ownedSet = useMemo(() => new Set<CharacterId>(ownedHeroIds ?? []), [ownedHeroIds]);
+  const enforceOwnership = ownedHeroIds !== undefined && ownedHeroIds.length > 0;
   const [playerName, setPlayerName] = useState<string>(() => loadSavedPlayerName());
   const [netMode, setNetMode] = useState<'online' | 'lan'>(() =>
     initialOnlineRoomId || defaultOnlineMode ? 'online' : 'lan'
   );
   const [joinCode, setJoinCode] = useState<string>(initialOnlineRoomId || initialJoinRoomId || '');
-  const [selectedArena, setSelectedArena] = useState<ArenaThemeId>(defaultArenaTheme);
+  const [selectedArena, setSelectedArena] = useState<PvpMapSelection>(defaultArenaTheme);
   const [bestOf, setBestOf] = useState<1 | 3 | 5>(3);
   const [teamMode, setTeamMode] = useState<PvpTeamMode>('1v1');
+  const [maxBans, setMaxBans] = useState<PvpBanMode>(2);
   const [networkInfo, setNetworkInfo] = useState<PvpNetworkInfo | null>(null);
   const [copiedId, setCopiedId] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -117,8 +123,33 @@ export function PvpLocalModal({
   // Mini-LoL Draft local state
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
   const [draftHeroId, setDraftHeroId] = useState<CharacterId>(defaultHeroId);
-  const [draftPartnerHeroId, setDraftPartnerHeroId] = useState<CharacterId>('pilera');
+  const [draftPartnerHeroId, setDraftPartnerHeroId] = useState<CharacterId>('kazetsu');
+  const [banCandidateId, setBanCandidateId] = useState<CharacterId | null>(null);
   const [draftPickSlot, setDraftPickSlot] = useState<'main' | 'partner'>('main');
+
+  const bannedHeroes = useMemo(
+    () => new Set<CharacterId>(room?.bannedHeroes ?? []),
+    [room?.bannedHeroes]
+  );
+
+  // Auto-fallback invalid (unowned or banned) picks when entering pick stage
+  useEffect(() => {
+    if (!room || room.phase !== 'draft' || room.draftStage === 'ban') return;
+    const validPool = CHARACTER_LIST.filter(
+      (c) => c.playable && !bannedHeroes.has(c.id) && (!enforceOwnership || ownedSet.has(c.id))
+    );
+    if (validPool.length === 0) return;
+    if (bannedHeroes.has(draftHeroId) || (enforceOwnership && !ownedSet.has(draftHeroId))) {
+      setDraftHeroId(validPool[0].id);
+    }
+    if (
+      room.teamMode === '2v2' &&
+      (bannedHeroes.has(draftPartnerHeroId) || (enforceOwnership && !ownedSet.has(draftPartnerHeroId)))
+    ) {
+      const alt = validPool.find((c) => c.id !== draftHeroId) ?? validPool[0];
+      setDraftPartnerHeroId(alt.id);
+    }
+  }, [room, bannedHeroes, enforceOwnership, ownedSet, draftHeroId, draftPartnerHeroId]);
 
   useEffect(() => {
     if (initialOnlineRoomId) {
@@ -216,10 +247,20 @@ export function PvpLocalModal({
   };
 
   const is2v2Room = (room?.teamMode ?? teamMode) === '2v2';
+  const isBanStage = room?.phase === 'draft' && room.draftStage === 'ban';
+  const myBanLocked = Boolean(room?.me?.banLocked);
+  const activeMaxBans: PvpBanMode = room?.maxBans ?? maxBans;
+
+  const isHeroSelectableForPick = (heroId: CharacterId) => {
+    if (bannedHeroes.has(heroId)) return false;
+    if (enforceOwnership && !ownedSet.has(heroId)) return false;
+    return true;
+  };
 
   const handleCreateRoom = () => {
     onClearError();
     const cleanName = playerName.trim() || 'Player 1';
+    const fallbackPartner = is2v2Room ? draftPartnerHeroId : null;
     if (netMode === 'online') {
       localPvpClient.createOnlineRoom(
         cleanName,
@@ -228,7 +269,9 @@ export function PvpLocalModal({
         bestOf,
         getLoadoutForHero(defaultHeroId),
         teamMode,
-        teamMode === '2v2' ? draftPartnerHeroId : null
+        fallbackPartner,
+        undefined,
+        maxBans
       );
       return;
     }
@@ -239,7 +282,8 @@ export function PvpLocalModal({
       bestOf,
       getLoadoutForHero(defaultHeroId),
       teamMode,
-      teamMode === '2v2' ? draftPartnerHeroId : null
+      fallbackPartner,
+      maxBans
     );
   };
 
@@ -267,7 +311,13 @@ export function PvpLocalModal({
   };
 
   const handlePickHero = (heroId: CharacterId) => {
+    if (isBanStage) {
+      if (myBanLocked) return;
+      setBanCandidateId((prev) => (prev === heroId ? null : heroId));
+      return;
+    }
     if (room?.me?.locked) return;
+    if (!isHeroSelectableForPick(heroId)) return;
     if (is2v2Room && draftPickSlot === 'partner') {
       setDraftPartnerHeroId(heroId);
       localPvpClient.selectDraftHero(draftHeroId, getLoadoutForHero(draftHeroId), heroId);
@@ -282,14 +332,32 @@ export function PvpLocalModal({
   };
 
   const handleRandomHero = () => {
+    if (isBanStage) {
+      if (myBanLocked) return;
+      const pool = CHARACTER_LIST.filter((c) => c.playable);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      if (pick) setBanCandidateId(pick.id);
+      return;
+    }
     if (room?.me?.locked) return;
-    const pool = CHARACTER_LIST.filter((c) => c.playable);
+    const pool = CHARACTER_LIST.filter((c) => c.playable && isHeroSelectableForPick(c.id));
     const pick = pool[Math.floor(Math.random() * pool.length)];
     if (pick) handlePickHero(pick.id);
   };
 
+  const handleLockBan = (heroId: CharacterId | null) => {
+    if (!room || !isBanStage || myBanLocked) return;
+    localPvpClient.lockBanHero(heroId);
+  };
+
   const handleLockIn = () => {
     if (!room || room.me?.locked) return;
+    if (isBanStage) {
+      handleLockBan(banCandidateId);
+      return;
+    }
+    if (!isHeroSelectableForPick(draftHeroId)) return;
+    if (is2v2Room && !isHeroSelectableForPick(draftPartnerHeroId)) return;
     localPvpClient.lockDraftHero(
       draftHeroId,
       getLoadoutForHero(draftHeroId),
@@ -399,18 +467,48 @@ export function PvpLocalModal({
     return (
       <div className="pvp-overlay">
         <div className="pvp-draft-shell">
-          {/* Mini-LoL Top Bar with Slanted Countdown Timer */}
+          {/* Mini-LoL Top Bar with Dedicated Ban Zone + Slanted Countdown Timer */}
           <div className="pvp-draft-topbar">
             <div className="pvp-draft-meta">
               <span className="pvp-room-chip font-display">PHÒNG #{room.roomId}</span>
               <span className="pvp-bo-chip font-display">
-                {room.teamMode === '2v2' ? '2V2 ĐỒNG ĐỘI AI' : '1V1'} • BO{room.bestOf} • CHỌN ẨN
+                {room.teamMode === '2v2' ? '2V2 ĐỒNG ĐỘI AI' : '1V1'} • BO{room.bestOf} • {isBanStage ? 'CẤM TƯỚNG' : 'CHỌN ẨN'}
               </span>
               {transportBadge}
             </div>
 
-            <div className={`pvp-draft-timer font-display ${urgentTimer ? 'urgent' : ''}`}>
-              <span className="pvp-draft-timer-label">CHỌN TƯỚNG NHANH</span>
+            {activeMaxBans > 0 && (
+              <div className="pvp-ban-zone" aria-label={t('pvp.banZoneTitle')}>
+                <span className="pvp-ban-zone-label font-display">
+                  <Ban size={12} /> {t('pvp.banZoneShort', { count: room.bannedHeroes?.length ?? 0, max: activeMaxBans })}
+                </span>
+                {[0, 1].map((slotIdx) => {
+                  const bannedId = room.bannedHeroes?.[slotIdx];
+                  const def = bannedId ? CHARACTER_DEFINITIONS[bannedId] : null;
+                  return (
+                    <div key={slotIdx} className={`pvp-ban-slot ${def ? 'filled' : 'empty'}`}>
+                      {def ? (
+                        <>
+                          <span className="pvp-ban-dot" style={{ background: def.accentHex }} />
+                          <span className="pvp-ban-name font-display">{def.name}</span>
+                          <Lock size={11} className="pvp-ban-lock-icon" />
+                        </>
+                      ) : (
+                        <>
+                          <Lock size={11} />
+                          <span className="pvp-ban-empty-txt">{t('pvp.banEmpty')}</span>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className={`pvp-draft-timer font-display ${urgentTimer ? 'urgent' : ''} ${isBanStage ? 'ban-phase' : ''}`}>
+              <span className="pvp-draft-timer-label">
+                {isBanStage ? 'KHÓA / CẤM TƯỚNG' : 'CHỌN TƯỚNG NHANH'}
+              </span>
               <span className="pvp-draft-timer-num">{room.draftSecondsLeft}s</span>
             </div>
 
@@ -539,25 +637,45 @@ export function PvpLocalModal({
 
               <div className="pvp-champ-grid">
                 {playableHeroes.map((hero) => {
-                  const isSel =
-                    is2v2Room && draftPickSlot === 'partner'
-                      ? draftPartnerHeroId === hero.id
-                      : draftHeroId === hero.id;
+                  const isBanned = bannedHeroes.has(hero.id);
+                  const isOwned = !enforceOwnership || ownedSet.has(hero.id);
+                  const isLockedOut = isBanStage ? myBanLocked : myLocked || isBanned || !isOwned;
+                  const isSel = isBanStage
+                    ? banCandidateId === hero.id
+                    : is2v2Room && draftPickSlot === 'partner'
+                    ? draftPartnerHeroId === hero.id
+                    : draftHeroId === hero.id;
                   const isOtherSlot =
+                    !isBanStage &&
                     is2v2Room &&
                     (draftPickSlot === 'partner' ? draftHeroId === hero.id : draftPartnerHeroId === hero.id);
                   return (
                     <button
                       key={hero.id}
-                      disabled={myLocked}
-                      className={`pvp-champ-tile ${isSel ? 'selected' : ''}`}
+                      disabled={isLockedOut}
+                      className={`pvp-champ-tile ${isSel ? 'selected' : ''} ${isBanned ? 'is-banned' : ''} ${!isBanStage && !isOwned ? 'is-unowned' : ''}`}
                       style={{
-                        borderColor: isSel ? hero.accentHex : isOtherSlot ? '#10b98188' : `${hero.accentHex}38`,
-                        boxShadow: isSel ? `0 0 18px ${hero.accentHex}55` : undefined,
+                        borderColor: isBanned
+                          ? '#ef4444'
+                          : isSel
+                          ? isBanStage
+                            ? '#f87171'
+                            : hero.accentHex
+                          : isOtherSlot
+                          ? '#10b98188'
+                          : `${hero.accentHex}38`,
+                        boxShadow: isSel
+                          ? `0 0 18px ${isBanStage ? '#ef444488' : `${hero.accentHex}55`}`
+                          : undefined,
                       }}
                       onClick={() => handlePickHero(hero.id)}
                       onDoubleClick={() => {
-                        if (!myLocked) {
+                        if (isBanStage && !myBanLocked) {
+                          setBanCandidateId(hero.id);
+                          localPvpClient.lockBanHero(hero.id);
+                          return;
+                        }
+                        if (!myLocked && isHeroSelectableForPick(hero.id)) {
                           handlePickHero(hero.id);
                           const mainId = is2v2Room && draftPickSlot === 'partner' ? draftHeroId : hero.id;
                           const partnerId = is2v2Room
@@ -571,13 +689,19 @@ export function PvpLocalModal({
                     >
                       <span
                         className="pvp-champ-dot"
-                        style={{ background: hero.accentHex, boxShadow: `0 0 8px ${hero.accentHex}` }}
+                        style={{ background: isBanned ? '#ef4444' : hero.accentHex, boxShadow: `0 0 8px ${isBanned ? '#ef4444' : hero.accentHex}` }}
                       />
-                      <span className="pvp-champ-name font-display" style={{ color: isSel ? hero.accentHex : '#f8fafc' }}>
+                      <span className="pvp-champ-name font-display" style={{ color: isBanned ? '#fca5a5' : isSel ? hero.accentHex : '#f8fafc' }}>
                         {hero.name} <TierBadge tier={hero.tier} size="xs" />
                       </span>
                       <span className="pvp-champ-role">
-                        {hero.roleLabelVi} • {hero.difficultyStars}★
+                        {isBanned ? (
+                          <span className="pvp-tile-lock-tag ban"><Ban size={10} /> BỊ CẤM</span>
+                        ) : !isBanStage && !isOwned ? (
+                          <span className="pvp-tile-lock-tag unowned"><Lock size={10} /> CHƯA SỞ HỮU</span>
+                        ) : (
+                          `${hero.roleLabelVi} • ${hero.difficultyStars}★`
+                        )}
                       </span>
                     </button>
                   );
@@ -585,29 +709,55 @@ export function PvpLocalModal({
               </div>
 
               <div className="pvp-lock-bar">
-                <button
-                  className={`pvp-lock-cta font-display ${myLocked ? 'locked' : ''}`}
-                  disabled={myLocked}
-                  style={
-                    !myLocked
-                      ? {
-                          background: `linear-gradient(135deg, ${selectedDef.accentHex}, #ea580c)`,
-                          boxShadow: `0 8px 28px ${selectedDef.accentHex}66`,
-                        }
-                      : undefined
-                  }
-                  onClick={handleLockIn}
-                >
-                  {myLocked ? (
-                    <>
-                      <Check size={18} /> ĐÃ KHÓA {selectedDef.name} — CHỜ ĐỐI THỦ...
-                    </>
-                  ) : (
-                    <>
-                      <Lock size={17} /> KHÓA TƯỚNG — {selectedDef.name}
-                    </>
-                  )}
-                </button>
+                {isBanStage ? (
+                  <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+                    <button
+                      type="button"
+                      className={`pvp-lock-cta font-display ${myBanLocked ? 'locked' : 'is-ban'}`}
+                      disabled={myBanLocked}
+                      style={{ flex: 1 }}
+                      onClick={() => handleLockBan(banCandidateId)}
+                    >
+                      {myBanLocked ? (
+                        <>
+                          <Check size={18} /> ĐÃ KHÓA CẤM — CHỜ ĐỐI THỦ...
+                        </>
+                      ) : banCandidateId ? (
+                        <>
+                          <Ban size={17} /> CẤM TƯỚNG — {CHARACTER_DEFINITIONS[banCandidateId].name}
+                        </>
+                      ) : (
+                        <>
+                          <Check size={17} /> BỎ QUA LƯỢT CẤM
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    className={`pvp-lock-cta font-display ${myLocked ? 'locked' : ''}`}
+                    disabled={myLocked || !isHeroSelectableForPick(draftHeroId) || (is2v2Room && !isHeroSelectableForPick(draftPartnerHeroId))}
+                    style={
+                      !myLocked
+                        ? {
+                            background: `linear-gradient(135deg, ${selectedDef.accentHex}, #ea580c)`,
+                            boxShadow: `0 8px 28px ${selectedDef.accentHex}66`,
+                          }
+                        : undefined
+                    }
+                    onClick={handleLockIn}
+                  >
+                    {myLocked ? (
+                      <>
+                        <Check size={18} /> ĐÃ KHÓA {selectedDef.name} — CHỜ ĐỐI THỦ...
+                      </>
+                    ) : (
+                      <>
+                        <Lock size={17} /> KHÓA TƯỚNG — {selectedDef.name}
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -779,18 +929,41 @@ export function PvpLocalModal({
                 </div>
               </div>
               <div>
-                <div className="pvp-field-label font-display">ĐẤU TRƯỜNG</div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {ARENA_THEMES.map((t) => (
+                <div className="pvp-field-label font-display">CẤM / KHÓA TƯỚNG</div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {([2, 0] as const).map((bm) => (
                     <button
-                      key={t.id}
-                      className={`util-btn ${room.arenaTheme === t.id ? 'active' : ''}`}
+                      key={bm}
+                      className={`util-btn ${(room.maxBans ?? 2) === bm ? 'active' : ''}`}
                       onClick={() => {
-                        setSelectedArena(t.id);
-                        localPvpClient.updateRoomConfig(t.id, room.bestOf, room.teamMode ?? '1v1');
+                        setMaxBans(bm);
+                        localPvpClient.updateRoomConfig(room.arenaTheme, room.bestOf, room.teamMode ?? '1v1', bm);
                       }}
                     >
-                      {t.name}
+                      {bm === 2 ? 'Cấm 2 tướng' : 'Không cấm'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="pvp-field-label font-display">ĐẤU TRƯỜNG (12 MAP CHIẾN DỊCH / RANDOM)</div>
+                <div className="pvp-map-grid-scroll">
+                  {PVP_MAP_OPTIONS.map((m) => (
+                    <button
+                      key={m.id}
+                      className={`util-btn ${room.arenaTheme === m.id ? 'active' : ''}`}
+                      style={{
+                        borderColor: room.arenaTheme === m.id ? m.accentHex : undefined,
+                        color: room.arenaTheme === m.id ? m.accentHex : undefined,
+                        fontSize: 10.5,
+                        padding: '5px 8px',
+                      }}
+                      onClick={() => {
+                        setSelectedArena(m.id);
+                        localPvpClient.updateRoomConfig(m.id, room.bestOf, room.teamMode ?? '1v1', room.maxBans ?? 2);
+                      }}
+                    >
+                      {m.isRandom ? '🎲 Random' : `${m.label}: ${m.name}`}
                     </button>
                   ))}
                 </div>
@@ -850,18 +1023,44 @@ export function PvpLocalModal({
                 <div className="pvp-box-title font-display" style={{ color: '#38bdf8' }}>
                   <Shield size={16} /> TẠO PHÒNG MỚI (HOST)
                 </div>
-                <div className="pvp-field-label font-display">ĐẤU TRƯỜNG</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                  {ARENA_THEMES.map((t) => (
+                <div className="pvp-field-label font-display">ĐẤU TRƯỜNG (12 MAP CHIẾN DỊCH / RANDOM)</div>
+                <div className="pvp-map-grid-scroll">
+                  {PVP_MAP_OPTIONS.map((m) => (
                     <button
-                      key={t.id}
-                      className={`util-btn ${selectedArena === t.id ? 'active' : ''}`}
-                      style={{ justifyContent: 'center', fontSize: 11, padding: '6px 6px' }}
-                      onClick={() => setSelectedArena(t.id)}
+                      key={m.id}
+                      className={`util-btn ${selectedArena === m.id ? 'active' : ''}`}
+                      style={{
+                        justifyContent: 'center',
+                        fontSize: 10.5,
+                        padding: '5px 6px',
+                        borderColor: selectedArena === m.id ? m.accentHex : undefined,
+                        color: selectedArena === m.id ? m.accentHex : undefined,
+                      }}
+                      onClick={() => setSelectedArena(m.id)}
                     >
-                      {t.name}
+                      {m.isRandom ? '🎲 Ngẫu nhiên' : `${m.label} · ${m.name}`}
                     </button>
                   ))}
+                </div>
+
+                <div className="pvp-field-label font-display" style={{ marginTop: 10 }}>
+                  CHẾ ĐỘ KHÓA / CẤM TƯỚNG
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    className={`util-btn ${maxBans === 2 ? 'active' : ''}`}
+                    style={{ flex: 1, justifyContent: 'center', borderColor: maxBans === 2 ? '#ef4444' : undefined }}
+                    onClick={() => setMaxBans(2)}
+                  >
+                    Cấm 2 tướng (1/bên)
+                  </button>
+                  <button
+                    className={`util-btn ${maxBans === 0 ? 'active' : ''}`}
+                    style={{ flex: 1, justifyContent: 'center' }}
+                    onClick={() => setMaxBans(0)}
+                  >
+                    Không cấm
+                  </button>
                 </div>
 
                 <div className="pvp-field-label font-display" style={{ marginTop: 10 }}>

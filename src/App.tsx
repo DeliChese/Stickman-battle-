@@ -28,8 +28,11 @@ import { BattleHubOverlay } from './components/BattleHubOverlay';
 import { CampaignMapPage } from './components/CampaignMapPage';
 import { BestiaryOverlay } from './components/BestiaryOverlay';
 import { CoopLanLobbyModal } from './components/CoopLanLobbyModal';
-import { FriendsModal } from './components/FriendsModal';
+import { TeamFriendsModal } from './components/TeamFriendsModal';
 import { EliteBattleOverlay } from './components/EliteBattleOverlay';
+import { isHeroOwned } from './game/features/heroTierSystem';
+import { CHARACTER_LIST } from './game/classes';
+import { getCircuitSpentPoints } from './game/features/heroCircuitGrid';
 import { StoryChronicleModal } from './components/StoryChronicleModal';
 import { StoryDialogueOverlay } from './components/StoryDialogueOverlay';
 import {
@@ -109,6 +112,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
     directInvite,
     refreshFriendsList,
     inviteFriendToPvp,
+    launchPvpWithSettings,
     inviteFriendToCoop,
     acceptDirectInvite,
     declineDirectInvite,
@@ -219,6 +223,16 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
     () => friendsList.filter((f) => f.status === 'pending' && f.direction === 'incoming').length,
     [friendsList]
   );
+
+  const ownedHeroIds = useMemo(
+    () =>
+      CHARACTER_LIST.filter((c) => isHeroOwned(c.id, hud.heroLevels, hud.heroCopies, c.tier)).map(
+        (c) => c.id
+      ),
+    [hud.heroLevels, hud.heroCopies]
+  );
+
+  const teamMemberCount = coopParty ? (coopParty.guest ? 2 : 1) : 0;
 
   const runUpdateCheck = useCallback(async () => {
     setCheckingUpdate(true);
@@ -526,6 +540,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           coopBadgeText={coopParty ? '2/2' : Math.max(0, coopOnlinePlayers.length - 1)}
           onlineFriendsCount={onlineFriends.length}
           pendingFriendReqCount={pendingFriendReqCount}
+          teamMemberCount={teamMemberCount}
           unclaimedMailCount={unclaimedMailCount}
           versionLabel={versionLabel}
           updateAvailable={Boolean(updateInfo?.updateAvailable)}
@@ -682,19 +697,39 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
       )}
 
       {hud.phase === 'lobby' && friendsModalOpen && (
-        <FriendsModal
+        <TeamFriendsModal
           open={friendsModalOpen}
           isCloudSignedIn={isCloudSignedIn}
           myPlayerUid={progress?.profile.playerUid}
           myUsername={profileNameOverride ?? progress?.profile.username ?? 'Khách'}
+          myHeroId={hud.characterId}
+          myHeroLevel={activeHeroLevel}
+          myCircuitPoints={getCircuitSpentPoints(hud.heroCircuits[hud.characterId])}
+          myClientId={coopClientId}
           socialConnected={socialConnected}
+          coopTransport={coopTransport}
+          coopPingMs={coopPingMs}
+          coopParty={coopParty}
+          coopOnlineRoomId={coopClientRef.current?.getOnlineRoomId() ?? null}
           friends={friendsList}
           presenceMap={presenceMap}
-          onRefresh={refreshFriendsList}
-          onInvitePvp={(uid) => void inviteFriendToPvp(uid)}
-          onInviteCoop={(uid) => void inviteFriendToCoop(uid)}
+          onRefreshFriends={refreshFriendsList}
+          onCreateOnlineTeam={() => coopClientRef.current?.createOnlineParty()}
+          onJoinOnlineTeam={(code) => coopClientRef.current?.joinOnlineParty(code)}
+          onInviteFriendToTeam={(uid) => void inviteFriendToCoop(uid)}
+          onInviteFriendToPvp={(uid, opts) => void inviteFriendToPvp(uid, opts)}
+          onUpdateCoopConfig={(cfg) => coopClientRef.current?.updatePartyConfig(cfg)}
+          onToggleCoopReady={(ready) => coopClientRef.current?.setReady(ready)}
+          onLaunchCoop={() => coopClientRef.current?.requestLaunch()}
+          onLaunchPvpWithSettings={(opts) => void launchPvpWithSettings(opts)}
+          onLeaveTeam={() => coopClientRef.current?.leaveParty()}
+          onOpenBattleHub={handleEnterBattleHub}
           onOpenProfile={() => setLobbyDialog('profile')}
-          onClose={() => setFriendsModalOpen(false)}
+          onOpenLanCoopModal={() => {
+            setFriendsModalOpen(false);
+            setCoopModalOpen(true);
+          }}
+          onCloseKeepTeam={() => setFriendsModalOpen(false)}
         />
       )}
 
@@ -989,6 +1024,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
         defaultOnlineMode={isCloudSignedIn}
         onlineFriends={onlineFriends}
         onInviteFriend={(uid) => void inviteFriendToPvp(uid)}
+        ownedHeroIds={ownedHeroIds}
         getLoadoutForHero={(heroId) => engineRef.current?.getPvpLoadout(heroId) ?? null}
         onClearError={() => setPvpError(null)}
         onClose={() => setPvpModalOpen(false)}

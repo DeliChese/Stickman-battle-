@@ -18,7 +18,7 @@
 | **Progression, Armory & Save** | `src/game/features/{heroTierSystem, heroProgression, heroCircuitGrid, gearCatalog, gearEngine, relicsAndSave, rewardSystem, soloParty, storyCatalog, storyProgress}.ts` |
 | **HUD, Telemetry & Minimap** | `src/game/features/{engineHudEmitter, hudDefaults, heroSkillHints, heroStatusPills, minimap, trainingTelemetry, matchSummary, frameTiming}.ts` |
 | **Render, Rig, VFX & Audio** | `src/game/{rig.ts, arena.ts, vfx.ts, audio.ts}`, `src/game/rig/*`, `src/game/render/*`, `src/game/audio/*`, `src/styles/01..08*.css` |
-| **PvP / Co-op / Online P2P** | `src/game/features/{webrtcP2pTransport, onlineSocialClient, pvpCommitHash, localPvpSessionRuntime, localPvpHitAndVisuals, localPvpClient, localPvpDuel, localPvpRewards, localPvpVfx, pvpHeroBridge, coopLanClient, coopLanRuntime, coopCombatSync, duelAi, duelOpponentUpdater}.ts`, `src/components/{PvpLocalModal, CoopLanLobbyModal, FriendsModal}.tsx`, `server/{localPvpPlugin, coopLanPlugin, playerAccountsPlugin}.mjs` |
+| **PvP / Co-op / Online P2P** | `src/game/features/{webrtcP2pTransport, onlineSocialClient, pvpCommitHash, pvpMaps, localPvpSessionRuntime, localPvpHitAndVisuals, localPvpClient, localPvpDuel, localPvpRewards, localPvpVfx, pvpHeroBridge, coopLanClient, coopLanRuntime, coopCombatSync, duelAi, duelOpponentUpdater}.ts`, `src/components/{PvpLocalModal, CoopLanLobbyModal, TeamFriendsModal}.tsx`, `server/{localPvpPlugin, coopLanPlugin, playerAccountsPlugin}.mjs` |
 
 ## 2. Automation & Quality Tooling (`scripts/`)
 

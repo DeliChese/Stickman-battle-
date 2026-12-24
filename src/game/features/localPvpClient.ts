@@ -1,7 +1,10 @@
 import { ArenaThemeId, CharacterId } from '../types';
 import type { DuelWire } from './localPvpDuel';
 import {
+  PvpBanMode,
+  PvpDraftStage,
   PvpLoadout,
+  PvpMapSelection,
   PvpMatchStartPayload,
   PvpNetworkInfo,
   PvpRoomView,
@@ -9,6 +12,7 @@ import {
   PvpTeamMode,
   PvpTransportKind,
 } from './localPvpTypes';
+import { resolvePvpMapId } from './pvpMaps';
 import { computeDraftCommitHash, generateDraftSalt } from './pvpCommitHash';
 import {
   WebRtcP2pPeer,
@@ -26,6 +30,7 @@ export interface LocalPvpClientListeners {
 }
 
 const BC_CHANNEL_NAME = 'stickman-battle-pvp-local-v1';
+const BAN_SECONDS = 20;
 const DRAFT_SECONDS = 25;
 
 interface BroadcastRoomPlayer {
@@ -33,6 +38,8 @@ interface BroadcastRoomPlayer {
   name: string;
   heroId: CharacterId;
   partnerHeroId?: CharacterId | null;
+  bannedHeroId?: CharacterId | null;
+  banLocked?: boolean;
   loadout: PvpLoadout | null;
   locked: boolean;
 }
@@ -42,6 +49,8 @@ interface RtcRoomPlayer {
   name: string;
   heroId: CharacterId;
   partnerHeroId?: CharacterId | null;
+  bannedHeroId?: CharacterId | null;
+  banLocked: boolean;
   loadout: PvpLoadout | null;
   locked: boolean;
   commit: string | null;
@@ -52,9 +61,12 @@ interface RtcRoomPlayer {
 interface RtcHostRoom {
   id: string;
   phase: 'waiting' | 'draft' | 'reveal' | 'playing';
-  arenaTheme: ArenaThemeId;
+  arenaTheme: PvpMapSelection;
   bestOf: 1 | 3 | 5;
   teamMode: PvpTeamMode;
+  maxBans: PvpBanMode;
+  draftStage: PvpDraftStage;
+  bannedHeroes: CharacterId[];
   draftSecondsLeft: number;
   draftTimer: ReturnType<typeof setInterval> | null;
   revealTimer: ReturnType<typeof setTimeout> | null;
@@ -63,11 +75,18 @@ interface RtcHostRoom {
   p2: RtcRoomPlayer | null;
 }
 
+function collectBannedHeroes(p1Ban?: CharacterId | null, p2Ban?: CharacterId | null): CharacterId[] {
+  const out: CharacterId[] = [];
+  if (p1Ban && !out.includes(p1Ban)) out.push(p1Ban);
+  if (p2Ban && !out.includes(p2Ban)) out.push(p2Ban);
+  return out.slice(0, 2);
+}
+
 /**
  * Tri-transport Realtime PvP Client:
  * 1. LAN: /ws/pvp WebSocket (Vite dev/preview or standalone LAN server)
  * 2. Online P2P: Pure WebRTC DataChannels (STUN-only Wi-Fi + Supabase Realtime signaling)
- *    with SHA-256 Commit–Reveal Blind Pick (no server holds secret picks!)
+ *    with Ban Phase (up to 2 heroes) + SHA-256 Commit–Reveal Blind Pick
  * 3. Fallback: BroadcastChannel for same-browser 2-tab static builds.
  */
 export class LocalPvpClient {
@@ -81,6 +100,8 @@ export class LocalPvpClient {
     name: string;
     heroId: CharacterId;
     partnerHeroId: CharacterId | null;
+    bannedHeroId: CharacterId | null;
+    banLocked: boolean;
     loadout: PvpLoadout | null;
     locked: boolean;
     salt: string | null;
@@ -102,9 +123,12 @@ export class LocalPvpClient {
   private bcHostRoom: {
     id: string;
     phase: 'waiting' | 'draft' | 'reveal' | 'playing';
-    arenaTheme: ArenaThemeId;
+    arenaTheme: PvpMapSelection;
     bestOf: 1 | 3 | 5;
     teamMode: PvpTeamMode;
+    maxBans: PvpBanMode;
+    draftStage: PvpDraftStage;
+    bannedHeroes: CharacterId[];
     draftSecondsLeft: number;
     draftTimer: number | null;
     revealTimer: number | null;
@@ -252,17 +276,18 @@ export class LocalPvpClient {
     }
   }
 
-  // ==================== Online P2P WebRTC Mode (Commit–Reveal Blind Pick) ====================
+  // ==================== Online P2P WebRTC Mode (Ban + Commit–Reveal Blind Pick) ====================
 
   public createOnlineRoom(
     playerName: string,
     heroId: CharacterId,
-    arenaTheme: ArenaThemeId,
+    arenaTheme: PvpMapSelection,
     bestOf: 1 | 3 | 5,
     loadout: PvpLoadout | null,
     teamMode: PvpTeamMode = '1v1',
     partnerHeroId: CharacterId | null = 'pilera',
-    customRoomId?: string
+    customRoomId?: string,
+    maxBans: PvpBanMode = 2
   ): string {
     this.teardownRtc(false);
     this.stopPingLoop();
@@ -278,7 +303,10 @@ export class LocalPvpClient {
       arenaTheme,
       bestOf,
       teamMode,
-      draftSecondsLeft: DRAFT_SECONDS,
+      maxBans,
+      draftStage: maxBans > 0 ? 'ban' : 'pick',
+      bannedHeroes: [],
+      draftSecondsLeft: maxBans > 0 ? BAN_SECONDS : DRAFT_SECONDS,
       draftTimer: null,
       revealTimer: null,
       revealSyncSent: false,
@@ -287,6 +315,8 @@ export class LocalPvpClient {
         name: playerName.trim().slice(0, 16) || 'Player 1',
         heroId,
         partnerHeroId,
+        bannedHeroId: null,
+        banLocked: false,
         loadout,
         locked: false,
         commit: null,
@@ -324,6 +354,8 @@ export class LocalPvpClient {
       name: playerName.trim().slice(0, 16) || 'Player 2',
       heroId,
       partnerHeroId,
+      bannedHeroId: null,
+      banLocked: false,
       loadout,
       locked: false,
       salt: null,
@@ -438,14 +470,17 @@ export class LocalPvpClient {
       room.revealTimer = null;
       room.p2 = null;
       room.phase = 'waiting';
+      room.draftStage = room.maxBans > 0 ? 'ban' : 'pick';
+      room.bannedHeroes = [];
       room.revealSyncSent = false;
       room.p1.locked = false;
+      room.p1.banLocked = false;
+      room.p1.bannedHeroId = null;
       room.p1.commit = null;
       room.p1.salt = null;
       room.p1.revealed = false;
       this.listeners.onPeerLeft?.(reason || 'Đối thủ đã rời phòng Online.');
       this.rtcBroadcastHostRoom();
-      // Re-open host signaling so a new friend can join the same room code
       const roomId = room.id;
       this.teardownRtc(false);
       this.rtcRoomId = roomId;
@@ -478,6 +513,9 @@ export class LocalPvpClient {
       arenaTheme: r.arenaTheme,
       bestOf: r.bestOf,
       teamMode: r.teamMode,
+      maxBans: r.maxBans ?? 2,
+      draftStage: r.draftStage ?? 'pick',
+      bannedHeroes: [...(r.bannedHeroes ?? [])],
       draftSecondsLeft: r.draftSecondsLeft,
       mySlot: slot,
       me: me
@@ -485,6 +523,8 @@ export class LocalPvpClient {
             name: me.name,
             heroId: me.heroId,
             partnerHeroId: me.partnerHeroId ?? null,
+            bannedHeroId: me.bannedHeroId ?? null,
+            banLocked: me.banLocked,
             locked: me.locked,
             connected: true,
           }
@@ -492,9 +532,10 @@ export class LocalPvpClient {
       opponent: opp
         ? {
             name: opp.name,
-            // Strictly NULL during 'waiting' and 'draft' (Commit–Reveal Blind Pick!)
             heroId: reveal ? opp.heroId : null,
             partnerHeroId: reveal ? opp.partnerHeroId ?? null : null,
+            bannedHeroId: opp.banLocked ? opp.bannedHeroId ?? null : null,
+            banLocked: opp.banLocked,
             hasPicked: Boolean(opp.commit || reveal),
             locked: opp.locked,
             connected: true,
@@ -519,19 +560,39 @@ export class LocalPvpClient {
     }
   }
 
+  private rtcCheckAdvanceFromBan(): void {
+    const r = this.rtcHostRoom;
+    if (!r || !r.p2 || r.phase !== 'draft' || r.draftStage !== 'ban') return;
+    r.bannedHeroes = collectBannedHeroes(
+      r.p1.banLocked ? r.p1.bannedHeroId : null,
+      r.p2.banLocked ? r.p2.bannedHeroId : null
+    );
+    if (r.p1.banLocked && r.p2.banLocked) {
+      r.draftStage = 'pick';
+      r.draftSecondsLeft = DRAFT_SECONDS;
+    }
+    this.rtcBroadcastHostRoom();
+  }
+
   private rtcStartDraft(): void {
     const r = this.rtcHostRoom;
     if (!r || !r.p2) return;
     if (r.draftTimer) clearInterval(r.draftTimer);
     if (r.revealTimer) clearTimeout(r.revealTimer);
     r.phase = 'draft';
-    r.draftSecondsLeft = DRAFT_SECONDS;
+    r.draftStage = r.maxBans > 0 ? 'ban' : 'pick';
+    r.bannedHeroes = [];
+    r.draftSecondsLeft = r.draftStage === 'ban' ? BAN_SECONDS : DRAFT_SECONDS;
     r.revealSyncSent = false;
     r.p1.locked = false;
+    r.p1.banLocked = false;
+    r.p1.bannedHeroId = null;
     r.p1.commit = null;
     r.p1.salt = null;
     r.p1.revealed = false;
     r.p2.locked = false;
+    r.p2.banLocked = false;
+    r.p2.bannedHeroId = null;
     r.p2.commit = null;
     r.p2.salt = null;
     r.p2.revealed = false;
@@ -541,6 +602,12 @@ export class LocalPvpClient {
       if (!this.rtcHostRoom || this.rtcHostRoom.phase !== 'draft') return;
       this.rtcHostRoom.draftSecondsLeft = Math.max(0, this.rtcHostRoom.draftSecondsLeft - 1);
       if (this.rtcHostRoom.draftSecondsLeft <= 0) {
+        if (this.rtcHostRoom.draftStage === 'ban') {
+          this.rtcHostRoom.p1.banLocked = true;
+          if (this.rtcHostRoom.p2) this.rtcHostRoom.p2.banLocked = true;
+          this.rtcCheckAdvanceFromBan();
+          return;
+        }
         if (!this.rtcHostRoom.p1.locked) {
           void this.rtcLockLocal(
             this.rtcHostRoom.p1.heroId,
@@ -563,6 +630,15 @@ export class LocalPvpClient {
     partnerHeroId: CharacterId | null
   ): Promise<void> {
     if (!this.rtcRoomId || !this.rtcRole) return;
+    const activeBans = this.room?.bannedHeroes ?? this.rtcHostRoom?.bannedHeroes ?? [];
+    if (activeBans.includes(heroId)) {
+      this.listeners.onRoomError?.('Tướng này đang bị cấm (khóa)! Hãy chọn tướng khác.');
+      return;
+    }
+    if (partnerHeroId && activeBans.includes(partnerHeroId)) {
+      this.listeners.onRoomError?.('Đồng đội AI đang bị cấm (khóa)! Hãy chọn tướng khác.');
+      return;
+    }
     const salt = generateDraftSalt();
     const commit = await computeDraftCommitHash(
       this.rtcRoomId,
@@ -612,7 +688,7 @@ export class LocalPvpClient {
 
   private rtcMaybeBeginRevealSync(): void {
     const r = this.rtcHostRoom;
-    if (!r || !r.p2 || r.phase !== 'draft') return;
+    if (!r || !r.p2 || r.phase !== 'draft' || r.draftStage !== 'pick') return;
     if (!r.p1.commit || !r.p2.commit) {
       this.rtcBroadcastHostRoom();
       return;
@@ -624,7 +700,6 @@ export class LocalPvpClient {
       r.draftTimer = null;
     }
     r.p1.revealed = true;
-    // Only send our commit + reveal AFTER both commitments are locked
     this.rtcPeer?.sendReliable({
       kind: 'room',
       payload: {
@@ -645,23 +720,25 @@ export class LocalPvpClient {
     if (!r || !r.p2) return;
     r.phase = 'playing';
     this.rtcBroadcastHostRoom();
+    const resolvedArena = resolvePvpMapId(r.arenaTheme);
     const base = {
       type: 'match_start',
       matchId: `rtc-${r.id}-${Date.now().toString(36)}`,
       roomId: r.id,
-      arenaTheme: r.arenaTheme,
+      arenaTheme: resolvedArena,
       bestOf: r.bestOf,
       teamMode: r.teamMode,
+      bannedHeroes: [...r.bannedHeroes],
       p1: {
         name: r.p1.name,
         heroId: r.p1.heroId,
-        partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? 'pilera' : null,
+        partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? null : null,
         loadout: r.p1.loadout,
       },
       p2: {
         name: r.p2.name,
         heroId: r.p2.heroId,
-        partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? 'lortencha' : null,
+        partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? null : null,
         loadout: r.p2.loadout,
       },
     };
@@ -689,7 +766,9 @@ export class LocalPvpClient {
           id: 'p2',
           name: String(payload.playerName || 'Player 2').slice(0, 16),
           heroId: 'denrai',
-          partnerHeroId: 'lortencha',
+          partnerHeroId: null,
+          bannedHeroId: null,
+          banLocked: false,
           loadout: null,
           locked: false,
           commit: null,
@@ -699,7 +778,14 @@ export class LocalPvpClient {
         this.rtcStartDraft();
         return;
       }
-      if (type === 'draft_commit' && r.p2 && r.phase === 'draft' && typeof payload.commit === 'string') {
+      if (type === 'draft_ban' && r.p2 && r.phase === 'draft' && r.draftStage === 'ban' && !r.p2.banLocked) {
+        const heroId = typeof payload.heroId === 'string' && payload.heroId ? (payload.heroId as CharacterId) : null;
+        r.p2.bannedHeroId = heroId;
+        r.p2.banLocked = true;
+        this.rtcCheckAdvanceFromBan();
+        return;
+      }
+      if (type === 'draft_commit' && r.p2 && r.phase === 'draft' && r.draftStage === 'pick' && typeof payload.commit === 'string') {
         r.p2.commit = payload.commit;
         r.p2.locked = true;
         this.rtcMaybeBeginRevealSync();
@@ -720,6 +806,21 @@ export class LocalPvpClient {
             payload: {
               type: 'room_error',
               message: 'Phát hiện lựa chọn tướng không khớp mã cam kết! Chọn lại tướng.',
+            },
+          });
+          this.rtcStartDraft();
+          return;
+        }
+        if (
+          r.bannedHeroes.includes(heroId) ||
+          (r.teamMode === '2v2' && partnerHeroId && r.bannedHeroes.includes(partnerHeroId))
+        ) {
+          this.listeners.onRoomError?.('Đối thủ chọn tướng đang bị cấm — bắt đầu lại chọn tướng!');
+          this.rtcPeer?.sendReliable({
+            kind: 'room',
+            payload: {
+              type: 'room_error',
+              message: 'Không thể chọn tướng đang bị cấm (khóa)! Chọn lại tướng.',
             },
           });
           this.rtcStartDraft();
@@ -761,7 +862,17 @@ export class LocalPvpClient {
     if (this.rtcRole === 'p2') {
       if (type === 'room_update' && payload.room) {
         const incoming = payload.room as PvpRoomView;
-        // During draft, keep local selected hero preview intact so Host never overwrites it
+        const resetGuestDraft =
+          incoming.phase === 'draft' &&
+          ((incoming.draftStage === 'ban' && !incoming.me?.banLocked && this.rtcGuestLastView?.draftStage !== 'ban') ||
+            (this.rtcGuestLastView?.phase !== 'draft' && !incoming.me?.locked));
+        if (resetGuestDraft && this.rtcGuestProfile) {
+          this.rtcGuestProfile.locked = false;
+          this.rtcGuestProfile.banLocked = false;
+          this.rtcGuestProfile.bannedHeroId = null;
+          this.rtcGuestProfile.commit = null;
+          this.rtcGuestProfile.salt = null;
+        }
         const merged: PvpRoomView =
           incoming.phase === 'draft' && incoming.me && this.rtcGuestProfile
             ? {
@@ -770,18 +881,12 @@ export class LocalPvpClient {
                   ...incoming.me,
                   heroId: this.rtcGuestProfile.heroId,
                   partnerHeroId: this.rtcGuestProfile.partnerHeroId,
+                  bannedHeroId: incoming.me.bannedHeroId ?? this.rtcGuestProfile.bannedHeroId,
+                  banLocked: incoming.me.banLocked ?? this.rtcGuestProfile.banLocked,
                   locked: this.rtcGuestProfile.locked,
                 },
               }
             : incoming;
-        if (incoming.phase === 'draft' && incoming.opponent && !incoming.opponent.locked && this.rtcGuestLastView?.phase !== 'draft') {
-          if (this.rtcGuestProfile) {
-            this.rtcGuestProfile.locked = false;
-            this.rtcGuestProfile.commit = null;
-            this.rtcGuestProfile.salt = null;
-          }
-          if (merged.me) merged.me.locked = false;
-        }
         this.rtcGuestLastView = merged;
         this.room = merged;
         this.listeners.onRoomUpdate?.(merged);
@@ -840,20 +945,21 @@ export class LocalPvpClient {
   public createRoom(
     playerName: string,
     heroId: CharacterId,
-    arenaTheme: ArenaThemeId,
+    arenaTheme: PvpMapSelection,
     bestOf: 1 | 3 | 5,
     loadout: PvpLoadout | null,
     teamMode: PvpTeamMode = '1v1',
-    partnerHeroId: CharacterId | null = 'pilera'
+    partnerHeroId: CharacterId | null = 'pilera',
+    maxBans: PvpBanMode = 2
   ): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(
-        JSON.stringify({ type: 'create_room', playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId })
+        JSON.stringify({ type: 'create_room', playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId, maxBans })
       );
       return;
     }
     if (this.transport === 'broadcast') {
-      this.bcCreateRoom(playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId);
+      this.bcCreateRoom(playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId, maxBans);
     }
   }
 
@@ -892,21 +998,56 @@ export class LocalPvpClient {
     this.listeners.onRoomUpdate?.(null);
   }
 
-  public updateRoomConfig(arenaTheme: ArenaThemeId, bestOf: 1 | 3 | 5, teamMode?: PvpTeamMode): void {
+  public updateRoomConfig(
+    arenaTheme: PvpMapSelection,
+    bestOf: 1 | 3 | 5,
+    teamMode?: PvpTeamMode,
+    maxBans?: PvpBanMode
+  ): void {
     if (this.transport === 'webrtc' && this.rtcRole === 'p1' && this.rtcHostRoom) {
       this.rtcHostRoom.arenaTheme = arenaTheme;
       this.rtcHostRoom.bestOf = bestOf;
       if (teamMode) this.rtcHostRoom.teamMode = teamMode;
+      if (maxBans !== undefined) this.rtcHostRoom.maxBans = maxBans;
       this.rtcBroadcastHostRoom();
       return;
     }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'update_room_config', arenaTheme, bestOf, teamMode }));
+      this.ws.send(JSON.stringify({ type: 'update_room_config', arenaTheme, bestOf, teamMode, maxBans }));
     } else if (this.transport === 'broadcast' && this.bcHostRoom) {
       this.bcHostRoom.arenaTheme = arenaTheme;
       this.bcHostRoom.bestOf = bestOf;
       if (teamMode) this.bcHostRoom.teamMode = teamMode;
+      if (maxBans !== undefined) this.bcHostRoom.maxBans = maxBans;
       this.bcBroadcastHostRoom();
+    }
+  }
+
+  public lockBanHero(heroId: CharacterId | null): void {
+    if (this.transport === 'webrtc') {
+      if (this.rtcRole === 'p1' && this.rtcHostRoom && this.rtcHostRoom.phase === 'draft' && this.rtcHostRoom.draftStage === 'ban' && !this.rtcHostRoom.p1.banLocked) {
+        this.rtcHostRoom.p1.bannedHeroId = heroId;
+        this.rtcHostRoom.p1.banLocked = true;
+        this.rtcCheckAdvanceFromBan();
+      } else if (this.rtcRole === 'p2' && this.rtcGuestProfile && !this.rtcGuestProfile.banLocked) {
+        this.rtcGuestProfile.bannedHeroId = heroId;
+        this.rtcGuestProfile.banLocked = true;
+        if (this.rtcGuestLastView?.me) {
+          this.room = {
+            ...this.rtcGuestLastView,
+            me: { ...this.rtcGuestLastView.me, bannedHeroId: heroId, banLocked: true },
+          };
+          this.rtcGuestLastView = this.room;
+          this.listeners.onRoomUpdate?.(this.room);
+        }
+        this.rtcPeer?.sendReliable({ kind: 'room', payload: { type: 'draft_ban', heroId } });
+      }
+      return;
+    }
+    if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: 'draft_ban', heroId }));
+    } else if (this.transport === 'broadcast') {
+      this.bcSendToHost({ type: 'draft_ban', heroId });
     }
   }
 
@@ -916,7 +1057,6 @@ export class LocalPvpClient {
     partnerHeroId?: CharacterId | null
   ): void {
     if (this.transport === 'webrtc') {
-      // Secret local selection only — never transmitted until both players commit!
       if (this.rtcRole === 'p1' && this.rtcHostRoom && !this.rtcHostRoom.p1.locked) {
         this.rtcHostRoom.p1.heroId = heroId;
         this.rtcHostRoom.p1.loadout = loadout;
@@ -941,6 +1081,15 @@ export class LocalPvpClient {
     loadout: PvpLoadout | null,
     partnerHeroId?: CharacterId | null
   ): void {
+    const bans = this.room?.bannedHeroes ?? [];
+    if (bans.includes(heroId)) {
+      this.listeners.onRoomError?.('Tướng này đang bị cấm (khóa)! Hãy chọn tướng khác.');
+      return;
+    }
+    if (partnerHeroId && bans.includes(partnerHeroId)) {
+      this.listeners.onRoomError?.('Đồng đội AI đang bị cấm (khóa)! Hãy chọn tướng khác.');
+      return;
+    }
     if (this.transport === 'webrtc') {
       void this.rtcLockLocal(heroId, loadout, partnerHeroId ?? null);
       return;
@@ -1073,6 +1222,9 @@ export class LocalPvpClient {
         arenaTheme: msg.arenaTheme as ArenaThemeId,
         bestOf: msg.bestOf as 1 | 3 | 5,
         teamMode: (msg.teamMode as PvpTeamMode) ?? '1v1',
+        maxBans: (msg.maxBans as PvpBanMode) ?? 2,
+        draftStage: 'pick',
+        bannedHeroes: [],
         draftSecondsLeft: DRAFT_SECONDS,
         draftTimer: null,
         revealTimer: null,
@@ -1137,7 +1289,9 @@ export class LocalPvpClient {
           id: data.from,
           name: String(data.playerName || 'Player 2').slice(0, 16),
           heroId: data.heroId || 'denrai',
-          partnerHeroId: data.partnerHeroId ?? 'lortencha',
+          partnerHeroId: data.partnerHeroId ?? null,
+          bannedHeroId: null,
+          banLocked: false,
           loadout: data.loadout ?? null,
           locked: false,
         };
@@ -1167,11 +1321,12 @@ export class LocalPvpClient {
   private bcCreateRoom(
     playerName: string,
     heroId: CharacterId,
-    arenaTheme: ArenaThemeId,
+    arenaTheme: PvpMapSelection,
     bestOf: 1 | 3 | 5,
     loadout: PvpLoadout | null,
     teamMode: PvpTeamMode = '1v1',
-    partnerHeroId: CharacterId | null = 'pilera'
+    partnerHeroId: CharacterId | null = 'pilera',
+    maxBans: PvpBanMode = 2
   ): void {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
@@ -1182,7 +1337,10 @@ export class LocalPvpClient {
       arenaTheme,
       bestOf,
       teamMode,
-      draftSecondsLeft: DRAFT_SECONDS,
+      maxBans,
+      draftStage: maxBans > 0 ? 'ban' : 'pick',
+      bannedHeroes: [],
+      draftSecondsLeft: maxBans > 0 ? BAN_SECONDS : DRAFT_SECONDS,
       draftTimer: null,
       revealTimer: null,
       p1: {
@@ -1190,6 +1348,8 @@ export class LocalPvpClient {
         name: playerName.trim().slice(0, 16) || 'Player 1',
         heroId,
         partnerHeroId,
+        bannedHeroId: null,
+        banLocked: false,
         loadout,
         locked: false,
       },
@@ -1235,7 +1395,8 @@ export class LocalPvpClient {
             arenaTheme: this.bcHostRoom.arenaTheme,
             bestOf: this.bcHostRoom.bestOf,
             teamMode: this.bcHostRoom.teamMode,
-            player: { ...this.bcHostRoom.p2, locked: false },
+            maxBans: this.bcHostRoom.maxBans,
+            player: { ...this.bcHostRoom.p2, locked: false, bannedHeroId: null, banLocked: false },
           },
         });
       }
@@ -1274,16 +1435,29 @@ export class LocalPvpClient {
       arenaTheme: r.arenaTheme,
       bestOf: r.bestOf,
       teamMode: r.teamMode,
+      maxBans: r.maxBans ?? 2,
+      draftStage: r.draftStage ?? 'pick',
+      bannedHeroes: [...(r.bannedHeroes ?? [])],
       draftSecondsLeft: r.draftSecondsLeft,
       mySlot: slot,
       me: me
-        ? { name: me.name, heroId: me.heroId, partnerHeroId: me.partnerHeroId ?? null, locked: me.locked, connected: true }
+        ? {
+            name: me.name,
+            heroId: me.heroId,
+            partnerHeroId: me.partnerHeroId ?? null,
+            bannedHeroId: me.bannedHeroId ?? null,
+            banLocked: Boolean(me.banLocked),
+            locked: me.locked,
+            connected: true,
+          }
         : null,
       opponent: opp
         ? {
             name: opp.name,
             heroId: reveal ? opp.heroId : null,
             partnerHeroId: reveal ? opp.partnerHeroId ?? null : null,
+            bannedHeroId: opp.banLocked ? opp.bannedHeroId ?? null : null,
+            banLocked: Boolean(opp.banLocked),
             hasPicked: Boolean(opp.heroId),
             locked: opp.locked,
             connected: true,
@@ -1316,15 +1490,37 @@ export class LocalPvpClient {
     if (r.draftTimer) window.clearInterval(r.draftTimer);
     if (r.revealTimer) window.clearTimeout(r.revealTimer);
     r.phase = 'draft';
-    r.draftSecondsLeft = DRAFT_SECONDS;
-    if (r.p1) r.p1.locked = false;
-    if (r.p2) r.p2.locked = false;
+    r.draftStage = r.maxBans > 0 ? 'ban' : 'pick';
+    r.bannedHeroes = [];
+    r.draftSecondsLeft = r.draftStage === 'ban' ? BAN_SECONDS : DRAFT_SECONDS;
+    if (r.p1) {
+      r.p1.locked = false;
+      r.p1.banLocked = false;
+      r.p1.bannedHeroId = null;
+    }
+    if (r.p2) {
+      r.p2.locked = false;
+      r.p2.banLocked = false;
+      r.p2.bannedHeroId = null;
+    }
     this.bcBroadcastHostRoom();
 
     r.draftTimer = window.setInterval(() => {
       if (!this.bcHostRoom || this.bcHostRoom.phase !== 'draft') return;
       this.bcHostRoom.draftSecondsLeft = Math.max(0, this.bcHostRoom.draftSecondsLeft - 1);
       if (this.bcHostRoom.draftSecondsLeft <= 0) {
+        if (this.bcHostRoom.draftStage === 'ban') {
+          if (this.bcHostRoom.p1) this.bcHostRoom.p1.banLocked = true;
+          if (this.bcHostRoom.p2) this.bcHostRoom.p2.banLocked = true;
+          this.bcHostRoom.bannedHeroes = collectBannedHeroes(
+            this.bcHostRoom.p1?.bannedHeroId,
+            this.bcHostRoom.p2?.bannedHeroId
+          );
+          this.bcHostRoom.draftStage = 'pick';
+          this.bcHostRoom.draftSecondsLeft = DRAFT_SECONDS;
+          this.bcBroadcastHostRoom();
+          return;
+        }
         if (this.bcHostRoom.p1) this.bcHostRoom.p1.locked = true;
         if (this.bcHostRoom.p2) this.bcHostRoom.p2.locked = true;
         this.bcCheckReveal();
@@ -1351,23 +1547,25 @@ export class LocalPvpClient {
       if (!this.bcHostRoom || !this.bcHostRoom.p1 || !this.bcHostRoom.p2) return;
       this.bcHostRoom.phase = 'playing';
       this.bcBroadcastHostRoom();
+      const resolvedArena = resolvePvpMapId(this.bcHostRoom.arenaTheme);
       const base = {
         type: 'match_start',
         matchId: this.bcClientId + '-' + performance.now(),
         roomId: this.bcHostRoom.id,
-        arenaTheme: this.bcHostRoom.arenaTheme,
+        arenaTheme: resolvedArena,
         bestOf: this.bcHostRoom.bestOf,
         teamMode: this.bcHostRoom.teamMode,
+        bannedHeroes: [...(this.bcHostRoom.bannedHeroes ?? [])],
         p1: {
           name: this.bcHostRoom.p1.name,
           heroId: this.bcHostRoom.p1.heroId,
-          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p1.partnerHeroId ?? 'pilera' : null,
+          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p1.partnerHeroId ?? null : null,
           loadout: this.bcHostRoom.p1.loadout,
         },
         p2: {
           name: this.bcHostRoom.p2.name,
           heroId: this.bcHostRoom.p2.heroId,
-          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p2.partnerHeroId ?? 'lortencha' : null,
+          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p2.partnerHeroId ?? null : null,
           loadout: this.bcHostRoom.p2.loadout,
         },
       };
@@ -1385,17 +1583,40 @@ export class LocalPvpClient {
     const r = this.bcHostRoom;
     if (!r) return;
     const player = slot === 'p1' ? r.p1 : r.p2;
-    if (payload.type === 'draft_select' && player && !player.locked) {
-      if (typeof payload.heroId === 'string') player.heroId = payload.heroId as CharacterId;
+    if (payload.type === 'draft_ban' && player && r.phase === 'draft' && r.draftStage === 'ban' && !player.banLocked) {
+      player.bannedHeroId =
+        typeof payload.heroId === 'string' && payload.heroId ? (payload.heroId as CharacterId) : null;
+      player.banLocked = true;
+      r.bannedHeroes = collectBannedHeroes(
+        r.p1?.banLocked ? r.p1.bannedHeroId : null,
+        r.p2?.banLocked ? r.p2.bannedHeroId : null
+      );
+      if (r.p1?.banLocked && r.p2?.banLocked) {
+        r.draftStage = 'pick';
+        r.draftSecondsLeft = DRAFT_SECONDS;
+      }
+      this.bcBroadcastHostRoom();
+    } else if (payload.type === 'draft_select' && player && !player.locked) {
+      const bans = r.bannedHeroes ?? [];
+      if (typeof payload.heroId === 'string' && !bans.includes(payload.heroId as CharacterId)) {
+        player.heroId = payload.heroId as CharacterId;
+      }
       if (typeof payload.partnerHeroId === 'string' || payload.partnerHeroId === null) {
-        player.partnerHeroId = payload.partnerHeroId as CharacterId | null;
+        if (!payload.partnerHeroId || !bans.includes(payload.partnerHeroId as CharacterId)) {
+          player.partnerHeroId = payload.partnerHeroId as CharacterId | null;
+        }
       }
       if (payload.loadout !== undefined) player.loadout = payload.loadout as PvpLoadout | null;
       this.bcBroadcastHostRoom();
     } else if (payload.type === 'draft_lock' && player) {
-      if (typeof payload.heroId === 'string') player.heroId = payload.heroId as CharacterId;
+      const bans = r.bannedHeroes ?? [];
+      if (typeof payload.heroId === 'string' && !bans.includes(payload.heroId as CharacterId)) {
+        player.heroId = payload.heroId as CharacterId;
+      }
       if (typeof payload.partnerHeroId === 'string' || payload.partnerHeroId === null) {
-        player.partnerHeroId = payload.partnerHeroId as CharacterId | null;
+        if (!payload.partnerHeroId || !bans.includes(payload.partnerHeroId as CharacterId)) {
+          player.partnerHeroId = payload.partnerHeroId as CharacterId | null;
+        }
       }
       if (payload.loadout !== undefined) player.loadout = payload.loadout as PvpLoadout | null;
       player.locked = true;
@@ -1408,23 +1629,25 @@ export class LocalPvpClient {
     } else if (payload.type === 'request_rematch' && r.p1 && r.p2 && (r.phase === 'playing' || r.phase === 'waiting')) {
       r.phase = 'playing';
       this.bcBroadcastHostRoom();
+      const resolvedArena = resolvePvpMapId(r.arenaTheme);
       const base = {
         type: 'match_start',
         matchId: this.bcClientId + '-' + performance.now(),
         roomId: r.id,
-        arenaTheme: r.arenaTheme,
+        arenaTheme: resolvedArena,
         bestOf: r.bestOf,
         teamMode: r.teamMode,
+        bannedHeroes: [...(r.bannedHeroes ?? [])],
         p1: {
           name: r.p1.name,
           heroId: r.p1.heroId,
-          partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? 'pilera' : null,
+          partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? null : null,
           loadout: r.p1.loadout,
         },
         p2: {
           name: r.p2.name,
           heroId: r.p2.heroId,
-          partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? 'lortencha' : null,
+          partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? null : null,
           loadout: r.p2.loadout,
         },
       };
@@ -1438,6 +1661,8 @@ export class LocalPvpClient {
     } else if (payload.type === 'leave_room' && slot === 'p2') {
       r.p2 = null;
       r.phase = 'waiting';
+      r.draftStage = r.maxBans > 0 ? 'ban' : 'pick';
+      r.bannedHeroes = [];
       if (r.draftTimer) window.clearInterval(r.draftTimer);
       if (r.revealTimer) window.clearTimeout(r.revealTimer);
       this.listeners.onPeerLeft?.('Đối thủ đã rời phòng.');

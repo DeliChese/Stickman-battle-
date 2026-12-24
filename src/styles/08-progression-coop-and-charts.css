@@ -1672,3 +1672,602 @@
   font-size: 12px;
   cursor: pointer;
 }
+
+/* ==================== MOBA Team Button Beside Battle ==================== */
+.home-battle-cluster {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-stage .home-floor .home-battle-cluster .battle-entry-cta {
+  position: relative;
+  right: auto;
+}
+
+.home-stage .home-floor .home-team-cta {
+  position: relative;
+  height: clamp(60px, 8vh, 92px);
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.88), rgba(15, 23, 42, 0.92));
+  color: #ecfdf5;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.home-stage .home-floor .home-team-cta:hover {
+  transform: translateY(-3px);
+  border-color: rgba(110, 231, 183, 0.9);
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.28);
+}
+
+.home-stage .home-floor .home-team-cta.has-team {
+  border-color: rgba(56, 189, 248, 0.8);
+  background: linear-gradient(135deg, rgba(12, 74, 110, 0.92), rgba(6, 78, 59, 0.9));
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.32);
+}
+
+.home-team-cta-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.home-team-cta-text strong {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-team-cta-text small {
+  font-size: 11px;
+  color: #a7f3d0;
+  opacity: 0.9;
+}
+
+.home-team-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-team-badge.online {
+  background: #10b981;
+  color: #022c22;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.75);
+}
+
+.home-team-badge.req {
+  background: #f59e0b;
+  color: #1c1917;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+}
+
+/* ==================== MOBA Team & Friends Modal ==================== */
+.moba-team-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 124;
+  background: rgba(2, 6, 23, 0.86);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.moba-team-shell {
+  width: min(1140px, 100%);
+  height: min(720px, 90vh);
+  display: flex;
+  flex-direction: column;
+  background: rgba(9, 13, 24, 0.98);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  color: #f8fafc;
+}
+
+.moba-team-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.moba-team-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.moba-team-title {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+
+.moba-team-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.moba-net-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  font-weight: 700;
+  font-size: 10.5px;
+}
+
+.moba-team-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.moba-minimize-btn {
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(14, 165, 233, 0.16);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.moba-team-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+}
+
+.moba-team-stage {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  overflow-y: auto;
+}
+
+.moba-slots-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.moba-member-card {
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.8);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 215px;
+}
+
+.moba-member-card.is-ready {
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.22);
+}
+
+.moba-member-card.empty {
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.32);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  gap: 8px;
+}
+
+.moba-member-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(2, 6, 23, 0.55);
+}
+
+.moba-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fde047;
+}
+
+.moba-role-badge.mate {
+  color: #7dd3fc;
+}
+
+.moba-ready-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+}
+
+.moba-ready-pill.ok {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+
+.moba-member-banner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px;
+}
+
+.moba-member-hero {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.moba-member-meta {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-top: 4px;
+}
+
+.moba-member-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(2, 6, 23, 0.45);
+}
+
+.moba-member-name {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.moba-empty-plus {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1px dashed rgba(52, 211, 153, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6ee7b7;
+}
+
+.moba-empty-title {
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
+.moba-empty-desc {
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin: 0;
+  max-width: 240px;
+}
+
+.moba-empty-code-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.moba-code-input {
+  width: 96px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.moba-mode-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.moba-mode-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.moba-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.moba-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.68);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.moba-mode-pill.active {
+  border-color: rgba(52, 211, 153, 0.75);
+  background: rgba(16, 185, 129, 0.2);
+  color: #a7f3d0;
+}
+
+.moba-mode-pill.pvp.active {
+  border-color: rgba(251, 113, 133, 0.8);
+  background: rgba(244, 63, 94, 0.22);
+  color: #fecdd3;
+}
+
+.moba-subconfig {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.moba-subconfig label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.moba-subconfig select,
+.moba-subconfig input {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+}
+
+.moba-team-cta-bar {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.moba-leave-btn {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  background: rgba(127, 29, 29, 0.25);
+  color: #fca5a5;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.moba-ready-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.moba-ready-btn.is-ready {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(127, 29, 29, 0.32);
+  color: #fecaca;
+}
+
+.moba-battle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 26px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(234, 88, 12, 0.42);
+}
+
+.moba-battle-btn.is-pvp {
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.42);
+}
+
+.moba-battle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.moba-friends-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: rgba(2, 6, 23, 0.45);
+}
+
+.moba-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.moba-sidebar-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #7dd3fc;
+  letter-spacing: 0.05em;
+}
+
+/* ==================== PvP Ban Zone (Topbar) & Locked Tiles & 12-Map Grid ==================== */
+.pvp-ban-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(127, 29, 29, 0.28);
+  border: 1px solid rgba(239, 68, 68, 0.48);
+}
+
+.pvp-ban-zone-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fca5a5;
+  letter-spacing: 0.06em;
+}
+
+.pvp-ban-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pvp-ban-slot.empty {
+  border: 1px dashed rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+  opacity: 0.72;
+}
+
+.pvp-ban-slot.filled {
+  border: 1px solid rgba(239, 68, 68, 0.85);
+  background: rgba(69, 10, 10, 0.82);
+  color: #fee2e2;
+}
+
+.pvp-ban-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.pvp-ban-lock-icon {
+  color: #f87171;
+}
+
+.pvp-draft-timer.ban-phase {
+  border-color: rgba(239, 68, 68, 0.7);
+}
+
+.pvp-champ-tile.is-banned {
+  opacity: 0.55;
+  background: rgba(69, 10, 10, 0.52);
+  cursor: not-allowed;
+}
+
+.pvp-champ-tile.is-unowned {
+  opacity: 0.45;
+  filter: grayscale(0.75);
+  cursor: not-allowed;
+}
+
+.pvp-tile-lock-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 800;
+  font-size: 10px;
+}
+
+.pvp-tile-lock-tag.ban {
+  color: #f87171;
+}
+
+.pvp-tile-lock-tag.unowned {
+  color: #94a3b8;
+}
+
+.pvp-lock-cta.is-ban {
+  background: linear-gradient(135deg, #ef4444, #991b1b);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+}
+
+.pvp-map-grid-scroll {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 124px;
+  overflow-y: auto;
+  padding-right: 2px;
+}

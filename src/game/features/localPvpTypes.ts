@@ -1,11 +1,18 @@
 import type { SonLamFx, SonLamShotPath } from '../heroes/sonLam';
 import { ArenaThemeId, CharacterId, FighterState, Vec2 } from '../types';
+import type { ExpansionMapId } from '../../types/mapExpansion';
 import { HeroLoadout } from './gearTypes';
 import type { CircuitNodeId } from './heroCircuitGrid';
 
 export type PvpSlot = 'p1' | 'p2';
 export type PvpTeamMode = '1v1' | '2v2';
+export type PvpBanMode = 0 | 2;
+export type PvpDraftStage = 'ban' | 'pick';
+export type PvpMapId = ArenaThemeId | ExpansionMapId;
+export type PvpMapSelection = PvpMapId | 'random';
 export const PVP_SLOT_COLORS = { p1: '#67e8f9', p2: '#fda4af' } as const;
+export const PVP_START_HALF_SPACING_PX = 1100; // 2200px (44m) apart at round start
+export const PVP_MAX_BANS = 2;
 export type PvpRoomPhase = 'waiting' | 'draft' | 'reveal' | 'playing';
 export type PvpTransportKind = 'ws' | 'broadcast' | 'webrtc' | 'disconnected';
 // Only the selected build travels with the pick. Never import it into inventory.
@@ -14,9 +21,10 @@ export type PvpLoadout = HeroLoadout & { heroLevel?: number; circuitNodes?: Circ
 export interface PvpOpenRoomInfo {
   roomId: string;
   hostName: string;
-  arenaTheme: ArenaThemeId;
+  arenaTheme: PvpMapSelection;
   bestOf: 1 | 3 | 5;
   teamMode?: PvpTeamMode;
+  maxBans?: PvpBanMode;
   createdAt: number;
 }
 
@@ -29,15 +37,20 @@ export interface PvpNetworkInfo {
 export interface PvpRoomView {
   roomId: string;
   phase: PvpRoomPhase;
-  arenaTheme: ArenaThemeId;
+  arenaTheme: PvpMapSelection;
   bestOf: 1 | 3 | 5;
   teamMode?: PvpTeamMode;
+  maxBans?: PvpBanMode;
+  draftStage?: PvpDraftStage;
+  bannedHeroes?: CharacterId[];
   draftSecondsLeft: number;
   mySlot: PvpSlot;
   me: {
     name: string;
     heroId: CharacterId;
     partnerHeroId?: CharacterId | null;
+    bannedHeroId?: CharacterId | null;
+    banLocked?: boolean;
     locked: boolean;
     connected: boolean;
   } | null;
@@ -47,6 +60,8 @@ export interface PvpRoomView {
     heroId: CharacterId | null;
     /** Strictly NULL during 'waiting' and 'draft' (Server-Enforced Blind Pick!) */
     partnerHeroId?: CharacterId | null;
+    bannedHeroId?: CharacterId | null;
+    banLocked?: boolean;
     hasPicked: boolean;
     locked: boolean;
     connected: boolean;
@@ -56,9 +71,10 @@ export interface PvpRoomView {
 export interface PvpMatchStartPayload {
   matchId: string;
   roomId: string;
-  arenaTheme: ArenaThemeId;
+  arenaTheme: PvpMapId;
   bestOf: 1 | 3 | 5;
   teamMode?: PvpTeamMode;
+  bannedHeroes?: CharacterId[];
   mySlot: PvpSlot;
   p1: {
     name: string;

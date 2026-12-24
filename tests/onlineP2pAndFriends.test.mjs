@@ -9,6 +9,8 @@ import {
 } from '../src/game/features/webrtcP2pTransport.ts';
 import { computeDraftCommitHash } from '../src/game/features/pvpCommitHash.ts';
 import { LocalPvpClient } from '../src/game/features/localPvpClient.ts';
+import { PVP_CONCRETE_MAP_IDS, resolvePvpMapId } from '../src/game/features/pvpMaps.ts';
+import { PVP_START_HALF_SPACING_PX } from '../src/game/features/localPvpTypes.ts';
 import { CoopLanClient } from '../src/game/features/coopLanClient.ts';
 import { CoopCombatController } from '../src/game/features/coopCombatSync.ts';
 import { LocalPvpDuel } from '../src/game/features/localPvpDuel.ts';
@@ -303,12 +305,13 @@ test('LocalPvpClient Online WebRTC enforces Blind Pick Commit–Reveal and relay
     onCombatPacket: (p) => guestCombat.push(p),
   });
 
-  const roomId = host.createOnlineRoom('HostP1', 'kazetsu', 'crimson_moon', 3, null, '1v1', null, 'PVP999');
+  const roomId = host.createOnlineRoom('HostP1', 'kazetsu', 'crimson_moon', 3, null, '1v1', null, 'PVP999', 0);
   assert.equal(roomId, 'PVP999');
   guest.joinOnlineRoom(roomId, 'GuestP2', 'denrai', null, null);
   await flushMicrotasks(15);
 
   assert.equal(hostView?.phase, 'draft');
+  assert.equal(hostView?.draftStage, 'pick');
   assert.equal(guestView?.phase, 'draft');
   assert.equal(hostView?.opponent?.heroId, null);
   assert.equal(guestView?.opponent?.heroId, null);
@@ -493,4 +496,86 @@ test('LocalPvpDuel jitter buffer primes for 2 ticks on WebRTC while default LAN 
   immediate.receive({ type: 'pvp_frame', match: 'm-lan', ticks: [{ id: 1, controls: [], hits: [] }] });
   assert.equal(immediate.advance(1), true, 'Default jitterBufferTicks=0 must run immediately');
   assert.equal(p2b.steps, 1);
+});
+
+test('PvP Ban Phase locks up to 2 any heroes, blocks picking them in 1v1 and 2v2 Bot Master, and resolves random maps', async () => {
+  const bus = createSignalingBus();
+  let hostPc;
+  let guestPc;
+  const makePeer = (opts) =>
+    new WebRtcP2pPeer({
+      ...opts,
+      signaling: bus.createAdapter(),
+      createPeerConnection: (cfg) => {
+        const pc = new MockPeerConnection(cfg);
+        if (opts.role === 'host') hostPc = pc;
+        else guestPc = pc;
+        if (hostPc && guestPc) {
+          hostPc.remotePc = guestPc;
+          guestPc.remotePc = hostPc;
+        }
+        return pc;
+      },
+    });
+
+  const host = new LocalPvpClient(makePeer);
+  const guest = new LocalPvpClient(makePeer);
+  let hostView = null;
+  let guestView = null;
+  const hostErrors = [];
+  let hostStart = null;
+
+  host.setListeners({
+    onRoomUpdate: (v) => { hostView = v; },
+    onRoomError: (m) => hostErrors.push(m),
+    onMatchStart: (p) => { hostStart = p; },
+  });
+  guest.setListeners({ onRoomUpdate: (v) => { guestView = v; } });
+
+  try {
+    host.createOnlineRoom('Host', 'kazetsu', 'random', 3, null, '2v2', 'pilera', 'BAN222', 2);
+    guest.joinOnlineRoom('BAN222', 'Guest', 'denrai', null, 'lortencha');
+    await flushMicrotasks(15);
+
+    assert.equal(hostView?.draftStage, 'ban');
+    assert.equal(guestView?.draftStage, 'ban');
+    assert.deepEqual(hostView?.bannedHeroes, []);
+
+    // Ban any two heroes (even unowned) — visible on topbar for both players
+    host.lockBanHero('ruanguang');
+    guest.lockBanHero('shurunji');
+    await flushMicrotasks(10);
+
+    assert.equal(hostView?.draftStage, 'pick');
+    assert.equal(guestView?.draftStage, 'pick');
+    assert.deepEqual(hostView?.bannedHeroes, ['ruanguang', 'shurunji']);
+    assert.deepEqual(guestView?.bannedHeroes, ['ruanguang', 'shurunji']);
+
+    // Banned hero blocked for main pick AND 2v2 Bot Master partner pick
+    host.lockDraftHero('ruanguang', null, 'kazetsu');
+    host.lockDraftHero('kazetsu', null, 'shurunji');
+    assert.equal(hostErrors.length, 2);
+
+    // Valid owned unbanned 2v2 picks succeed and resolve 'random' to one of 12 concrete Campaign maps
+    host.lockDraftHero('kazetsu', null, 'ronin');
+    guest.lockDraftHero('denrai', null, 'aether');
+    await flushMicrotasks(15);
+    assert.equal(hostView?.phase, 'reveal');
+
+    // Wait for automatic reveal -> match_start transition (2300ms)
+    await new Promise((r) => setTimeout(r, 2450));
+    assert.ok(hostStart, 'match_start should fire after reveal countdown');
+    assert.ok(PVP_CONCRETE_MAP_IDS.includes(hostStart.arenaTheme));
+    assert.deepEqual(hostStart.bannedHeroes, ['ruanguang', 'shurunji']);
+  } finally {
+    host.leaveOnlineRoom(false);
+    guest.leaveOnlineRoom(false);
+  }
+
+  // Verify 12 Campaign map pool + deterministic random resolution + wide spawn spacing (44m = 2200px apart)
+  assert.equal(PVP_CONCRETE_MAP_IDS.length, 12);
+  assert.equal(resolvePvpMapId('random', () => 0), 'crimson_moon');
+  assert.equal(resolvePvpMapId('random', () => 0.99), 'map12');
+  assert.equal(resolvePvpMapId('map8'), 'map8');
+  assert.ok(PVP_START_HALF_SPACING_PX * 2 >= 2000, 'PvP fighters must spawn far apart (>=2000px)');
 });

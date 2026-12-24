@@ -1,5 +1,15 @@
 import type { StickmanGameEngine } from '../engine';
-import { PvpMatchStartPayload, PvpActionPacket, PvpVfxPacket, PVP_SLOT_COLORS, PvpHeroVisualMeta, PvpLiveFxItem } from './localPvpTypes';
+import {
+  PvpMatchStartPayload,
+  PvpActionPacket,
+  PvpVfxPacket,
+  PVP_SLOT_COLORS,
+  PVP_START_HALF_SPACING_PX,
+  PvpHeroVisualMeta,
+  PvpLiveFxItem,
+} from './localPvpTypes';
+import { getPvpFallbackClassicTheme } from './pvpMaps';
+import { isExpansionMapId } from '../../config/balanceRules';
 import { sound } from '../audio';
 import { LocalPvpDuel, type DuelSide } from './localPvpDuel';
 import { localPvpClient } from './localPvpClient';
@@ -31,8 +41,16 @@ export function pvpSes_startLocalPvpMatch(
   if (eng.pvpMatchPayload?.matchId !== payload.matchId) eng.pvpMatchReward = null;
   eng.pvpMatchPayload = payload;
   eng.mode = 'pvp_local';
-  eng.arenaTheme = payload.arenaTheme;
-  eng.arena.setTheme(eng.arenaTheme);
+  if (isExpansionMapId(payload.arenaTheme)) {
+    eng.arenaTheme = getPvpFallbackClassicTheme(payload.arenaTheme);
+    eng.arena.setTheme(eng.arenaTheme);
+    let seed = 0;
+    for (const ch of payload.matchId) seed = Math.imul(31, seed) + ch.charCodeAt(0);
+    eng.arena.setExpansionBackdrop(payload.arenaTheme, Math.abs(seed) || 1);
+  } else {
+    eng.arenaTheme = payload.arenaTheme;
+    eng.arena.setTheme(eng.arenaTheme);
+  }
   const me = payload.mySlot === 'p1' ? payload.p1 : payload.p2;
   const opp = payload.mySlot === 'p1' ? payload.p2 : payload.p1;
   eng.characterId = me.heroId;
@@ -412,8 +430,8 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
     ? { unlockedNodes: me.loadout.circuitNodes, resetCount: 0 }
     : null;
   eng.stats = computeHeroStatsWithLoadout(me.heroId, me.loadout, me.loadout?.heroLevel, myCircuitState);
-  const myStartX = isP1 ? ARENA_CENTER_X - 280 : ARENA_CENTER_X + 280;
-  const oppStartX = isP1 ? ARENA_CENTER_X + 280 : ARENA_CENTER_X - 280;
+  const myStartX = isP1 ? ARENA_CENTER_X - PVP_START_HALF_SPACING_PX : ARENA_CENTER_X + PVP_START_HALF_SPACING_PX;
+  const oppStartX = isP1 ? ARENA_CENTER_X + PVP_START_HALF_SPACING_PX : ARENA_CENTER_X - PVP_START_HALF_SPACING_PX;
   const myHp = eng.stats.maxHp;
   const oppCircuitState = opp.loadout?.circuitNodes?.length
     ? { unlockedNodes: opp.loadout.circuitNodes, resetCount: 0 }
@@ -533,7 +551,7 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
   eng.lastRemotePvpState = 'idle';
   eng.lastRemotePvpStateTime = 0;
   eng.vfx.mirrorEnabled = false;
-  eng.camX = ARENA_CENTER_X;
+  eng.camX = myStartX;
   eng.emitHud(true);
 }
 
