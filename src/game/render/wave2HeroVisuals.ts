@@ -59,43 +59,109 @@ export function renderWave2HeroVisuals(
 ): void {
   const headR = 11.5 * scale;
 
-  // 1. KENSEI — Ragged Straw Hat (Nón Rơm Rách), Sleeveless Haori & Long Crimson-Silver Nodachi!
+  // 1. KENSEI — Abyssal Moonlight Ronin (Ánh Trăng Vực Thẳm: Midnight Haori, Crescent Kasa, Luminous Nodachi)
   if (opts.hasNodachiParry) {
     const hx = joints.head.x;
     const hy = joints.head.y;
+    const domain = Boolean(opts.kenseiDomainActive);
+    const wave = Math.sin(clock * 6.5) * 4.5 * scale;
+    const wave2 = Math.cos(clock * 5.2) * 3.5 * scale;
 
-    // Sleeveless Haori cloak fluttering behind torso
-    const wave = Math.sin(clock * 7.5) * 4 * scale;
-    const haoriPts = [
-      joints.chest.x - facing * 5 * scale, joints.chest.y - 2 * scale,
-      joints.chest.x + facing * 7 * scale, joints.chest.y,
-      joints.hip.x + facing * 12 * scale, joints.hip.y + 18 * scale,
-      joints.hip.x - facing * (20 + wave * 0.4) * scale, joints.hip.y + 22 * scale,
-      joints.hip.x - facing * 14 * scale, joints.hip.y + 4 * scale,
+    // Subtle floating Abyssal Crescent Moonlight halo behind shoulders
+    const moonX = joints.chest.x - facing * 14 * scale;
+    const moonY = joints.chest.y - 12 * scale + Math.sin(clock * 2.8) * 2.2 * scale;
+    const moonR = (domain ? 21 : 16) * scale;
+    gl.circle(moonX, moonY, moonR * 1.18).fill({ color: 0x312e81, alpha: (domain ? 0.24 : 0.14) * alphaMult });
+    gl.arc(moonX, moonY, moonR, -Math.PI * 0.72, Math.PI * 0.78)
+      .stroke({ width: (domain ? 3.8 : 2.8) * scale, color: 0x7dd3fc, alpha: (domain ? 0.92 : 0.74) * alphaMult, cap: 'round' });
+    gl.arc(moonX + facing * 1.8 * scale, moonY, moonR * 0.88, -Math.PI * 0.65, Math.PI * 0.7)
+      .stroke({ width: 1.4 * scale, color: 0xf0f9ff, alpha: 0.88 * alphaMult, cap: 'round' });
+
+    // Layered Abyssal-Indigo Sleeveless Haori & Flowing Moon-Trim Sash Ribbons
+    const backTail = [
+      joints.chest.x - facing * 6 * scale, joints.chest.y - 3 * scale,
+      joints.chest.x + facing * 6 * scale, joints.chest.y - 2 * scale,
+      joints.hip.x + facing * 11 * scale, joints.hip.y + 18 * scale,
+      joints.hip.x - facing * (24 + wave * 0.45) * scale, joints.hip.y + 24 * scale,
+      joints.hip.x - facing * (30 + wave2 * 0.4) * scale, joints.hip.y + 11 * scale,
+      joints.hip.x - facing * 16 * scale, joints.hip.y + 2 * scale,
     ];
-    bd.poly(haoriPts).fill({ color: 0x1e293b, alpha: 0.94 * alphaMult });
-    gl.poly(haoriPts).stroke({ width: 2.0 * scale, color: 0xdc2626, alpha: 0.9 * alphaMult, join: 'round' });
+    bd.poly(backTail).fill({ color: 0x0b1026, alpha: 0.96 * alphaMult });
+    gl.poly(backTail).stroke({
+      width: 1.9 * scale,
+      color: domain ? 0x7dd3fc : 0x6366f1,
+      alpha: 0.92 * alphaMult,
+      join: 'round',
+    });
+    // Inner glowing moonlight wave trim along bottom hem
+    gl.moveTo(joints.hip.x + facing * 10 * scale, joints.hip.y + 16 * scale)
+      .quadraticCurveTo(
+        joints.hip.x - facing * 8 * scale,
+        joints.hip.y + 22 * scale + wave * 0.25,
+        joints.hip.x - facing * (24 + wave * 0.45) * scale,
+        joints.hip.y + 22 * scale
+      )
+      .stroke({ width: 1.8 * scale, color: 0xe0f2fe, alpha: 0.82 * alphaMult, cap: 'round' });
+    // Flowing moon-silver waist ribbon
+    gl.moveTo(joints.hip.x - facing * 4 * scale, joints.hip.y + 1 * scale)
+      .quadraticCurveTo(
+        joints.hip.x - facing * 24 * scale,
+        joints.hip.y + 9 * scale + wave,
+        joints.hip.x - facing * 42 * scale,
+        joints.hip.y + 18 * scale + wave2
+      )
+      .stroke({ width: 3.2 * scale, color: 0x818cf8, alpha: 0.78 * alphaMult, cap: 'round' });
+    gl.moveTo(joints.hip.x - facing * 4 * scale, joints.hip.y + 1 * scale)
+      .quadraticCurveTo(
+        joints.hip.x - facing * 24 * scale,
+        joints.hip.y + 9 * scale + wave,
+        joints.hip.x - facing * 42 * scale,
+        joints.hip.y + 18 * scale + wave2
+      )
+      .stroke({ width: 1.2 * scale, color: 0xf0f9ff, alpha: 0.92 * alphaMult, cap: 'round' });
 
-    // Ragged Ronin Straw Hat (wide jagged brim!)
-    const brimY = hy - headR * 0.48;
+    // Refined Woven Ronin Kasa Hat with Silver Crescent Moon Crest
+    const brimY = hy - headR * 0.46;
     const hatPts = [
-      hx - 28 * scale, brimY + 5 * scale,
-      hx - 14 * scale, brimY - 6 * scale,
-      hx, brimY - 15 * scale,
+      hx - 30 * scale, brimY + 6 * scale,
+      hx - 15 * scale, brimY - 5 * scale,
+      hx, brimY - 16 * scale,
       hx + 15 * scale, brimY - 5 * scale,
-      hx + 27 * scale, brimY + 6 * scale,
-      hx + 10 * scale, brimY + 2 * scale,
-      hx - 11 * scale, brimY + 3 * scale,
+      hx + 30 * scale, brimY + 6 * scale,
+      hx + 12 * scale, brimY + 2.5 * scale,
+      hx - 12 * scale, brimY + 2.5 * scale,
     ];
-    bd.poly(hatPts).fill({ color: 0x292524, alpha: 0.98 * alphaMult });
+    bd.poly(hatPts).fill({ color: 0x0f172a, alpha: 0.98 * alphaMult });
+    // Subtle woven bamboo radial ribs
+    for (const rx of [-12, -5, 5, 12]) {
+      bd.moveTo(hx, brimY - 15 * scale)
+        .lineTo(hx + rx * 1.9 * scale, brimY + 4 * scale)
+        .stroke({ width: 0.9 * scale, color: 0x334155, alpha: 0.78 * alphaMult });
+    }
     gl.poly(hatPts).stroke({
-      width: 2.2 * scale,
-      color: opts.kenseiDomainActive ? 0xdc2626 : 0xe2e8f0,
+      width: 2.0 * scale,
+      color: domain ? 0xe0f2fe : 0x7dd3fc,
       alpha: 0.95 * alphaMult,
       join: 'round',
     });
+    // Silver crescent moon crest perched on the front slope of the kasa hat
+    const crX = hx + facing * 7.5 * scale;
+    const crY = brimY - 4.5 * scale;
+    gl.arc(crX, crY, 4.2 * scale, -Math.PI * 0.75, Math.PI * 0.75)
+      .stroke({ width: 1.9 * scale, color: 0xf0f9ff, alpha: 0.98 * alphaMult, cap: 'round' });
 
-    // Long Curved Nodachi held in Right Hand!
+    // Drifting abyssal moonlight star motes
+    for (let m = 0; m < 3; m++) {
+      const ph = (clock * 1.5 + m * 0.33) % 1;
+      const mx = joints.hip.x - facing * (12 + m * 10 + Math.sin(clock * 2.5 + m) * 5) * scale;
+      const my = joints.hip.y + 12 * scale - ph * 48 * scale;
+      gl.circle(mx, my, (1.8 + (m % 2) * 0.8) * scale).fill({
+        color: m === 1 ? 0xc4b5fd : 0x7dd3fc,
+        alpha: (1 - ph) * 0.78 * alphaMult,
+      });
+    }
+
+    // Long Curved Abyssal Moonlight Nodachi held in Right Hand!
     const h = joints.handR;
     const el = joints.elbowR;
     const ang = Math.atan2(h.y - el.y, h.x - el.x);
@@ -104,50 +170,102 @@ export function renderWave2HeroVisuals(
     const nx = -dy;
     const ny = dx;
 
-    const hiltTailX = h.x - dx * 22 * scale;
-    const hiltTailY = h.y - dy * 22 * scale;
-    const tipX = h.x + dx * 92 * scale;
-    const tipY = h.y + dy * 92 * scale;
-    const midX = h.x + dx * 48 * scale + nx * 6 * scale;
-    const midY = h.y + dy * 48 * scale + ny * 6 * scale;
+    const hiltTailX = h.x - dx * 24 * scale;
+    const hiltTailY = h.y - dy * 24 * scale;
+    const tipX = h.x + dx * 96 * scale;
+    const tipY = h.y + dy * 96 * scale;
+    const midX = h.x + dx * 50 * scale + nx * 6.5 * scale;
+    const midY = h.y + dy * 50 * scale + ny * 6.5 * scale;
 
-    // Hilt & crimson tsuba guard
+    // Midnight-violet wrapped hilt & crescent moonlight tsuba guard
     bd.moveTo(hiltTailX, hiltTailY).lineTo(h.x + dx * 4 * scale, h.y + dy * 4 * scale)
-      .stroke({ width: 4.5 * scale, color: 0x7f1d1d, alpha: 0.98 * alphaMult, cap: 'round' });
-    gl.moveTo(h.x + nx * 8 * scale, h.y + ny * 8 * scale)
-      .lineTo(h.x - nx * 8 * scale, h.y - ny * 8 * scale)
-      .stroke({ width: 3.2 * scale, color: 0xdc2626, alpha: 0.98 * alphaMult, cap: 'round' });
+      .stroke({ width: 4.5 * scale, color: 0x1e1b4b, alpha: 0.98 * alphaMult, cap: 'round' });
+    gl.circle(h.x + dx * 2 * scale, h.y + dy * 2 * scale, 5.5 * scale)
+      .stroke({ width: 2.0 * scale, color: 0x7dd3fc, alpha: 0.95 * alphaMult });
+    gl.moveTo(h.x + nx * 9 * scale, h.y + ny * 9 * scale)
+      .lineTo(h.x - nx * 9 * scale, h.y - ny * 9 * scale)
+      .stroke({ width: 2.8 * scale, color: 0xc4b5fd, alpha: 0.98 * alphaMult, cap: 'round' });
 
-    // Platinum-Silver Nodachi Blade + Crimson Edge Aura
+    // Glowing Abyssal Indigo-Cyan Aura + Pale Moon-Silver Nodachi Blade!
     gl.moveTo(h.x, h.y).quadraticCurveTo(midX, midY, tipX, tipY)
-      .stroke({ width: (opts.kenseiDomainActive ? 7.5 : 5.2) * scale, color: 0xdc2626, alpha: 0.52 * alphaMult, cap: 'round' });
+      .stroke({ width: (domain ? 10.5 : 6.8) * scale, color: 0x4338ca, alpha: 0.44 * alphaMult, cap: 'round' });
     gl.moveTo(h.x, h.y).quadraticCurveTo(midX, midY, tipX, tipY)
-      .stroke({ width: 2.6 * scale, color: 0xf8fafc, alpha: 0.98 * alphaMult, cap: 'round' });
+      .stroke({ width: (domain ? 6.0 : 4.2) * scale, color: 0x38bdf8, alpha: 0.68 * alphaMult, cap: 'round' });
+    gl.moveTo(h.x, h.y).quadraticCurveTo(midX, midY, tipX, tipY)
+      .stroke({ width: 2.4 * scale, color: 0xf0f9ff, alpha: 0.99 * alphaMult, cap: 'round' });
   }
 
-  // 2. CHRONOS — Rotating Ancient Clockwork Gear Halo behind back + Hourglass/Clock-Hand Staff!
+  // 2. CHRONOS — Celestial Time-Lord (Astrolabe Mantle, Multi-Ring Clockwork Halo, Gilded Crown & Hourglass Staff!)
   if (opts.hasChronoClock) {
+    const frozen = Boolean(opts.chronosTimeStopActive);
     const cx = joints.chest.x - facing * 6 * scale;
-    const cy = joints.chest.y - 2 * scale;
-    const gearR = 30 * scale;
-    const rot = clock * (opts.chronosTimeStopActive ? 0.15 : 1.1);
+    const cy = joints.chest.y - 4 * scale;
+    const gearR = (frozen ? 38 : 34) * scale;
+    const rot = clock * (frozen ? 0.08 : 0.95);
+    const counterRot = -clock * (frozen ? 0.05 : 1.45);
+    const wave = Math.sin(clock * 4.5) * 4.5 * scale;
 
-    // Outer Gold Clock Ring & Inner Cyan Gear Ring
-    gl.circle(cx, cy, gearR).stroke({ width: 2.6 * scale, color: 0xfbbf24, alpha: 0.85 * alphaMult });
-    gl.circle(cx, cy, gearR * 0.68).stroke({ width: 1.8 * scale, color: 0x38bdf8, alpha: 0.78 * alphaMult });
-    // 8 Clockwork Gear Teeth rotating slowly
-    for (let t = 0; t < 8; t++) {
-      const a = rot + (t / 8) * Math.PI * 2;
-      gl.moveTo(cx + Math.cos(a) * gearR * 0.82, cy + Math.sin(a) * gearR * 0.82)
-        .lineTo(cx + Math.cos(a) * gearR * 1.2, cy + Math.sin(a) * gearR * 1.2)
-        .stroke({ width: 3.6 * scale, color: 0xfbbf24, alpha: 0.88 * alphaMult, cap: 'round' });
+    // Flowing Deep-Indigo & Royal-Gold Astrolabe Mantle behind Chronos
+    const mantlePts = [
+      joints.neck.x - facing * 6 * scale, joints.neck.y + 1 * scale,
+      joints.neck.x + facing * 6 * scale, joints.neck.y + 2 * scale,
+      joints.hip.x + facing * 8 * scale, joints.hip.y + 18 * scale,
+      joints.hip.x - facing * 12 * scale, joints.hip.y + 26 * scale + wave * 0.4,
+      joints.hip.x - facing * (26 + wave * 0.5) * scale, joints.hip.y + 20 * scale,
+      joints.hip.x - facing * (34 - wave * 0.35) * scale, joints.hip.y + 8 * scale,
+      joints.chest.x - facing * 14 * scale, joints.chest.y + 2 * scale,
+    ];
+    bd.poly(mantlePts).fill({ color: 0x0f172a, alpha: 0.95 * alphaMult });
+    gl.poly(mantlePts).stroke({ width: 2.0 * scale, color: 0xfbbf24, alpha: 0.92 * alphaMult, join: 'round' });
+    // High gilded mantle collar
+    gl.moveTo(joints.neck.x - facing * 10 * scale, joints.neck.y - 2 * scale)
+      .lineTo(joints.neck.x + facing * 2 * scale, joints.neck.y + 4 * scale)
+      .lineTo(joints.neck.x + facing * 10 * scale, joints.neck.y - 1 * scale)
+      .stroke({ width: 2.8 * scale, color: 0xfde047, alpha: 0.95 * alphaMult, join: 'round' });
+
+    // Multi-Ring Celestial Clockwork Halo behind back
+    gl.circle(cx, cy, gearR).fill({ color: 0x0c4a6e, alpha: (frozen ? 0.16 : 0.08) * alphaMult });
+    gl.circle(cx, cy, gearR).stroke({ width: 2.6 * scale, color: 0xfbbf24, alpha: 0.9 * alphaMult });
+    gl.circle(cx, cy, gearR * 0.82).stroke({ width: 1.4 * scale, color: 0xfef08a, alpha: 0.65 * alphaMult });
+    gl.circle(cx, cy, gearR * 0.62).stroke({ width: 1.8 * scale, color: 0x38bdf8, alpha: 0.86 * alphaMult });
+    // 12 precision clock ticks (cardinals emphasized)
+    for (let t = 0; t < 12; t++) {
+      const a = rot + (t / 12) * Math.PI * 2;
+      const major = t % 3 === 0;
+      gl.moveTo(cx + Math.cos(a) * gearR * (major ? 0.72 : 0.86), cy + Math.sin(a) * gearR * (major ? 0.72 : 0.86))
+        .lineTo(cx + Math.cos(a) * gearR * (major ? 1.24 : 1.08), cy + Math.sin(a) * gearR * (major ? 1.24 : 1.08))
+        .stroke({ width: (major ? 3.2 : 1.7) * scale, color: major ? 0xfde047 : 0xfbbf24, alpha: 0.9 * alphaMult, cap: 'round' });
     }
-    // Rotating clock hands inside back halo
+    // 3 Orbiting Cyan Chrono-Rune Shards around outer halo
+    for (let r = 0; r < 3; r++) {
+      const a = counterRot + (r * Math.PI * 2) / 3;
+      const rx = cx + Math.cos(a) * (gearR * 1.18);
+      const ry = cy + Math.sin(a) * (gearR * 1.18);
+      gl.poly([rx, ry - 4.2 * scale, rx + 2.8 * scale, ry, rx, ry + 4.2 * scale, rx - 2.8 * scale, ry])
+        .fill({ color: r === 0 ? 0xfef08a : 0x38bdf8, alpha: 0.95 * alphaMult });
+    }
+    // Twin ornate clock hands inside halo
     gl.moveTo(cx, cy)
-      .lineTo(cx + Math.cos(rot * 2.2) * gearR * 0.75, cy + Math.sin(rot * 2.2) * gearR * 0.75)
-      .stroke({ width: 2.2 * scale, color: 0xfef9c3, alpha: 0.92 * alphaMult, cap: 'round' });
+      .lineTo(cx + Math.cos(rot * 2.2) * gearR * 0.74, cy + Math.sin(rot * 2.2) * gearR * 0.74)
+      .stroke({ width: 2.2 * scale, color: 0xfef9c3, alpha: 0.96 * alphaMult, cap: 'round' });
+    gl.moveTo(cx, cy)
+      .lineTo(cx + Math.cos(counterRot * 0.6) * gearR * 0.48, cy + Math.sin(counterRot * 0.6) * gearR * 0.48)
+      .stroke({ width: 2.8 * scale, color: 0x38bdf8, alpha: 0.94 * alphaMult, cap: 'round' });
 
-    // Hourglass / Clock-Hand Staff held in Right Hand!
+    // Gilded Time-Lord Crown / Brow Crest
+    const hx = joints.head.x;
+    const hy = joints.head.y;
+    bd.poly([
+      hx - 11 * scale, hy - headR * 0.62,
+      hx - 6 * scale, hy - headR * 1.38,
+      hx, hy - headR * 0.95,
+      hx + 6 * scale, hy - headR * 1.52,
+      hx + 11 * scale, hy - headR * 0.62,
+    ]).fill({ color: 0x1e293b, alpha: 0.96 * alphaMult })
+      .stroke({ width: 1.6 * scale, color: 0xfbbf24, alpha: 0.96 * alphaMult, join: 'round' });
+    gl.circle(hx + facing * 2 * scale, hy - headR * 1.05, 2.2 * scale).fill({ color: 0x38bdf8, alpha: 0.98 * alphaMult });
+
+    // Detailed Twin-Bulb Aethelgard Hourglass Staff held in Right Hand!
     const h = joints.handR;
     const el = joints.elbowR;
     const ang = Math.atan2(h.y - el.y, h.x - el.x);
@@ -156,24 +274,44 @@ export function renderWave2HeroVisuals(
     const nx = -dy;
     const ny = dx;
 
-    const tailX = h.x - dx * 32 * scale;
-    const tailY = h.y - dy * 32 * scale;
+    const tailX = h.x - dx * 38 * scale;
+    const tailY = h.y - dy * 38 * scale;
     const topX = h.x + dx * 48 * scale;
     const topY = h.y + dy * 48 * scale;
-    bd.moveTo(tailX, tailY).lineTo(topX, topY).stroke({ width: 4.4 * scale, color: 0x1e293b, alpha: 0.98 * alphaMult, cap: 'round' });
-    gl.moveTo(tailX, tailY).lineTo(topX, topY).stroke({ width: 2.0 * scale, color: 0xfbbf24, alpha: 0.92 * alphaMult, cap: 'round' });
-
-    // Glowing Hourglass / Chrono Ring Tip!
-    const orbX = topX + dx * 10 * scale;
-    const orbY = topY + dy * 10 * scale;
-    gl.circle(orbX, orbY, 10 * scale).stroke({ width: 2.4 * scale, color: 0xfbbf24, alpha: 0.95 * alphaMult });
+    bd.moveTo(tailX, tailY).lineTo(topX, topY)
+      .stroke({ width: 4.8 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
+    gl.moveTo(tailX, tailY).lineTo(topX, topY)
+      .stroke({ width: 2.0 * scale, color: 0xfbbf24, alpha: 0.95 * alphaMult, cap: 'round' });
+    // Bottom brass counterbalance finial spike
     gl.poly([
-      orbX - nx * 5 * scale - dx * 6 * scale, orbY - ny * 5 * scale - dy * 6 * scale,
-      orbX + nx * 5 * scale - dx * 6 * scale, orbY + ny * 5 * scale - dy * 6 * scale,
+      tailX - dx * 8 * scale, tailY - dy * 8 * scale,
+      tailX + nx * 4 * scale, tailY + ny * 4 * scale,
+      tailX - nx * 4 * scale, tailY - ny * 4 * scale,
+    ]).fill({ color: 0xfbbf24, alpha: 0.92 * alphaMult });
+
+    // Filigree Astrolabe Frame + Glowing Twin-Bulb Hourglass Head
+    const orbX = topX + dx * 12 * scale;
+    const orbY = topY + dy * 12 * scale;
+    gl.circle(orbX, orbY, 13.5 * scale).stroke({ width: 2.2 * scale, color: 0xfbbf24, alpha: 0.95 * alphaMult });
+    gl.circle(orbX, orbY, 10 * scale).stroke({ width: 1.2 * scale, color: 0x38bdf8, alpha: 0.78 * alphaMult });
+    // Hourglass twin bulbs
+    gl.poly([
+      orbX - nx * 6 * scale - dx * 7.5 * scale, orbY - ny * 6 * scale - dy * 7.5 * scale,
+      orbX + nx * 6 * scale - dx * 7.5 * scale, orbY + ny * 6 * scale - dy * 7.5 * scale,
       orbX, orbY,
-      orbX - nx * 5 * scale + dx * 6 * scale, orbY - ny * 5 * scale + dy * 6 * scale,
-      orbX + nx * 5 * scale + dx * 6 * scale, orbY + ny * 5 * scale + dy * 6 * scale,
-    ]).fill({ color: 0x38bdf8, alpha: 0.88 * alphaMult });
+      orbX - nx * 6 * scale + dx * 7.5 * scale, orbY - ny * 6 * scale + dy * 7.5 * scale,
+      orbX + nx * 6 * scale + dx * 7.5 * scale, orbY + ny * 6 * scale + dy * 7.5 * scale,
+    ]).fill({ color: 0x38bdf8, alpha: 0.9 * alphaMult });
+    // Golden time-sand glow core in waist
+    gl.circle(orbX, orbY, 2.8 * scale).fill({ color: 0xfef08a, alpha: 0.98 * alphaMult });
+    // Gold end caps of hourglass
+    for (const sgn of [-1, 1]) {
+      const capX = orbX + dx * 7.8 * sgn * scale;
+      const capY = orbY + dy * 7.8 * sgn * scale;
+      gl.moveTo(capX - nx * 7.5 * scale, capY - ny * 7.5 * scale)
+        .lineTo(capX + nx * 7.5 * scale, capY + ny * 7.5 * scale)
+        .stroke({ width: 2.4 * scale, color: 0xfde047, alpha: 0.96 * alphaMult, cap: 'round' });
+    }
   }
 
   // 3. NAGOZAE — Shinobi Face Mask, Flowing Shadow-Ribbon Scarf & Umbral Tanto + Kunai!

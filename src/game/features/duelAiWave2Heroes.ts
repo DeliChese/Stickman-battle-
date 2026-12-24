@@ -89,7 +89,7 @@ export class DuelAiWave2HeroesExtension {
       setStatus('E: TUYỆT PHẢN IAIDO!', 0.9);
       this.kenseiParryTimer = this.kenseiDomainTimer > 0 ? 0.4 : 0.28;
       ctx.setAiState('kenseiParryE', 0.42, 0.34);
-      ctx.spawnAuraRing(ai.x, ai.y - 50, 0xdc2626, 95);
+      ctx.spawnAuraRing(ai.x, ai.y - 50, 0x38bdf8, 95);
       // Launch counter wave if player is nearby/attacking!
       if (Math.abs(player.x - ai.x) <= 220) {
         this.waves.push({
@@ -97,7 +97,7 @@ export class DuelAiWave2HeroesExtension {
           y: ai.y - 52,
           vx: dir * 1080,
           facing: dir,
-          color: 0xdc2626,
+          color: 0x38bdf8,
           damage: 28,
           life: 0.4,
           hit: false,
@@ -261,7 +261,7 @@ export class DuelAiWave2HeroesExtension {
       if (this.kenseiDomainTimer > 0) return;
       this.kenseiDomainTimer = KENSEI_Q.domainDuration;
       ctx.setAiState('kenseiSkillQ', KENSEI_Q.castDuration);
-      ctx.spawnAuraRing(ai.x, ai.y - 50, 0xdc2626, 220);
+      ctx.spawnAuraRing(ai.x, ai.y - 50, 0x6366f1, 220);
       ctx.playBurst();
       this.waves.push({
         x: ai.x + dir * 40,

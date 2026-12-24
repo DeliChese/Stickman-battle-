@@ -77,7 +77,7 @@ Mỗi trong 5 Map kinh điển có bố cục địa hình riêng sinh theo seed
 
 - Địa Mạch Phá của Aodawa dùng biên dạng từng cột đá trong `heroes/aodawa.ts` để vẽ mặt sàn, chặn lướt, chặn đường dịch chuyển và cho phép đáp lên đỉnh cột. Trên Tháp Hư Không, các cột nhô từ mặt những tảng đá có sẵn. Các cột giữ nguyên trong lượt dựng và bắt đầu đếm thời gian sụp (`6s`) sau khi lượt dựng kết thúc. PvP LAN đồng bộ tọa độ, chỉ số hình dạng, tuổi và thời gian tồn tại của từng cột.
 - Moutte dùng `heroes/moutte.ts` để lưu vệt điện, giáp điện và trạng thái ngắm Q (`aimTime = 5s`, tự tan biến nếu không khóa mục tiêu và hồi nửa CD Q). Lôi Bộ (`blink = 750` / `15m`, CD `7.2s`, `ePower = 2.9`) kiểm tra đường lao một lần để tính cú trúng trực tiếp, rồi kiểm tra vùng điện rộng hơn để tính từng nhịp giật nhẹ. Engine giữ ID mục tiêu đã ghim khi Sư Điểu (`qPower = 3.4`) đuổi theo. PvP LAN đồng bộ hành trình, điểm nổ và thời gian làm chậm.
-- Trong Q của Chronos (`1.5s`), các đối thủ và đạn của họ dừng cập nhật. PvP LAN áp dụng trạng thái đóng băng theo thứ tự input của máy chủ, kể cả khi hai bên bấm chiêu trong cùng một bước.
+- Trong Q của Chronos (`1.9s`), các đối thủ và đạn của họ dừng cập nhật. PvP LAN áp dụng trạng thái đóng băng theo thứ tự input của máy chủ, kể cả khi hai bên bấm chiêu trong cùng một bước.
 - Veldris chỉ đưa tia vệ tinh vào hàng chờ sau khi E trúng địch. Q tiêu một lượt ghim và tia chỉ kiểm tra đúng ID đã ghim; Siêu Tiễn ngang vẫn đi theo hướng ngắm.
 - Máy khách LAN gom cập nhật con trỏ liên tiếp theo khung hình, gửi phím và thao tác bấm ngay khi nhận. Khung bù mạng đi qua đủ các bước chiến đấu với giới hạn số bước mỗi lần vẽ và độ phân giải thích ứng theo thời gian khung hình.
 

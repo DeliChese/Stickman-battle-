@@ -3,7 +3,7 @@ import { Vec2 } from '../types';
 import { projectileHitsFighter } from '../features/hurtboxes';
 
 const HISTORY_SECONDS = 3.5;
-export const CHRONOS_TIME_STOP_SECONDS = 1.5;
+export const CHRONOS_TIME_STOP_SECONDS = 1.9;
 const BOSS_MARK_SCALE = 0.7;
 
 export interface ChronosEnemyTarget {
@@ -372,21 +372,31 @@ export class ChronosController {
       const fade = Math.min(1, this.timeStopTimer * 2.2);
       const cx = ctx.playerX;
       const cy = ctx.groundY - 190;
-      // Giant translucent clock dial in background
-      g.circle(cx, cy, 260).stroke({ width: 4, color: 0xfbbf24, alpha: 0.32 * fade });
-      g.circle(cx, cy, 225).stroke({ width: 2, color: 0x38bdf8, alpha: 0.36 * fade });
+      // Giant translucent celestial astrolabe clock dial in background
+      g.circle(cx, cy, 276).stroke({ width: 2.0, color: 0xfde047, alpha: 0.24 * fade });
+      g.circle(cx, cy, 260).stroke({ width: 4.5, color: 0xfbbf24, alpha: 0.36 * fade });
+      g.circle(cx, cy, 225).stroke({ width: 2.2, color: 0x38bdf8, alpha: 0.42 * fade });
+      g.circle(cx, cy, 178).stroke({ width: 1.5, color: 0xfef08a, alpha: 0.26 * fade });
       for (let h = 0; h < 12; h++) {
         const ang = (h / 12) * Math.PI * 2;
-        g.moveTo(cx + Math.cos(ang) * 212, cy + Math.sin(ang) * 212)
-          .lineTo(cx + Math.cos(ang) * 246, cy + Math.sin(ang) * 246)
-          .stroke({ width: h % 3 === 0 ? 4.5 : 2.2, color: 0xfbbf24, alpha: 0.45 * fade, cap: 'round' });
+        const cardinal = h % 3 === 0;
+        g.moveTo(cx + Math.cos(ang) * (cardinal ? 196 : 214), cy + Math.sin(ang) * (cardinal ? 196 : 214))
+          .lineTo(cx + Math.cos(ang) * (cardinal ? 256 : 246), cy + Math.sin(ang) * (cardinal ? 256 : 246))
+          .stroke({ width: cardinal ? 5 : 2.2, color: cardinal ? 0xfde047 : 0xfbbf24, alpha: (cardinal ? 0.52 : 0.4) * fade, cap: 'round' });
       }
-      // Frozen clock hands
+      // Sweeping stasis crescent arcs
+      for (let k = 0; k < 3; k++) {
+        const a0 = ctx.clock * 0.25 + (k * Math.PI * 2) / 3;
+        g.arc(cx, cy, 242, a0, a0 + 0.62)
+          .stroke({ width: 3.2, color: 0x38bdf8, alpha: 0.38 * fade, cap: 'round' });
+      }
+      // Slowed clock hands sweeping across the 1.9s stasis window
       const handAng = -Math.PI * 0.5 + (CHRONOS_TIME_STOP_SECONDS - this.timeStopTimer) * 0.15;
-      g.moveTo(cx, cy).lineTo(cx + Math.cos(handAng) * 185, cy + Math.sin(handAng) * 185)
-        .stroke({ width: 5, color: 0xfef08a, alpha: 0.5 * fade, cap: 'round' });
-      g.moveTo(cx, cy).lineTo(cx + Math.cos(handAng * 0.25) * 120, cy + Math.sin(handAng * 0.25) * 120)
-        .stroke({ width: 6.5, color: 0x38bdf8, alpha: 0.55 * fade, cap: 'round' });
+      g.moveTo(cx, cy).lineTo(cx + Math.cos(handAng) * 190, cy + Math.sin(handAng) * 190)
+        .stroke({ width: 5, color: 0xfef08a, alpha: 0.56 * fade, cap: 'round' });
+      g.moveTo(cx, cy).lineTo(cx + Math.cos(handAng * 0.25) * 124, cy + Math.sin(handAng * 0.25) * 124)
+        .stroke({ width: 6.5, color: 0x38bdf8, alpha: 0.58 * fade, cap: 'round' });
+      g.circle(cx, cy, 9).fill({ color: 0xfde047, alpha: 0.58 * fade });
     }
 
     // 2. Passive 3.5s Time Ghost (Bóng Đồng Hồ) showing exact E Rewind destination!

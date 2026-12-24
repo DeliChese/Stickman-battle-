@@ -408,21 +408,6 @@ export function ShopGachaOverlay({
                   {GENERAL_GACHA_EMERALD_DROPS.map((d) => `${d.amount}◆ (${d.ratePct}%)`).join(' · ')}
                   <span style={{ color: '#94a3b8' }}> · Mảnh rơi 1–5 (nhiều mảnh tỷ lệ càng thấp)</span>
                 </div>
-                <div className="gacha-emerald-inline font-display" style={{ marginTop: 4 }}>
-                  <span style={{ color: '#22d3ee', fontWeight: 700 }}>★ Hiếm đặc biệt — Enader (SS):</span>{' '}
-                  <span style={{ color: '#bae6fd' }}>
-                    Tướng {getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'hero').toFixed(4)}% · Mảnh{' '}
-                    {getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'shards').toFixed(3)}% (hiếm hơn 4× so với SS thường)
-                  </span>
-                </div>
-                <div className="gacha-emerald-inline font-display" style={{ marginTop: 4 }}>
-                  <span style={{ color: '#10b981', fontWeight: 700 }}>✦ Trợ Thủ Độc Quyền (Không bán Shop):</span>{' '}
-                  <span style={{ color: '#a7f3d0' }}>
-                    MS-Capetank [S+] {getHeroEffectivePullRatePct(CHARACTER_LIST, 'mscapetank', 'hero').toFixed(3)}% ·
-                    Pilera [A] {getHeroEffectivePullRatePct(CHARACTER_LIST, 'pilera', 'hero').toFixed(3)}% (tặng chắc chắn khi hạ Boss Map 6–8) ·
-                    Lortencha [A] {getHeroEffectivePullRatePct(CHARACTER_LIST, 'lortencha', 'hero').toFixed(3)}%
-                  </span>
-                </div>
 
                 {/* >= S Full Hero Pity */}
                 <div className="pity-row" style={{ marginTop: 10 }}>

@@ -200,9 +200,9 @@ export class KenseiController {
     ctx.playParryClang();
     ctx.playVacuumSlash(true);
     ctx.addShake(18);
-    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 50, 0xdc2626, 150);
-    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 50, 0xf8fafc, 105);
-    ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 126, 'TUYỆT PHẢN! RESET E • +22 NL', 0xfef08a, 20);
+    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 50, 0x38bdf8, 150);
+    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 50, 0xc4b5fd, 108);
+    ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 126, 'TUYỆT PHẢN! RESET E • +22 NL', 0xe0f2fe, 20);
     ctx.pushEvent('TUYỆT PHẢN THÀNH CÔNG — SÓNG CHÂN KHÔNG & RESET HỒI CHIÊU E!');
 
     // Launch massive Vacuum Counter Slash Wave!
@@ -220,26 +220,26 @@ export class KenseiController {
       hitIds: new Set(),
     });
 
-    // Dramatic crimson-silver cross-slash VFX
+    // Dramatic abyssal-moonlight cross-slash VFX
     this.slashes.push({
       x1: ctx.playerX - dir * 60,
       y1: ctx.playerY - 22,
       x2: ctx.playerX + dir * 240,
       y2: ctx.playerY - 82,
-      life: 0.32,
-      maxLife: 0.32,
-      width: 14,
-      color: 0xdc2626,
+      life: 0.34,
+      maxLife: 0.34,
+      width: 15,
+      color: 0x6366f1,
     });
     this.slashes.push({
       x1: ctx.playerX - dir * 50,
       y1: ctx.playerY - 26,
       x2: ctx.playerX + dir * 245,
       y2: ctx.playerY - 80,
-      life: 0.26,
-      maxLife: 0.26,
-      width: 5,
-      color: 0xffffff,
+      life: 0.28,
+      maxLife: 0.28,
+      width: 5.5,
+      color: 0xf0f9ff,
     });
 
     return true;
@@ -274,10 +274,10 @@ export class KenseiController {
     this.qiTimer = 7.0;
     ctx.playDomainOpen();
     ctx.addShake(16);
-    ctx.triggerScreenFlash(0xdc2626, 0.22);
-    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 48, 0xe2e8f0, 260);
-    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 48, 0xdc2626, 195);
-    ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 134, 'KIẾM VỰC ÁNH TRĂNG (4.5s)!', 0xf8fafc, 22);
+    ctx.triggerScreenFlash(0x312e81, 0.22);
+    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 48, 0x7dd3fc, 265);
+    ctx.spawnAuraRing(ctx.playerX, ctx.playerY - 48, 0x6366f1, 195);
+    ctx.spawnFloatingText(ctx.playerX, ctx.playerY - 134, 'KIẾM VỰC ÁNH TRĂNG (4.5s)!', 0xe0f2fe, 22);
     ctx.pushEvent('Q: NHẤT KIẾM ĐOẠT THỜI — KIẾM VỰC 4.5s (PARRY 0.4s • ẢO ẢNH PHẢN KIẾM)!');
   }
 
@@ -289,32 +289,42 @@ export class KenseiController {
     const cleaveDmg = Math.round(78 * ctx.damageMult);
 
     ctx.playVacuumSlash(true);
-    ctx.triggerScreenFlash(0xf8fafc, 0.38);
+    ctx.triggerScreenFlash(0xe0f2fe, 0.34);
     ctx.addShake(24);
-    ctx.spawnAuraRing(cx, cy, 0xdc2626, 280);
-    ctx.spawnFloatingText(cx, cy - 88, 'CHÉM ĐỨT KHÔNG GIAN!', 0xfef08a, 24);
+    ctx.spawnAuraRing(cx, cy, 0x6366f1, 290);
+    ctx.spawnFloatingText(cx, cy - 88, 'CHÉM ĐỨT KHÔNG GIAN!', 0xe0f2fe, 24);
     ctx.pushEvent('NHẤT KIẾM ĐOẠT THỜI — CHÉM ĐỨT KHÔNG GIAN DIỆN RỘNG!');
 
-    // Massive horizontal dimension rift cut lines
+    // Massive horizontal abyssal-moonlight dimension rift cut lines
     this.slashes.push({
       x1: cx - cleaveRange,
       y1: cy + 28,
       x2: cx + cleaveRange,
       y2: cy - 38,
-      life: 0.55,
-      maxLife: 0.55,
-      width: 24,
-      color: 0xdc2626,
+      life: 0.56,
+      maxLife: 0.56,
+      width: 26,
+      color: 0x4338ca,
     });
     this.slashes.push({
       x1: cx - cleaveRange,
       y1: cy + 28,
       x2: cx + cleaveRange,
       y2: cy - 38,
-      life: 0.48,
-      maxLife: 0.48,
-      width: 8,
-      color: 0xffffff,
+      life: 0.5,
+      maxLife: 0.5,
+      width: 11,
+      color: 0x38bdf8,
+    });
+    this.slashes.push({
+      x1: cx - cleaveRange,
+      y1: cy + 28,
+      x2: cx + cleaveRange,
+      y2: cy - 38,
+      life: 0.44,
+      maxLife: 0.44,
+      width: 5,
+      color: 0xf0f9ff,
     });
 
     for (const e of ctx.enemies) {
@@ -394,7 +404,7 @@ export class KenseiController {
           if (w.isCounter && e.isBoss) {
             ctx.slowBoss(e.id, 2.0, 0.75);
           }
-          ctx.spawnAuraRing(e.x, e.y - 48, w.isCounter ? 0xdc2626 : 0xe2e8f0, w.isCounter ? 110 : 72);
+          ctx.spawnAuraRing(e.x, e.y - 48, w.isCounter ? 0x6366f1 : 0x7dd3fc, w.isCounter ? 112 : 74);
         }
       }
       if (w.life <= 0 || w.x < ctx.arenaLeft - 80 || w.x > ctx.arenaRight + 80) {
@@ -415,18 +425,33 @@ export class KenseiController {
     const g = this.gfx;
     g.clear();
 
-    // 1. Q Moonlit Sword Domain backdrop halo & ground sigil
+    // 1. Q Abyssal Moonlight Sword Domain (Crescent Moon disc + concentric lunar sigil)
     if (this.domainTimer > 0) {
       const fade = Math.min(1, this.domainTimer * 1.8);
-      const pulse = 0.85 + Math.sin(ctx.clock * 8) * 0.15;
+      const pulse = 0.88 + Math.sin(ctx.clock * 6.5) * 0.12;
       const mx = this.domainCenterX;
       const my = ctx.groundY - 220;
-      // Pale crimson-silver moon disc high behind Kensei
-      g.circle(mx, my, 128 * pulse).fill({ color: 0xe2e8f0, alpha: 0.1 * fade });
-      g.circle(mx, my, 128 * pulse).stroke({ width: 3.5, color: 0xdc2626, alpha: 0.45 * fade });
-      // Ground domain boundary ellipse
-      g.ellipse(ctx.playerX, ctx.groundY - 6, 420, 24).stroke({ width: 3, color: 0xdc2626, alpha: 0.55 * fade });
-      g.ellipse(ctx.playerX, ctx.groundY - 6, 360, 18).stroke({ width: 1.5, color: 0xf8fafc, alpha: 0.45 * fade });
+      const mr = 132 * pulse;
+      // Abyssal indigo moonlight glow + sharp silver crescent moon arc
+      g.circle(mx, my, mr * 1.12).fill({ color: 0x312e81, alpha: 0.18 * fade });
+      g.circle(mx, my, mr).stroke({ width: 2.2, color: 0x6366f1, alpha: 0.44 * fade });
+      g.arc(mx, my, mr * 0.92, -Math.PI * 0.72, Math.PI * 0.78)
+        .stroke({ width: 10, color: 0x38bdf8, alpha: 0.46 * fade, cap: 'round' });
+      g.arc(mx, my, mr * 0.92, -Math.PI * 0.7, Math.PI * 0.76)
+        .stroke({ width: 3.6, color: 0xf0f9ff, alpha: 0.88 * fade, cap: 'round' });
+      // Subtle drifting moonlit motes inside domain
+      for (let i = 0; i < 6; i++) {
+        const ang = ctx.clock * 0.9 + (i * Math.PI * 2) / 6;
+        const px = ctx.playerX + Math.cos(ang) * (240 + (i % 2) * 110);
+        const py = ctx.groundY - 40 - ((ctx.clock * 32 + i * 55) % 190);
+        g.circle(px, py, 2.8 + (i % 2) * 1.2).fill({
+          color: i % 2 === 0 ? 0x7dd3fc : 0xc4b5fd,
+          alpha: 0.55 * fade,
+        });
+      }
+      // Ground domain boundary ellipses
+      g.ellipse(ctx.playerX, ctx.groundY - 6, 420, 24).stroke({ width: 3.2, color: 0x6366f1, alpha: 0.56 * fade });
+      g.ellipse(ctx.playerX, ctx.groundY - 6, 360, 18).stroke({ width: 1.8, color: 0x7dd3fc, alpha: 0.58 * fade });
     }
 
     // 2. Active Parry Guard Crescent Halo around Kensei
@@ -439,32 +464,36 @@ export class KenseiController {
       const end = d === 1 ? 1.25 : Math.PI + 1.25;
       g.moveTo(px + Math.cos(start) * r, py + Math.sin(start) * r)
         .arc(px, py, r, start, end)
-        .stroke({ width: 8, color: 0xdc2626, alpha: 0.55, cap: 'round' });
+        .stroke({ width: 9, color: 0x38bdf8, alpha: 0.58, cap: 'round' });
       g.moveTo(px + Math.cos(start) * r, py + Math.sin(start) * r)
         .arc(px, py, r, start, end)
-        .stroke({ width: 3.2, color: 0xffffff, alpha: 0.96, cap: 'round' });
+        .stroke({ width: 3.2, color: 0xf0f9ff, alpha: 0.98, cap: 'round' });
     }
 
-    // 3. Orbiting Kiếm Khí Crimson-Silver Orbs (0..3)
+    // 3. Orbiting Kiếm Khí Abyssal-Moonlight Orbs (0..3)
     for (let k = 0; k < this.qiStacks; k++) {
       const ang = ctx.clock * 4.5 + (k * Math.PI * 2) / Math.max(1, this.qiStacks);
       const ox = ctx.playerX + Math.cos(ang) * 40;
       const oy = ctx.playerY - 56 + Math.sin(ang) * 16;
-      g.circle(ox, oy, 7).fill({ color: 0xdc2626, alpha: 0.55 });
-      g.circle(ox, oy, 3.5).fill({ color: 0xf8fafc, alpha: 0.98 });
+      g.circle(ox, oy, 8).fill({ color: 0x6366f1, alpha: 0.45 });
+      g.circle(ox, oy, 5).fill({ color: 0x38bdf8, alpha: 0.72 });
+      g.circle(ox, oy, 2.8).fill({ color: 0xf0f9ff, alpha: 0.99 });
     }
 
-    // 4. Flying Vacuum Counter Waves & Q Phantom Blades
+    // 4. Flying Abyssal Moonlight Counter Waves & Q Phantom Blades
     for (const w of this.waves) {
       const a = Math.max(0, w.life / w.maxLife);
       const d = w.facing;
-      const h = w.isCounter ? 78 : 54;
-      g.moveTo(w.x - d * 22, w.y - h)
-        .quadraticCurveTo(w.x + d * 36, w.y, w.x - d * 22, w.y + h)
-        .stroke({ width: (w.isCounter ? 18 : 11) * a, color: 0xdc2626, alpha: 0.65 * a, cap: 'round' });
-      g.moveTo(w.x - d * 14, w.y - h * 0.88)
-        .quadraticCurveTo(w.x + d * 34, w.y, w.x - d * 14, w.y + h * 0.88)
-        .stroke({ width: (w.isCounter ? 6 : 3.5) * a, color: 0xffffff, alpha: 0.96 * a, cap: 'round' });
+      const h = w.isCounter ? 82 : 56;
+      g.moveTo(w.x - d * 24, w.y - h)
+        .quadraticCurveTo(w.x + d * 38, w.y, w.x - d * 24, w.y + h)
+        .stroke({ width: (w.isCounter ? 20 : 12) * a, color: 0x4338ca, alpha: 0.52 * a, cap: 'round' });
+      g.moveTo(w.x - d * 18, w.y - h * 0.94)
+        .quadraticCurveTo(w.x + d * 36, w.y, w.x - d * 18, w.y + h * 0.94)
+        .stroke({ width: (w.isCounter ? 12 : 7) * a, color: 0x38bdf8, alpha: 0.78 * a, cap: 'round' });
+      g.moveTo(w.x - d * 12, w.y - h * 0.86)
+        .quadraticCurveTo(w.x + d * 34, w.y, w.x - d * 12, w.y + h * 0.86)
+        .stroke({ width: (w.isCounter ? 4.8 : 2.8) * a, color: 0xf0f9ff, alpha: 0.98 * a, cap: 'round' });
     }
 
     // 5. Sharp Dimension / Counter Cut Lines

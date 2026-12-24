@@ -527,26 +527,29 @@ export class FighterRenderer {
 
     const headR = RIG_DIMS.headRadius * scale;
 
-    // 1. Wide Additive Neon Halo
-    strokeLimbs(gl, 18 * scale, 22 * scale, glowColor, 0.17 * alphaMult);
-    gl.circle(joints.head.x, joints.head.y, headR + 8 * scale).fill({
-      color: glowColor,
-      alpha: 0.18 * alphaMult,
-    });
+    const isTakayoGundam = Boolean(options.hasMechaGauntlets && options.takayoRobotActive);
+    if (!isTakayoGundam) {
+      // 1. Wide Additive Neon Halo
+      strokeLimbs(gl, 18 * scale, 22 * scale, glowColor, 0.17 * alphaMult);
+      gl.circle(joints.head.x, joints.head.y, headR + 8 * scale).fill({
+        color: glowColor,
+        alpha: 0.18 * alphaMult,
+      });
 
-    // 2. Crisp Neon Outline Rim
-    strokeLimbs(bd, 11.2 * scale, 14.5 * scale, outlineColor, 0.96 * alphaMult);
-    bd.circle(joints.head.x, joints.head.y, headR + 2.4 * scale).fill({
-      color: outlineColor,
-      alpha: 0.98 * alphaMult,
-    });
+      // 2. Crisp Neon Outline Rim
+      strokeLimbs(bd, 11.2 * scale, 14.5 * scale, outlineColor, 0.96 * alphaMult);
+      bd.circle(joints.head.x, joints.head.y, headR + 2.4 * scale).fill({
+        color: outlineColor,
+        alpha: 0.98 * alphaMult,
+      });
 
-    // 3. Material core
-    strokeLimbs(bd, 6.8 * scale, 9.6 * scale, coreColor, 0.96 * alphaMult);
-    bd.circle(joints.head.x, joints.head.y, headR - 0.5 * scale).fill({
-      color: coreColor,
-      alpha: 0.98 * alphaMult,
-    });
+      // 3. Material core
+      strokeLimbs(bd, 6.8 * scale, 9.6 * scale, coreColor, 0.96 * alphaMult);
+      bd.circle(joints.head.x, joints.head.y, headR - 0.5 * scale).fill({
+        color: coreColor,
+        alpha: 0.98 * alphaMult,
+      });
+    }
 
     // 3b. Ronin Do-Maru Samurai Armor (Scaled Cuirass, 2-tier Sode Pauldrons, Silk Sash + Tassets, Bracer & Hip Scabbard)
     if (options.hasLightArmor) {
@@ -713,7 +716,7 @@ export class FighterRenderer {
         aberrationActive: options.aberrationActive,
         scabbardEmpty: options.scabbardEmpty,
       });
-    } else {
+    } else if (!isTakayoGundam) {
       const eyeBaseX = joints.head.x + facing * headR * 0.36;
       const eyeBaseY = joints.head.y - headR * 0.1;
       gl.poly([

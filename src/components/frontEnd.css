@@ -866,7 +866,14 @@ main.account-entry {
   gap: 8px;
 }
 .shop-modal .gacha-roll-btn:last-child { background: var(--strike); color: #1b1209; }
-.shop-modal .gacha-roll-btn:disabled { opacity: .75; filter: saturate(.4); }
+.shop-modal .gacha-roll-btn:last-child .gold-amount { color: #1b1209; font-weight: 900; }
+.shop-modal .gacha-roll-btn:last-child .gold-coin { filter: drop-shadow(0 0 1px rgba(27, 18, 9, 0.72)); }
+.shop-modal .gacha-roll-btn.emerald-single { background: linear-gradient(135deg, #065f46, #059669); color: #ecfdf5; }
+.shop-modal .gacha-roll-btn.emerald-ten { background: linear-gradient(135deg, #047857, #10b981); color: #ffffff; }
+.shop-modal .gacha-roll-btn.emerald-single .gold-amount,
+.shop-modal .gacha-roll-btn.emerald-ten .gold-amount { color: #fef08a; font-weight: 800; }
+.shop-modal .gacha-roll-btn.emerald-ten .gold-coin { filter: none; }
+.shop-modal .gacha-roll-btn:disabled { opacity: .82; filter: saturate(.45); }
 .shop-modal .gacha-roll-btn:enabled:hover { filter: brightness(1.15); }
 
 
