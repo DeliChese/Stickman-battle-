@@ -435,9 +435,11 @@ export class KenseiController {
       // Abyssal indigo moonlight glow + sharp silver crescent moon arc
       g.circle(mx, my, mr * 1.12).fill({ color: 0x312e81, alpha: 0.18 * fade });
       g.circle(mx, my, mr).stroke({ width: 2.2, color: 0x6366f1, alpha: 0.44 * fade });
-      g.arc(mx, my, mr * 0.92, -Math.PI * 0.72, Math.PI * 0.78)
+      g.moveTo(mx + Math.cos(-Math.PI * 0.72) * mr * 0.92, my + Math.sin(-Math.PI * 0.72) * mr * 0.92)
+        .arc(mx, my, mr * 0.92, -Math.PI * 0.72, Math.PI * 0.78)
         .stroke({ width: 10, color: 0x38bdf8, alpha: 0.46 * fade, cap: 'round' });
-      g.arc(mx, my, mr * 0.92, -Math.PI * 0.7, Math.PI * 0.76)
+      g.moveTo(mx + Math.cos(-Math.PI * 0.7) * mr * 0.92, my + Math.sin(-Math.PI * 0.7) * mr * 0.92)
+        .arc(mx, my, mr * 0.92, -Math.PI * 0.7, Math.PI * 0.76)
         .stroke({ width: 3.6, color: 0xf0f9ff, alpha: 0.88 * fade, cap: 'round' });
       // Subtle drifting moonlit motes inside domain
       for (let i = 0; i < 6; i++) {

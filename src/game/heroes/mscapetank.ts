@@ -1108,7 +1108,8 @@ export class MsCapetankController {
       // Subtle reload progress arc right around the muzzle tip when chambering next shell
       if (this.reloadTimer > 0) {
         const frac = this.getCannonReloadRatio();
-        g.arc(mx, my, 12, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac)
+        g.moveTo(mx, my - 12)
+          .arc(mx, my, 12, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac)
           .stroke({ width: 2.6, color: 0xfef08a, alpha: 0.82 });
       }
       // Small crosshair dot at aimed point
@@ -1123,7 +1124,8 @@ export class MsCapetankController {
           .stroke({ width: 4, color: 0xef4444, alpha: 0.65 + warnPulse * 0.3 });
         // Arc countdown shrinking toward 0
         const startA = -Math.PI * 0.5;
-        g.arc(ownerX, ownerY - 62, 108, startA, startA + Math.PI * 2 * frac)
+        g.moveTo(ownerX, ownerY - 62 - 108)
+          .arc(ownerX, ownerY - 62, 108, startA, startA + Math.PI * 2 * frac)
           .stroke({ width: 5, color: 0xfef08a, alpha: 0.92 });
       }
 

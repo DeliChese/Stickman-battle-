@@ -72,9 +72,11 @@ export function renderWave2HeroVisuals(
     const moonY = joints.chest.y - 12 * scale + Math.sin(clock * 2.8) * 2.2 * scale;
     const moonR = (domain ? 21 : 16) * scale;
     gl.circle(moonX, moonY, moonR * 1.18).fill({ color: 0x312e81, alpha: (domain ? 0.24 : 0.14) * alphaMult });
-    gl.arc(moonX, moonY, moonR, -Math.PI * 0.72, Math.PI * 0.78)
+    gl.moveTo(moonX + Math.cos(-Math.PI * 0.72) * moonR, moonY + Math.sin(-Math.PI * 0.72) * moonR)
+      .arc(moonX, moonY, moonR, -Math.PI * 0.72, Math.PI * 0.78)
       .stroke({ width: (domain ? 3.8 : 2.8) * scale, color: 0x7dd3fc, alpha: (domain ? 0.92 : 0.74) * alphaMult, cap: 'round' });
-    gl.arc(moonX + facing * 1.8 * scale, moonY, moonR * 0.88, -Math.PI * 0.65, Math.PI * 0.7)
+    gl.moveTo(moonX + facing * 1.8 * scale + Math.cos(-Math.PI * 0.65) * moonR * 0.88, moonY + Math.sin(-Math.PI * 0.65) * moonR * 0.88)
+      .arc(moonX + facing * 1.8 * scale, moonY, moonR * 0.88, -Math.PI * 0.65, Math.PI * 0.7)
       .stroke({ width: 1.4 * scale, color: 0xf0f9ff, alpha: 0.88 * alphaMult, cap: 'round' });
 
     // Layered Abyssal-Indigo Sleeveless Haori & Flowing Moon-Trim Sash Ribbons
@@ -147,7 +149,8 @@ export function renderWave2HeroVisuals(
     // Silver crescent moon crest perched on the front slope of the kasa hat
     const crX = hx + facing * 7.5 * scale;
     const crY = brimY - 4.5 * scale;
-    gl.arc(crX, crY, 4.2 * scale, -Math.PI * 0.75, Math.PI * 0.75)
+    gl.moveTo(crX + Math.cos(-Math.PI * 0.75) * 4.2 * scale, crY + Math.sin(-Math.PI * 0.75) * 4.2 * scale)
+      .arc(crX, crY, 4.2 * scale, -Math.PI * 0.75, Math.PI * 0.75)
       .stroke({ width: 1.9 * scale, color: 0xf0f9ff, alpha: 0.98 * alphaMult, cap: 'round' });
 
     // Drifting abyssal moonlight star motes

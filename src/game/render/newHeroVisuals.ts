@@ -315,7 +315,8 @@ export function renderNewHeroVisuals(
         const arcR = 12 * scale;
         gl.circle(tipX, tipY, arcR).stroke({ width: 2.0 * scale, color: 0x450a0a, alpha: 0.58 * alphaMult });
         const endA = -Math.PI * 0.5 + Math.PI * 2 * fuseProg;
-        gl.arc(tipX, tipY, arcR, -Math.PI * 0.5, endA)
+        gl.moveTo(tipX, tipY - arcR)
+          .arc(tipX, tipY, arcR, -Math.PI * 0.5, endA)
           .stroke({ width: 2.8 * scale, color: 0xfacc15, alpha: 0.96 * alphaMult });
         const sx = tipX + Math.cos(endA) * arcR;
         const sy = tipY + Math.sin(endA) * arcR;
