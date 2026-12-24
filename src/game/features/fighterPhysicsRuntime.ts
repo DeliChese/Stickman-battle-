@@ -83,6 +83,8 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     f.combatResolveTimer = Math.max(0, f.combatResolveTimer! - dt);
   }
   if (f.legendaryCooldown) f.legendaryCooldown = Math.max(0, f.legendaryCooldown - dt);
+  if (f.eclipsePinTimer) f.eclipsePinTimer = Math.max(0, f.eclipsePinTimer - dt);
+  if (f.astralBlazeTimer) f.astralBlazeTimer = Math.max(0, f.astralBlazeTimer - dt);
   if ((f.combatResolveCooldown ?? 0) > 0) f.combatResolveCooldown = Math.max(0, f.combatResolveCooldown! - dt);
   f.animClock += dt;
   f.stateTime += ['hit', 'knockback', 'impaled', 'grabbed', 'thrown'].includes(f.state) ? controlDt : dt;
@@ -249,7 +251,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   let onPlatform = eng.terrain.isStandingOnPlatform(f.x, f.y, activeDropTimer, fighterIdStr);
   const floorY = eng.aodawaFloorY(f.x);
   let onGround = (!voidMode && f.y >= floorY - 0.5 && f.vy >= 0) || onPlatform;
-  if (f === eng.player && isLegendaryHeroId(f.stance)) stepLegendaryCast(eng, f, onGround);
+  if (f === eng.player && isLegendaryHeroId(f.stance)) stepLegendaryCast(eng, f, onGround, dt);
   if (!voidMode && f.y > floorY && f.vy >= 0) f.y = floorY;
 
   // Player Coyote Time & Jump Buffer (all maps!)

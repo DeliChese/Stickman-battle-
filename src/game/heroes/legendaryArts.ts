@@ -7,22 +7,22 @@ export const LEGENDARY_KITS = {
   ruanguang: {
     icon: 'shield',
     name: 'NHẬT CHẤN',
-    detail: 'Dậm kích, phá 60 điểm Giáp Thế trong bán kính 3 m.',
+    detail: 'Dậm kích bùng nổ Hỏa Dương 3,9 m, phá 85 Giáp Thế, gây Choáng 1,35s & thiêu đốt.',
   },
   onukatome: {
     icon: 'crosshair',
     name: 'XUYÊN NGUYỆT',
-    detail: 'Bắn xuyên 12 m theo hướng ngắm. Chí mạng từ 6 m.',
+    detail: 'Giương cung bắn xuyên 19,6 m cực mạnh (Chí mạng từ 5 m), gắn Ghim Nhật Thực & Đóng Băng 1,55s.',
   },
   shurunji: {
     icon: 'sword',
     name: 'ẢNH TRẢM',
-    detail: 'Lướt chém 4 m. Tăng 25% sát thương lên mục tiêu còn tối đa 45% máu.',
+    detail: 'Lướt chém đoạn không 6 m (+25% ST kết liễu ≤45% HP) và ẩn mình Tàng Hình 2,8s trên PvE & PvP.',
   },
   mogolle: {
     icon: 'sparkle',
-    name: 'HẤP TINH',
-    detail: 'Gom địch trong bán kính 2,6 m quanh điểm ngắm cách tối đa 7 m. Trùm chỉ bị làm chậm.',
+    name: 'HẤP TINH THIÊN HỎA',
+    detail: 'Gom địch trong bán kính 3,7 m quanh điểm ngắm 9,6 m, nổ bùng Hỏa Tinh gây Choáng 1,25s & thiêu đốt.',
   },
 } as const satisfies Record<LegendaryHeroId, {
   icon: SkillExtraIcon;
@@ -48,13 +48,13 @@ export function aimArt(id: LegendaryHeroId, x: number, y: number, facing: number
   const distance = Math.hypot(dx, dy);
   const ux = distance ? dx / distance : facing;
   const uy = distance ? dy / distance : 0;
-  if (id === 'onukatome') return { id, x, y, endX: x + ux * 600, endY: y + uy * 600, radius: 30 };
-  if (id === 'shurunji') return { id, x, y, endX: clampX(x + facing * 200), endY: y, radius: 52 };
+  if (id === 'onukatome') return { id, x, y, endX: x + ux * 980, endY: y + uy * 980, radius: 42 };
+  if (id === 'shurunji') return { id, x, y, endX: clampX(x + facing * 300), endY: y, radius: 74 };
   if (id === 'mogolle') {
-    x = clampX(x + ux * Math.min(350, distance));
-    y += uy * Math.min(350, distance);
+    x = clampX(x + ux * Math.min(480, distance));
+    y += uy * Math.min(480, distance);
   }
-  return { id, x, y, endX: x, endY: y, radius: id === 'mogolle' ? 130 : 150 };
+  return { id, x, y, endX: x, endY: y, radius: id === 'mogolle' ? 185 : 195 };
 }
 
 export function artHits(zone: ArtZone, x: number, y: number): boolean {

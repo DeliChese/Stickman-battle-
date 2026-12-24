@@ -261,6 +261,7 @@ export class DuelAiController {
   /** @internal */ juraenAttackSpeedTimer = 0;
   public chindSwordMode = false;
   public denraiStealthTimer = 0;
+  public shurunjiStealthTimer = 0;
 
   // Hero-specific buff & choreographed skill sequences
   private formSwitchTimer = 4.2;
@@ -381,6 +382,7 @@ export class DuelAiController {
     this.juraenDisarmTimer = 0;
     this.chindSwordMode = false;
     this.denraiStealthTimer = 0;
+    this.shurunjiStealthTimer = 0;
     this.formSwitchTimer = 3.8;
     this.alkoneRageTimer = 0;
     this.aetherShieldTimer = 0;
@@ -562,6 +564,7 @@ export class DuelAiController {
     if (this.roninResistTimer > 0) this.roninResistTimer = Math.max(0, this.roninResistTimer - dt);
     if (this.denraiGlintTimer > 0) this.denraiGlintTimer = Math.max(0, this.denraiGlintTimer - dt);
     if (this.denraiStealthTimer > 0) this.denraiStealthTimer = Math.max(0, this.denraiStealthTimer - dt);
+    if (this.shurunjiStealthTimer > 0) this.shurunjiStealthTimer = Math.max(0, this.shurunjiStealthTimer - dt);
     if (this.juraenDisarmTimer > 0) {
       this.juraenDisarmTimer = Math.max(0, this.juraenDisarmTimer - dt);
       if (this.juraenDisarmTimer <= 0) this.juraenHasLance = true;
@@ -684,36 +687,72 @@ export class DuelAiController {
       this.opponentId === 'aether' ||
       this.opponentId === 'huyiyang' ||
       this.opponentId === 'chronos' ||
+      this.opponentId === 'ruanguang' ||
+      this.opponentId === 'onukatome' ||
+      this.opponentId === 'mogolle' ||
       (this.opponentId === 'juraen' && this.juraenForm === 'cannon');
 
     const desiredRange = isRangedHero ? 360 : this.opponentId === 'gnyx' ? 220 : 94;
     const moveSpd = hero.stats.moveSpeed * DUEL_BOT_BALANCE.moveSpeed * (this.alkoneRageTimer > 0 ? 1.18 : 0.94) *
       (this.newHeroes.isTakayoRobot() ? TAKAYO_ROBOT_MOVE_MULT : 1) *
       (this.wave2Heroes.isKenseiDomain() ? KENSEI_DOMAIN_RUN_SPEED : 1) *
-      (this.denraiStealthTimer > 0 ? DENRAI_E.moveMultiplier : 1);
+      (this.denraiStealthTimer > 0 ? DENRAI_E.moveMultiplier : 1) *
+      (this.shurunjiStealthTimer > 0 ? 1.22 : 1);
 
     if (isRangedHero) {
+      const chaseThreshold =
+        this.opponentId === 'onukatome'
+          ? 640
+          : this.opponentId === 'mogolle' || this.opponentId === 'ruanguang'
+          ? 560
+          : this.opponentId === 'centone'
+          ? 385
+          : 480;
       if (dist < 190) {
         ctx.setAiPosition(ai.x, ai.y, -dirToPlayer * moveSpd * 0.95, ai.vy, dirToPlayer);
         if (ai.onGround && this.jumpCd <= 0 && Math.random() < dt * 2.2) {
           this.jumpCd = 2.0;
           ctx.setAiPosition(ai.x, ai.y, -dirToPlayer * moveSpd, -520, dirToPlayer);
         }
-      } else if (dist > (this.opponentId === 'centone' ? 385 : 480)) {
+      } else if (dist > chaseThreshold) {
         ctx.setAiPosition(ai.x, ai.y, dirToPlayer * moveSpd * 0.9, ai.vy, dirToPlayer);
       } else {
         ctx.setAiPosition(ai.x, ai.y, ai.vx * 0.82, ai.vy, dirToPlayer);
       }
 
+      const maxShotDist =
+        this.opponentId === 'onukatome'
+          ? 980
+          : this.opponentId === 'mogolle' || this.opponentId === 'ruanguang'
+          ? 900
+          : 680;
       if (this.opponentId === 'centone') {
         if (this.attackCd <= 0 && dist < 540 && Math.abs(ai.y - player.y) < 48) {
           ctx.triggerAiMelee(Math.random() < 0.33);
           this.attackCd = 0.72;
           this.energy = Math.min(this.maxEnergy, this.energy + 7);
         }
-      } else if (this.attackCd <= 0 && dist < 680) {
-        this.attackCd = this.opponentId === 'denrai' ? 0.62 : 0.78;
-        const speed = this.opponentId === 'denrai' ? 1080 : this.opponentId === 'juraen' ? 1200 : 720;
+      } else if (this.attackCd <= 0 && dist < maxShotDist) {
+        this.attackCd =
+          this.opponentId === 'denrai'
+            ? 0.62
+            : this.opponentId === 'onukatome'
+            ? 0.56
+            : this.opponentId === 'ruanguang' || this.opponentId === 'mogolle'
+            ? 0.64
+            : 0.78;
+        const speed =
+          this.opponentId === 'onukatome'
+            ? 1320
+            : this.opponentId === 'ruanguang'
+            ? 1240
+            : this.opponentId === 'mogolle'
+            ? 1060
+            : this.opponentId === 'denrai'
+            ? 1080
+            : this.opponentId === 'juraen'
+            ? 1200
+            : 720;
         const dy = player.y - 48 - (ai.y - 50);
         const len = Math.hypot(dx, dy) || 1;
         if (this.opponentId === 'denrai') {
@@ -724,27 +763,78 @@ export class DuelAiController {
           ctx.setAiState(ai.onGround ? 'juraenCannonShot' : 'juraenAirCannon', 0.34);
         } else if (this.opponentId === 'chronos') {
           ctx.setAiState(ai.onGround ? 'chronosCast' : 'chronosAirCast', 0.36);
+        } else if (
+          this.opponentId === 'ruanguang' ||
+          this.opponentId === 'onukatome' ||
+          this.opponentId === 'mogolle'
+        ) {
+          ctx.setAiState(ai.onGround ? 'attack1' : 'airAttack1', 0.34);
+        }
+        const isLegendRanged =
+          this.opponentId === 'ruanguang' ||
+          this.opponentId === 'onukatome' ||
+          this.opponentId === 'mogolle';
+        const projColor =
+          this.opponentId === 'ruanguang'
+            ? 0xf59e0b
+            : this.opponentId === 'onukatome'
+            ? 0x38bdf8
+            : this.opponentId === 'mogolle'
+            ? 0xf97316
+            : accent;
+        const projCore =
+          this.opponentId === 'ruanguang'
+            ? 0xfef9c3
+            : this.opponentId === 'onukatome'
+            ? 0xf0f9ff
+            : this.opponentId === 'mogolle'
+            ? 0xfef08a
+            : hero.palette.slashCore;
+        if (this.opponentId === 'ruanguang') {
+          ctx.spawnAuraRing(ai.x + dirToPlayer * 34, ai.y - 58, 0xfbbf24, 54);
+        } else if (this.opponentId === 'mogolle') {
+          ctx.spawnAuraRing(ai.x + dirToPlayer * 32, ai.y - 58, 0xf97316, 48);
         }
         this.projectiles.push({
           kind: this.opponentId === 'aether' ? 'pouch' : 'bullet',
-          x: ai.x + dirToPlayer * 26,
-          y: ai.y - 50,
+          x: ai.x + dirToPlayer * (isLegendRanged ? 34 : 26),
+          y: ai.y - (this.opponentId === 'onukatome' ? 62 : 54),
           vx: (dx / len) * speed,
           vy: this.opponentId === 'aether' ? (dy / len) * speed - 120 : (dy / len) * speed,
           angle: Math.atan2(dy, dx),
-          spin: this.opponentId === 'aether' ? 10 : 0,
-          radius: this.opponentId === 'aether' ? 16 : 11,
-          damage: this.opponentId === 'aether' ? 17 : 15,
-          color: accent,
-          coreColor: hero.palette.slashCore,
-          life: 1.35,
-          heavy: false,
-          stunSec: 0,
+          spin: this.opponentId === 'aether' ? 10 : this.opponentId === 'mogolle' ? 8 : 0,
+          radius:
+            this.opponentId === 'aether' || this.opponentId === 'mogolle'
+              ? 16
+              : this.opponentId === 'ruanguang'
+              ? 15
+              : 11,
+          damage:
+            this.opponentId === 'ruanguang'
+              ? 20
+              : this.opponentId === 'onukatome' || this.opponentId === 'mogolle'
+              ? 19
+              : this.opponentId === 'aether'
+              ? 17
+              : 15,
+          color: projColor,
+          coreColor: projCore,
+          life: isLegendRanged ? 1.45 : 1.35,
+          heavy: this.opponentId === 'ruanguang',
+          stunSec: this.opponentId === 'ruanguang' ? 0.22 : 0,
+          tag:
+            this.opponentId === 'ruanguang'
+              ? 'TIA MẶT TRỜI!'
+              : this.opponentId === 'onukatome'
+              ? 'TINH TIỄN!'
+              : this.opponentId === 'mogolle'
+              ? 'THIÊN HỎA!'
+              : undefined,
           gravity: this.opponentId === 'aether' ? 420 : 0,
           trail: [],
         });
-        ctx.playShoot(false);
-        this.energy = Math.min(this.maxEnergy, this.energy + 7);
+        ctx.playShoot(this.opponentId === 'ruanguang');
+        this.energy = Math.min(this.maxEnergy, this.energy + 8);
       }
     } else {
       if (dist > desiredRange + 25) {

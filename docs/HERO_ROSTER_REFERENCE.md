@@ -40,10 +40,10 @@
 | 28 | `mscapetank` | **MS-CAPETANK** | Cơ Giáp Biến Hình Hộ Vệ | Trợ Thủ · SS (`0.35×` Gacha) | 5★ | 285 | 31 | Vật lý | 26 / 22 | 392 | 0.98x | 6.8 / 14.5 | `aegis_cape` |
 | 29 | `pilera` | **PILERA** | Thánh Trụ Hộ Sinh | Trợ Thủ · A (`0.38×` Gacha · Thưởng Map 6–8) | 3★ | 235 | 26 | Phép | 12 / 16 | 350 | 1.02x | 7.0 / 13.0 | `pylon_staff` |
 | 30 | `lortencha` | **LORTENCHA** | Quân Sư Đèn Hồn | Trợ Thủ · A (`0.40×` Gacha) | 4★ | 218 | 27 | Phép | 9 / 15 | 372 | 1.08x | 6.2 / 12.5 | `soul_lantern` |
-| 31 | `ruanguang` | **RUANGUANG** | Liệt Nhật Chiến Kích | Đấu Sĩ · SSS Max (Giải Cứu · 0% Gacha) | 6★ | 340 | 42 | Vật lý | 30 / 26 | 395 | 1.14x | 5.6 / 10.5 | `solar_halberd` |
-| 32 | `onukatome` | **ONU-KATOME** | Nguyệt Cung Nhật Thực | Xạ Thủ · SSS (Giải Cứu · 0% Gacha) | 6★ | 268 | 39 | Vật lý | 18 / 20 | 410 | 1.12x | 5.8 / 11.2 | `eclipse_longbow` |
-| 33 | `shurunji` | **SHURUNJI** | Hư Không Song Đao | Sát Thủ · SSS Max (Giải Cứu · 0% Gacha) | 7★ | 285 | 44 | Vật lý | 20 / 22 | 465 | 1.24x | 5.2 / 10.0 | `phantom_twinblade` |
-| 34 | `mogolle` | **MOGOLLE** | Tinh Điển Hư Ảnh | Pháp Sư · SSS (Giải Cứu · 0% Gacha) | 6★ | 260 | 40 | Phép | 16 / 30 | 385 | 1.10x | 6.4 / 12.0 | `astral_codex` |
+| 31 | `ruanguang` | **RUANGUANG** | Liệt Nhật Chiến Kích | Đấu Sĩ · SSS Max (Giải Cứu · 0% Gacha) | 6★ | 374 | 46 | Vật lý | 30 / 26 | 395 | 1.14x | 5.6 / 10.5 | `solar_halberd` |
+| 32 | `onukatome` | **ONU-KATOME** | Nguyệt Cung Nhật Thực | Xạ Thủ · SSS (Giải Cứu · 0% Gacha) | 6★ | 295 | 43 | Vật lý | 18 / 20 | 410 | 1.12x | 5.8 / 11.2 | `eclipse_longbow` |
+| 33 | `shurunji` | **SHURUNJI** | Hư Không Song Đao | Sát Thủ · SSS Max (Giải Cứu · 0% Gacha) | 7★ | 314 | 48 | Vật lý | 20 / 22 | 465 | 1.24x | 5.2 / 10.0 | `phantom_twinblade` |
+| 34 | `mogolle` | **MOGOLLE** | Tinh Điển Hư Ảnh | Pháp Sư · SSS (Giải Cứu · 0% Gacha) | 6★ | 286 | 44 | Phép | 16 / 30 | 385 | 1.10x | 6.4 / 12.0 | `astral_codex` |
 
 ---
 

@@ -181,6 +181,11 @@ export interface HeroStatusPillSource {
   lortenchaLanternRemaining?: number;
   lortenchaMarkedCount?: number;
   supportHasteRemaining?: number;
+  // 4 Legendary Rescue Heroes
+  ruanguangSolarShield?: number;
+  eclipsePinnedCount?: number;
+  shurunjiStealthTimer?: number;
+  astralBlazeCount?: number;
 }
 
 /**
@@ -1473,6 +1478,78 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           cssClass: 'empowered',
           icon: 'zap',
           priority: 211,
+        });
+      }
+      break;
+    }
+
+    case 'ruanguang': {
+      if ((s.ruanguangSolarShield ?? 0) > 0) {
+        pills.push({
+          id: 'ruanguang.shield',
+          characterId: 'ruanguang',
+          kind: 'gauge',
+          label: 'KHIÊN THÁI DƯƠNG',
+          value: `${s.ruanguangSolarShield} HP`,
+          detail: '· TIA MẶT TRỜI TẦM XA · CHOÁNG',
+          tone: 'empowered',
+          cssClass: 'empowered',
+          icon: 'shield',
+          priority: 220,
+        });
+      }
+      break;
+    }
+
+    case 'onukatome': {
+      if ((s.eclipsePinnedCount ?? 0) > 0) {
+        pills.push({
+          id: 'onukatome.pin',
+          characterId: 'onukatome',
+          kind: 'stack',
+          label: 'GHIM NHẬT THỰC',
+          value: `${s.eclipsePinnedCount} MỤC TIÊU`,
+          detail: '· [Q] +33% ST & ĐÓNG BĂNG',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'crosshair',
+          priority: 220,
+        });
+      }
+      break;
+    }
+
+    case 'shurunji': {
+      if ((s.shurunjiStealthTimer ?? 0) > 0) {
+        pills.push({
+          id: 'shurunji.stealth',
+          characterId: 'shurunji',
+          kind: 'timer',
+          label: 'TÀNG HÌNH ĐOẠN KHÔNG',
+          value: `(${s.shurunjiStealthTimer}s)`,
+          detail: '· ẨN BẢN ĐỒ · +25% ÁM SÁT CHOÁNG',
+          tone: 'stealth',
+          cssClass: 'stealth',
+          icon: 'eye',
+          priority: 220,
+        });
+      }
+      break;
+    }
+
+    case 'mogolle': {
+      if ((s.astralBlazeCount ?? 0) > 0) {
+        pills.push({
+          id: 'mogolle.blaze',
+          characterId: 'mogolle',
+          kind: 'stack',
+          label: 'ẤN HỎA TINH',
+          value: `${s.astralBlazeCount} MỤC TIÊU`,
+          detail: '· THIÊU ĐỐT · [Q] +30% ST NỔ',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'flame',
+          priority: 220,
         });
       }
       break;

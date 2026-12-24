@@ -1,348 +1,886 @@
-import { battleRandom } from '../features/duelRandom';
-import { isLegendaryRescueHeroId, type LegendaryHeroId } from '../features/rescueMode';
-import { aimArt, artHits, LEGENDARY_ART, LEGENDARY_KITS, type ArtZone } from './legendaryArts';
 import type { StickmanGameEngine } from '../engine';
-import type { CharacterId, Vec2 } from '../types';
 import type { Fighter } from '../engineTypes';
-import { PLAYER_ATTACKS } from '../attacks';
-import { CHARACTER_DEFINITIONS } from '../classes';
+import type { CharacterId, FighterPalette, Vec2 } from '../types';
 import { sound } from '../audio';
+import { LEGENDARY_HERO_IDS, type LegendaryHeroId } from '../features/rescueMode';
+import { aimArt, artHits, LEGENDARY_ART, LEGENDARY_KITS, type ArtZone } from './legendaryArts';
+import { battleRandom } from '../features/duelRandom';
+import { FROST_MARK_DECAY_SEC } from '../features/newEnemyMechanics';
 
-export type { LegendaryHeroId };
-export const isLegendaryHeroId = isLegendaryRescueHeroId;
-
-function getLivingTargets(eng: StickmanGameEngine): Fighter[] {
-  const list: Fighter[] = [];
-  for (const e of eng.enemies) {
-    if (!e.killed && e.state !== 'death' && e.hp > 0 && !eng.isDenraiStealthed(e) && !(e.invincibleTimer > 0)) list.push(e);
-  }
-  return list;
+export function isLegendaryHeroId(id: CharacterId): id is LegendaryHeroId {
+  return (LEGENDARY_HERO_IDS as readonly string[]).includes(id);
 }
 
-function resolveAimPoint(eng: StickmanGameEngine, p: Fighter, clickWorld?: Vec2, defaultDist = 420): Vec2 {
-  if (clickWorld) return clickWorld;
-  if (eng.hasMousePos && eng.phase === 'playing') return eng.getMouseWorldPos();
-  return { x: p.x + p.facing * defaultDist, y: p.y - 48 };
+/** +10% combat resonance multiplier applied across all 4 Legendary kits. */
+export const LEGENDARY_POWER_BOOST = 1.1;
+
+export const SHURUNJI_STEALTH_E_SEC = 2.0;
+export const SHURUNJI_STEALTH_R_SEC = 2.8;
+export const SHURUNJI_STEALTH_Q_SEC = 2.5;
+
+const SOLAR_FIRE_PALETTE: FighterPalette = {
+  core: 0x1c0904, coreShadow: 0x0b0302, coreHighlight: 0x451a03,
+  outline: 0xfbbf24, glow: 0xf59e0b,
+  slashOuter: 0xdc2626, slashMid: 0xf97316, slashCore: 0xfef9c3,
+  eye: 0xfef08a, aura: 0xfbbf24, bladeEdge: 0xfef08a, bladeHilt: 0x7c2d12,
+  scarfPrimary: 0xdc2626, scarfTrim: 0xfde047,
+};
+
+const ASTRAL_BLAZE_PALETTE: FighterPalette = {
+  core: 0x120624, coreShadow: 0x070212, coreHighlight: 0x2e1065,
+  outline: 0xf97316, glow: 0xf59e0b,
+  slashOuter: 0x9333ea, slashMid: 0xf97316, slashCore: 0xfef9c3,
+  eye: 0xfef08a, aura: 0xc084fc, bladeEdge: 0xfef08a, bladeHilt: 0x3b0764,
+  scarfPrimary: 0x6d28d9, scarfTrim: 0xfde047,
+};
+
+const ECLIPSE_FROST_PALETTE: FighterPalette = {
+  core: 0x081426, coreShadow: 0x030712, coreHighlight: 0x1e3a5f,
+  outline: 0x7dd3fc, glow: 0x38bdf8,
+  slashOuter: 0x0284c7, slashMid: 0x38bdf8, slashCore: 0xf0f9ff,
+  eye: 0xe0f2fe, aura: 0x38bdf8, bladeEdge: 0xe0f2fe, bladeHilt: 0x1e293b,
+  scarfPrimary: 0x0284c7, scarfTrim: 0xe0f2fe,
+};
+
+function getLivingTargets(eng: StickmanGameEngine): Fighter[] {
+  return eng.targetableEnemies().filter((e) => e.state !== 'death' && !e.killed && e.hp > 0);
+}
+
+function resolveAimPoint(eng: StickmanGameEngine, p: Fighter, aimWorld?: Vec2, defaultDist = 420): Vec2 {
+  if (aimWorld) return aimWorld;
+  if (eng.hasMousePos) return eng.getMouseWorldPos();
+  const near = eng.findNearestEnemy(p.x);
+  if (near) return { x: near.x, y: near.y - 48 };
+  return { x: p.x + p.facing * defaultDist, y: p.y - 52 };
+}
+
+function applyLegendaryControl(
+  eng: StickmanGameEngine,
+  target: Fighter,
+  opts: {
+    stunSec?: number;
+    freezeSec?: number;
+    frostStacks?: number;
+    slowSec?: number;
+    knockbackX?: number;
+    knockbackY?: number;
+  }
+): void {
+  const immune = target.isBoss || eng.isFighterControlImmune(target);
+
+  if (opts.slowSec && opts.slowSec > 0) {
+    target.slowTimer = Math.max(target.slowTimer, opts.slowSec);
+  }
+
+  let triggerFreezeSec = opts.freezeSec ?? 0;
+  if (opts.frostStacks && opts.frostStacks > 0) {
+    if (immune) {
+      target.slowTimer = Math.max(target.slowTimer, 2.2);
+      target.bossControlSlowTimer = Math.max(target.bossControlSlowTimer ?? 0, 2.2);
+    } else {
+      target.frostStacks = (target.frostStacks ?? 0) + opts.frostStacks;
+      target.frostStackDecayTimer = FROST_MARK_DECAY_SEC;
+      if (target.frostStacks >= 3 && (target.freezeImmuneTimer ?? 0) <= 0) {
+        target.frostStacks = 0;
+        triggerFreezeSec = Math.max(triggerFreezeSec, 1.5);
+      }
+    }
+  }
+
+  if (triggerFreezeSec > 0) {
+    if (immune) {
+      target.slowTimer = Math.max(target.slowTimer, 2.4);
+      target.bossControlSlowTimer = Math.max(target.bossControlSlowTimer ?? 0, 2.4);
+      eng.vfx.spawnAuraRing(target.x, target.y - 50, 0x38bdf8, 68);
+      eng.vfx.spawnFloatingText(target.x, target.y - 112, 'KHÁNG BĂNG · CHẬM', 0x7dd3fc, 13);
+    } else if ((target.freezeImmuneTimer ?? 0) <= 0) {
+      target.freezeTimer = Math.max(target.freezeTimer ?? 0, triggerFreezeSec);
+      target.slowTimer = Math.max(target.slowTimer, triggerFreezeSec + 1.2);
+      target.currentAttack = null;
+      target.pendingEnemyAttack = null;
+      target.vx = 0;
+      eng.vfx.spawnAuraRing(target.x, target.y - 50, 0x38bdf8, 92);
+      eng.vfx.spawnAuraRing(target.x, target.y - 50, 0xf0f9ff, 62);
+      eng.vfx.spawnImpactFlareAsset(target.x, target.y - 52, 0x7dd3fc, 0.36);
+      eng.vfx.spawnFloatingText(target.x, target.y - 118, 'ĐÓNG BĂNG!', 0xbae6fd, 18);
+    }
+  }
+
+  if (opts.stunSec && opts.stunSec > 0) {
+    if (immune) {
+      target.slowTimer = Math.max(target.slowTimer, 2.4);
+      target.bossControlSlowTimer = Math.max(target.bossControlSlowTimer ?? 0, 2.4);
+      eng.vfx.spawnFloatingText(target.x, target.y - 112, 'KHÁNG CHOÁNG · CHẬM', 0xfde047, 13);
+    } else {
+      target.stunTimer = Math.max(target.stunTimer, opts.stunSec);
+      target.state = 'stunned';
+      target.stateTime = 0;
+      target.stateDuration = Math.max(target.stateDuration, opts.stunSec);
+      target.currentAttack = null;
+      target.pendingEnemyAttack = null;
+      target.telegraphTimer = 0;
+      target.vx *= 0.2;
+      eng.vfx.spawnAuraRing(target.x, target.y - 72, 0xfde047, 74);
+      eng.vfx.spawnFloatingText(target.x, target.y - 120, 'CHOÁNG!', 0xfef08a, 18);
+    }
+  }
+
+  if (!immune && !target.isDummy) {
+    if (opts.knockbackX) target.vx = opts.knockbackX;
+    if (opts.knockbackY) target.vy = Math.min(target.vy, opts.knockbackY);
+  }
+}
+
+function spawnThemeImpactVfx(
+  eng: StickmanGameEngine,
+  target: Fighter,
+  dir: 1 | -1,
+  theme: 'solar' | 'eclipse' | 'phantom' | 'astral',
+  heavy: boolean
+): void {
+  const tx = target.x;
+  const ty = target.y - 52 * target.scale;
+  const sc = eng.stats.vfxScale;
+
+  if (theme === 'solar') {
+    eng.vfx.spawnImpactFlareAsset(tx, ty, 0xfef08a, heavy ? 0.44 : 0.3);
+    eng.vfx.spawnAuraRing(tx, ty, 0xf59e0b, (heavy ? 115 : 68) * sc);
+    eng.vfx.spawnAuraRing(tx, ty, 0xfef08a, (heavy ? 72 : 42) * sc);
+    for (let i = 0; i < (heavy ? 8 : 4); i++) {
+      eng.vfx.spawnEmber(tx + (battleRandom() - 0.5) * 44, ty + (battleRandom() - 0.5) * 36, i % 2 === 0 ? 0xfef08a : 0xf97316);
+    }
+    if (heavy) {
+      eng.vfx.spawnGroundExplosion(tx, eng.arena.groundY, dir, SOLAR_FIRE_PALETTE, false, sc * 0.9);
+    }
+  } else if (theme === 'eclipse') {
+    eng.vfx.spawnImpactFlareAsset(tx, ty, 0x7dd3fc, heavy ? 0.42 : 0.28);
+    eng.vfx.spawnAuraRing(tx, ty, 0x38bdf8, (heavy ? 102 : 62) * sc);
+    eng.vfx.spawnAuraRing(tx, ty, 0xf0f9ff, (heavy ? 64 : 36) * sc);
+    for (let i = 0; i < (heavy ? 6 : 3); i++) {
+      eng.vfx.spawnEmber(tx + (battleRandom() - 0.5) * 36, ty + (battleRandom() - 0.5) * 32, i % 2 === 0 ? 0xe0f2fe : 0x38bdf8);
+    }
+  } else if (theme === 'phantom') {
+    eng.vfx.spawnXSlash(tx, ty, dir, (heavy ? 105 : 74) * sc, eng.player.palette, sc * (heavy ? 1.15 : 0.9), heavy);
+    eng.vfx.spawnImpactFlareAsset(tx, ty, 0xf43f5e, heavy ? 0.42 : 0.28);
+    eng.vfx.spawnAuraRing(tx, ty, 0xf43f5e, (heavy ? 98 : 58) * sc);
+  } else if (theme === 'astral') {
+    // Blazing cosmic fire eruption right on the enemy!
+    eng.vfx.spawnImpactFlareAsset(tx, ty, 0xf97316, heavy ? 0.48 : 0.34);
+    eng.vfx.spawnAuraRing(tx, ty, 0xf97316, (heavy ? 128 : 82) * sc);
+    eng.vfx.spawnAuraRing(tx, ty, 0xc084fc, (heavy ? 104 : 64) * sc);
+    eng.vfx.spawnAuraRing(tx, ty, 0xfef9c3, (heavy ? 68 : 40) * sc);
+    for (let i = 0; i < (heavy ? 10 : 6); i++) {
+      const col = i % 3 === 0 ? 0xfef08a : i % 3 === 1 ? 0xf97316 : 0xc084fc;
+      eng.vfx.spawnEmber(tx + (battleRandom() - 0.5) * 52, ty + (battleRandom() - 0.5) * 44, col);
+    }
+    eng.vfx.spawnGroundExplosion(tx, eng.arena.groundY, dir, ASTRAL_BLAZE_PALETTE, heavy, sc * (heavy ? 0.92 : 0.62));
+  }
+}
+
+export function grantShurunjiStealth(eng: StickmanGameEngine, p: Fighter, durationSec: number): void {
+  eng.shurunjiStealthTimer = Math.max(eng.shurunjiStealthTimer, durationSec);
+  p.shurunjiStealthed = true;
+  p.denraiStealthed = true;
+  eng.vfx.spawnAuraRing(p.x, p.y - 50, 0xf43f5e, 118);
+  eng.vfx.spawnAuraRing(p.x, p.y - 50, 0x4c0519, 84);
+  eng.vfx.spawnDust(p.x, p.y, -p.facing, 10);
+  for (let i = 0; i < 8; i++) {
+    eng.vfx.spawnEmber(p.x + (battleRandom() - 0.5) * 42, p.y - 24 - battleRandom() * 64, i % 2 === 0 ? 0xf43f5e : 0xfda4af);
+  }
+  eng.vfx.spawnFloatingText(p.x, p.y - 122, `TÀNG HÌNH ${durationSec.toFixed(1)}s`, 0xfda4af, 18);
 }
 
 function dealLegendaryHit(
   eng: StickmanGameEngine,
-  attacker: Fighter,
+  p: Fighter,
   target: Fighter,
   opts: {
     baseDmg: number;
-    guardDmg: number;
-    knockbackX: number;
-    knockbackY: number;
-    isMagic?: boolean;
-    guaranteedCrit?: boolean;
-    executeBonusUnder45?: boolean;
+    magic?: boolean;
+    heavy?: boolean;
+    posture?: number;
+    tag: string;
+    critBonus?: number;
+    forceCrit?: boolean;
+    executeBelow45?: boolean;
     slowSec?: number;
-    label?: string;
-    color?: number;
-    energyGain?: number;
+    stunSec?: number;
+    freezeSec?: number;
+    frostStacks?: number;
+    burnSec?: number;
+    burnDps?: number;
+    pinEclipseSec?: number;
+    blazeAstralSec?: number;
+    knockbackX?: number;
+    knockbackY?: number;
+    vfxTheme?: 'solar' | 'eclipse' | 'phantom' | 'astral';
+    keepStealth?: boolean;
+    allowAmbushBreak?: boolean;
   }
-): void {
-  const def = CHARACTER_DEFINITIONS[attacker.stance as CharacterId];
-  const atkScale = Math.max(1, eng.stats.baseAtk / 28) * eng.stats.damageMult;
-  let dmg = Math.round(opts.baseDmg * atkScale);
-  if (opts.executeBonusUnder45 && target.hp / Math.max(1, target.maxHp) <= 0.45) {
-    dmg = Math.round(dmg * 1.25);
-  }
-  const critRoll = opts.guaranteedCrit || battleRandom() < eng.stats.critRate;
-  if (critRoll) {
-    dmg = Math.round(dmg * Math.max(1.6, eng.stats.critDamage));
+): number {
+  if (target.state === 'death' || target.killed || target.hp <= 0) return 0;
+  if (target.invincibleTimer > 0 && !target.isDummy) return 0;
+  if (eng.isDenraiStealthed(target)) return 0;
+
+  let ambushBonus = 1;
+  let ambushStun = 0;
+  if (opts.allowAmbushBreak && p.stance === 'shurunji' && eng.shurunjiStealthTimer > 0 && !opts.keepStealth) {
+    eng.shurunjiStealthTimer = 0;
+    p.shurunjiStealthed = false;
+    p.denraiStealthed = false;
+    ambushBonus = 1.25;
+    ambushStun = 0.95;
+    eng.vfx.spawnFloatingText(target.x, target.y - 134, 'ÁM SÁT +25%!', 0xfda4af, 20);
   }
 
-  // Armor/magic armor penetration built into SSS / SSS Max kits
-  const penPct = def?.stats.armorPenPct ?? 0.22;
-  const resistRaw = opts.isMagic ? target.magicArmor : target.armor;
-  const effectiveResist = Math.max(0, resistRaw * (1 - penPct));
-  const mitig = 100 / (100 + effectiveResist);
-  const trueDmgProc = battleRandom() < (def?.stats.trueDamageChance ?? 0.22);
-  const finalDmg = Math.max(1, Math.round(trueDmgProc ? dmg : dmg * mitig));
+  const atkScale = Math.max(0.95, eng.stats.effectiveAtk / 38);
+  const raw = opts.baseDmg * atkScale * eng.stats.damageMult * LEGENDARY_POWER_BOOST * ambushBonus;
+  const critChance = Math.min(0.98, eng.stats.critRate + (opts.critBonus ?? 0));
+  const isCrit = opts.forceCrit || battleRandom() < critChance;
+  const critMult = isCrit ? eng.stats.critDamage : 1;
+  const executeMult =
+    opts.executeBelow45 && target.hp / Math.max(1, target.maxHp) <= 0.45 ? 1.25 : 1;
+  const pen = opts.magic ? eng.stats.magicPenPct : eng.stats.armorPenPct;
+  const defense = opts.magic ? target.magicArmor : target.armor;
+  const effDef = Math.max(0, defense * (1 - Math.min(0.85, pen)));
+  const mitigated = raw * critMult * executeMult * (100 / (100 + effDef));
+  const truePct = Math.min(0.45, eng.stats.trueDamageChance);
+  const finalDmg = Math.max(1, Math.round(mitigated * (1 - truePct) + raw * critMult * executeMult * truePct));
 
-  eng.withDamageBucket(eng.inferPlayerDamageBucket(), () => eng.subtractFighterHp(target, finalDmg));
+  eng.subtractFighterHp(target, finalDmg);
+  eng.recordPlayerDamageOut(target, finalDmg, opts.tag);
   target.flashTimer = 0.14;
 
-  const prevGuard = target.guardHp;
-  target.guardHp = Math.max(0, target.guardHp - opts.guardDmg);
-  if (prevGuard > 0 && target.guardHp <= 0) {
-    if (target.isBoss) target.slowTimer = Math.max(target.slowTimer, 1.8);
-    else if (!eng.isFighterControlImmune(target)) target.staggerTimer = Math.max(target.staggerTimer, 2.1);
-    eng.vfx.spawnFloatingText(target.x, target.y - 151, 'PHÁ GIÁP THẾ!', 0xfde047, 19);
-    eng.pushEvent('guardBreak', 'PHÁ GIÁP THẾ!', target);
-    // RuanGuang passive: heal 4% HP on guard break
-    if (eng.characterId === 'ruanguang' && attacker.isPlayer) {
-      eng.healFighter(attacker, Math.max(12, Math.round(attacker.maxHp * 0.04)));
+  if (opts.pinEclipseSec && opts.pinEclipseSec > 0) {
+    target.eclipsePinTimer = Math.max(target.eclipsePinTimer ?? 0, opts.pinEclipseSec);
+  }
+  if (opts.blazeAstralSec && opts.blazeAstralSec > 0) {
+    target.astralBlazeTimer = Math.max(target.astralBlazeTimer ?? 0, opts.blazeAstralSec);
+  }
+  if (opts.burnSec && opts.burnSec > 0 && opts.burnDps && opts.burnDps > 0) {
+    const scaledBurn = Math.round(opts.burnDps * Math.max(1, eng.stats.effectiveAtk / 42) * LEGENDARY_POWER_BOOST);
+    target.burnTimer = Math.max(target.burnTimer, opts.burnSec);
+    if (scaledBurn >= target.burnDps) target.burnOwner = eng.characterId;
+    target.burnDps = Math.max(target.burnDps, scaledBurn);
+  }
+
+  applyLegendaryControl(eng, target, {
+    stunSec: Math.max(opts.stunSec ?? 0, ambushStun),
+    freezeSec: opts.freezeSec,
+    frostStacks: opts.frostStacks,
+    slowSec: opts.slowSec,
+    knockbackX: opts.knockbackX,
+    knockbackY: opts.knockbackY,
+  });
+
+  const dir: 1 | -1 = target.x >= p.x ? 1 : -1;
+  if (opts.posture && opts.posture > 0) {
+    if (target.isBoss && opts.tag === 'skillR') {
+      target.guardHp = Math.max(1, target.guardHp - opts.posture);
+      target.guardRegenDelay = 2.6;
+    } else {
+      const hadGuard = target.guardHp > 0;
+      eng.applyEnemyPostureDamage(target, opts.posture, dir);
+      if (hadGuard && target.guardHp <= 0 && p.stance === 'ruanguang') {
+        eng.healFighter(p, Math.max(8, Math.round(p.maxHp * 0.045)));
+        eng.vfx.spawnFloatingText(p.x, p.y - 118, '+4.5% HP DƯƠNG HỒN', 0xfef08a, 15);
+      }
     }
   }
 
-  if (opts.slowSec && opts.slowSec > 0) {
-    target.slowTimer = Math.max(target.slowTimer, target.isBoss ? Math.min(opts.slowSec, 1.8) : opts.slowSec);
+  eng.vfx.spawnImpact(target.x, target.y - 52 * target.scale, dir, p.palette, Boolean(opts.heavy), eng.stats.vfxScale);
+  if (opts.vfxTheme) {
+    spawnThemeImpactVfx(eng, target, dir, opts.vfxTheme, Boolean(opts.heavy));
   }
-
-  if (!target.isBoss && !eng.isFighterControlImmune(target)) {
-    if (Math.abs(opts.knockbackX) > 10) target.vx = opts.knockbackX;
-    if (opts.knockbackY < -40) target.vy = opts.knockbackY;
-  }
-
-  const dir: 1 | -1 = target.x >= attacker.x ? 1 : -1;
-  eng.vfx.spawnImpact(target.x, target.y - 46, dir, attacker.palette, critRoll, 1.15);
-  eng.spawnDamageNumber(target.x, target.y - 90, finalDmg, {
-    kind: opts.isMagic ? 'magic' : 'physical',
-    isCrit: critRoll,
-    heavy: finalDmg >= 70,
+  eng.spawnDamageNumber(target.x, target.y - 98 * target.scale, finalDmg, {
+    kind: opts.magic ? 'magic' : 'physical',
+    isCrit,
+    heavy: Boolean(opts.heavy || isCrit),
   });
-  if (opts.label && critRoll && !(prevGuard > 0 && target.guardHp <= 0)) {
-    eng.vfx.spawnFloatingText(target.x, target.y - 145, opts.label, opts.color ?? 0xfde047, 15);
-  }
+  sound.playHit(Boolean(opts.heavy || isCrit));
 
-  if (attacker.isPlayer) {
-    eng.combo += 1;
-    eng.maxCombo = Math.max(eng.maxCombo, eng.combo);
-    eng.comboTimer = 3.2;
-    const gain = (opts.energyGain ?? 7) * eng.stats.energyGainMult;
-    eng.energy = Math.min(eng.maxEnergy, eng.energy + gain);
+  eng.combo++;
+  eng.comboTimer = 3.0;
+  if (eng.combo > eng.maxCombo) eng.maxCombo = eng.combo;
+  if (opts.tag !== 'skillR' && opts.tag !== 'skillQ') {
+    eng.energy = Math.min(eng.maxEnergy, eng.energy + (opts.heavy ? 8 : 5) * eng.stats.energyGainMult);
   }
 
   if (target.hp <= 0 && !target.isDummy) {
-    eng.handleEnemyKilled(attacker, target, dir);
+    eng.handleEnemyKilled(p, target, dir);
   }
+  return finalDmg;
 }
 
-export function startLegendaryArt(eng: StickmanGameEngine): void {
-  const id = eng.characterId;
-  const p = eng.player;
-  if (!isLegendaryHeroId(id) || !p || p.hp <= 0 || p.killed || p.currentAttack ||
-      p.state === 'dodge' || p.state === 'block' || eng.isPlayerActionLocked(p) ||
-      eng.energy < LEGENDARY_ART.energy || (p.legendaryCooldown ?? 0) > 0) return;
+function pointToSegmentDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 0.0001) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+}
 
-  const aim = resolveAimPoint(eng, p, undefined, 260);
-  if (Math.abs(aim.x - p.x) > 8) p.facing = aim.x > p.x ? 1 : -1;
-  p.legendaryCast = aimArt(id, p.x, p.y - 48, p.facing, aim, eng.arena.arenaLeft + 48, eng.arena.arenaRight - 48);
-  eng.energy -= LEGENDARY_ART.energy;
-  p.legendaryCooldown = LEGENDARY_ART.cooldown;
-  p.state = 'skillE';
+function startLegendaryVisualAction(
+  eng: StickmanGameEngine,
+  p: Fighter,
+  state: 'attack1' | 'attack2' | 'attack3' | 'skillE' | 'skillQ',
+  duration: number
+): void {
+  p.currentAttack = null;
+  p.state = state;
   p.stateTime = 0;
-  p.stateDuration = LEGENDARY_ART.windup + LEGENDARY_ART.recovery;
-  p.vx = 0;
-  eng.applySkillHpCost();
+  p.stateDuration = duration;
+  p.aiAnimTimer = duration;
+  p.attackSpeedScale = Math.max(1, eng.stats.attackSpeedMult);
+  p.slashSpawned = false;
+  p.hitTargets.clear();
 }
 
-function releaseArt(eng: StickmanGameEngine, p: Fighter, zone: ArtZone): void {
-  const { id, x, y, endX, endY, radius } = zone;
-  const { slashMid, slashCore } = p.palette;
-  if (id === 'ruanguang') {
-    eng.vfx.spawnAuraRing(x, y, slashMid, radius);
-    for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3;
-      eng.vfx.spawnBlinkBeam(x + Math.cos(a) * 65, y + Math.sin(a) * 65,
-        x + Math.cos(a) * radius, y + Math.sin(a) * radius, slashMid, slashCore);
+function artAimPoint(eng: StickmanGameEngine, p: Fighter): Vec2 {
+  if (eng.hasMousePos) return eng.getMouseWorldPos();
+  return { x: p.x + p.facing * 350, y: p.y - 48 };
+}
+
+export function startLegendaryArt(eng: StickmanGameEngine, id?: LegendaryHeroId): void {
+  const heroId: LegendaryHeroId | null = id ?? (isLegendaryHeroId(eng.characterId) ? eng.characterId : null);
+  const p = eng.player;
+  if (!heroId || !p || p.state === 'death' || p.state === 'hit' || p.state === 'stunned' || p.legendaryCast ||
+      eng.energy < LEGENDARY_ART.energy || (p.legendaryCooldown ?? 0) > 0) return;
+  const aim = artAimPoint(eng, p);
+  p.facing = aim.x >= p.x ? 1 : -1;
+  p.legendaryAimAngle = Math.atan2(aim.y - (p.y - 54), aim.x - p.x);
+  p.legendaryCast = aimArt(heroId, p.x, p.y - 48, p.facing, aim, eng.arena.arenaLeft + 48, eng.arena.arenaRight - 48);
+  eng.energy = Math.max(0, eng.energy - LEGENDARY_ART.energy);
+  p.legendaryCooldown = LEGENDARY_ART.cooldown;
+  p.vx = 0;
+  startLegendaryVisualAction(eng, p, 'skillE', LEGENDARY_ART.windup + LEGENDARY_ART.recovery);
+  sound.playTelegraphWarning(true);
+  const kit = LEGENDARY_KITS[heroId];
+  eng.vfx.spawnAuraRing(p.x, p.y - 52, p.palette.glow, 92);
+  eng.vfx.spawnFloatingText(p.x, p.y - 124, `${kit.name}!`, p.palette.bladeEdge, 22);
+  const ART_CALLOUTS: Record<LegendaryHeroId, string> = {
+    ruanguang: 'NHẬT CHẤN — THIÊN HỎA BÙNG NỔ!',
+    onukatome: 'XUYÊN NGUYỆT — TIỄN QUANG PHÁ BĂNG!',
+    shurunji: 'ẢNH TRẢM — TÀNG HÌNH ĐOẠN KHÔNG!',
+    mogolle: 'HẤP TINH THIÊN HỎA — HỐ ĐEN BÙNG CHÁY!',
+  };
+  eng.pushEvent('combo', ART_CALLOUTS[heroId], p);
+}
+
+function releaseArt(eng: StickmanGameEngine, p: Fighter, cast: ArtZone): void {
+  const targets = getLivingTargets(eng);
+  const sc = eng.stats.vfxScale;
+
+  if (cast.id === 'ruanguang') {
+    eng.vfx.spawnAirPillar(cast.x, eng.arena.groundY, SOLAR_FIRE_PALETTE, sc * 1.35, true);
+    eng.vfx.spawnGroundExplosion(cast.x, eng.arena.groundY, p.facing, SOLAR_FIRE_PALETTE, true, sc * 1.22);
+    eng.vfx.spawnAuraRing(cast.x, cast.y, 0xfef08a, cast.radius * 1.25);
+    eng.vfx.spawnAuraRing(cast.x, cast.y, 0xf97316, cast.radius * 1.05);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      eng.vfx.spawnBlinkBeam(
+        cast.x,
+        cast.y,
+        cast.x + Math.cos(a) * cast.radius * 1.15,
+        cast.y + Math.sin(a) * cast.radius * 0.72,
+        0xf59e0b,
+        0xfef9c3
+      );
     }
-  } else if (id === 'mogolle') {
-    eng.vfx.spawnAuraRing(x, y, slashMid, radius);
-    for (let i = 0; i < 3; i++) {
-      const a = i * Math.PI * 2 / 3;
-      eng.vfx.spawnBlinkBeam(x + Math.cos(a) * radius, y + Math.sin(a) * radius, x, y, slashMid, slashCore);
+    eng.combatFeel.addDirectionalImpact(p.facing, 0.35, 18, 12);
+    eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.24);
+    for (const t of targets) if (artHits(cast, t.x, t.y - 48)) {
+      dealLegendaryHit(eng, p, t, {
+        baseDmg: 96,
+        heavy: true,
+        posture: 85,
+        tag: 'skillR',
+        stunSec: 1.35,
+        slowSec: 2.5,
+        burnSec: 4.0,
+        burnDps: 28,
+        vfxTheme: 'solar',
+      });
     }
-  } else if (id === 'onukatome') {
-    eng.vfx.spawnBlinkBeam(x, y, endX, endY, slashMid, slashCore);
-    eng.vfx.spawnAuraRing((x + endX) / 2, (y + endY) / 2, slashMid, 30);
-  } else {
-    eng.vfx.spawnAfterimage(p.joints, slashMid, p.scale);
-    p.x = endX;
-    for (const dy of [-radius, radius]) eng.vfx.spawnBlinkBeam(x, y + dy, endX, y - dy, slashMid, slashCore);
+    return;
   }
 
-  const kit = LEGENDARY_KITS[id];
-  for (const target of getLivingTargets(eng)) {
-    if (!artHits(zone, target.x, target.y - 48)) continue;
-    const pull = id === 'mogolle' && !target.isBoss && !eng.isFighterControlImmune(target);
-    if (pull) target.x += (x - target.x) * 0.6;
-    dealLegendaryHit(eng, p, target, {
-      baseDmg: id === 'mogolle' ? 26 : id === 'shurunji' ? 39 : 32,
-      guardDmg: id === 'ruanguang' ? 60 : 18,
-      knockbackX: id === 'ruanguang' ? Math.sign(target.x - x) * 210 : 0,
-      knockbackY: 0, energyGain: 0, isMagic: id === 'mogolle',
-      guaranteedCrit: id === 'onukatome' && Math.hypot(target.x - x, target.y - 48 - y) >= 300,
-      executeBonusUnder45: id === 'shurunji',
-      slowSec: id === 'mogolle' ? 1.4 : undefined,
-      label: kit.name, color: slashMid,
+  if (cast.id === 'onukatome') {
+    const dx = cast.endX - cast.x;
+    const dy = cast.endY - cast.y;
+    const angle = Math.atan2(dy, dx);
+    const len = Math.hypot(dx, dy);
+    p.legendaryAimAngle = angle;
+    eng.vfx.spawnBlinkBeam(cast.x, cast.y, cast.endX, cast.endY, 0x38bdf8, 0xf0f9ff);
+    eng.vfx.spawnBlinkBeam(cast.x, cast.y - 3, cast.endX, cast.endY - 3, 0x0284c7, 0xbae6fd);
+    eng.vfx.spawnSonicShot(cast.x, cast.y, p.facing, len, ECLIPSE_FROST_PALETTE, sc * 1.35, true, true, angle);
+    eng.vfx.spawnAuraRing(cast.x, cast.y, 0x7dd3fc, 95);
+    eng.combatFeel.addDirectionalImpact(p.facing, -0.1, 14, 10);
+    for (const t of targets) if (artHits(cast, t.x, t.y - 48)) {
+      const farCrit = Math.hypot(t.x - cast.x, t.y - 48 - cast.y) >= 250;
+      dealLegendaryHit(eng, p, t, {
+        baseDmg: 88,
+        heavy: true,
+        posture: 48,
+        tag: 'skillR',
+        forceCrit: farCrit,
+        critBonus: 0.25,
+        pinEclipseSec: 8.0,
+        freezeSec: 1.55,
+        slowSec: 3.2,
+        vfxTheme: 'eclipse',
+      });
+    }
+    return;
+  }
+
+  if (cast.id === 'shurunji') {
+    const startX = p.x;
+    const endX = cast.endX;
+    for (let i = 0; i < 5; i++) {
+      const frac = i / 4;
+      const sx = startX + (endX - startX) * frac;
+      eng.vfx.spawnAfterimage(p.joints, 0xf43f5e, p.scale);
+      eng.vfx.spawnAuraRing(sx, cast.y, 0xf43f5e, 68 + i * 8);
+    }
+    p.x = endX;
+    p.invincibleTimer = Math.max(p.invincibleTimer, 0.36);
+    eng.vfx.spawnBlinkBeam(cast.x, cast.y, endX, cast.y, 0xf43f5e, 0xfff1f2);
+    eng.vfx.spawnBlinkBeam(cast.x, cast.y - 10, endX, cast.y + 8, 0x9f1239, 0xfda4af);
+    eng.vfx.spawnXSlash((startX + endX) * 0.5, cast.y, p.facing, 138 * sc, p.palette, sc * 1.3, true);
+    eng.vfx.spawnXSlash(endX, cast.y, p.facing, 118 * sc, p.palette, sc * 1.15, true);
+    eng.combatFeel.addDirectionalImpact(p.facing, 0, 16, 11);
+    eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.2);
+
+    for (const t of targets) if (artHits(cast, t.x, t.y - 48)) {
+      dealLegendaryHit(eng, p, t, {
+        baseDmg: 96,
+        heavy: true,
+        posture: 52,
+        tag: 'skillR',
+        critBonus: 0.35,
+        executeBelow45: true,
+        stunSec: 0.9,
+        slowSec: 2.6,
+        vfxTheme: 'phantom',
+        keepStealth: true,
+      });
+    }
+    // Cloak Shurunji in Phantom Stealth hidden on both PvE and PvP maps!
+    grantShurunjiStealth(eng, p, SHURUNJI_STEALTH_R_SEC);
+    return;
+  }
+
+  // Mogolle: HẤP TINH THIÊN HỎA — blazing cosmic gravity vortex + stun + Astral Blaze!
+  eng.vfx.spawnAirPillar(cast.x, eng.arena.groundY, ASTRAL_BLAZE_PALETTE, sc * 1.3, true);
+  eng.vfx.spawnGroundExplosion(cast.x, eng.arena.groundY, p.facing, ASTRAL_BLAZE_PALETTE, true, sc * 1.2);
+  eng.vfx.spawnAuraRing(cast.x, cast.y, 0xf97316, cast.radius * 1.25);
+  eng.vfx.spawnAuraRing(cast.x, cast.y, 0xc084fc, cast.radius * 1.05);
+  eng.vfx.spawnAuraRing(cast.x, cast.y, 0xfef08a, cast.radius * 0.65);
+  for (let i = 0; i < 16; i++) {
+    eng.vfx.spawnEmber(cast.x + (battleRandom() - 0.5) * cast.radius, cast.y + (battleRandom() - 0.5) * 90, i % 2 === 0 ? 0xf97316 : 0xfef08a);
+  }
+  eng.combatFeel.addDirectionalImpact(p.facing, 0.2, 16, 12);
+  eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.22);
+
+  for (const t of targets) if (artHits(cast, t.x, t.y - 48)) {
+    if (t.invincibleTimer > 0) continue;
+    const immune = t.isBoss || eng.isFighterControlImmune(t);
+    if (!immune && !t.isDummy) {
+      t.x = Math.max(eng.arena.arenaLeft + 55, Math.min(eng.arena.arenaRight - 55, t.x + (cast.x - t.x) * 0.72));
+      t.vx = 0;
+    }
+    dealLegendaryHit(eng, p, t, {
+      baseDmg: 84,
+      magic: true,
+      heavy: true,
+      posture: 48,
+      tag: 'skillR',
+      stunSec: 1.25,
+      slowSec: 3.2,
+      burnSec: 4.2,
+      burnDps: 28,
+      blazeAstralSec: 8.0,
+      vfxTheme: 'astral',
     });
   }
 }
 
-// E, Q and R resolve directly, without a generic AttackSpec driving recovery.
-export function stepLegendaryCast(eng: StickmanGameEngine, p: Fighter, grounded: boolean): void {
-  const cast = p.legendaryCast;
-  if (cast) {
-    if (p.state !== 'skillE' || p.hp <= 0 || p.killed || cast.id !== p.stance) {
-      p.legendaryCast = undefined;
-    } else if (p.stateTime >= LEGENDARY_ART.windup) {
-      p.legendaryCast = undefined;
-      eng.withDamageBucket('skillSpecial', () => releaseArt(eng, p, cast));
+function executePendingLegendaryQ(eng: StickmanGameEngine, p: Fighter): void {
+  const pending = p.legendaryQPending;
+  if (!pending) return;
+  p.legendaryQPending = undefined;
+  const targets = getLivingTargets(eng);
+  const sc = eng.stats.vfxScale;
+
+  if (pending.id === 'onukatome') {
+    const preSet = new Set(pending.preMarkedIds);
+    const pinnedTargets = targets.filter((t) => (t.eclipsePinTimer ?? 0) > 0);
+    const strikeList = pinnedTargets.length > 0 ? pinnedTargets : targets.slice(0, 1);
+
+    eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.28);
+    eng.combatFeel.addDirectionalImpact(p.facing, 0.45, 22, 15);
+    sound.playUltimateBlast();
+
+    for (const t of strikeList) {
+      const prePinned = preSet.has(t.id);
+      const dmg = prePinned ? 224 : 168;
+      // Orbital Eclipse Star-Lance rain from sky onto pinned target!
+      for (let i = -1; i <= 1; i++) {
+        const ox = t.x + i * 24;
+        eng.vfx.spawnBlinkBeam(ox, t.y - 440, ox, eng.arena.groundY, i === 0 ? 0x38bdf8 : 0x0284c7, 0xf0f9ff);
+      }
+      eng.vfx.spawnAirPillar(t.x, eng.arena.groundY, ECLIPSE_FROST_PALETTE, sc * 1.25, true);
+      eng.vfx.spawnAuraRing(t.x, t.y - 48, 0x38bdf8, 138 * sc);
+      eng.vfx.spawnAuraRing(t.x, t.y - 48, 0xf0f9ff, 92 * sc);
+      if (prePinned) {
+        eng.vfx.spawnFloatingText(t.x, t.y - 138, 'KÍCH NỔ GHIM +33%!', 0xbae6fd, 19);
+      }
+      dealLegendaryHit(eng, p, t, {
+        baseDmg: dmg,
+        heavy: true,
+        posture: 72,
+        tag: 'skillQ',
+        forceCrit: true,
+        freezeSec: 1.8,
+        slowSec: 3.8,
+        vfxTheme: 'eclipse',
+      });
+      // Consume Eclipse Pin after orbital detonation
+      t.eclipsePinTimer = 0;
     }
+    return;
   }
-  if (!p.currentAttack && (p.state === 'skillE' || p.state === 'skillQ') && p.stateTime >= p.stateDuration) {
-    p.state = grounded ? 'idle' : 'fall';
-    p.stateTime = 0;
+
+  // Mogolle: Blazing Supernova detonation on Singularity + all Astral Blaze marked targets!
+  const preSet = new Set(pending.preMarkedIds);
+  const cx = pending.aimX;
+  const cy = pending.aimY;
+  eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.34);
+  eng.combatFeel.addDirectionalImpact(p.facing, 0.42, 24, 16);
+  sound.playUltimateBlast();
+
+  eng.vfx.spawnAirPillar(cx, eng.arena.groundY, ASTRAL_BLAZE_PALETTE, sc * 1.55, true);
+  eng.vfx.spawnGroundExplosion(cx, eng.arena.groundY, p.facing, ASTRAL_BLAZE_PALETTE, true, sc * 1.45);
+  for (let wave = 0; wave < 3; wave++) {
+    eng.vfx.spawnAuraRing(cx, cy, wave === 0 ? 0xfef08a : wave === 1 ? 0xf97316 : 0xc084fc, (150 + wave * 95) * sc);
+  }
+  for (let i = 0; i < 24; i++) {
+    eng.vfx.spawnEmber(cx + (battleRandom() - 0.5) * 320, cy + (battleRandom() - 0.5) * 140, i % 2 === 0 ? 0xf97316 : 0xfef08a);
+  }
+
+  for (const t of targets) {
+    const inRadius = Math.hypot(t.x - cx, (t.y - 48) - cy) <= 440;
+    const isBlazed = (t.astralBlazeTimer ?? 0) > 0;
+    if (!inRadius && !isBlazed) continue;
+
+    const preMarked = preSet.has(t.id);
+    if (!t.isBoss && !eng.isFighterControlImmune(t) && !t.isDummy && inRadius) {
+      t.x += (cx - t.x) * 0.58;
+    }
+    eng.vfx.spawnAirPillar(t.x, eng.arena.groundY, ASTRAL_BLAZE_PALETTE, sc * 1.1, false);
+    if (preMarked) {
+      eng.vfx.spawnFloatingText(t.x, t.y - 140, 'BÙNG CHÁY HỎA TINH +30%!', 0xfdba74, 19);
+    }
+    dealLegendaryHit(eng, p, t, {
+      baseDmg: preMarked ? 232 : 178,
+      magic: true,
+      heavy: true,
+      posture: 82,
+      tag: 'skillQ',
+      critBonus: 0.35,
+      stunSec: 1.5,
+      slowSec: 3.5,
+      burnSec: 5.0,
+      burnDps: 36,
+      vfxTheme: 'astral',
+    });
+    t.astralBlazeTimer = 0;
   }
 }
 
-export function dispatchLegendaryBasicAttack(eng: StickmanGameEngine, clickWorld?: Vec2): boolean {
+export function stepLegendaryCast(eng: StickmanGameEngine, p: Fighter, onGround: boolean, dt = 1 / 60): void {
+  if (p.legendaryQPending) {
+    p.legendaryQPending.timer -= dt;
+    if (p.legendaryQPending.timer <= 0) {
+      executePendingLegendaryQ(eng, p);
+    }
+  }
+
+  const cast = p.legendaryCast;
+  if (!cast) return;
+  if (p.state !== 'skillE') {
+    p.legendaryCast = undefined;
+    return;
+  }
+  if (p.stateTime >= LEGENDARY_ART.windup) {
+    p.legendaryCast = undefined;
+    releaseArt(eng, p, cast);
+    return;
+  }
+  if (onGround) p.vx = 0;
+}
+
+/**
+ * Distinct Legendary Basic Attacks — completely bespoke animations & mechanics,
+ * never falling back to generic B→SS Ronin/Veldris/Alkone swings!
+ */
+export function dispatchLegendaryBasicAttack(
+  eng: StickmanGameEngine,
+  aimWorld?: Vec2
+): boolean {
   const id = eng.characterId;
-  if (!isLegendaryHeroId(id)) return false;
   const p = eng.player;
-  if (!p || p.state === 'dodge') return true;
-  if (eng.attackCooldown > 0) return true;
+  if (!p || !isLegendaryHeroId(id)) return false;
 
-  const aim = resolveAimPoint(eng, p, clickWorld);
-  const facing: 1 | -1 = Math.abs(aim.x - p.x) > 8 ? (aim.x >= p.x ? 1 : -1) : p.facing;
-  p.facing = facing;
-  const targets = getLivingTargets(eng);
+  const step = (p.legendaryComboStep ?? 0) % 3;
+  p.legendaryComboStep = (step + 1) % 3;
+  const attackState: 'attack1' | 'attack2' | 'attack3' = step === 0 ? 'attack1' : step === 1 ? 'attack2' : 'attack3';
+  const sc = eng.stats.vfxScale;
 
+  // 1. RUANGUANG: Ranged Solar Beams from Solar Halberd (18.4 m)!
   if (id === 'ruanguang') {
-    // Solar Halberd melee combo + solar crescent wave on combo 3
-    if (p.currentAttack && p.currentAttack.nextCombo) {
-      if (p.stateTime >= p.currentAttack.cancelAfter / p.attackSpeedScale) {
-        const nextCombo = p.currentAttack.nextCombo;
-        eng.beginAttack(p, PLAYER_ATTACKS[nextCombo], facing);
-        if (nextCombo === 'attack3') {
-          eng.vfx.spawnAuraRing(p.x + facing * 90, p.y - 48, 0xf59e0b, 145);
-          for (const t of targets) {
-            if (Math.abs(t.x - (p.x + facing * 120)) <= 165 && Math.abs(t.y - p.y) <= 130) {
-              dealLegendaryHit(eng, p, t, {
-                baseDmg: 34,
-                guardDmg: 36,
-                knockbackX: facing * 260,
-                knockbackY: -120,
-                label: 'HỎA DƯƠNG',
-                color: 0xfde047,
-                energyGain: 6,
-              });
-            }
-          }
-        }
-      } else {
-        p.bufferedAttack = true;
-        p.bufferedAttackFacing = facing;
-      }
-      return true;
-    }
-    const air = eng.isAirborne(p);
-    eng.beginAttack(p, air ? PLAYER_ATTACKS.airAttack : PLAYER_ATTACKS.attack1, facing);
-    eng.vfx.spawnAuraRing(p.x + facing * 56, p.y - 46, 0xfbbf24, 88);
-    return true;
-  }
-
-  if (id === 'shurunji') {
-    // Ultra-fast Phantom Twinblade combo with micro step-in & execute passive
-    const nearest = targets
-      .filter((t) => Math.abs(t.x - p.x) <= 210 && Math.abs(t.y - p.y) <= 120)
-      .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-    if (nearest && Math.abs(nearest.x - p.x) > 58) {
-      const oldX = p.x;
-      p.x = Math.max(eng.arena.arenaLeft + 48, Math.min(eng.arena.arenaRight - 48, nearest.x - facing * 46));
-      eng.vfx.spawnBlinkBeam(oldX, p.y - 48, p.x, p.y - 48, 0xf43f5e, 0xfff1f2);
-    }
-    const air = eng.isAirborne(p);
-    eng.beginAttack(p, air ? PLAYER_ATTACKS.airAttack : PLAYER_ATTACKS.attack1, facing);
-    eng.attackCooldown = 0.22 / Math.max(0.8, p.attackSpeedScale);
-    for (const t of targets) {
-      if (Math.abs(t.x - (p.x + facing * 64)) <= 120 && Math.abs(t.y - p.y) <= 115) {
-        dealLegendaryHit(eng, p, t, {
-          baseDmg: 31,
-          guardDmg: 24,
-          knockbackX: facing * 130,
-          knockbackY: -60,
-          executeBonusUnder45: true,
-          label: 'ĐOẠN KHÔNG',
-          color: 0xfb7185,
-          energyGain: 7,
-        });
-      }
-    }
-    sound.playSlash(1);
-    return true;
-  }
-
-  if (id === 'onukatome') {
-    // Piercing Eclipse Arrow along 360° aim ray (16m = 800px)
-    const startX = p.x + facing * 26;
-    const startY = p.y - 52;
-    const dx = aim.x - startX;
-    const dy = aim.y - startY;
+    const aim = resolveAimPoint(eng, p, aimWorld, 560);
+    const dx = aim.x - p.x;
+    const dy = aim.y - (p.y - 58);
     const len = Math.max(1, Math.hypot(dx, dy));
     const ux = dx / len;
     const uy = dy / len;
-    const rangePx = 780 * eng.stats.reachMult;
-    const endX = startX + ux * rangePx;
-    const endY = startY + uy * rangePx;
+    const angle = Math.atan2(uy, ux);
+    p.facing = dx >= 0 ? 1 : -1;
+    p.legendaryAimAngle = angle;
 
-    eng.vfx.spawnBlinkBeam(startX, startY, endX, endY, 0x38bdf8, 0xf0f9ff);
-    eng.vfx.spawnAuraRing(startX, startY, 0x7dd3fc, 44);
-    p.state = 'attack1';
-    p.stateTime = 0;
-    p.stateDuration = 0.24;
-    eng.attackCooldown = 0.28 / Math.max(0.8, p.attackSpeedScale);
-    sound.playSlash(2);
+    const range = step === 2 ? 980 : 900;
+    const corridor = step === 2 ? 68 : 48;
+    const originX = p.x + ux * 54;
+    const originY = p.y - 58 + uy * 26;
+    const endX = originX + ux * range;
+    const endY = originY + uy * range;
 
+    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.34 : 0.25);
+    eng.attackCooldown = (step === 2 ? 0.34 : 0.25) / Math.max(0.9, eng.stats.attackSpeedMult);
+    sound.playHeroBasicAttack('ruanguang', step === 2, step + 1);
+
+    // Radiant multi-layered Solar Beam!
+    eng.vfx.spawnBlinkBeam(originX, originY, endX, endY, step === 2 ? 0xdc2626 : 0xf59e0b, 0xfef9c3);
+    eng.vfx.spawnBlinkBeam(originX, originY - 3, endX, endY - 3, 0xfbbf24, 0xffffff);
+    eng.vfx.spawnSonicShot(originX, originY, p.facing, range, SOLAR_FIRE_PALETTE, sc * (step === 2 ? 1.25 : 0.92), step === 2, step === 2, angle);
+    eng.vfx.spawnAuraRing(originX, originY, 0xfef08a, (step === 2 ? 82 : 52) * sc);
+    for (let i = 0; i < (step === 2 ? 8 : 4); i++) {
+      eng.vfx.spawnEmber(originX + ux * (60 + i * 75), originY + uy * (60 + i * 75), i % 2 === 0 ? 0xfef08a : 0xf97316);
+    }
+
+    const targets = getLivingTargets(eng);
+    let hitAny = false;
     for (const t of targets) {
-      const tx = t.x - startX;
-      const ty = t.y - 48 - startY;
-      const proj = tx * ux + ty * uy;
-      if (proj < -15 || proj > rangePx) continue;
-      const perp = Math.abs(tx * -uy + ty * ux);
-      if (perp <= 56) {
-        const farBonus = proj >= 200 ? 1.25 : 1.0;
+      if (pointToSegmentDist(t.x, t.y - 48, originX, originY, endX, endY) <= corridor) {
+        hitAny = true;
+        if (step === 2) {
+          eng.vfx.spawnAirPillar(t.x, eng.arena.groundY, SOLAR_FIRE_PALETTE, sc * 0.88, false);
+        }
         dealLegendaryHit(eng, p, t, {
-          baseDmg: Math.round(32 * farBonus),
-          guardDmg: 22,
-          knockbackX: Math.sign(ux || facing) * 140,
-          knockbackY: -40,
-          label: proj >= 200 ? 'TINH TIỄN!' : undefined,
-          color: 0x7dd3fc,
-          energyGain: 7,
+          baseDmg: step === 2 ? 56 : step === 1 ? 42 : 36,
+          heavy: step === 2,
+          posture: step === 2 ? 32 : 16,
+          tag: attackState,
+          stunSec: step === 2 ? 0.75 : 0,
+          burnSec: step === 2 ? 3.5 : 2.2,
+          burnDps: step === 2 ? 24 : 14,
+          knockbackX: step === 2 ? p.facing * 240 : p.facing * 80,
+          vfxTheme: 'solar',
+        });
+      }
+    }
+    if (step === 2 && hitAny) {
+      eng.combatFeel.addDirectionalImpact(p.facing, 0, 12, 8);
+    }
+    return true;
+  }
+
+  // 2. ONU-KATOME: Raised Longbow Star-Arrows, ultra-long range (23 m) + Frost Stacks + Eclipse Pin on hit 3!
+  if (id === 'onukatome') {
+    const aim = resolveAimPoint(eng, p, aimWorld, 720);
+    const dx = aim.x - p.x;
+    const dy = aim.y - (p.y - 60);
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / len;
+    const uy = dy / len;
+    const angle = Math.atan2(uy, ux);
+    p.facing = dx >= 0 ? 1 : -1;
+    p.legendaryAimAngle = angle;
+
+    const range = 1150;
+    // Arrow releases cleanly from the RAISED bow tip (chest/eye height), NOT the hip!
+    const originX = p.x + ux * 46;
+    const originY = p.y - 60 + uy * 34;
+    const endX = originX + ux * range;
+    const endY = originY + uy * range;
+
+    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.30 : 0.23);
+    eng.attackCooldown = (step === 2 ? 0.28 : 0.21) / Math.max(0.9, eng.stats.attackSpeedMult);
+    sound.playHeroBasicAttack('onukatome', step === 2, step + 1);
+
+    eng.vfx.spawnBlinkBeam(originX, originY, endX, endY, step === 2 ? 0x0284c7 : 0x38bdf8, 0xf0f9ff);
+    if (step === 2) {
+      eng.vfx.spawnBlinkBeam(originX, originY - 2, endX, endY - 2, 0x7dd3fc, 0xffffff);
+    }
+    eng.vfx.spawnSonicShot(originX, originY, p.facing, range, ECLIPSE_FROST_PALETTE, sc * (step === 2 ? 1.1 : 0.78), step === 2, false, angle);
+    eng.vfx.spawnAuraRing(originX, originY, 0x7dd3fc, (step === 2 ? 68 : 42) * sc);
+
+    const targets = getLivingTargets(eng);
+    for (const t of targets) {
+      if (pointToSegmentDist(t.x, t.y - 48, originX, originY, endX, endY) <= (step === 2 ? 56 : 44)) {
+        const dist = Math.hypot(t.x - p.x, t.y - p.y);
+        dealLegendaryHit(eng, p, t, {
+          baseDmg: step === 2 ? 50 : step === 1 ? 39 : 35,
+          heavy: step === 2,
+          posture: step === 2 ? 26 : 14,
+          tag: attackState,
+          critBonus: dist > 200 ? 0.25 : 0.05,
+          slowSec: step === 2 ? 2.6 : 1.5,
+          frostStacks: step === 2 ? 2 : 1,
+          pinEclipseSec: step === 2 ? 7.0 : 0,
+          vfxTheme: 'eclipse',
+        });
+        if (step === 2) {
+          eng.vfx.spawnFloatingText(t.x, t.y - 110, 'GHIM NHẬT THỰC!', 0x7dd3fc, 15);
+        }
+      }
+    }
+    return true;
+  }
+
+  // 3. MOGOLLE: Raised Astral Codex, long-range (20 m) Blazing Star-Comets that ignite & explode on enemies!
+  if (id === 'mogolle') {
+    const aim = resolveAimPoint(eng, p, aimWorld, 640);
+    const dx = aim.x - p.x;
+    const dy = aim.y - (p.y - 62);
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / len;
+    const uy = dy / len;
+    const angle = Math.atan2(uy, ux);
+    p.facing = dx >= 0 ? 1 : -1;
+    p.legendaryAimAngle = angle;
+
+    const range = 1000;
+    const originX = p.x + ux * 48;
+    const originY = p.y - 64 + uy * 26;
+    let impactX = originX + ux * Math.min(range, Math.max(240, len));
+    let impactY = originY + uy * Math.min(range, Math.max(240, len));
+
+    // Snap impact onto closest enemy along the comet trajectory within 1000px
+    const targets = getLivingTargets(eng);
+    let primary: Fighter | null = null;
+    let bestAlong = Infinity;
+    for (const t of targets) {
+      const tx = t.x;
+      const ty = t.y - 48;
+      const along = (tx - originX) * ux + (ty - originY) * uy;
+      if (along < -20 || along > range) continue;
+      const perp = pointToSegmentDist(tx, ty, originX, originY, originX + ux * range, originY + uy * range);
+      if (perp <= 95 && along < bestAlong) {
+        bestAlong = along;
+        primary = t;
+      }
+    }
+    if (primary) {
+      impactX = primary.x;
+      impactY = primary.y - 48;
+    }
+
+    startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.34 : 0.25);
+    eng.attackCooldown = (step === 2 ? 0.32 : 0.24) / Math.max(0.9, eng.stats.attackSpeedMult);
+    sound.playHeroBasicAttack('mogolle', step === 2, step + 1);
+
+    // Blazing Astral Comet trail from raised Codex to impact point
+    eng.vfx.spawnBlinkBeam(originX, originY, impactX, impactY, 0xf97316, 0xfef9c3);
+    eng.vfx.spawnBlinkBeam(originX, originY - 3, impactX, impactY - 3, 0xc084fc, 0xfde047);
+    eng.vfx.spawnAuraRing(originX, originY, 0xc084fc, 48 * sc);
+    if (step === 2) {
+      eng.vfx.spawnAirPillar(impactX, eng.arena.groundY, ASTRAL_BLAZE_PALETTE, sc * 0.95, false);
+      eng.vfx.spawnGroundExplosion(impactX, eng.arena.groundY, p.facing, ASTRAL_BLAZE_PALETTE, false, sc * 0.95);
+    } else {
+      eng.vfx.spawnAuraRing(impactX, impactY, 0xf97316, 95 * sc);
+      eng.vfx.spawnAuraRing(impactX, impactY, 0xc084fc, 74 * sc);
+    }
+
+    const splashRadius = step === 2 ? 148 : 112;
+    for (const t of targets) {
+      if (Math.hypot(t.x - impactX, (t.y - 48) - impactY) <= splashRadius) {
+        dealLegendaryHit(eng, p, t, {
+          baseDmg: step === 2 ? 56 : step === 1 ? 42 : 36,
+          magic: true,
+          heavy: step === 2,
+          posture: step === 2 ? 28 : 15,
+          tag: attackState,
+          slowSec: step === 2 ? 2.2 : 1.0,
+          burnSec: step === 2 ? 4.0 : 3.0,
+          burnDps: step === 2 ? 26 : 18,
+          blazeAstralSec: 7.0,
+          vfxTheme: 'astral',
         });
       }
     }
     return true;
   }
 
-  // mogolle — Astral Codex Homing Star-Orb AoE
-  const startX = p.x + facing * 28;
-  const startY = p.y - 56;
-  const targetHit =
-    targets
-      .filter((t) => Math.hypot(t.x - aim.x, t.y - 48 - aim.y) <= 260)
-      .sort((a, b) => Math.hypot(a.x - aim.x, a.y - aim.y) - Math.hypot(b.x - aim.x, b.y - aim.y))[0] ??
-    targets
-      .filter((t) => Math.sign(t.x - p.x || facing) === facing && Math.abs(t.x - p.x) <= 720)
-      .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  // 4. SHURUNJI: Bespoke 3-hit Dimensional Twinblade slashes (distinct from B→SS)!
+  const near = eng.findNearestEnemy(p.x);
+  if (near && Math.abs(near.x - p.x) <= 290) {
+    p.facing = near.x >= p.x ? 1 : -1;
+    // Blink-step close on hit 1 & 3
+    if (Math.abs(near.x - p.x) > 75 && (step === 0 || step === 2)) {
+      const oldX = p.x;
+      const targetX = Math.max(eng.arena.arenaLeft + 55, Math.min(eng.arena.arenaRight - 55, near.x - p.facing * 52));
+      eng.vfx.spawnAfterimage(p.joints, 0xf43f5e, p.scale);
+      eng.vfx.spawnBlinkBeam(oldX, p.y - 48, targetX, p.y - 48, 0xf43f5e, 0xfff1f2);
+      p.x = targetX;
+    }
+  } else if (aimWorld) {
+    p.facing = aimWorld.x >= p.x ? 1 : -1;
+  }
 
-  const impactX = targetHit ? targetHit.x : Math.max(eng.arena.arenaLeft + 40, Math.min(eng.arena.arenaRight - 40, startX + facing * 420));
-  const impactY = targetHit ? targetHit.y - 48 : startY;
+  const reach = step === 2 ? 225 : 170;
+  startLegendaryVisualAction(eng, p, attackState, step === 2 ? 0.28 : 0.2);
+  eng.attackCooldown = (step === 2 ? 0.25 : 0.18) / Math.max(0.95, eng.stats.attackSpeedMult);
+  p.vx = p.facing * (step === 2 ? 320 : 170);
+  sound.playHeroBasicAttack('shurunji', step === 2, step + 1);
 
-  eng.vfx.spawnBlinkBeam(startX, startY, impactX, impactY, 0xc084fc, 0xfef9c3);
-  eng.vfx.spawnAuraRing(impactX, impactY, 0xc084fc, 118);
-  p.state = 'attack1';
-  p.stateTime = 0;
-  p.stateDuration = 0.28;
-  eng.attackCooldown = 0.34 / Math.max(0.8, p.attackSpeedScale);
-  sound.playLightningBeam();
+  if (step === 2) {
+    eng.vfx.spawnXSlash(p.x + p.facing * 68, p.y - 52, p.facing, 118 * sc, p.palette, sc * 1.15, true);
+    eng.vfx.spawnBlinkBeam(p.x, p.y - 52, p.x + p.facing * reach, p.y - 52, 0xf43f5e, 0xfff1f2);
+  } else {
+    eng.vfx.spawnSlash(
+      p.x + p.facing * 42,
+      p.y - 52,
+      p.facing,
+      96 * sc,
+      step === 0 ? -1.8 : 1.4,
+      step === 0 ? 1.2 : -1.5,
+      p.palette,
+      'arc',
+      sc * 1.05
+    );
+  }
 
+  const targets = getLivingTargets(eng);
   for (const t of targets) {
-    if (Math.hypot(t.x - impactX, t.y - 48 - impactY) <= 135) {
+    const dx = (t.x - p.x) * p.facing;
+    const dy = Math.abs((t.y - 48) - (p.y - 48));
+    if (dx >= -45 && dx <= reach && dy <= 95) {
       dealLegendaryHit(eng, p, t, {
-        baseDmg: 35,
-        guardDmg: 24,
-        knockbackX: facing * 135,
-        knockbackY: -50,
-        isMagic: true,
-        label: 'TINH TÚ',
-        color: 0xe9d5ff,
-        energyGain: 9,
+        baseDmg: step === 2 ? 54 : step === 1 ? 41 : 36,
+        heavy: step === 2,
+        posture: step === 2 ? 26 : 14,
+        tag: attackState,
+        critBonus: step === 2 ? 0.22 : 0.1,
+        executeBelow45: true,
+        slowSec: step === 2 ? 2.2 : 0,
+        burnSec: step === 2 ? 2.5 : 0,
+        burnDps: step === 2 ? 18 : 0,
+        vfxTheme: 'phantom',
+        allowAmbushBreak: true,
       });
     }
   }
@@ -351,333 +889,376 @@ export function dispatchLegendaryBasicAttack(eng: StickmanGameEngine, clickWorld
 
 export function dispatchLegendarySkillE(eng: StickmanGameEngine): boolean {
   const id = eng.characterId;
-  if (!isLegendaryHeroId(id)) return false;
   const p = eng.player;
-  if (!p || p.currentAttack || p.state === 'dodge' || eng.isPlayerActionLocked(p)) return true;
-
-  const def = CHARACTER_DEFINITIONS[id];
-  if (eng.phase === 'playing') {
-    eng.skillECooldown = def.stats.baseCdE * eng.getEffectiveCooldownMult();
-    eng.applySkillHpCost();
-  }
-
-  const aim = resolveAimPoint(eng, p);
-  const facing: 1 | -1 = Math.abs(aim.x - p.x) > 10 ? (aim.x >= p.x ? 1 : -1) : p.facing;
-  p.facing = facing;
+  if (!p || !isLegendaryHeroId(id)) return false;
   const targets = getLivingTargets(eng);
+  const sc = eng.stats.vfxScale;
 
   if (id === 'ruanguang') {
-    // Liệt Nhật Xung Kích — Blazing Solar Halberd Dash Cleave
-    const oldX = p.x;
-    const destX = Math.max(eng.arena.arenaLeft + 60, Math.min(eng.arena.arenaRight - 60, p.x + facing * 310));
-    p.x = destX;
-    p.invincibleTimer = Math.max(p.invincibleTimer, 0.32);
-    p.state = 'skillE';
-    p.stateTime = 0;
-    p.stateDuration = 0.44;
-    eng.vfx.spawnBlinkBeam(oldX, p.y - 48, destX, p.y - 48, 0xf59e0b, 0xfef9c3);
-    eng.vfx.spawnAuraRing(destX, p.y - 48, 0xdc2626, 170);
-    eng.shakeIntensity = Math.max(eng.shakeIntensity, 12);
-    sound.playSlash(4);
+    const aim = resolveAimPoint(eng, p, undefined, 360);
+    p.facing = aim.x >= p.x ? 1 : -1;
+    p.legendaryAimAngle = p.facing === 1 ? 0 : Math.PI;
+    const startX = p.x;
+    const dashDist = 360;
+    const targetX = Math.max(eng.arena.arenaLeft + 65, Math.min(eng.arena.arenaRight - 65, p.x + p.facing * dashDist));
+    p.x = targetX;
+    p.invincibleTimer = Math.max(p.invincibleTimer, 0.34);
+    startLegendaryVisualAction(eng, p, 'skillE', 0.44);
+    eng.skillECooldown = 5.2 * eng.getEffectiveCooldownMult();
+    sound.playDash(true);
 
-    const minX = Math.min(oldX, destX) - 70;
-    const maxX = Math.max(oldX, destX) + 90;
+    // 3 Erupting Solar Pillars + Solar Meteor Trail!
+    eng.vfx.spawnBlinkBeam(startX, p.y - 48, targetX, p.y - 48, 0xf59e0b, 0xfef9c3);
+    eng.vfx.spawnBlinkBeam(startX, p.y - 36, targetX, p.y - 36, 0xdc2626, 0xfde047);
+    for (let i = 0; i < 3; i++) {
+      const px = startX + (targetX - startX) * ((i + 1) / 3);
+      eng.vfx.spawnAirPillar(px, eng.arena.groundY, SOLAR_FIRE_PALETTE, sc * 0.95, i === 2);
+    }
+    eng.vfx.spawnGroundExplosion(targetX, eng.arena.groundY, p.facing, SOLAR_FIRE_PALETTE, true, sc * 1.15);
+    eng.vfx.spawnAuraRing(targetX, p.y - 48, 0xfef08a, 185 * sc);
+    eng.vfx.spawnFloatingText(targetX, p.y - 122, 'LIỆT NHẬT XUNG KÍCH!', 0xfef08a, 22);
+    eng.combatFeel.addDirectionalImpact(p.facing, -0.25, 16, 11);
+
     for (const t of targets) {
-      if (t.x >= minX && t.x <= maxX && Math.abs(t.y - p.y) <= 145) {
+      const minX = Math.min(startX, targetX) - 95;
+      const maxX = Math.max(startX, targetX) + 95;
+      if (t.x >= minX && t.x <= maxX && Math.abs(t.y - p.y) <= 135) {
         dealLegendaryHit(eng, p, t, {
-          baseDmg: 74,
-          guardDmg: Math.max(80, Math.round(t.maxGuardHp * 0.65)),
-          knockbackX: facing * 320,
-          knockbackY: -220,
-          guaranteedCrit: true,
-          label: 'LIỆT NHẬT!',
-          color: 0xfde047,
-          energyGain: 14,
+          baseDmg: 86,
+          heavy: true,
+          posture: Math.round(t.maxGuardHp * 0.7),
+          tag: 'skillE',
+          stunSec: 1.25,
+          slowSec: 2.6,
+          burnSec: 4.0,
+          burnDps: 26,
+          knockbackX: p.facing * 260,
+          knockbackY: -300,
+          vfxTheme: 'solar',
         });
       }
     }
-    eng.pushEvent('wave', 'RUANGUANG · LIỆT NHẬT XUNG KÍCH!');
     return true;
   }
 
   if (id === 'onukatome') {
-    // Ảnh Bộ Liên Tiễn — Blink backstep + 5-arrow fan volley piercing & slowing
-    const oldX = p.x;
-    p.x = Math.max(eng.arena.arenaLeft + 56, Math.min(eng.arena.arenaRight - 56, p.x - facing * 175));
-    p.invincibleTimer = Math.max(p.invincibleTimer, 0.32);
-    p.state = 'skillE';
-    p.stateTime = 0;
-    p.stateDuration = 0.4;
-    eng.vfx.spawnBlinkBeam(oldX, p.y - 48, p.x, p.y - 48, 0x38bdf8, 0xe0f2fe);
-    eng.vfx.spawnAuraRing(oldX, p.y - 48, 0x38bdf8, 92);
+    const aim = resolveAimPoint(eng, p, undefined, 680);
+    const dx = aim.x - p.x;
+    const dy = aim.y - (p.y - 60);
+    const baseAngle = Math.atan2(dy, dx);
+    p.facing = dx >= 0 ? 1 : -1;
+    p.legendaryAimAngle = baseAngle;
 
-    const angles = [-0.22, -0.11, 0, 0.11, 0.22];
-    const baseAngle = facing === 1 ? 0 : Math.PI;
-    for (const offset of angles) {
-      const a = baseAngle + offset;
-      eng.vfx.spawnBlinkBeam(p.x, p.y - 52, p.x + Math.cos(a) * 680, p.y - 52 + Math.sin(a) * 680, 0x38bdf8, 0xf0f9ff);
-    }
-    sound.playBlink();
+    // Agile backstep blink
+    const retreatX = Math.max(eng.arena.arenaLeft + 65, Math.min(eng.arena.arenaRight - 65, p.x - p.facing * 155));
+    eng.vfx.spawnAfterimage(p.joints, 0x38bdf8, p.scale);
+    p.x = retreatX;
+    p.invincibleTimer = Math.max(p.invincibleTimer, 0.3);
+    startLegendaryVisualAction(eng, p, 'skillE', 0.42);
+    eng.skillECooldown = 5.4 * eng.getEffectiveCooldownMult();
+    sound.playDash(true);
 
-    for (const t of targets) {
-      const dx = (t.x - p.x) * facing;
-      if (dx >= -40 && dx <= 700 && Math.abs(t.y - p.y) <= 210) {
-        dealLegendaryHit(eng, p, t, {
-          baseDmg: 66,
-          guardDmg: 48,
-          knockbackX: facing * 210,
-          knockbackY: -90,
-          slowSec: 2.6,
-          label: 'LIÊN TIỄN!',
-          color: 0x7dd3fc,
-          energyGain: 13,
-        });
+    const originX = p.x + Math.cos(baseAngle) * 44;
+    const originY = p.y - 60 + Math.sin(baseAngle) * 32;
+    const fanRange = 980;
+    eng.vfx.spawnAuraRing(originX, originY, 0x38bdf8, 128 * sc);
+    eng.vfx.spawnFloatingText(p.x, p.y - 122, 'ẢNH BỘ GHIM TIỄN!', 0x7dd3fc, 22);
+
+    const hitCountByTarget = new Map<number, number>();
+    const fanAngles = [-0.24, -0.12, 0, 0.12, 0.24];
+    for (const offset of fanAngles) {
+      const ang = baseAngle + offset;
+      const ex = originX + Math.cos(ang) * fanRange;
+      const ey = originY + Math.sin(ang) * fanRange;
+      eng.vfx.spawnBlinkBeam(originX, originY, ex, ey, 0x38bdf8, 0xf0f9ff);
+      for (const t of targets) {
+        if (pointToSegmentDist(t.x, t.y - 48, originX, originY, ex, ey) <= 58) {
+          const prev = hitCountByTarget.get(t.id) ?? 0;
+          if (prev >= 2) continue; // Cap at 2 arrows per target for clean burst balance
+          hitCountByTarget.set(t.id, prev + 1);
+          dealLegendaryHit(eng, p, t, {
+            baseDmg: prev === 0 ? 48 : 30,
+            heavy: prev === 0,
+            posture: prev === 0 ? 30 : 12,
+            tag: 'skillE',
+            critBonus: 0.22,
+            slowSec: 3.5,
+            frostStacks: 2,
+            pinEclipseSec: 8.0,
+            vfxTheme: 'eclipse',
+          });
+        }
       }
     }
-    eng.pushEvent('wave', 'ONU-KATOME · ẢNH BỘ LIÊN TIỄN!');
+    for (const [tid] of hitCountByTarget) {
+      const t = targets.find((x) => x.id === tid);
+      if (t) eng.vfx.spawnFloatingText(t.x, t.y - 114, 'ĐÃ GHIM!', 0x7dd3fc, 16);
+    }
     return true;
   }
 
   if (id === 'shurunji') {
-    // Tốc Biến Liên Trảm — Chain-blink through up to 4 targets with 3 critical phantom cuts
-    const candidates = targets
-      .filter((t) => Math.abs(t.x - p.x) <= 520)
+    const chosen = [...targets]
+      .filter((t) => Math.hypot(t.x - p.x, t.y - p.y) <= 540)
       .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))
       .slice(0, 4);
-
     p.invincibleTimer = Math.max(p.invincibleTimer, 0.42);
-    p.state = 'skillE';
-    p.stateTime = 0;
-    p.stateDuration = 0.42;
-    let prevX = p.x;
-    let prevY = p.y - 48;
+    startLegendaryVisualAction(eng, p, 'skillE', 0.44);
+    eng.skillECooldown = 4.8 * eng.getEffectiveCooldownMult();
+    sound.playDash(true);
+    eng.vfx.spawnFloatingText(p.x, p.y - 122, 'TỐC BIẾN LIÊN TRẢM!', 0xfda4af, 22);
 
-    if (candidates.length === 0) {
-      const destX = Math.max(eng.arena.arenaLeft + 56, Math.min(eng.arena.arenaRight - 56, p.x + facing * 340));
-      p.x = destX;
-      eng.vfx.spawnBlinkBeam(prevX, prevY, destX, p.y - 48, 0xf43f5e, 0xfff1f2);
+    if (chosen.length === 0) {
+      const oldX = p.x;
+      p.x = Math.max(eng.arena.arenaLeft + 65, Math.min(eng.arena.arenaRight - 65, p.x + p.facing * 280));
+      eng.vfx.spawnBlinkBeam(oldX, p.y - 48, p.x, p.y - 48, 0xf43f5e, 0xfff1f2);
+      eng.vfx.spawnXSlash(p.x, p.y - 52, p.facing, 112 * sc, p.palette, sc, true);
     } else {
-      for (const t of candidates) {
+      let prevX = p.x;
+      let prevY = p.y - 48;
+      for (const t of chosen) {
+        eng.vfx.spawnAfterimage(p.joints, 0xf43f5e, p.scale);
         eng.vfx.spawnBlinkBeam(prevX, prevY, t.x, t.y - 48, 0xf43f5e, 0xfff1f2);
-        eng.vfx.spawnAuraRing(t.x, t.y - 48, 0xf43f5e, 108);
-        dealLegendaryHit(eng, p, t, {
-          baseDmg: 78,
-          guardDmg: 56,
-          knockbackX: facing * 190,
-          knockbackY: -120,
-          guaranteedCrit: true,
-          executeBonusUnder45: true,
-          label: 'LIÊN TRẢM!',
-          color: 0xfb7185,
-          energyGain: 12,
-        });
         prevX = t.x;
         prevY = t.y - 48;
+        p.facing = t.x >= p.x ? 1 : -1;
+        for (let k = 0; k < 2; k++) {
+          dealLegendaryHit(eng, p, t, {
+            baseDmg: 50,
+            heavy: k === 1,
+            posture: 24,
+            tag: 'skillE',
+            critBonus: 0.35,
+            executeBelow45: true,
+            slowSec: 2.5,
+            vfxTheme: 'phantom',
+            keepStealth: true,
+          });
+        }
       }
-      const last = candidates[candidates.length - 1];
-      p.x = Math.max(eng.arena.arenaLeft + 56, Math.min(eng.arena.arenaRight - 56, last.x + facing * 64));
+      const last = chosen[chosen.length - 1];
+      p.x = Math.max(eng.arena.arenaLeft + 65, Math.min(eng.arena.arenaRight - 65, last.x + p.facing * 72));
     }
-    eng.shakeIntensity = Math.max(eng.shakeIntensity, 11);
-    sound.playBlink();
-    eng.pushEvent('wave', 'SHURUNJI · TỐC BIẾN LIÊN TRẢM!');
+    grantShurunjiStealth(eng, p, SHURUNJI_STEALTH_E_SEC);
     return true;
   }
 
-  // mogolle — Chùm Lăng Kính Trọng Lực (14m piercing gravity beam + pull + slow)
-  const startX = p.x + facing * 30;
-  const startY = p.y - 54;
-  const endX = Math.max(eng.arena.arenaLeft + 30, Math.min(eng.arena.arenaRight - 30, startX + facing * 700));
-  const focalX = startX + facing * 280;
-  p.state = 'skillE';
-  p.stateTime = 0;
-  p.stateDuration = 0.48;
-  eng.vfx.spawnBlinkBeam(startX, startY - 10, endX, startY - 10, 0xa855f7, 0xfef9c3);
-  eng.vfx.spawnBlinkBeam(startX, startY, endX, startY, 0xc084fc, 0xffffff);
-  eng.vfx.spawnBlinkBeam(startX, startY + 10, endX, startY + 10, 0x7e22ce, 0xfef9c3);
-  eng.vfx.spawnAuraRing(focalX, startY, 0xc084fc, 155);
-  eng.shakeIntensity = Math.max(eng.shakeIntensity, 10);
-  sound.playLightningBeam();
+  // Mogolle: HỎA TINH LĂNG KÍNH — sweeping 950px blazing cosmic prism beam!
+  const aim = resolveAimPoint(eng, p, undefined, 620);
+  const dx = aim.x - p.x;
+  const dy = aim.y - (p.y - 60);
+  const len = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / len;
+  const uy = dy / len;
+  const angle = Math.atan2(uy, ux);
+  p.facing = dx >= 0 ? 1 : -1;
+  p.legendaryAimAngle = angle;
 
-  const minX = Math.min(startX, endX) - 40;
-  const maxX = Math.max(startX, endX) + 40;
+  startLegendaryVisualAction(eng, p, 'skillE', 0.46);
+  eng.skillECooldown = 5.6 * eng.getEffectiveCooldownMult();
+  sound.playDash(true);
+
+  const originX = p.x + ux * 46;
+  const originY = p.y - 62 + uy * 24;
+  const beamRange = 950;
+  const endX = originX + ux * beamRange;
+  const endY = originY + uy * beamRange;
+  const pullCenterX = originX + ux * Math.min(340, Math.max(180, len));
+
+  eng.vfx.spawnBlinkBeam(originX, originY, endX, endY, 0xf97316, 0xfef9c3);
+  eng.vfx.spawnBlinkBeam(originX, originY - 5, endX, endY - 5, 0xc084fc, 0xfde047);
+  eng.vfx.spawnSonicShot(originX, originY, p.facing, beamRange, ASTRAL_BLAZE_PALETTE, sc * 1.25, true, true, angle);
+  eng.vfx.spawnAuraRing(pullCenterX, p.y - 48, 0xf97316, 175 * sc);
+  eng.vfx.spawnAuraRing(pullCenterX, p.y - 48, 0xc084fc, 138 * sc);
+  eng.vfx.spawnFloatingText(p.x, p.y - 122, 'HỎA TINH LĂNG KÍNH!', 0xfdba74, 22);
+
   for (const t of targets) {
-    if (t.x >= minX && t.x <= maxX && Math.abs(t.y - p.y) <= 155) {
-      if (!t.isBoss && !eng.isFighterControlImmune(t)) {
-        t.x = t.x + (focalX - t.x) * 0.45;
+    if (pointToSegmentDist(t.x, t.y - 48, originX, originY, endX, endY) <= 105) {
+      if (!t.isBoss && !eng.isFighterControlImmune(t) && !t.isDummy) {
+        t.x += (pullCenterX - t.x) * 0.48;
       }
       dealLegendaryHit(eng, p, t, {
-        baseDmg: 72,
-        guardDmg: 54,
-        knockbackX: Math.sign(focalX - t.x || facing) * 120,
-        knockbackY: -80,
-        isMagic: true,
-        slowSec: 3.0,
-        label: 'LĂNG KÍNH!',
-        color: 0xe9d5ff,
-        energyGain: 15,
+        baseDmg: 78,
+        magic: true,
+        heavy: true,
+        posture: 44,
+        tag: 'skillE',
+        slowSec: 3.4,
+        burnSec: 4.2,
+        burnDps: 26,
+        blazeAstralSec: 8.0,
+        vfxTheme: 'astral',
       });
     }
   }
-  eng.pushEvent('wave', 'MOGOLLE · CHÙM LĂNG KÍNH TRỌNG LỰC!');
   return true;
 }
 
 export function dispatchLegendarySkillQ(eng: StickmanGameEngine): boolean {
   const id = eng.characterId;
-  if (!isLegendaryHeroId(id)) return false;
   const p = eng.player;
-  if (!p || p.currentAttack || p.state === 'dodge' || eng.isPlayerActionLocked(p)) return true;
-  if (eng.phase === 'playing' && (eng.energy < eng.maxEnergy || eng.skillQCooldown > 0)) return true;
-
-  const def = CHARACTER_DEFINITIONS[id];
-  if (eng.phase === 'playing') {
-    eng.energy = 0;
-    eng.skillQCooldown = def.stats.baseCdQ * eng.getEffectiveCooldownMult();
-    eng.applySkillHpCost();
-  }
-
-  p.invincibleTimer = Math.max(p.invincibleTimer, 1.15);
-  p.state = 'skillQ';
-  p.stateTime = 0;
-  p.stateDuration = 0.85;
-  eng.slowMoTimer = Math.max(eng.slowMoTimer, 0.24);
-  eng.shakeIntensity = Math.max(eng.shakeIntensity, 18);
+  if (!p || !isLegendaryHeroId(id)) return false;
   const targets = getLivingTargets(eng);
+  const sc = eng.stats.vfxScale;
+  eng.energy = 0;
+  p.invincibleTimer = Math.max(p.invincibleTimer, 0.72);
+  sound.playUltimateBlast();
+  eng.screenFlashAlpha = Math.max(eng.screenFlashAlpha, 0.3);
 
   if (id === 'ruanguang') {
-    // Lĩnh Vực Thái Dương — 32% HP Solar Shield + 5 Solar Pillars + Massive Cataclysm
-    const shieldGain = Math.round(p.maxHp * 0.32);
-    eng.playerShield = Math.max(eng.playerShield, shieldGain);
+    startLegendaryVisualAction(eng, p, 'skillQ', 0.68);
+    eng.skillQCooldown = 12.0 * eng.getEffectiveCooldownMult();
+    eng.playerShield = Math.max(eng.playerShield, Math.round(p.maxHp * 0.36));
     eng.playerMaxShield = Math.max(eng.playerMaxShield, eng.playerShield);
-    eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xfbbf24, 340);
-    eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xdc2626, 240);
-    for (let i = -2; i <= 2; i++) {
-      const px = Math.max(eng.arena.arenaLeft + 60, Math.min(eng.arena.arenaRight - 60, p.x + i * 165));
-      eng.vfx.spawnBlinkBeam(px, eng.arena.groundY - 520, px, eng.arena.groundY, 0xf59e0b, 0xfef9c3);
-      eng.vfx.spawnAuraRing(px, eng.arena.groundY - 34, 0xfbbf24, 150);
-    }
-    sound.playAbyssRoar();
 
+    eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xfef08a, 340 * sc);
+    eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xf97316, 260 * sc);
+    eng.vfx.spawnGroundExplosion(p.x, eng.arena.groundY, p.facing, SOLAR_FIRE_PALETTE, true, sc * 1.45);
+    eng.vfx.spawnFloatingText(p.x, p.y - 134, 'LĨNH VỰC THÁI DƯƠNG!', 0xfef08a, 24);
+    eng.combatFeel.addDirectionalImpact(p.facing, 0.35, 24, 16);
+
+    for (let i = -3; i <= 3; i++) {
+      const sx = p.x + i * 115;
+      eng.vfx.spawnAirPillar(sx, eng.arena.groundY, SOLAR_FIRE_PALETTE, sc * 1.15, i === 0);
+      eng.vfx.spawnBlinkBeam(sx, p.y - 420, sx, eng.arena.groundY, 0xf59e0b, 0xfef9c3);
+    }
     for (const t of targets) {
-      if (Math.abs(t.x - p.x) <= 520) {
+      if (Math.abs(t.x - p.x) <= 460) {
         dealLegendaryHit(eng, p, t, {
-          baseDmg: 158,
-          guardDmg: Math.max(150, Math.round(t.maxGuardHp * 0.85)),
-          knockbackX: Math.sign(t.x - p.x || p.facing) * 380,
-          knockbackY: -260,
-          guaranteedCrit: true,
-          label: 'THÁI DƯƠNG CHÍ TÔN!',
-          color: 0xfef08a,
-          energyGain: 0,
+          baseDmg: 190,
+          heavy: true,
+          posture: Math.round(t.maxGuardHp * 0.9),
+          tag: 'skillQ',
+          critBonus: 0.32,
+          stunSec: 1.6,
+          slowSec: 3.0,
+          burnSec: 5.0,
+          burnDps: 36,
+          vfxTheme: 'solar',
         });
       }
     }
-    eng.pushEvent('finisher', 'RUANGUANG [SSS MAX] · LĨNH VỰC THÁI DƯƠNG!');
     return true;
   }
 
   if (id === 'onukatome') {
-    // Thiên Hà Quỹ Đạo — 9 Orbital Eclipse Starlight Pillars locking all targets
-    const strikeXs: number[] = [];
-    if (targets.length > 0) {
-      for (let i = 0; i < 9; i++) {
-        const tgt = targets[i % targets.length];
-        strikeXs.push(tgt.x + ((i % 3) - 1) * 42);
-      }
-    } else {
-      for (let i = 0; i < 9; i++) {
-        strikeXs.push(p.x + p.facing * (90 + i * 75));
-      }
-    }
-    for (const sx of strikeXs) {
-      const clampedX = Math.max(eng.arena.arenaLeft + 48, Math.min(eng.arena.arenaRight - 48, sx));
-      eng.vfx.spawnBlinkBeam(clampedX - 36, eng.arena.groundY - 560, clampedX, eng.arena.groundY, 0x38bdf8, 0xf0f9ff);
-      eng.vfx.spawnAuraRing(clampedX, eng.arena.groundY - 36, 0x7dd3fc, 128);
-    }
-    sound.playUltimateBlast();
+    const aim = resolveAimPoint(eng, p, undefined, 760);
+    const dx = aim.x - p.x;
+    const dy = aim.y - (p.y - 60);
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / len;
+    const uy = dy / len;
+    const angle = Math.atan2(uy, ux);
+    p.facing = dx >= 0 ? 1 : -1;
+    p.legendaryAimAngle = angle;
+
+    startLegendaryVisualAction(eng, p, 'skillQ', 0.64);
+    eng.skillQCooldown = 12.5 * eng.getEffectiveCooldownMult();
+
+    // Snapshot targets ALREADY pinned by E / R / Basic-3 for +33% bonus detonation!
+    const preMarkedIds = targets.filter((t) => (t.eclipsePinTimer ?? 0) > 0).map((t) => t.id);
+
+    // Phase 1 (Pin): Aimed Starlight Pinning Beam from raised bow locks targets in sightline!
+    const originX = p.x + ux * 46;
+    const originY = p.y - 60 + uy * 32;
+    const endX = originX + ux * 1180;
+    const endY = originY + uy * 1180;
+    eng.vfx.spawnBlinkBeam(originX, originY, endX, endY, 0x38bdf8, 0xf0f9ff);
+    eng.vfx.spawnSonicShot(originX, originY, p.facing, 1180, ECLIPSE_FROST_PALETTE, sc * 1.15, true, false, angle);
+    eng.vfx.spawnAuraRing(originX, originY, 0x7dd3fc, 135 * sc);
+    eng.vfx.spawnFloatingText(p.x, p.y - 134, 'THIÊN HÀ QUỸ ĐẠO · GHIM!', 0x7dd3fc, 24);
 
     for (const t of targets) {
-      dealLegendaryHit(eng, p, t, {
-        baseDmg: 146,
-        guardDmg: Math.max(120, Math.round(t.maxGuardHp * 0.72)),
-        knockbackX: Math.sign(t.x - p.x || p.facing) * 260,
-        knockbackY: -210,
-        guaranteedCrit: true,
-        slowSec: 3.0,
-        label: 'THIÊN HÀ QUỸ ĐẠO!',
-        color: 0xbae6fd,
-        energyGain: 0,
-      });
+      const inBeam = pointToSegmentDist(t.x, t.y - 48, originX, originY, endX, endY) <= 130;
+      const inCloseRing = Math.hypot(t.x - p.x, t.y - p.y) <= 220;
+      if (inBeam || inCloseRing) {
+        t.eclipsePinTimer = Math.max(t.eclipsePinTimer ?? 0, 8.0);
+        eng.vfx.spawnAuraRing(t.x, t.y - 48, 0x38bdf8, 86);
+        eng.vfx.spawnFloatingText(t.x, t.y - 108, 'KHÓA QUỸ ĐẠO!', 0xbae6fd, 16);
+      }
     }
-    eng.pushEvent('finisher', 'ONU-KATOME [SSS] · THIÊN HÀ QUỸ ĐẠO!');
+
+    // Phase 2 (Fire): After 0.22s lock-on pulse, orbital Star-Lances rain onto ALL pinned targets!
+    p.legendaryQPending = {
+      id: 'onukatome',
+      timer: 0.22,
+      aimX: aim.x,
+      aimY: aim.y,
+      preMarkedIds,
+      stage: 0,
+    };
     return true;
   }
 
   if (id === 'shurunji') {
-    // Tuyệt Sát Cắt Không Gian — 7 crisscrossing crimson-obsidian space-split cuts
-    const center = targets[0]?.x ?? p.x + p.facing * 200;
-    const cy = (targets[0]?.y ?? p.y) - 64;
-    for (let i = 0; i < 7; i++) {
-      const angle = (i / 7) * Math.PI + 0.18;
-      const r = 340;
-      eng.vfx.spawnBlinkBeam(
-        center - Math.cos(angle) * r,
-        cy - Math.sin(angle) * r * 0.55,
-        center + Math.cos(angle) * r,
-        cy + Math.sin(angle) * r * 0.55,
-        0xf43f5e,
-        0xfff1f2
-      );
+    startLegendaryVisualAction(eng, p, 'skillQ', 0.66);
+    eng.skillQCooldown = 11.5 * eng.getEffectiveCooldownMult();
+    eng.vfx.spawnFloatingText(p.x, p.y - 134, 'TUYỆT SÁT CẮT KHÔNG GIAN!', 0xfda4af, 24);
+    eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xf43f5e, 330 * sc);
+    eng.combatFeel.addDirectionalImpact(p.facing, 0, 24, 16);
+
+    for (let i = 0; i < 9; i++) {
+      const ang = (i / 9) * Math.PI * 2;
+      const x1 = p.x + Math.cos(ang) * 280;
+      const y1 = p.y - 58 + Math.sin(ang) * 145;
+      const x2 = p.x - Math.cos(ang) * 280;
+      const y2 = p.y - 58 - Math.sin(ang) * 145;
+      eng.vfx.spawnBlinkBeam(x1, y1, x2, y2, i % 2 === 0 ? 0xf43f5e : 0x9f1239, 0xfff1f2);
     }
-    eng.vfx.spawnAuraRing(center, cy, 0xf43f5e, 320);
-    sound.playSlash(4);
+    eng.vfx.spawnXSlash(p.x, p.y - 52, p.facing, 180 * sc, p.palette, sc * 1.4, true);
 
     for (const t of targets) {
-      if (Math.abs(t.x - center) <= 460) {
+      if (Math.hypot(t.x - p.x, t.y - p.y) <= 420) {
         dealLegendaryHit(eng, p, t, {
-          baseDmg: 168,
-          guardDmg: Math.max(150, Math.round(t.maxGuardHp * 0.85)),
-          knockbackX: Math.sign(t.x - center || p.facing) * 300,
-          knockbackY: -240,
-          guaranteedCrit: true,
-          executeBonusUnder45: true,
-          label: 'TRẢM KHÔNG GIAN!',
-          color: 0xfb7185,
-          energyGain: 0,
+          baseDmg: 192,
+          heavy: true,
+          posture: Math.round(t.maxGuardHp * 0.85),
+          tag: 'skillQ',
+          critBonus: 0.45,
+          executeBelow45: true,
+          stunSec: 1.4,
+          slowSec: 3.0,
+          vfxTheme: 'phantom',
+          keepStealth: true,
         });
       }
     }
-    eng.pushEvent('finisher', 'SHURUNJI [SSS MAX] · TUYỆT SÁT CẮT KHÔNG GIAN!');
+    grantShurunjiStealth(eng, p, SHURUNJI_STEALTH_Q_SEC);
     return true;
   }
 
-  // mogolle — Siêu Tân Tinh Hư Không (Celestial Singularity pull + 3 Supernova shockwaves)
-  const center = targets[0]?.x ?? Math.max(eng.arena.arenaLeft + 120, Math.min(eng.arena.arenaRight - 120, p.x + p.facing * 260));
-  const cy = p.y - 78;
-  eng.vfx.spawnAuraRing(center, cy, 0x7e22ce, 360);
-  eng.vfx.spawnAuraRing(center, cy, 0xc084fc, 250);
-  eng.vfx.spawnAuraRing(center, cy, 0xfef08a, 145);
-  sound.playAbyssRoar();
+  // Mogolle: SIÊU TÂN TINH HƯ KHÔNG — Astral Seal lock-on -> blazing Supernova detonation!
+  const aim = resolveAimPoint(eng, p, undefined, 420);
+  p.facing = aim.x >= p.x ? 1 : -1;
+  p.legendaryAimAngle = Math.atan2(aim.y - (p.y - 60), aim.x - p.x);
+  startLegendaryVisualAction(eng, p, 'skillQ', 0.68);
+  eng.skillQCooldown = 13.0 * eng.getEffectiveCooldownMult();
+
+  const preMarkedIds = targets.filter((t) => (t.astralBlazeTimer ?? 0) > 0).map((t) => t.id);
+  const cx = Math.max(eng.arena.arenaLeft + 90, Math.min(eng.arena.arenaRight - 90, aim.x));
+  const cy = Math.max(120, Math.min(eng.arena.groundY - 40, aim.y));
+
+  // Phase 1: Seal & Gravity pull + ignite un-marked targets in zone!
+  eng.vfx.spawnBlinkBeam(p.x, p.y - 62, cx, cy, 0xc084fc, 0xfef08a);
+  eng.vfx.spawnAuraRing(cx, cy, 0xc084fc, 280 * sc);
+  eng.vfx.spawnAuraRing(cx, cy, 0xf97316, 210 * sc);
+  eng.vfx.spawnFloatingText(cx, cy - 88, 'ẤN SIÊU TÂN TINH!', 0xfdba74, 24);
 
   for (const t of targets) {
-    if (Math.abs(t.x - center) <= 480) {
-      if (!t.isBoss && !eng.isFighterControlImmune(t)) {
-        t.x = center + (t.x - center) * 0.25;
-      }
-      dealLegendaryHit(eng, p, t, {
-        baseDmg: 152,
-        guardDmg: Math.max(135, Math.round(t.maxGuardHp * 0.78)),
-        knockbackX: Math.sign(t.x - center || p.facing) * 280,
-        knockbackY: -250,
-        isMagic: true,
-        guaranteedCrit: true,
-        slowSec: 3.2,
-        label: 'SIÊU TÂN TINH!',
-        color: 0xfef08a,
-        energyGain: 0,
-      });
+    if (Math.hypot(t.x - cx, (t.y - 48) - cy) <= 440) {
+      t.astralBlazeTimer = Math.max(t.astralBlazeTimer ?? 0, 8.0);
+      eng.vfx.spawnAuraRing(t.x, t.y - 48, 0xf97316, 84);
     }
   }
-  eng.pushEvent('finisher', 'MOGOLLE [SSS] · SIÊU TÂN TINH HƯ KHÔNG!');
+
+  // Phase 2: 0.24s later, massive blazing Supernova erupts on Singularity & all Astral-Blaze targets!
+  p.legendaryQPending = {
+    id: 'mogolle',
+    timer: 0.24,
+    aimX: cx,
+    aimY: cy,
+    preMarkedIds,
+    stage: 0,
+  };
   return true;
 }

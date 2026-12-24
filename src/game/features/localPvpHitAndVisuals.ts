@@ -188,6 +188,15 @@ export function pvpVis_applyPvpHitEffects(eng: StickmanGameEngine, p: Fighter, r
 
   const aodawaImpact = rival?.stance === 'aodawa' ? hit.aodawaImpact : undefined;
   if (resistsFlinch || p.hp <= 0) return;
+  const effFreeze = hit.freezeSec && hit.freezeSec > 0 ? eng.pvpSync.scalePvpStun(hit.freezeSec) : 0;
+  if (effFreeze > 0 && (p.freezeImmuneTimer ?? 0) <= 0) {
+    p.freezeTimer = Math.max(p.freezeTimer ?? 0, effFreeze);
+    p.slowTimer = Math.max(p.slowTimer, effFreeze + 1.0);
+    p.currentAttack = null;
+    p.vx = 0;
+    eng.vfx.spawnAuraRing(p.x, p.y - 50, 0x38bdf8, 86);
+    eng.vfx.spawnFloatingText(p.x, p.y - 118, 'ĐÓNG BĂNG!', 0xbae6fd, 17);
+  }
   const rawEffStun = piercing ? ACHIKO_Q.stun : eng.pvpSync.scalePvpStun(hit.stunSec);
   const stunRes = !piercing && rawEffStun > 0
     ? resolvePlayerStunResist(rawEffStun, eng.stats.stunResistPct, battleRandom)
@@ -207,7 +216,7 @@ export function pvpVis_applyPvpHitEffects(eng: StickmanGameEngine, p: Fighter, r
       eng.juraen.cancelELeapAim();
       eng.juraen.cancelQAim();
     }
-  } else if (hit.heavy) {
+  } else if (hit.heavy && effFreeze <= 0) {
     p.currentAttack = null;
     p.state = 'hit';
     p.stateTime = 0;

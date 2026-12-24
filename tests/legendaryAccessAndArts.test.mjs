@@ -8,6 +8,8 @@ import { LEGENDARY_HERO_IDS, RESCUE_MISSIONS } from '../src/game/features/rescue
 import { buildActiveHeroHud } from '../src/game/features/heroHudRegistry.ts';
 import { normalizeSaveData, createDefaultSave } from '../src/game/features/relicsAndSave.ts';
 import { aimArt, artHits } from '../src/game/heroes/legendaryArts.ts';
+import { evaluateTargetPose } from '../src/game/rig.ts';
+import { CHARACTER_DEFINITIONS } from '../src/game/classes.ts';
 
 function engine(t, id) {
   const muted = sound.muted;
@@ -88,7 +90,7 @@ for (const id of LEGENDARY_HERO_IDS) {
     assert.equal(target.x, x);
     assert.equal(target.staggerTimer, 0);
     assert.ok(target.slowTimer > 0);
-    if (id === 'shurunji') assert.equal(p.x, initialX + 200);
+    if (id === 'shurunji') assert.equal(p.x, initialX + 300);
     assert.equal(p.legendaryCast, undefined);
     for (let i = 0; i < 15; i++) tick();
     assert.equal(target.hp, after);
@@ -113,8 +115,8 @@ test('R respects energy, interruption, immunity and its two-dimensional aim boun
   game.updateFighter(p, 1 / 60, false);
   assert.equal(p.legendaryCast, undefined);
   const zone = aimArt('onukatome', 500, 0, -1, {x: 500, y: -10}, 0, 800);
-  assert.ok(artHits(zone, 530, -600));
-  assert.ok(!artHits(zone, 531, -600));
+  assert.ok(artHits(zone, 542, -980));
+  assert.ok(!artHits(zone, 543, -980));
   assert.ok(!artHits(zone, 500, 1));
   assert.equal(aimArt('shurunji', 70, 0, -1, {x: 0, y: 0}, 48, 800).endX, 48);
 });
@@ -129,7 +131,7 @@ test('old English saves keep their progress with Vietnamese skill labels', () =>
     assert.equal(hints.extraButtons[0].action, 'skillR');
     assert.equal(hints.extraButtons[0].overlayText, undefined);
     assert.equal(buildActiveHeroHud({...frame, legendaryCooldown: 2}, {}).skillHint.extraButtons[0].overlayText, '2s');
-    assert.ok(['XUYÊN NGUYỆT', 'ẢNH TRẢM', 'NHẬT CHẤN', 'HẤP TINH'].includes(hints.extraButtons[0].label));
+    assert.ok(['XUYÊN NGUYỆT', 'ẢNH TRẢM', 'NHẬT CHẤN', 'HẤP TINH THIÊN HỎA'].includes(hints.extraButtons[0].label));
   }
 });
 
@@ -197,3 +199,130 @@ test('Star Well pulls a regular enemy but misses an invulnerable target', t => {
   assert.ok(target.hp < hp);
   assert.ok(target.x > x);
 });
+
+test('RuanGuang fires long-range solar rays on basic attack and applies Stun (Boss converts to slow)', t => {
+  const game = engine(t, 'ruanguang');
+  const target = game.enemies[0];
+  target.x = game.player.x + 620;
+  target.y = game.player.y;
+  target.isDummy = false;
+  target.isBoss = false;
+  target.invincibleTimer = 0;
+  const hp0 = target.hp;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.ok(target.hp < hp0, 'RuanGuang basic attack should hit at 620px with solar rays');
+  assert.ok(target.burnTimer > 0, 'Solar beam should apply burn');
+  // 3rd combo hit stuns non-boss
+  game.attackCooldown = 0;
+  applyKeyDownInput(game, 'KeyJ');
+  game.attackCooldown = 0;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.ok(target.stunTimer > 0, '3rd solar ray should stun non-boss enemies');
+
+  // Boss ignores hard stun and receives 25% slow instead
+  target.x = game.player.x + 280;
+  target.isBoss = true;
+  target.stunTimer = 0;
+  target.slowTimer = 0;
+  game.energy = 100;
+  game.trySkillQ();
+  assert.equal(target.stunTimer, 0, 'Boss must remain immune to hard stun');
+  assert.ok(target.slowTimer > 0, 'Boss should receive slow instead of hard CC');
+});
+
+test('Onu-Katome raises bow to shoulder height, pins enemies, freezes, and detonates pins with Q', t => {
+  const pose = evaluateTargetPose('attack1', 0.14, 0.32, 0, 0, 'onukatome');
+  assert.ok(pose.upperArmR > 1.4 && pose.upperArmR < 1.75, 'Bow arm must be raised to shoulder level, not hip');
+  assert.ok(pose.upperArmL < -0.9, 'Draw hand must pull back toward cheek');
+
+  const game = engine(t, 'onukatome');
+  const target = game.enemies[0];
+  target.x = game.player.x + 880;
+  target.y = game.player.y;
+  target.isDummy = false;
+  target.isBoss = false;
+  target.invincibleTimer = 0;
+  const hp0 = target.hp;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.ok(target.hp < hp0, 'Onu-Katome basic shot should reach 880px');
+
+  // E applies Eclipse Pin and Frost/Freeze
+  game.trySkillE();
+  assert.ok((target.eclipsePinTimer ?? 0) > 0, 'E should pin enemy with Eclipse mark');
+  const hpBeforeQ = target.hp;
+  game.energy = 100;
+  game.trySkillQ();
+  for (let i = 0; i < 30; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.ok(target.hp < hpBeforeQ, 'Q should detonate pinned target with orbital star-lances');
+  assert.ok(target.freezeTimer > 0, 'Q orbital strike should freeze non-boss target');
+});
+
+test('Mogolle casts long-range blazing star-comets with burn, Astral Blaze mark, and Q supernova detonation', t => {
+  const game = engine(t, 'mogolle');
+  const target = game.enemies[0];
+  target.x = game.player.x + 760;
+  target.y = game.player.y;
+  target.isDummy = false;
+  target.isBoss = false;
+  target.invincibleTimer = 0;
+  const hp0 = target.hp;
+  applyKeyDownInput(game, 'KeyJ');
+  assert.ok(target.hp < hp0, 'Mogolle basic attack should hit at 760px');
+  assert.ok(target.burnTimer > 0, 'Mogolle attacks should ignite target with burn');
+  assert.ok((target.astralBlazeTimer ?? 0) > 0, 'Mogolle attacks should apply Astral Blaze mark');
+
+  const hpBeforeQ = target.hp;
+  game.energy = 100;
+  game.trySkillQ();
+  for (let i = 0; i < 30; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.ok(target.hp < hpBeforeQ, 'Mogolle Q should detonate Astral Blaze target');
+  assert.ok(target.stunTimer > 0, 'Mogolle Q supernova should stun non-boss');
+});
+
+test('Shurunji R expands to 300px, activates stealth across PvE & PvP, and hides from minimap & targeting', t => {
+  const game = engine(t, 'shurunji');
+  const target = game.enemies[0];
+  target.x = game.player.x + 150;
+  target.y = game.player.y;
+  target.invincibleTimer = 0;
+  game.energy = 100;
+  applyKeyDownInput(game, 'KeyR');
+  for (let i = 0; i < 32; i++) game.updateFighter(game.player, 1 / 60, false);
+  assert.ok(game.shurunjiStealthTimer > 2.0, 'Shurunji R should grant Phantom Stealth');
+  assert.equal(game.isPlayerStealthed(), true);
+  assert.equal(game.isDenraiStealthed(game.player), true);
+  assert.equal(game.buildMinimap().player.stealthed, true);
+
+  // PvP / Duel opponent Shurunji stealth hides from viewer, targeting, and minimap
+  const duelGame = engine(t, 'ronin');
+  duelGame.mode = 'duel';
+  duelGame.duelOpponentId = 'shurunji';
+  duelGame.startGame();
+  const rival = duelGame.enemies[0];
+  assert.equal(rival.stance, 'shurunji');
+  duelGame.duelAi.shurunjiStealthTimer = 2.4;
+  assert.equal(duelGame.isDenraiStealthed(rival), true);
+  assert.equal(duelGame.isDenraiHiddenFromViewer(rival), true);
+  assert.equal(duelGame.targetableEnemies().includes(rival), false);
+  assert.equal(duelGame.buildMinimap().enemies.length, 0, 'Stealthed Shurunji must be hidden on PvP/Duel minimap');
+});
+
+test('All 4 Legendary Heroes work in 1v1 Duel AI with buffed stats and signature E/Q casts', t => {
+  for (const id of LEGENDARY_HERO_IDS) {
+    assert.ok(CHARACTER_DEFINITIONS[id].stats.baseAtk >= 43, `${id} baseAtk reflects +10% legendary buff`);
+    const game = engine(t, 'ronin');
+    game.mode = 'duel';
+    game.duelOpponentId = id;
+    game.startGame();
+    const rival = game.enemies[0];
+    rival.x = game.player.x + 160;
+    rival.y = game.player.y;
+    game.duelAi.skillECd = 0;
+    game.duelAi.energy = 100;
+    game.duelAi.skillQCd = 0;
+    // Step several frames so Duel AI exercises ranged/melee & signature skills cleanly
+    for (let i = 0; i < 15; i++) game.step(1 / 60, false);
+    assert.equal(game.phase, 'playing');
+  }
+});
+

@@ -390,6 +390,7 @@ export function lifeRt_setupLobbyStage(eng: StickmanGameEngine) : void {
   eng.aetherBeamTimer = 0;
   eng.alkoneBloodRageTimer = 0;
   eng.denraiStealthTimer = 0;
+  eng.shurunjiStealthTimer = 0;
   eng.opponentGear = null;
   eng.opponentGearDamageScale = 1.0;
   eng.stats = computeHeroStatsWithLoadout(
@@ -822,6 +823,7 @@ export function lifeRt_startNextDuelRound(eng: StickmanGameEngine) : void {
   eng.aetherBeamTimer = 0;
   eng.alkoneBloodRageTimer = 0;
   eng.denraiStealthTimer = 0;
+  eng.shurunjiStealthTimer = 0;
   eng.paused = false;
   eng.energy = eng.characterId === 'chind' ? 80 : 50;
   eng.skillECooldown = 0;

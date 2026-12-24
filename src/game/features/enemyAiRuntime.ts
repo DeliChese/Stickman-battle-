@@ -97,7 +97,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
       arenaLeft: eng.arena.arenaLeft,
       arenaRight: eng.arena.arenaRight,
       groundY: eng.arena.groundY,
-      denraiStealthActive: aiTarget === eng.player && eng.characterId === 'denrai' && eng.denraiStealthTimer > 0,
+      denraiStealthActive: aiTarget === eng.player && (eng.isPlayerStealthed ? eng.isPlayerStealthed() : (eng.denraiStealthTimer > 0 || (eng.shurunjiStealthTimer ?? 0) > 0)),
       aetherStormActive: aiTarget === eng.player && eng.characterId === 'aether' && eng.aetherStormTimer > 0,
       smartProfile,
       hazards: eng.hazards,
@@ -143,8 +143,9 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     return;
   }
 
-  // Enemies lose aggro while Denrai is stealthed!
-  if (eng.characterId === 'denrai' && eng.denraiStealthTimer > 0) {
+  // Enemies lose aggro while Denrai or Shurunji is stealthed!
+  const playerStealthed = eng.isPlayerStealthed ? eng.isPlayerStealthed() : (eng.denraiStealthTimer > 0 || (eng.shurunjiStealthTimer ?? 0) > 0);
+  if (playerStealthed) {
     e.vx *= 0.86;
     e.state = 'idle';
     return;

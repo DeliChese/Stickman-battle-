@@ -82,7 +82,7 @@ export function pvpSes_duelSide(eng: StickmanGameEngine) : DuelSide {
         attackSlowTimer: eng.player.attackSlowTimer ?? 0,
         stunTimer, invincibleTimer, slowTimer, shield: eng.playerShield, energy: eng.energy,
         e: eng.skillECooldown, q: eng.skillQCooldown, dodge: eng.dodgeCooldown, attack: eng.attackCooldown,
-        dodgeDir, dodgeStyle, deathStyle, denraiStealthed: eng.characterId === 'denrai' && eng.denraiStealthTimer > 0 };
+        dodgeDir, dodgeStyle, deathStyle, denraiStealthed: eng.isPlayerStealthed() };
     },
     correct: ({ shield, energy, e, q, dodge, attack, ...body }) => {
       if (eng.player.state !== body.state) eng.player.currentAttack = null;
@@ -100,6 +100,10 @@ export function pvpSes_duelSide(eng: StickmanGameEngine) : DuelSide {
       Object.assign(target, body, {
         scale: actor.scale, joints: actor.joints, takayoRemoteRobot: actor.takayoRemoteRobot,
         flashTimer: actor.flashTimer, burnTimer: actor.burnTimer,
+        freezeTimer: actor.freezeTimer ?? 0,
+        eclipsePinTimer: actor.eclipsePinTimer ?? 0,
+        astralBlazeTimer: actor.astralBlazeTimer ?? 0,
+        shurunjiStealthed: actor.stance === 'shurunji' ? Boolean(body.denraiStealthed) : false,
         shockTimer: actor.shockTimer ?? 0, shockDps: actor.shockDps ?? 0,
         electrifiedTimer: actor.electrifiedTimer,
         poisonTimer: actor.poisonTimer, atkDebuffTimer: actor.atkDebuffTimer,
@@ -388,6 +392,7 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
   eng.aetherBeamTimer = 0;
   eng.alkoneBloodRageTimer = 0;
   eng.denraiStealthTimer = 0;
+  eng.shurunjiStealthTimer = 0;
   eng.denraiAmmo = eng.denraiMaxAmmo;
   eng.denraiReloadTimer = 0;
   eng.energy = eng.characterId === 'chind' ? 80 : 50;
@@ -535,6 +540,7 @@ export function pvpSes_buildLocalPvpVisualMeta(eng: StickmanGameEngine) : PvpHer
     alkoneBloodRageTimer: eng.alkoneBloodRageTimer,
     aetherStormTimer: eng.aetherStormTimer,
     denraiStealthTimer: eng.denraiStealthTimer,
+    shurunjiStealthTimer: eng.shurunjiStealthTimer,
     juraenForm: eng.juraen.form,
     juraenHasLance: eng.juraen.hasLance,
     tfuneonStance: eng.tfuneon.stance,

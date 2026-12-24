@@ -12,6 +12,7 @@ export function runStepPostSimAndPvpSyncPhase(eng: StickmanGameEngine, ctx: Step
     if (pvpRemote && pvpRemoteBefore) {
       const dealtDmg = Math.max(0, Math.round(pvpRemoteBefore.hp - pvpRemote.hp));
       const newStun = pvpRemote.stunTimer > pvpRemoteBefore.stunTimer + 0.05 ? pvpRemote.stunTimer : 0;
+      const newFreeze = (pvpRemote.freezeTimer ?? 0) > (pvpRemoteBefore.freezeTimer ?? 0) + 0.05 ? (pvpRemote.freezeTimer ?? 0) : 0;
       const newSlow = pvpRemote.slowTimer > pvpRemoteBefore.slowTimer + 0.05 ? pvpRemote.slowTimer : 0;
       const newAttackSlow = (pvpRemote.attackSlowTimer ?? 0) > (pvpRemoteBefore.attackSlowTimer ?? 0) + 0.05
         ? pvpRemote.attackSlowTimer : 0;
@@ -26,7 +27,7 @@ export function runStepPostSimAndPvpSyncPhase(eng: StickmanGameEngine, ctx: Step
       const newPhysVuln = pvpRemote.physVulnTimer > pvpRemoteBefore.physVulnTimer + 0.05 ? pvpRemote.physVulnTimer : 0;
       const newWeaken = pvpRemote.combatWeakenTimer > pvpRemoteBefore.combatWeakenTimer + 0.05 ? pvpRemote.combatWeakenTimer : 0;
 
-      if (dealtDmg > 0 || newStun > 0) {
+      if (dealtDmg > 0 || newStun > 0 || newFreeze > 0) {
         const hitDir: 1 | -1 = pvpRemote.x >= eng.player.x ? 1 : -1;
         const kbX =
           Math.abs(pvpRemote.vx - pvpRemoteBefore.vx) > 25
@@ -36,13 +37,14 @@ export function runStepPostSimAndPvpSyncPhase(eng: StickmanGameEngine, ctx: Step
         const dmgType = CHARACTER_DEFINITIONS[eng.characterId].stats.damageType;
         eng.pvpSync.sendHit({
           dmg: dealtDmg,
-          heavy: dealtDmg >= 34 || newStun > 0,
+          heavy: dealtDmg >= 34 || newStun > 0 || newFreeze > 0,
           isCrit: dealtDmg >= Math.round(eng.stats.baseAtk * 1.45),
           isPhysical: dmgType !== 'magic',
           dir: hitDir,
           kbX,
           kbY,
           stunSec: newStun,
+          freezeSec: newFreeze,
           slowSec: newSlow,
           attackSlowSec: newAttackSlow,
           burnDps: newBurn > 0 ? pvpRemote.burnDps : 0,

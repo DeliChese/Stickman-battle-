@@ -396,10 +396,10 @@
     },
     "description": "Đỉnh cao Sát Thủ bậc SSS Max chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức sát thương kết liễu, tốc độ và khả năng tốc biến cắt không gian vượt xa bậc SS ở cả PvE lẫn PvP.",
     "skills": {
-      "passive": "Ấn Đoạn Không — +25% Xuyên Giáp, 28% ST chuẩn; mục tiêu dưới 45% HP chịu thêm +25% ST kết liễu.",
-      "basic": "Song Nhận Huyết Vũ — Liên hoàn song đao cực nhanh, tự động áp sát sau lưng mục tiêu tầm gần.",
-      "skillE": "Tốc Biến Liên Trảm (4.8s) — Biến mất thành vệt ảnh đỏ xuyên qua tối đa 4 mục tiêu, chém 3 nhát chí mạng và để lại Ấn Đoạn Không.",
-      "skillQ": "Tuyệt Sát Cắt Không Gian (100 NL · 11.5s) — Khóa toàn vùng trong vết cắt không gian đỏ-đen, tung 7 nhát chém siêu tốc miễn sát thương và kích nổ vết nứt phá Giáp Thế."
+      "passive": "Ấn Đoạn Không — +25% Xuyên Giáp, 28% ST chuẩn; mục tiêu ≤45% HP chịu +25% ST kết liễu; đánh từ Tàng Hình gây +25% Ám Sát & Choáng.",
+      "basic": "Song Nhận Đoạn Không — Liên hoàn 3 nhịp song đao cắt không gian độc bản, nhát thứ 3 lướt chéo X làm chậm & xuất huyết.",
+      "skillE": "Tốc Biến Liên Trảm (4.8s) — Xuyên ảnh đỏ qua tối đa 4 mục tiêu chém chí mạng, làm chậm và ẩn mình Tàng Hình 2.0s trên bản đồ PvE/PvP.",
+      "skillQ": "Tuyệt Sát Cắt Không Gian (100 NL · 11.5s) — Tung 9 nhát chém đoạn không miễn sát thương, gây Choáng 1.4s rồi ẩn mình Tàng Hình 2.5s."
     },
     "accentHex": "#f43f5e",
     "palette": {
@@ -419,8 +419,8 @@
       "scarfTrim": "#fda4af"
     },
     "stats": {
-      "maxHp": 285,
-      "baseAtk": 44,
+      "maxHp": 314,
+      "baseAtk": 48,
       "damageType": "physical",
       "critRate": 0.38,
       "critDamage": 2.15,
@@ -429,13 +429,13 @@
       "moveSpeed": 465,
       "baseCdE": 4.8,
       "baseCdQ": 11.5,
-      "damageMult": 1.44,
+      "damageMult": 1.58,
       "attackSpeedMult": 1.28,
-      "reachMult": 1.18,
+      "reachMult": 1.26,
       "cooldownMult": 0.88,
       "bladeLengthMult": 1.16,
       "bladeCurvature": 5.5,
-      "vfxScale": 1.36,
+      "vfxScale": 1.46,
       "dodgeSpeedMult": 1.38,
       "energyGainMult": 1.24,
       "armorPenPct": 0.25,

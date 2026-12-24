@@ -28,10 +28,10 @@
 
 | Hero | ID | Tier | Role | Diff ★ | Label | Power/Mob | HP | ATK | ARM/MR | SPD | DmgMult | Lv.1→Lv.5 Power | Full Pull % | Shard Pull % | Direct Buy |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **RUANGUANG** | `ruanguang` | **SSS Max** | fighter | 6★ | Huyền Thoại | 9/8 | 340 | 42 | 30/26 | 395 | 1.38 | 742→1244 | 0.0000% | 0.0000% | Rescue-Only |
-| **SHURUNJI** | `shurunji` | **SSS Max** | assassin | 7★ | Huyền Thoại | 9/9 | 285 | 44 | 20/22 | 465 | 1.40 | 744→1246 | 0.0000% | 0.0000% | Rescue-Only |
-| **ONU-KATOME** | `onukatome` | **SSS** | marksman | 6★ | Huyền Thoại | 9/8 | 268 | 39 | 18/20 | 410 | 1.28 | 667→1139 | 0.0000% | 0.0000% | Rescue-Only |
-| **MOGOLLE** | `mogolle` | **SSS** | mage | 6★ | Huyền Thoại | 9/7 | 260 | 40 | 16/30 | 385 | 1.28 | 668→1140 | 0.0000% | 0.0000% | Rescue-Only |
+| **RUANGUANG** | `ruanguang` | **SSS Max** | fighter | 6★ | Huyền Thoại | 9/8 | 374 | 46 | 30/26 | 395 | 1.38 | 742→1244 | 0.0000% | 0.0000% | Rescue-Only |
+| **SHURUNJI** | `shurunji` | **SSS Max** | assassin | 7★ | Huyền Thoại | 9/9 | 314 | 48 | 20/22 | 465 | 1.40 | 744→1246 | 0.0000% | 0.0000% | Rescue-Only |
+| **ONU-KATOME** | `onukatome` | **SSS** | marksman | 6★ | Huyền Thoại | 9/8 | 295 | 43 | 18/20 | 410 | 1.28 | 667→1139 | 0.0000% | 0.0000% | Rescue-Only |
+| **MOGOLLE** | `mogolle` | **SSS** | mage | 6★ | Huyền Thoại | 9/7 | 286 | 44 | 16/30 | 385 | 1.28 | 668→1140 | 0.0000% | 0.0000% | Rescue-Only |
 | **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 36 | 0/10 | 446 | 1.32 | 570→1017 | 0.1000% | 0.6000% | Gacha |
 | **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 566→1003 | 0.1000% | 0.6000% | Gacha |
 | **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 565→1011 | 0.1000% | 0.6000% | Gacha |

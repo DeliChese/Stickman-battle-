@@ -27,6 +27,7 @@ export interface StepPhaseContext {
     vx: number;
     vy: number;
     stunTimer: number;
+    freezeTimer?: number;
     slowTimer: number;
     attackSlowTimer?: number;
     burnTimer: number;
@@ -182,6 +183,7 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
   eng.alkonePrimedStabTimer = Math.max(0, eng.alkonePrimedStabTimer - dt);
   eng.alkoneEyeFlashTimer = Math.max(0, eng.alkoneEyeFlashTimer - rawDt);
   eng.denraiStealthTimer = Math.max(0, eng.denraiStealthTimer - dt);
+  eng.shurunjiStealthTimer = Math.max(0, eng.shurunjiStealthTimer - dt);
   eng.denraiHatGlintTimer = Math.max(0, eng.denraiHatGlintTimer - rawDt);
   eng.chindFireChainTimer = Math.max(0, eng.chindFireChainTimer - rawDt);
   eng.chindSubstituteTimer = Math.max(0, eng.chindSubstituteTimer - dt);
@@ -378,6 +380,7 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
     ? {
         hp: pvpRemote.hp,
         stunTimer: pvpRemote.stunTimer,
+        freezeTimer: pvpRemote.freezeTimer ?? 0,
         slowTimer: pvpRemote.slowTimer,
         attackSlowTimer: pvpRemote.attackSlowTimer ?? 0,
         burnTimer: pvpRemote.burnTimer,

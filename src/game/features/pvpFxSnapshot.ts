@@ -12,6 +12,7 @@ export interface PvpVisualMetaSource {
   alkoneBloodRageTimer: number;
   aetherStormTimer: number;
   denraiStealthTimer: number;
+  shurunjiStealthTimer?: number;
   juraenForm: 'lance' | 'cannon';
   juraenHasLance: boolean;
   tfuneonStance: 'melee' | 'ranged';
@@ -40,7 +41,7 @@ export function buildPvpVisualMeta(src: PvpVisualMetaSource): PvpHeroVisualMeta 
   else if (src.takayoRobotActive) statusTag = 'ROBOT TITAN';
   else if (src.kenseiDomainActive) statusTag = 'KIẾM VỰC';
   else if (src.chronosTimeStopped) statusTag = 'THỜI KHÔNG';
-  else if (src.denraiStealthTimer > 0) statusTag = 'TÀNG HÌNH';
+  else if (src.denraiStealthTimer > 0 || (src.shurunjiStealthTimer ?? 0) > 0) statusTag = 'TÀNG HÌNH';
   else if (src.enaderSniperActive) statusTag = 'SNIPER';
   else if (src.enaderCityActive) statusTag = 'ẢO ẢNH THÀNH PHỐ';
   else if (src.kohanoLastSilencedTimer > 0) statusTag = 'CÂM LẶNG Q';
@@ -58,7 +59,9 @@ export function buildPvpVisualMeta(src: PvpVisualMetaSource): PvpHeroVisualMeta 
     takayoRocketAngle: src.playerState === 'takayoRocketPunchE' ? src.playerTakayoRocketAngle : undefined,
     aetherStorm: src.characterId === 'aether' && src.aetherStormTimer > 0,
     alkoneBloodRage: src.characterId === 'alkone' && src.alkoneBloodRageTimer > 0,
-    denraiStealth: src.characterId === 'denrai' && src.denraiStealthTimer > 0,
+    denraiStealth:
+      (src.characterId === 'denrai' && src.denraiStealthTimer > 0) ||
+      (src.characterId === 'shurunji' && (src.shurunjiStealthTimer ?? 0) > 0),
     juraenForm: src.characterId === 'juraen' ? src.juraenForm : undefined,
     juraenHasLance: src.characterId === 'juraen' ? src.juraenHasLance : undefined,
     tfuneonStance: src.characterId === 'tfuneon' ? src.tfuneonStance : undefined,

@@ -197,6 +197,7 @@ export interface PvpHitPacket {
   kbX: number;
   kbY: number;
   stunSec: number;
+  freezeSec?: number;
   slowSec: number;
   attackSlowSec?: number;
   burnDps: number;

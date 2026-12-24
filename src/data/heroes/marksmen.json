@@ -339,10 +339,10 @@
     },
     "description": "Thần tiễn Xạ Thủ bậc SSS chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Áp đảo bậc SS ở cả PvE lẫn PvP với tiễn năng lượng xuyên thấu 360°, né phản xạ và Mưa Tiễn Quỹ Đạo.",
     "skills": {
-      "passive": "Thiên Nhãn Nhật Thực — +20% Xuyên Giáp và 20% tỷ lệ ST chuẩn; bắn ở khoảng cách >4m tăng +25% ST chí mạng.",
-      "basic": "Tinh Tiễn Xuyên Không — Bắn tiễn năng lượng bạc siêu tốc xuyên địch tầm xa theo hướng trỏ chuột.",
-      "skillE": "Ảnh Bộ Liên Tiễn (5.4s) — Lùi tốc biến tạo dư ảnh và bắn loạt 5 mũi tên quạt xuyên giáp làm chậm mục tiêu.",
-      "skillQ": "Thiên Hà Quỹ Đạo (100 NL · 12.5s) — Khóa toàn bộ kẻ địch trên đấu trường và giáng 9 trụ ánh sao nhật thực xuyên mọi lớp phòng thủ."
+      "passive": "Thiên Nhãn Nhật Thực — +20% Xuyên Giáp, 20% ST chuẩn; bắn >4 m tăng +25% ST chí mạng và tích tầng Băng Sương (3 tầng Đóng Băng 1.5s).",
+      "basic": "Tinh Tiễn Dương Cung — Giương trường cung bắn tiễn ánh sao siêu xa (23 m) theo hướng ngắm; mũi thứ 3 gắn Ghim Nhật Thực & làm chậm/đóng băng.",
+      "skillE": "Ảnh Bộ Ghim Tiễn (5.4s) — Lùi tốc biến và bắn quạt 5 mũi tên xuyên giáp tầm xa (19.6 m), gắn Ghim Nhật Thực, làm chậm & Đóng Băng.",
+      "skillQ": "Thiên Hà Quỹ Đạo (100 NL · 12.5s) — Bắn tia khóa định vị theo hướng ngắm để ghim địch rồi giáng mưa Trụ Sao Quỹ Đạo lên mục tiêu đã Ghim (+33% ST nếu đã ghim sẵn & Đóng Băng 1.8s)."
     },
     "accentHex": "#38bdf8",
     "palette": {
@@ -362,8 +362,8 @@
       "scarfTrim": "#e0f2fe"
     },
     "stats": {
-      "maxHp": 268,
-      "baseAtk": 39,
+      "maxHp": 295,
+      "baseAtk": 43,
       "damageType": "physical",
       "critRate": 0.34,
       "critDamage": 2.05,
@@ -372,13 +372,13 @@
       "moveSpeed": 410,
       "baseCdE": 5.4,
       "baseCdQ": 12.5,
-      "damageMult": 1.32,
+      "damageMult": 1.45,
       "attackSpeedMult": 1.22,
-      "reachMult": 1.28,
+      "reachMult": 1.38,
       "cooldownMult": 0.92,
       "bladeLengthMult": 1.1,
       "bladeCurvature": 0,
-      "vfxScale": 1.28,
+      "vfxScale": 1.38,
       "dodgeSpeedMult": 1.26,
       "energyGainMult": 1.18,
       "armorPenPct": 0.2,

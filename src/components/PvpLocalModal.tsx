@@ -59,7 +59,8 @@ function RevealPortrait({ heroId, portrait }: { heroId: CharacterId; portrait?: 
   const noStaticPortrait =
     heroId === 'centone' || heroId === 'boeshoko' ||
     heroId === 'moutte' || heroId === 'kohano' || heroId === 'enader' || heroId === 'takiiro' ||
-    heroId === 'pilera' || heroId === 'mscapetank' || heroId === 'lortencha';
+    heroId === 'pilera' || heroId === 'mscapetank' || heroId === 'lortencha' ||
+    heroId === 'ruanguang' || heroId === 'onukatome' || heroId === 'shurunji' || heroId === 'mogolle';
   const src = portrait ?? (noStaticPortrait ? undefined : publicUrl(`assets/pvp-portraits/${heroId}.png`));
   return (
     <div className="pvp-portrait" style={{ color: hero.accentHex }}>
@@ -152,7 +153,7 @@ export function PvpLocalModal({
   const portraitIds = useMemo(() => {
     if (!open || (room?.phase !== 'draft' && room?.phase !== 'reveal')) return [];
     // Prepare portraits during draft even when the opposing pick is still hidden.
-    return ['moutte', 'kohano', 'enader', 'takiiro', 'centone', 'boeshoko', 'pilera', 'mscapetank', 'lortencha'] as const;
+    return ['moutte', 'kohano', 'enader', 'takiiro', 'centone', 'boeshoko', 'pilera', 'mscapetank', 'lortencha', 'ruanguang', 'onukatome', 'shurunji', 'mogolle'] as const;
   }, [open, room?.phase]);
   const portraits = useHeroPortraits(portraitIds);
 

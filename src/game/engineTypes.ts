@@ -261,6 +261,19 @@ export interface Fighter {
   combatResolveCooldown?: number;
   legendaryCooldown?: number;
   legendaryCast?: import('./heroes/legendaryArts').ArtZone;
+  legendaryAimAngle?: number;
+  legendaryComboStep?: number;
+  legendaryQPending?: {
+    id: 'onukatome' | 'mogolle';
+    timer: number;
+    aimX: number;
+    aimY: number;
+    preMarkedIds: number[];
+    stage: number;
+  };
+  eclipsePinTimer?: number;
+  astralBlazeTimer?: number;
+  shurunjiStealthed?: boolean;
   aodawaWeaken?: number;
   aodawaLaunched?: boolean;
   aodawaColumnsLeft?: number;

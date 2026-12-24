@@ -298,6 +298,8 @@ export class FighterRenderer {
       isSlowed?: boolean; // 40% Slow from Aether E
       isFrozen?: boolean;
       frostStacks?: number;
+      eclipsePinned?: boolean;
+      astralBlazing?: boolean;
       mutantForm?: 'cocoon' | 'predator';
       sniperAimLine?: { toX: number; toY: number; locked: boolean; progress: number };
       isElectrified?: boolean; // Numb/Electrified (0.3s attack slowdown) from Aether Q!
@@ -455,16 +457,17 @@ export class FighterRenderer {
     this.drawBladeTrail(gl, options.bladeTrailR, palette, scale, options.vfxIntensity);
 
     const alphaMult = options.isStealthed ? 0.24 : options.invincible ? 0.58 : 1;
+    const isShurunjiStealth = Boolean(options.isStealthed && options.weaponHero === 'shurunji');
     const outlineColor = options.flashWhite
       ? 0xffffff
       : options.isStealthed
-      ? 0x34d399
+      ? (isShurunjiStealth ? 0xf43f5e : 0x34d399)
       : palette.outline;
     const coreColor = options.flashWhite ? 0xfff7ed : palette.core;
     const glowColor = options.flashWhite
       ? 0xffffff
       : options.isStealthed
-      ? 0x10b981
+      ? (isShurunjiStealth ? 0xbe123c : 0x10b981)
       : palette.glow;
 
     if (isLegendaryVisualHero(options.weaponHero)) {
@@ -1423,6 +1426,39 @@ export class FighterRenderer {
         gl.circle(sx, oz, 3.6 * scale).fill({ color: 0xfef08a, alpha: 0.96 });
         gl.circle(sx, oz, 7 * scale).fill({ color: 0xf97316, alpha: 0.35 });
       }
+    }
+    // 4g. Onu-Katome Eclipse Pin crosshair mark (ready for Q Orbital Detonation!)
+    if (options.eclipsePinned) {
+      const px = joints.chest.x;
+      const py = joints.chest.y;
+      const r = (22 + Math.sin(options.clock * 8) * 2.5) * scale;
+      gl.circle(px, py, r).stroke({ width: 2.0 * scale, color: 0x38bdf8, alpha: 0.9 });
+      gl.circle(px, py, r * 0.62).stroke({ width: 1.3 * scale, color: 0xe0f2fe, alpha: 0.78 });
+      for (let i = 0; i < 4; i++) {
+        const a = options.clock * 2.4 + (i * Math.PI) / 2;
+        gl.moveTo(px + Math.cos(a) * (r - 5 * scale), py + Math.sin(a) * (r - 5 * scale))
+          .lineTo(px + Math.cos(a) * (r + 7 * scale), py + Math.sin(a) * (r + 7 * scale))
+          .stroke({ width: 2.2 * scale, color: 0x7dd3fc, alpha: 0.95 });
+      }
+    }
+    // 4h. Mogolle Astral Blaze fiery cosmic flames burning on target!
+    if (options.astralBlazing) {
+      const bx = joints.hip.x;
+      const by = joints.hip.y - 6 * scale;
+      for (let i = 0; i < 5; i++) {
+        const phase = (options.clock * 3.8 + i * 0.21) % 1;
+        const angle = i * 1.3 + options.clock * 2.2;
+        const fx = bx + Math.cos(angle) * 18 * scale;
+        const fy = by + 18 * scale - phase * 62 * scale;
+        const fr = (6.5 * (1 - phase) + 2) * scale;
+        gl.circle(fx, fy, fr * 1.4).fill({ color: 0xf97316, alpha: (1 - phase) * 0.55 });
+        gl.circle(fx, fy, fr * 0.75).fill({ color: i % 2 === 0 ? 0xfef08a : 0xc084fc, alpha: (1 - phase) * 0.9 });
+      }
+      gl.ellipse(bx, by, 26 * scale, 38 * scale).stroke({
+        width: 2.0 * scale,
+        color: 0xf97316,
+        alpha: 0.5 + Math.sin(options.clock * 11) * 0.2,
+      });
     }
 
     // 5. Front Weapon (Right hand): Longsword for Ronin OR Curved Katana/Dagger/Straight Sword!

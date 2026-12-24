@@ -521,6 +521,7 @@ export class StickmanGameEngine {
   /** @internal */ readonly denraiMaxAmmo = 6;
   /** @internal */ denraiReloadTimer = 0;
   /** @internal */ denraiStealthTimer = 0;
+  /** @internal */ shurunjiStealthTimer = 0;
   /** @internal */ denraiHatGlintTimer = 0;
   /** @internal */ highNoonSunsetAlpha = 0;
   /** @internal */ highNoonDiagonalSlash = 0;
@@ -2979,11 +2980,26 @@ export class StickmanGameEngine {
     return best;
   }
 
+  /** @internal */ isPlayerStealthed(): boolean {
+    return (
+      (this.characterId === 'denrai' && this.denraiStealthTimer > 0) ||
+      (this.characterId === 'shurunji' && this.shurunjiStealthTimer > 0)
+    );
+  }
+
   /** @internal */ isDenraiStealthed(f: Fighter): boolean {
-    if (f.stance !== 'denrai' || f.hp <= 0 || f.state === 'death') return false;
-    if (f.isPlayer) return this.denraiStealthTimer > 0;
-    if (this.mode === 'pvp_local') return Boolean(f.denraiStealthed);
-    return this.mode === 'duel' && this.duelAi.denraiStealthTimer > 0;
+    if (f.hp <= 0 || f.state === 'death') return false;
+    if (f.stance === 'denrai') {
+      if (f.isPlayer) return this.denraiStealthTimer > 0;
+      if (this.mode === 'pvp_local') return Boolean(f.denraiStealthed);
+      return this.mode === 'duel' && this.duelAi.denraiStealthTimer > 0;
+    }
+    if (f.stance === 'shurunji') {
+      if (f.isPlayer) return this.shurunjiStealthTimer > 0;
+      if (this.mode === 'pvp_local') return Boolean(f.shurunjiStealthed || f.denraiStealthed);
+      return this.mode === 'duel' && this.duelAi.shurunjiStealthTimer > 0;
+    }
+    return false;
   }
 
   /** @internal */ targetableEnemies(): Fighter[] {

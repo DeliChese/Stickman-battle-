@@ -377,6 +377,10 @@ export interface HeroHudLazyReaders {
     HeroSkillHintSource,
     'lortenchaLanternRemaining' | 'lortenchaMarkedCount' | 'supportHasteRemaining'
   >;
+  ruanguang: () => Pick<HeroSkillHintSource, 'ruanguangSolarShield'>;
+  onukatome: () => Pick<HeroSkillHintSource, 'eclipsePinnedCount'>;
+  shurunji: () => Pick<HeroSkillHintSource, 'shurunjiStealthTimer'>;
+  mogolle: () => Pick<HeroSkillHintSource, 'astralBlazeCount'>;
 }
 
 export interface ActiveHeroHudResult {
@@ -625,10 +629,10 @@ export const HERO_HUD_ADAPTERS: Record<CharacterId, HeroHudAdapter> = {
   pilera: makeStandardAdapter((r) => r.pilera()),
   mscapetank: makeStandardAdapter((r) => r.mscapetank()),
   lortencha: makeStandardAdapter((r) => r.lortencha()),
-  ruanguang: makeStandardAdapter(() => ({})),
-  onukatome: makeStandardAdapter(() => ({})),
-  shurunji: makeStandardAdapter(() => ({})),
-  mogolle: makeStandardAdapter(() => ({})),
+  ruanguang: makeStandardAdapter((r) => r.ruanguang?.() ?? {}),
+  onukatome: makeStandardAdapter((r) => r.onukatome?.() ?? {}),
+  shurunji: makeStandardAdapter((r) => r.shurunji?.() ?? {}),
+  mogolle: makeStandardAdapter((r) => r.mogolle?.() ?? {}),
 };
 
 export const REGISTERED_HERO_HUD_IDS = Object.keys(HERO_HUD_ADAPTERS) as CharacterId[];

@@ -27,7 +27,17 @@ export function Minimap({ map, onToggle }: { map: MinimapSnapshot; onToggle: () 
             <ellipse cx={map.ally.x} cy={map.ally.y} rx="38" ry="19" fill={map.ally.downed ? '#f59e0b' : '#34d399'} stroke="#022c22" strokeWidth="6" />
           </g>
         )}
-        <ellipse cx={map.player.x} cy={map.player.y} rx="40" ry="20" fill="#67e8f9" stroke="#fff" strokeWidth="6" />
+        <ellipse
+          cx={map.player.x}
+          cy={map.player.y}
+          rx="40"
+          ry="20"
+          fill={map.player.stealthed ? '#fb7185' : '#67e8f9'}
+          fillOpacity={map.player.stealthed ? '0.35' : '1'}
+          stroke={map.player.stealthed ? '#fda4af' : '#fff'}
+          strokeDasharray={map.player.stealthed ? '12 8' : undefined}
+          strokeWidth="6"
+        />
       </g>
     </svg>
     <footer>

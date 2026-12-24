@@ -7,6 +7,7 @@ import { isLegendaryVisualHero, renderLegendaryHeroVisuals } from './legendaryHe
 export interface SignatureHeroVisualOptions extends SupportHeroVisualOptions {
   weaponHero?: CharacterId;
   legendaryCast?: import('../heroes/legendaryArts').ArtZone;
+  legendaryAimAngle?: number;
   attackProgress?: number;
   boeshokoCharged?: boolean;
   centoneHarmonicStacks?: number;
@@ -31,7 +32,21 @@ export function renderSignatureHeroVisuals(
     return;
   }
   if (isLegendaryVisualHero(opts.weaponHero)) {
-    renderLegendaryHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, clock, opts.weaponHero, opts.fighterState, opts.legendaryCast, opts.attackProgress);
+    renderLegendaryHeroVisuals(
+      gl,
+      bd,
+      joints,
+      facing,
+      palette,
+      scale,
+      alphaMult,
+      clock,
+      opts.weaponHero,
+      opts.fighterState,
+      opts.legendaryCast,
+      opts.attackProgress,
+      opts.legendaryAimAngle
+    );
     return;
   }
   if (opts.weaponHero !== 'centone' && opts.weaponHero !== 'boeshoko') return;

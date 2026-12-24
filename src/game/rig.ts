@@ -11,6 +11,7 @@ import { clamp, createNeutralPose, lerpPose, sampleKeyframes, type Keyframe } fr
 import { evaluateStanceBasePose } from './rig/stanceBasePoses';
 import { evaluateClassicHeroPose } from './rig/classicHeroPoses';
 import { evaluateJuraenMujinkafuPose } from './rig/juraenMujinkafuPoses';
+import { evaluateLegendaryPose } from './rig/legendaryPoses';
 
 export type { Keyframe };
 
@@ -51,30 +52,9 @@ export function evaluateTargetPose(
     return sampleKeyframes(deathStyle === 'kneel_collapse' ? DEATH_KNEEL_FRAMES : DEATH_FRAMES, norm);
   }
 
-  const rangedShot = state === 'attack1' && (stance === 'onukatome' || stance === 'mogolle');
-  if ((state === 'idle' || state === 'skillE' || state === 'skillQ' || rangedShot) && isLegendaryRescueHeroId(stance)) {
-    const breathe = Math.sin(animClock * 3.2);
-    const cast = state === 'idle' ? 0 : Math.sin(Math.PI * norm);
-    const ult = state === 'skillQ' ? cast : 0;
-    const pose = createNeutralPose();
-    pose.hipY += breathe * 1.3;
-    pose.bladeLenL = pose.bladeLenR = 0;
-    switch (stance) {
-      case 'ruanguang':
-        return { ...pose, torso: 0.04 + cast * 0.18, upperLegL: -0.45, upperLegR: 0.62,
-          upperArmR: 0.34 + 1.6*ult, lowerArmR: 2.04 + breathe * 0.04 - cast * 1.2, upperArmL: -0.7 - 0.9*ult };
-      case 'onukatome':
-        return { ...pose, torso: -0.02, upperArmR: 1.12 + cast * 0.26 + ult*0.9, lowerArmR: 0.54,
-          upperArmL: -0.12 - cast * 0.94, lowerArmL: 2.65 + cast * 0.38 };
-      case 'shurunji':
-        return { ...pose, torso: 0.45 - cast * 0.27, head: -0.32, hipY: 8 + breathe,
-          upperLegL: -0.55, upperLegR: 0.92, lowerLegR: -0.91,
-          upperArmL: -1.5 - ult*0.8, lowerArmL: -0.22, upperArmR: 0.35 + cast + ult*0.47, lowerArmR: 0.56 };
-      case 'mogolle':
-        return { ...pose, hipY: -4 + breathe * 2 - ult*8, torso: -0.08, lowerLegL: -0.65, upperLegR: 0.58,
-          lowerLegR: -0.88, upperArmL: -1.04 - ult*0.7, lowerArmL: -1.3 + ult*0.6,
-          upperArmR: 0.85 + cast * 0.5 + ult*0.65, lowerArmR: 1.22 + breathe * 0.06 };
-    }
+  if (isLegendaryRescueHeroId(stance)) {
+    const legPose = evaluateLegendaryPose(stance, state, norm, animClock, vy);
+    if (legPose) return legPose;
   }
 
   const newHeroAction = evaluateNewHeroActionPose(state, norm, animClock);

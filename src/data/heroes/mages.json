@@ -333,10 +333,10 @@
     },
     "description": "Đại Pháp Sư bậc SSS chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức mạnh phép thuật vượt xa bậc SS ở cả PvE lẫn PvP với Chùm Lăng Kính Trọng Lực và Siêu Tân Tinh Hư Không.",
     "skills": {
-      "passive": "Tinh Giới Cộng Hưởng — Toàn bộ đòn gây Sát Thương Phép (+22% Xuyên Kháng Phép, 22% ST chuẩn) và hồi năng lượng cực nhanh.",
-      "basic": "Cầu Tinh Tú — Phóng cầu sao tím-vàng tự dẫn nhẹ phát nổ diện rộng khi chạm mục tiêu.",
-      "skillE": "Chùm Lăng Kính Trọng Lực (5.6s) — Khai mở Ma Điển bắn chùm tia tinh giới xuyên toàn hàng địch, kéo tụ vào tâm và làm chậm 35%.",
-      "skillQ": "Siêu Tân Tinh Hư Không (100 NL · 13s) — Triệu hồi Kỳ Dị Tinh Vân hút toàn bộ kẻ địch rồi kích nổ Siêu Tân Tinh 3 đợt gây sát thương phép hủy diệt."
+      "passive": "Hỏa Tinh Cộng Hưởng — Toàn bộ đòn gây Sát Thương Phép (+22% Xuyên Kháng Phép, 22% ST chuẩn), bùng cháy Ấn Hỏa Tinh và thiêu đốt mục tiêu.",
+      "basic": "Thiên Hỏa Tinh Cầu — Nâng Ma Điển phóng sao chổi tinh hỏa tầm xa (20 m) phát nổ bùng cháy trên mục tiêu; đòn thứ 3 giáng thiên thạch làm chậm.",
+      "skillE": "Hỏa Tinh Lăng Kính (5.6s) — Khai mở Ma Điển quét chùm tia lửa tinh giới (19 m), kéo tụ địch, gắn Ấn Hỏa Tinh, làm chậm & thiêu đốt.",
+      "skillQ": "Siêu Tân Tinh Hư Không (100 NL · 13s) — Khắc Ấn Kỳ Dị theo hướng ngắm rồi kích nổ Siêu Tân Tinh bùng cháy (+30% ST lên địch có Ấn Hỏa Tinh) gây Choáng 1.5s & thiêu đốt."
     },
     "accentHex": "#c084fc",
     "palette": {
@@ -356,8 +356,8 @@
       "scarfTrim": "#fde047"
     },
     "stats": {
-      "maxHp": 260,
-      "baseAtk": 40,
+      "maxHp": 286,
+      "baseAtk": 44,
       "damageType": "magic",
       "critRate": 0.28,
       "critDamage": 1.98,
@@ -366,13 +366,13 @@
       "moveSpeed": 385,
       "baseCdE": 5.6,
       "baseCdQ": 13,
-      "damageMult": 1.34,
+      "damageMult": 1.47,
       "attackSpeedMult": 1.16,
-      "reachMult": 1.26,
+      "reachMult": 1.35,
       "cooldownMult": 0.9,
       "bladeLengthMult": 1.05,
       "bladeCurvature": 0,
-      "vfxScale": 1.32,
+      "vfxScale": 1.46,
       "dodgeSpeedMult": 1.18,
       "energyGainMult": 1.28,
       "armorPenPct": 0.22,

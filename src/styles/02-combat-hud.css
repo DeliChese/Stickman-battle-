@@ -529,7 +529,7 @@
 .combat-hud .combo-box { right: 20px; top: 65px; }
 .combat-hud .combo-num { font-size: 38px; filter: drop-shadow(0 2px 5px #040511); }
 .combat-hud .combo-label { font-size: 10px; }
-.combat-hud .event-banner { font-size: clamp(16px,1.65vw,25px); letter-spacing: .045em; white-space: normal; width: max-content; }
+.combat-hud .event-banner { left: 0; right: 0; margin-inline: auto; transform: none; max-width: min(76vw, 760px); width: fit-content; font-size: clamp(16px,1.65vw,25px); letter-spacing: .045em; white-space: normal; text-align: center; }
 .combat-hud .arena-status-strip { top: 86px; padding: 4px 9px; max-width: 44vw; }
 .combat-hud .arena-mod-desc { display: none; }
 .combat-hud .style-rank-panel { padding: 6px 9px; width: 175px; }

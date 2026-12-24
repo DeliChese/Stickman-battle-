@@ -15,7 +15,12 @@ export function buildMinimapSnapshot(eng: StickmanGameEngine): MinimapSnapshot {
   return {
     visible: eng.minimapVisible, left: eng.arena.arenaLeft, right: eng.arena.arenaRight,
     top: 0, bottom: eng.arena.groundY + 290,
-    player: { x: eng.player?.x ?? ARENA_CENTER_X, y: eng.player?.y ?? eng.arena.groundY, facing: eng.player?.facing ?? 1 },
+    player: {
+      x: eng.player?.x ?? ARENA_CENTER_X,
+      y: eng.player?.y ?? eng.arena.groundY,
+      facing: eng.player?.facing ?? 1,
+      stealthed: eng.isPlayerStealthed(),
+    },
     ...(eng.coopCombat?.active && eng.coopAlly
       ? {
           ally: {
