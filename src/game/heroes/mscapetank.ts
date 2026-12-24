@@ -8,48 +8,111 @@ import {
 } from './supportTeamBus';
 
 export const MSCAPETANK_CONFIG = Object.freeze({
-  wallDuration: 4.2,
-  wallOffsetX: 64,
-  wallHalfHeight: 74,
+  // Hex Shield [E] — Tall & Wide, 360° rotatable toward mouse cursor
+  wallDuration: 4.5,
+  wallOffsetDist: 82,
+  wallHalfLength: 96, // 192px total height/span
+  wallThickness: 28,
   wallAllyShieldPct: 0.14,
-  tankDurationBase: 9.0,
-  tankDurationLv5: 10.5,
-  tankBonusArmor: 40,
+
+  // Tactical Sidearm Pistol (Normal mode basic attack)
+  pistolSpeed: 1080,
+  pistolRangePx: 430, // ~8.6m short-range tactical pistol
+  pistolDamageScale: 0.82,
+  pistol3DamageScale: 1.24,
+  pistolLife: 0.48,
+
+  // Siege Tank Mode [Q] — Grounded, +60% vision, 360° open-hatch turret, parabolic cannon
+  tankDurationBase: 14.0,
+  tankDurationLv5: 16.0,
+  tankCooldownBase: 15.0,
+  tankCooldownExploded: 24.0,
+  tankEarlyEjectCdFactor: 0.45,
+  tankMinArmorToDeployPct: 0.25, // need >=25% armor to deploy Q cleanly
+  tankArmorRegenPerSecPct: 0.085, // ~8.5%/sec in normal mode
+  tankArmorRegenDelayAfterHit: 1.4,
+  tankArmorRegenLockAfterExplode: 3.5,
+  tankHeavyDamageThreshold: 0.35, // <=35% = Heavy Damage (degraded + HP bleed)
+  tankExplosionCountdown: 2.5, // 2.5s countdown at 0% armor before catastrophic detonation
+  tankExplosionSelfDamagePct: 0.28,
+  tankExplosionEnemyDamageScale: 2.25,
+  tankBonusArmor: 55,
   tankBonusMagicArmor: 35,
-  tankOpeningShieldPct: 0.2,
-  tankOpeningShieldLv5Pct: 0.24,
-  tankGuardianRedirectRatio: 0.35,
+  tankVisionMult: 1.6, // +60% expanded vision!
+  tankOpeningShieldPct: 0.18,
+  tankOpeningShieldLv5Pct: 0.22,
+  tankGuardianRedirectRatio: 0.3,
   tankLv4ExtraMitigation: 0.1,
-  tankGuardianRangePx: 420,
-  tankShockwaveECd: 4.2,
-  tankShockwaveRadiusPx: 270,
-  tankShockwaveDamageScale: 1.35,
+  tankGuardianRangePx: 440,
+  tankShockwaveECd: 4.5,
+  tankShockwaveRadiusPx: 290,
+  tankShockwaveDamageScale: 1.4,
   tankShockwaveShieldPct: 0.1,
-  cannonSpeed: 840,
-  cannonRangePx: 600, // 12m
-  cannonSplashRadiusPx: 120,
-  cannonDamageScale: 1.45,
+  tankMoveSpeedNormal: 0.88,
+  tankMoveSpeedDamaged: 0.68,
+  tankMoveSpeedCritical: 0.52,
+  tankCannonCdMultDamaged: 1.45,
+
+  // Parabolic Artillery ("Rainbow") Shell Physics
+  cannonGravity: 980,
+  cannonMaxRangePx: 920,
+  cannonMinFlightTime: 0.34,
+  cannonMaxFlightTime: 1.08,
+  cannonSplashRadiusPx: 145,
+  cannonDamageScale: 1.58,
+  cannonBarrelLength: 92,
 });
+
+export type MsCapetankIntegrityState = 'normal' | 'damaged' | 'critical';
+
+export interface MsCapetankPistolBullet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  startX: number;
+  startY: number;
+  angle: number;
+  isFinisher: boolean;
+  life: number;
+  hitIds: Set<number>;
+}
 
 export interface MsCapetankShell {
   x: number;
   y: number;
   vx: number;
+  vy: number;
   startX: number;
+  startY: number;
+  targetX: number;
+  targetY: number;
   facing: 1 | -1;
   life: number;
   exploded: boolean;
+  trail: Array<{ x: number; y: number }>;
 }
 
 export interface MsCapetankWallState {
   active: boolean;
   x: number;
   y: number;
-  facing: 1 | -1;
+  angle: number; // normal direction pointing away from commander toward cursor
   timer: number;
   maxTimer: number;
   blockedShots: number;
   hitFlash: number;
+}
+
+export interface MsCapetankSmokeParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  radius: number;
+  isSpark: boolean;
 }
 
 export interface MsCapetankEnemyTarget {
@@ -75,7 +138,11 @@ export interface MsCapetankAllyTarget {
 export interface MsCapetankCallbacks {
   ownerX: number;
   ownerY: number;
+  ownerMaxHp: number;
   ownerFacing: 1 | -1;
+  groundY: number;
+  getGroundYAt?: (x: number) => number;
+  mouseWorld?: { x: number; y: number } | null;
   heroLevel: number;
   baseAtk: number;
   damageMult: number;
@@ -83,12 +150,26 @@ export interface MsCapetankCallbacks {
   enemies: MsCapetankEnemyTarget[];
   allies: MsCapetankAllyTarget[];
   dealExplosionDamage: (enemyId: number, rawDmg: number, heavy: boolean, kbX: number, postureMult: number) => void;
+  dealPistolDamage?: (enemyId: number, rawDmg: number, heavy: boolean, kbX: number) => void;
+  damageOwnerSelf?: (amount: number, label: string) => void;
   shieldAlly: (allyId: string, nextShield: number, added: number) => void;
   addOwnerEnergy: (amount: number) => void;
   spawnAuraRing: (x: number, y: number, color: number, radius: number) => void;
   spawnFloatingText: (x: number, y: number, text: string, color: number, size: number) => void;
   addShake: (amount: number) => void;
   playExplosionSfx?: () => void;
+  playPistolSfx?: () => void;
+  playEjectSfx?: () => void;
+  onTankEjected?: (reason: 'manual' | 'expired' | 'exploded') => void;
+}
+
+export interface TankDamageFilterResult {
+  hpDamage: number;
+  armorAbsorbed: number;
+  blockedCrit: boolean;
+  blockedStun: boolean;
+  integrity: MsCapetankIntegrityState;
+  enteredCritical: boolean;
 }
 
 export class MsCapetankController {
@@ -97,18 +178,40 @@ export class MsCapetankController {
 
   tankModeTimer = 0;
   tankModeMaxTimer: number = MSCAPETANK_CONFIG.tankDurationBase;
+  tankCooldown = 0;
+  tankMaxCooldown: number = MSCAPETANK_CONFIG.tankCooldownBase;
+
+  tankArmor = MSCAPETANK_CONFIG.tankDurationBase * 20; // synced to ownerMaxHp on first update/deploy
+  tankMaxArmor = MSCAPETANK_CONFIG.tankDurationBase * 20;
+  tankArmorRegenDelay = 0;
+  overloadTimer = 0; // counts down from 2.5s to 0 -> catastrophic explosion!
+  wasExplodedLock = false;
+
+  turretAngle = 0; // full 360° (-PI..PI) independent of hull facing!
+  aimAngle = 0; // normal mode pistol + E shield aim angle
+  aimTargetWorld: { x: number; y: number } | null = null;
+  hatchOpen = 0; // 0..1 smooth hatch reveal
+  recoil = 0; // 0..1 barrel kickback
+  treadPhase = 0;
+  lastOwnerX = 0;
+  hasLastOwnerX = false;
+  damageHitFlash = 0;
+
   shieldChargeStacks = 0;
   wall: MsCapetankWallState = {
     active: false,
     x: 0,
     y: 0,
-    facing: 1,
+    angle: 0,
     timer: 0,
     maxTimer: MSCAPETANK_CONFIG.wallDuration,
     blockedShots: 0,
     hitFlash: 0,
   };
+  pistolBullets: MsCapetankPistolBullet[] = [];
   shells: MsCapetankShell[] = [];
+  private smoke: MsCapetankSmokeParticle[] = [];
+  private smokeAcc = 0;
   private linkTargetPos: { x: number; y: number } | null = null;
   totalDamageAbsorbedForAllies = 0;
 
@@ -116,38 +219,245 @@ export class MsCapetankController {
     this.layer.addChild(this.gfx);
   }
 
-  reset(): void {
+  reset(ownerMaxHp = 290): void {
     this.tankModeTimer = 0;
     this.tankModeMaxTimer = MSCAPETANK_CONFIG.tankDurationBase;
+    this.tankCooldown = 0;
+    this.tankMaxCooldown = MSCAPETANK_CONFIG.tankCooldownBase;
+    this.tankMaxArmor = Math.max(220, Math.round(ownerMaxHp * 0.95));
+    this.tankArmor = this.tankMaxArmor;
+    this.tankArmorRegenDelay = 0;
+    this.overloadTimer = 0;
+    this.wasExplodedLock = false;
+    this.turretAngle = 0;
+    this.aimAngle = 0;
+    this.aimTargetWorld = null;
+    this.hatchOpen = 0;
+    this.recoil = 0;
+    this.treadPhase = 0;
+    this.hasLastOwnerX = false;
+    this.damageHitFlash = 0;
     this.shieldChargeStacks = 0;
     this.wall.active = false;
     this.wall.timer = 0;
     this.wall.blockedShots = 0;
     this.wall.hitFlash = 0;
+    this.pistolBullets = [];
     this.shells = [];
+    this.smoke = [];
+    this.smokeAcc = 0;
     this.linkTargetPos = null;
     this.totalDamageAbsorbedForAllies = 0;
     this.gfx.clear();
+  }
+
+  syncMaxArmor(ownerMaxHp: number): void {
+    const nextMax = Math.max(220, Math.round(ownerMaxHp * 0.95));
+    if (nextMax !== this.tankMaxArmor && this.tankMaxArmor > 0) {
+      const ratio = Math.max(0, Math.min(1, this.tankArmor / this.tankMaxArmor));
+      this.tankMaxArmor = nextMax;
+      this.tankArmor = Math.min(nextMax, Math.round(nextMax * ratio));
+    } else if (this.tankMaxArmor <= 0) {
+      this.tankMaxArmor = nextMax;
+      this.tankArmor = nextMax;
+    }
   }
 
   isTankModeActive(): boolean {
     return this.tankModeTimer > 0;
   }
 
+  getArmorRatio(): number {
+    if (this.tankMaxArmor <= 0) return 0;
+    return Math.max(0, Math.min(1, this.tankArmor / this.tankMaxArmor));
+  }
+
+  getIntegrityState(): MsCapetankIntegrityState {
+    const ratio = this.getArmorRatio();
+    if (ratio <= 0 || this.overloadTimer > 0) return 'critical';
+    if (ratio <= MSCAPETANK_CONFIG.tankHeavyDamageThreshold) return 'damaged';
+    return 'normal';
+  }
+
+  canActivateTankQ(): { ok: boolean; reason?: 'cooldown' | 'low_armor' | 'active' } {
+    if (this.isTankModeActive()) return { ok: false, reason: 'active' };
+    if (this.tankCooldown > 0) return { ok: false, reason: 'cooldown' };
+    if (this.getArmorRatio() < MSCAPETANK_CONFIG.tankMinArmorToDeployPct) {
+      return { ok: false, reason: 'low_armor' };
+    }
+    return { ok: true };
+  }
+
   getTankBonusArmor(): number {
-    return this.isTankModeActive() ? MSCAPETANK_CONFIG.tankBonusArmor : 0;
+    if (!this.isTankModeActive()) return 0;
+    const state = this.getIntegrityState();
+    return state === 'normal'
+      ? MSCAPETANK_CONFIG.tankBonusArmor
+      : state === 'damaged'
+      ? Math.round(MSCAPETANK_CONFIG.tankBonusArmor * 0.5)
+      : 0;
   }
 
   getTankBonusMagicArmor(): number {
-    return this.isTankModeActive() ? MSCAPETANK_CONFIG.tankBonusMagicArmor : 0;
+    if (!this.isTankModeActive()) return 0;
+    return this.getIntegrityState() === 'critical'
+      ? 0
+      : MSCAPETANK_CONFIG.tankBonusMagicArmor;
   }
 
   getMoveSpeedMult(): number {
-    return this.isTankModeActive() ? 0.94 : 1.0;
+    if (!this.isTankModeActive()) return 1.0;
+    const st = this.getIntegrityState();
+    if (st === 'critical') return MSCAPETANK_CONFIG.tankMoveSpeedCritical;
+    if (st === 'damaged') return MSCAPETANK_CONFIG.tankMoveSpeedDamaged;
+    return MSCAPETANK_CONFIG.tankMoveSpeedNormal;
+  }
+
+  getCannonCooldownMult(): number {
+    if (!this.isTankModeActive()) return 1.0;
+    return this.getIntegrityState() === 'normal' ? 1.0 : MSCAPETANK_CONFIG.tankCannonCdMultDamaged;
+  }
+
+  getVisionMult(): number {
+    return this.isTankModeActive() ? MSCAPETANK_CONFIG.tankVisionMult : 1.0;
   }
 
   getGuardianMitigationPct(heroLevel: number, supportMods: SupportSpecMods = DEFAULT_SUPPORT_SPEC_MODS): number {
     return (heroLevel >= 4 ? MSCAPETANK_CONFIG.tankLv4ExtraMitigation : 0) + (supportMods.guardianMitigationPct ?? 0);
+  }
+
+  updateAimFromCursor(ownerX: number, ownerY: number, ownerFacing: 1 | -1, mouseWorld?: { x: number; y: number } | null): void {
+    const pivotY = this.isTankModeActive() ? ownerY - 82 : ownerY - 58;
+    if (mouseWorld && Number.isFinite(mouseWorld.x) && Number.isFinite(mouseWorld.y)) {
+      const dx = mouseWorld.x - ownerX;
+      const dy = mouseWorld.y - pivotY;
+      if (Math.hypot(dx, dy) > 8) {
+        const rawAngle = Math.atan2(dy, dx);
+        this.aimAngle = rawAngle;
+        this.turretAngle = rawAngle; // Full 360° including backwards!
+      }
+      this.aimTargetWorld = { x: mouseWorld.x, y: mouseWorld.y };
+    } else {
+      const fallback = ownerFacing === 1 ? 0 : Math.PI;
+      this.aimAngle = fallback;
+      this.turretAngle = ownerFacing === 1 ? -0.22 : Math.PI + 0.22;
+      this.aimTargetWorld = null;
+    }
+  }
+
+  /**
+   * Computes exact parabolic artillery launch velocity and target point so
+   * the barrel elevation, dashed preview arc, and live shell match 1:1.
+   */
+  solveParabolicShot(
+    originX: number,
+    originY: number,
+    facing: 1 | -1,
+    targetWorld: { x: number; y: number } | null,
+    groundY: number
+  ): { vx: number; vy: number; targetX: number; targetY: number; flightTime: number; launchAngle: number } {
+    const fallbackX = originX + facing * 420;
+    const rawTx = targetWorld ? targetWorld.x : fallbackX;
+    const rawTy = targetWorld ? targetWorld.y : groundY;
+    let dx = rawTx - originX;
+    const maxR = MSCAPETANK_CONFIG.cannonMaxRangePx;
+    if (Math.abs(dx) > maxR) dx = Math.sign(dx) * maxR;
+    if (Math.abs(dx) < 85) dx = (dx >= 0 ? 1 : -1) * 85;
+    const tx = originX + dx;
+    const ty = Math.min(groundY, Math.max(groundY - 460, rawTy));
+    const dy = ty - originY;
+
+    const dist = Math.hypot(dx, dy);
+    const flightTime = Math.max(
+      MSCAPETANK_CONFIG.cannonMinFlightTime,
+      Math.min(MSCAPETANK_CONFIG.cannonMaxFlightTime, 0.36 + dist / 980)
+    );
+    const g = MSCAPETANK_CONFIG.cannonGravity;
+    const vx = dx / flightTime;
+    const vy = (dy - 0.5 * g * flightTime * flightTime) / flightTime;
+    // Slight rainbow loft so shots always clear low lips/terrain cleanly
+    const loftVy = vy - Math.min(180, Math.abs(dx) * 0.14);
+    const launchAngle = Math.atan2(loftVy, vx);
+    return { vx, vy: loftVy, targetX: tx, targetY: ty, flightTime, launchAngle };
+  }
+
+  /**
+   * Filters incoming damage while inside Tank Mode:
+   * - Normal (>35% armor): 100% physical HP immunity, stun immunity, CRIT immunity!
+   * - Damaged (1..35% armor): heavy damage state, degraded performance, partial HP bleed.
+   * - Critical (0% armor): overload countdown ticking, full HP bleed risk.
+   */
+  filterIncomingTankDamage(
+    rawDmg: number,
+    isPhysical: boolean,
+    isCrit: boolean,
+    cb?: Pick<MsCapetankCallbacks, 'ownerX' | 'ownerY' | 'spawnFloatingText' | 'addShake'>
+  ): TankDamageFilterResult {
+    if (!this.isTankModeActive() || rawDmg <= 0) {
+      return {
+        hpDamage: rawDmg,
+        armorAbsorbed: 0,
+        blockedCrit: false,
+        blockedStun: false,
+        integrity: this.getIntegrityState(),
+        enteredCritical: false,
+      };
+    }
+
+    const prevState = this.getIntegrityState();
+    const blockedCrit = isCrit && prevState !== 'critical';
+    const blockedStun = prevState !== 'critical';
+    const effectiveDmg = blockedCrit ? Math.round(rawDmg * 0.72) : rawDmg;
+
+    let armorAbsorbed = 0;
+    let hpDamage: number;
+
+    if (prevState === 'normal') {
+      if (isPhysical) {
+        // 100% physical damage blocked from HP while hull armor is intact!
+        armorAbsorbed = Math.max(1, Math.round(effectiveDmg * 0.72));
+        this.tankArmor = Math.max(0, this.tankArmor - armorAbsorbed);
+        hpDamage = 0;
+      } else {
+        // Magic / Boss true-like hits drain armor and chip 35% through so SS remains fair
+        armorAbsorbed = Math.max(1, Math.round(effectiveDmg * 0.65));
+        this.tankArmor = Math.max(0, this.tankArmor - armorAbsorbed);
+        hpDamage = Math.max(1, Math.round(effectiveDmg * 0.35));
+      }
+    } else if (prevState === 'damaged') {
+      // Heavy damage state: armor failing, 35% physical / 60% magic leaks to HP!
+      const bleedRatio = isPhysical ? 0.35 : 0.6;
+      armorAbsorbed = Math.max(1, Math.round(effectiveDmg * (1 - bleedRatio)));
+      this.tankArmor = Math.max(0, this.tankArmor - armorAbsorbed);
+      hpDamage = Math.max(1, Math.round(effectiveDmg * bleedRatio));
+    } else {
+      // Critical (0% armor): countdown active, full damage hits HP
+      hpDamage = effectiveDmg;
+    }
+
+    this.tankArmorRegenDelay = MSCAPETANK_CONFIG.tankArmorRegenDelayAfterHit;
+    this.damageHitFlash = 1;
+
+    let enteredCritical = false;
+    if (this.tankArmor <= 0 && this.overloadTimer <= 0) {
+      this.overloadTimer = MSCAPETANK_CONFIG.tankExplosionCountdown;
+      enteredCritical = true;
+      cb?.spawnFloatingText(cb.ownerX, cb.ownerY - 148, '⚠ GIÁP VỠ! [R] THOÁT XE NGAY!', 0xef4444, 18);
+      cb?.addShake(11);
+    } else if (blockedCrit) {
+      cb?.spawnFloatingText(cb.ownerX, cb.ownerY - 134, 'MIỄN CRIT', 0x38bdf8, 13);
+    } else if (hpDamage === 0 && armorAbsorbed > 0) {
+      cb?.spawnFloatingText(cb.ownerX, cb.ownerY - 122, `GIÁP -${armorAbsorbed}`, 0x7dd3fc, 13);
+    }
+
+    return {
+      hpDamage,
+      armorAbsorbed,
+      blockedCrit,
+      blockedStun,
+      integrity: this.getIntegrityState(),
+      enteredCritical,
+    };
   }
 
   onCapeBasicHit(cb: MsCapetankCallbacks): void {
@@ -166,6 +476,38 @@ export class MsCapetankController {
         if (grant.added > 0) cb.shieldAlly(ally.id, grant.nextShield, grant.added);
       }
     }
+  }
+
+  firePistolBasic(
+    originX: number,
+    originY: number,
+    facing: 1 | -1,
+    isFinisher: boolean,
+    mouseWorld?: { x: number; y: number } | null
+  ): void {
+    const pivotY = originY - 58;
+    let angle = facing === 1 ? 0 : Math.PI;
+    if (mouseWorld && Number.isFinite(mouseWorld.x) && Number.isFinite(mouseWorld.y)) {
+      const dx = mouseWorld.x - originX;
+      const dy = mouseWorld.y - pivotY;
+      if (Math.hypot(dx, dy) > 6) angle = Math.atan2(dy, dx);
+    }
+    this.aimAngle = angle;
+    const muzzleDist = 38;
+    const mx = originX + Math.cos(angle) * muzzleDist;
+    const my = pivotY + Math.sin(angle) * muzzleDist;
+    this.pistolBullets.push({
+      x: mx,
+      y: my,
+      vx: Math.cos(angle) * MSCAPETANK_CONFIG.pistolSpeed,
+      vy: Math.sin(angle) * MSCAPETANK_CONFIG.pistolSpeed,
+      startX: mx,
+      startY: my,
+      angle,
+      isFinisher,
+      life: MSCAPETANK_CONFIG.pistolLife,
+      hitIds: new Set<number>(),
+    });
   }
 
   activateHexWallE(cb: MsCapetankCallbacks): void {
@@ -198,20 +540,23 @@ export class MsCapetankController {
       return;
     }
 
-    // Cape Form [E]: Directional Hex-Barrier Wall
-    const dur = MSCAPETANK_CONFIG.wallDuration * (cb.heroLevel >= 2 ? 1.15 : 1);
+    // Commander Form [E]: Tall & Wide Hex-Barrier Wall rotating 360° toward cursor
+    this.updateAimFromCursor(cb.ownerX, cb.ownerY, cb.ownerFacing, cb.mouseWorld);
+    const dur = MSCAPETANK_CONFIG.wallDuration * (cb.heroLevel >= 2 ? 1.18 : 1);
+    const angle = this.aimAngle;
+    const pivotY = cb.ownerY - 62;
     this.wall = {
       active: true,
-      x: cb.ownerX + cb.ownerFacing * MSCAPETANK_CONFIG.wallOffsetX,
-      y: cb.ownerY,
-      facing: cb.ownerFacing,
+      x: cb.ownerX + Math.cos(angle) * MSCAPETANK_CONFIG.wallOffsetDist,
+      y: pivotY + Math.sin(angle) * MSCAPETANK_CONFIG.wallOffsetDist,
+      angle,
       timer: dur,
       maxTimer: dur,
       blockedShots: 0,
       hitFlash: 1,
     };
 
-    const auraR = computeScaledAuraRadius(320, mods.auraRadiusPct);
+    const auraR = computeScaledAuraRadius(340, mods.auraRadiusPct);
     for (const ally of cb.allies) {
       if (!ally.alive || Math.abs(ally.x - cb.ownerX) > auraR) continue;
       const grant = computeCappedSupportShieldGrant(
@@ -225,15 +570,31 @@ export class MsCapetankController {
         cb.spawnFloatingText(ally.x, ally.y - 112, `KHIÊN LỤC GIÁC +${grant.added}`, 0x38bdf8, 15);
       }
     }
-    cb.spawnAuraRing(this.wall.x, this.wall.y - 52, 0x38bdf8, 105);
+    cb.spawnAuraRing(this.wall.x, this.wall.y, 0x38bdf8, 125);
   }
 
-  activateTankModeQ(cb: MsCapetankCallbacks): void {
+  activateTankModeQ(cb: MsCapetankCallbacks, cooldownMult = 1): boolean {
+    this.syncMaxArmor(cb.ownerMaxHp);
+    const gate = this.canActivateTankQ();
+    if (!gate.ok) {
+      if (gate.reason === 'low_armor') {
+        cb.spawnFloatingText(cb.ownerX, cb.ownerY - 118, 'GIÁP XE < 25% — ĐANG HỒI!', 0xf59e0b, 15);
+      } else if (gate.reason === 'cooldown') {
+        cb.spawnFloatingText(cb.ownerX, cb.ownerY - 118, `XE TĂNG HỒI ${this.tankCooldown.toFixed(1)}s`, 0x94a3b8, 15);
+      }
+      return false;
+    }
+
     const mods = cb.supportMods ?? DEFAULT_SUPPORT_SPEC_MODS;
     const dur = cb.heroLevel >= 5 ? MSCAPETANK_CONFIG.tankDurationLv5 : MSCAPETANK_CONFIG.tankDurationBase;
     this.tankModeTimer = dur;
     this.tankModeMaxTimer = dur;
+    this.overloadTimer = 0;
+    this.wasExplodedLock = false;
+    this.hatchOpen = 0.2;
     this.wall.active = false;
+    this.tankCooldown = 0;
+    this.tankMaxCooldown = MSCAPETANK_CONFIG.tankCooldownBase * cooldownMult;
 
     const shieldPct =
       cb.heroLevel >= 5 ? MSCAPETANK_CONFIG.tankOpeningShieldLv5Pct : MSCAPETANK_CONFIG.tankOpeningShieldPct;
@@ -246,42 +607,137 @@ export class MsCapetankController {
         ally.maxHp * shieldPct,
         mods.allyShieldPowerPct
       );
-      if (grant.added > 0) {
-        cb.shieldAlly(ally.id, grant.nextShield, grant.added);
-      }
+      if (grant.added > 0) cb.shieldAlly(ally.id, grant.nextShield, grant.added);
     }
 
-    // Transformation radial knockback shock
+    // Heavy deployment radial shockwave
     const slamDmg = Math.max(1, Math.round(cb.baseAtk * 1.25 * cb.damageMult));
     for (const en of cb.enemies) {
-      if (en.hp <= 0 || en.state === 'death' || Math.abs(en.x - cb.ownerX) > 220) continue;
+      if (en.hp <= 0 || en.state === 'death' || Math.abs(en.x - cb.ownerX) > 240) continue;
       const dir: 1 | -1 = en.x >= cb.ownerX ? 1 : -1;
-      cb.dealExplosionDamage(en.id, slamDmg, true, en.isBoss ? dir * 100 : dir * 320, 1.35);
+      cb.dealExplosionDamage(en.id, slamDmg, true, en.isBoss ? dir * 100 : dir * 340, 1.35);
     }
 
-    cb.spawnAuraRing(cb.ownerX, cb.ownerY - 48, 0xf59e0b, 210);
-    cb.spawnAuraRing(cb.ownerX, cb.ownerY - 48, 0x38bdf8, 150);
+    cb.spawnAuraRing(cb.ownerX, cb.ownerY - 56, 0xf59e0b, 240);
+    cb.spawnAuraRing(cb.ownerX, cb.ownerY - 56, 0x38bdf8, 175);
     cb.addShake(16);
     cb.playExplosionSfx?.();
+    return true;
   }
 
-  fireTankCannon(originX: number, originY: number, facing: 1 | -1): void {
+  ejectTank(
+    cb: MsCapetankCallbacks,
+    reason: 'manual' | 'expired' | 'exploded',
+    cooldownMult = 1
+  ): boolean {
+    if (!this.isTankModeActive() && reason !== 'exploded') return false;
+
+    const armorRatio = this.getArmorRatio();
+    this.tankModeTimer = 0;
+    this.overloadTimer = 0;
+    this.hatchOpen = 0;
+    this.linkTargetPos = null;
+
+    if (reason === 'exploded') {
+      this.tankArmor = 0;
+      this.wasExplodedLock = true;
+      this.tankArmorRegenDelay = MSCAPETANK_CONFIG.tankArmorRegenLockAfterExplode;
+      const cd = MSCAPETANK_CONFIG.tankCooldownExploded * cooldownMult;
+      this.tankCooldown = cd;
+      this.tankMaxCooldown = cd;
+
+      const blastDmg = Math.max(
+        1,
+        Math.round(cb.baseAtk * MSCAPETANK_CONFIG.tankExplosionEnemyDamageScale * cb.damageMult)
+      );
+      for (const en of cb.enemies) {
+        if (en.hp <= 0 || en.state === 'death' || Math.abs(en.x - cb.ownerX) > 280) continue;
+        const dir: 1 | -1 = en.x >= cb.ownerX ? 1 : -1;
+        cb.dealExplosionDamage(en.id, blastDmg, true, en.isBoss ? dir * 140 : dir * 420, 1.6);
+      }
+
+      const selfDmg = Math.max(1, Math.round(cb.ownerMaxHp * MSCAPETANK_CONFIG.tankExplosionSelfDamagePct));
+      cb.damageOwnerSelf?.(selfDmg, 'XE TĂNG PHÁT NỔ!');
+      cb.spawnAuraRing(cb.ownerX, cb.ownerY - 54, 0xef4444, 300);
+      cb.spawnAuraRing(cb.ownerX, cb.ownerY - 54, 0xfbbf24, 210);
+      cb.spawnFloatingText(cb.ownerX, cb.ownerY - 140, `NỔ XE! -${selfDmg} HP`, 0xef4444, 22);
+      cb.addShake(24);
+      cb.playExplosionSfx?.();
+    } else if (reason === 'manual') {
+      // Clean [R] eject preserves current armor and refunds part of cooldown based on remaining integrity
+      const factor = MSCAPETANK_CONFIG.tankEarlyEjectCdFactor + (1 - MSCAPETANK_CONFIG.tankEarlyEjectCdFactor) * (1 - armorRatio);
+      const cd = MSCAPETANK_CONFIG.tankCooldownBase * factor * cooldownMult;
+      this.tankCooldown = cd;
+      this.tankMaxCooldown = cd;
+      this.tankArmorRegenDelay = 1.0;
+      cb.spawnAuraRing(cb.ownerX, cb.ownerY - 56, 0x38bdf8, 120);
+      cb.spawnFloatingText(cb.ownerX, cb.ownerY - 122, `R: THOÁT XE (${Math.round(armorRatio * 100)}% GIÁP)`, 0x7dd3fc, 16);
+      cb.playEjectSfx?.();
+    } else {
+      const cd = MSCAPETANK_CONFIG.tankCooldownBase * cooldownMult;
+      this.tankCooldown = cd;
+      this.tankMaxCooldown = cd;
+      this.tankArmorRegenDelay = 0.8;
+      cb.spawnAuraRing(cb.ownerX, cb.ownerY - 56, 0x38bdf8, 110);
+      cb.playEjectSfx?.();
+    }
+
+    cb.onTankEjected?.(reason);
+    return true;
+  }
+
+  fireTankCannon(
+    originX: number,
+    originY: number,
+    facing: 1 | -1,
+    groundY: number,
+    targetWorld: { x: number; y: number } | null
+  ): void {
+    const turretPivotX = originX;
+    const turretPivotY = originY - 82;
+    const shot = this.solveParabolicShot(turretPivotX, turretPivotY, facing, targetWorld, groundY);
+    this.turretAngle = shot.launchAngle;
+    this.recoil = 1.0;
+
+    const muzzleX = turretPivotX + Math.cos(shot.launchAngle) * MSCAPETANK_CONFIG.cannonBarrelLength;
+    const muzzleY = turretPivotY + Math.sin(shot.launchAngle) * MSCAPETANK_CONFIG.cannonBarrelLength;
     this.shells.push({
-      x: originX + facing * 56,
-      y: originY - 54,
-      vx: facing * MSCAPETANK_CONFIG.cannonSpeed,
-      startX: originX,
-      facing,
-      life: 0.85,
+      x: muzzleX,
+      y: muzzleY,
+      vx: shot.vx,
+      vy: shot.vy,
+      startX: muzzleX,
+      startY: muzzleY,
+      targetX: shot.targetX,
+      targetY: shot.targetY,
+      facing: shot.vx >= 0 ? 1 : -1,
+      life: shot.flightTime + 0.55,
       exploded: false,
+      trail: [{ x: muzzleX, y: muzzleY }],
     });
   }
 
+  /**
+   * Oriented line-segment collision against the giant rotated Hex Shield [E].
+   * Blocks straight, angled, and overhead falling projectiles!
+   */
   tryBlockEnemyProjectile(projX: number, projY: number, heroLevel: number, addEnergy?: (n: number) => void): boolean {
     if (!this.wall.active) return false;
-    const dx = Math.abs(projX - this.wall.x);
-    const dy = Math.abs(projY - (this.wall.y - 54));
-    if (dx <= 34 && dy <= MSCAPETANK_CONFIG.wallHalfHeight) {
+    const tx = -Math.sin(this.wall.angle);
+    const ty = Math.cos(this.wall.angle);
+    const halfLen = MSCAPETANK_CONFIG.wallHalfLength;
+    const ax = this.wall.x - tx * halfLen;
+    const ay = this.wall.y - ty * halfLen;
+    const bx = this.wall.x + tx * halfLen;
+    const by = this.wall.y + ty * halfLen;
+    const abx = bx - ax;
+    const aby = by - ay;
+    const abLenSq = abx * abx + aby * aby || 1;
+    const t = Math.max(0, Math.min(1, ((projX - ax) * abx + (projY - ay) * aby) / abLenSq));
+    const cx = ax + abx * t;
+    const cy = ay + aby * t;
+    const dist = Math.hypot(projX - cx, projY - cy);
+    if (dist <= MSCAPETANK_CONFIG.wallThickness) {
       this.wall.blockedShots++;
       this.wall.hitFlash = 1;
       if (heroLevel >= 2 && addEnergy) addEnergy(2.0);
@@ -292,141 +748,336 @@ export class MsCapetankController {
 
   update(dt: number, clock: number, cb: MsCapetankCallbacks, draw = true): void {
     const mods = cb.supportMods ?? DEFAULT_SUPPORT_SPEC_MODS;
+    this.syncMaxArmor(cb.ownerMaxHp);
+
+    // Track horizontal motion for animated treads
+    if (this.hasLastOwnerX) {
+      this.treadPhase += (cb.ownerX - this.lastOwnerX) * 0.14;
+    }
+    this.lastOwnerX = cb.ownerX;
+    this.hasLastOwnerX = true;
+
+    this.recoil = Math.max(0, this.recoil - dt * 4.5);
+    this.damageHitFlash = Math.max(0, this.damageHitFlash - dt * 4.0);
+    if (this.tankCooldown > 0) this.tankCooldown = Math.max(0, this.tankCooldown - dt);
+
+    // Continuously aim turret / pistol / shield toward live mouse cursor
+    this.updateAimFromCursor(cb.ownerX, cb.ownerY, cb.ownerFacing, cb.mouseWorld);
 
     if (this.tankModeTimer > 0) {
       this.tankModeTimer = Math.max(0, this.tankModeTimer - dt);
+      this.hatchOpen = Math.min(1, this.hatchOpen + dt * 3.8);
+
       const linkRange = computeScaledAuraRadius(MSCAPETANK_CONFIG.tankGuardianRangePx, mods.auraRadiusPct);
       const partner = cb.allies.find(
         (a) => a.alive && a.id !== 'owner' && Math.abs(a.x - cb.ownerX) <= linkRange
       );
       this.linkTargetPos = partner ? { x: partner.x, y: partner.y - 48 } : null;
+
+      // Spawn smoke & sparks when heavily damaged or critical
+      const integrity = this.getIntegrityState();
+      if (integrity !== 'normal') {
+        this.smokeAcc += dt * (integrity === 'critical' ? 22 : 10);
+        while (this.smokeAcc >= 1) {
+          this.smokeAcc -= 1;
+          const isSpark = Math.random() < (integrity === 'critical' ? 0.52 : 0.25);
+          this.smoke.push({
+            x: cb.ownerX + (Math.random() - 0.5) * 68,
+            y: cb.ownerY - 46 - Math.random() * 24,
+            vx: (Math.random() - 0.5) * (isSpark ? 170 : 40),
+            vy: isSpark ? -90 - Math.random() * 140 : -55 - Math.random() * 50,
+            life: isSpark ? 0.35 : 0.85,
+            maxLife: isSpark ? 0.35 : 0.85,
+            radius: isSpark ? 2.8 : 7 + Math.random() * 8,
+            isSpark,
+          });
+        }
+      }
+
+      // Critical overload countdown -> catastrophic detonation!
+      if (this.overloadTimer > 0) {
+        this.overloadTimer = Math.max(0, this.overloadTimer - dt);
+        if (this.overloadTimer <= 0) {
+          this.ejectTank(cb, 'exploded');
+        }
+      } else if (this.tankModeTimer <= 0) {
+        this.ejectTank(cb, 'expired');
+      }
     } else {
+      this.hatchOpen = Math.max(0, this.hatchOpen - dt * 4.5);
       this.linkTargetPos = null;
+      // Passive Tank Armor Regeneration visible while fighting in normal mode!
+      if (this.tankArmorRegenDelay > 0) {
+        this.tankArmorRegenDelay = Math.max(0, this.tankArmorRegenDelay - dt);
+      } else if (this.tankArmor < this.tankMaxArmor) {
+        this.tankArmor = Math.min(
+          this.tankMaxArmor,
+          this.tankArmor + this.tankMaxArmor * MSCAPETANK_CONFIG.tankArmorRegenPerSecPct * dt
+        );
+        if (this.getArmorRatio() >= MSCAPETANK_CONFIG.tankMinArmorToDeployPct) {
+          this.wasExplodedLock = false;
+        }
+      }
     }
 
+    // Update smoke/spark particles
+    for (let i = this.smoke.length - 1; i >= 0; i--) {
+      const p = this.smoke[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.isSpark) p.vy += 420 * dt;
+      if (p.life <= 0) this.smoke.splice(i, 1);
+    }
+
+    // Update tall & wide rotatable Hex Shield [E]
     if (this.wall.active) {
       this.wall.timer = Math.max(0, this.wall.timer - dt);
       this.wall.hitFlash = Math.max(0, this.wall.hitFlash - dt * 3.5);
-      // Keep Hex Wall anchored directly ahead of MS-Capetank
-      this.wall.x = cb.ownerX + cb.ownerFacing * MSCAPETANK_CONFIG.wallOffsetX;
-      this.wall.y = cb.ownerY;
-      this.wall.facing = cb.ownerFacing;
+      const angle = this.aimAngle;
+      const pivotY = cb.ownerY - 62;
+      this.wall.angle = angle;
+      this.wall.x = cb.ownerX + Math.cos(angle) * MSCAPETANK_CONFIG.wallOffsetDist;
+      this.wall.y = pivotY + Math.sin(angle) * MSCAPETANK_CONFIG.wallOffsetDist;
       if (this.wall.timer <= 0) this.wall.active = false;
     }
 
-    // Update Siege Tank artillery shells
-    const lv3Posture = cb.heroLevel >= 3 ? 1.45 : 1.22;
+    // Update Commander short-range pistol bullets
+    for (let i = this.pistolBullets.length - 1; i >= 0; i--) {
+      const b = this.pistolBullets[i];
+      b.life -= dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      const dist = Math.hypot(b.x - b.startX, b.y - b.startY);
+      if (b.life <= 0 || dist >= MSCAPETANK_CONFIG.pistolRangePx) {
+        this.pistolBullets.splice(i, 1);
+        continue;
+      }
+      for (const en of cb.enemies) {
+        if (en.hp <= 0 || en.state === 'death' || b.hitIds.has(en.id)) continue;
+        if (Math.abs(en.x - b.x) <= 32 && Math.abs((en.y - 48) - b.y) <= 56) {
+          b.hitIds.add(en.id);
+          const scale = b.isFinisher ? MSCAPETANK_CONFIG.pistol3DamageScale : MSCAPETANK_CONFIG.pistolDamageScale;
+          const rawDmg = Math.max(1, Math.round(cb.baseAtk * scale * cb.damageMult));
+          const dir: 1 | -1 = b.vx >= 0 ? 1 : -1;
+          if (cb.dealPistolDamage) {
+            cb.dealPistolDamage(en.id, rawDmg, b.isFinisher, dir * (b.isFinisher ? 140 : 65));
+          } else {
+            cb.dealExplosionDamage(en.id, rawDmg, b.isFinisher, dir * (b.isFinisher ? 140 : 65), b.isFinisher ? 1.15 : 0.7);
+          }
+          if (b.isFinisher) this.onCapeBasicHit(cb);
+          cb.addOwnerEnergy(b.isFinisher ? 10 : 7);
+          b.life = 0;
+          break;
+        }
+      }
+    }
+
+    // Update Parabolic ("Rainbow") Siege Artillery Shells
+    const lv3Posture = cb.heroLevel >= 3 ? 1.55 : 1.28;
     const lv5DmgMult = cb.heroLevel >= 5 ? 1.22 : 1;
-    const splashR = MSCAPETANK_CONFIG.cannonSplashRadiusPx * (cb.heroLevel >= 3 ? 1.2 : 1);
+    const splashR = MSCAPETANK_CONFIG.cannonSplashRadiusPx * (cb.heroLevel >= 3 ? 1.18 : 1);
 
     for (let i = this.shells.length - 1; i >= 0; i--) {
       const s = this.shells[i];
       s.life -= dt;
+      s.vy += MSCAPETANK_CONFIG.cannonGravity * dt;
       s.x += s.vx * dt;
-      let hitDirect = false;
+      s.y += s.vy * dt;
+      s.trail.push({ x: s.x, y: s.y });
+      if (s.trail.length > 10) s.trail.shift();
+
+      let hit = false;
       for (const en of cb.enemies) {
         if (en.hp <= 0 || en.state === 'death') continue;
-        if (Math.abs(en.x - s.x) <= 38 && Math.abs((en.y - 48) - s.y) <= 62) {
-          hitDirect = true;
+        if (Math.abs(en.x - s.x) <= 42 && Math.abs((en.y - 48) - s.y) <= 64) {
+          hit = true;
           break;
         }
       }
-      if (hitDirect || s.life <= 0 || Math.abs(s.x - s.startX) >= MSCAPETANK_CONFIG.cannonRangePx) {
+      const gy = cb.getGroundYAt ? cb.getGroundYAt(s.x) : cb.groundY;
+      if (hit || s.y >= gy - 6 || s.life <= 0) {
+        const expY = Math.min(s.y, gy - 8);
         const rawDmg = Math.max(
           1,
           Math.round(cb.baseAtk * MSCAPETANK_CONFIG.cannonDamageScale * cb.damageMult * lv5DmgMult)
         );
         for (const en of cb.enemies) {
           if (en.hp <= 0 || en.state === 'death') continue;
-          if (Math.abs(en.x - s.x) <= splashR) {
-            cb.dealExplosionDamage(en.id, rawDmg, true, s.facing * (en.isBoss ? 110 : 280), lv3Posture);
+          if (Math.hypot(en.x - s.x, (en.y - 48) - expY) <= splashR + 28) {
+            cb.dealExplosionDamage(en.id, rawDmg, true, s.facing * (en.isBoss ? 120 : 300), lv3Posture);
           }
         }
-        cb.spawnAuraRing(s.x, s.y, 0xf59e0b, splashR);
-        cb.addShake(9.5);
+        cb.spawnAuraRing(s.x, expY, 0xf59e0b, splashR);
+        cb.spawnAuraRing(s.x, expY, 0xfef08a, splashR * 0.55);
+        cb.addShake(11);
         cb.playExplosionSfx?.();
         this.shells.splice(i, 1);
       }
     }
 
     if (draw) {
-      this.renderVfx(cb.ownerX, cb.ownerY, clock);
+      this.renderVfx(cb.ownerX, cb.ownerY, cb.ownerFacing, cb.groundY, clock);
     }
   }
 
-  private renderVfx(ownerX: number, ownerY: number, clock: number): void {
+  private renderVfx(ownerX: number, ownerY: number, ownerFacing: 1 | -1, groundY: number, clock: number): void {
     const g = this.gfx;
     g.clear();
 
-    // Directional Hex-Barrier Wall [E]
+    // 1. Tall & Wide 360° Rotatable Hex-Barrier Wall [E]
     if (this.wall.active) {
       const w = this.wall;
-      const fade = Math.min(1, w.timer * 1.5);
-      const topY = w.y - 118;
-      const botY = w.y - 6;
-      const midY = (topY + botY) * 0.5;
-      const bulge = w.facing * 14;
+      const fade = Math.min(1, w.timer * 1.4);
+      const nx = Math.cos(w.angle);
+      const ny = Math.sin(w.angle);
+      const tx = -ny;
+      const ty = nx;
+      const hl = MSCAPETANK_CONFIG.wallHalfLength;
+      const bulge = 18;
 
-      g.poly([
-        w.x - w.facing * 6,
-        topY,
-        w.x + bulge,
-        topY + 18,
-        w.x + bulge + w.facing * 4,
-        midY,
-        w.x + bulge,
-        botY - 18,
-        w.x - w.facing * 6,
-        botY,
-      ]);
-      g.fill({ color: 0x38bdf8, alpha: (0.2 + w.hitFlash * 0.22) * fade });
-      g.stroke({ width: 2.8, color: w.hitFlash > 0.2 ? 0xfef08a : 0x7dd3fc, alpha: 0.85 * fade });
+      const pts = [
+        w.x - tx * hl - nx * 6, w.y - ty * hl - ny * 6,
+        w.x - tx * hl * 0.65 + nx * bulge, w.y - ty * hl * 0.65 + ny * bulge,
+        w.x + nx * (bulge + 6), w.y + ny * (bulge + 6),
+        w.x + tx * hl * 0.65 + nx * bulge, w.y + ty * hl * 0.65 + ny * bulge,
+        w.x + tx * hl - nx * 6, w.y + ty * hl - ny * 6,
+        w.x + tx * hl * 0.85 - nx * 12, w.y + ty * hl * 0.85 - ny * 12,
+        w.x - tx * hl * 0.85 - nx * 12, w.y - ty * hl * 0.85 - ny * 12,
+      ];
+      g.poly(pts).fill({ color: 0x0ea5e9, alpha: (0.18 + w.hitFlash * 0.24) * fade });
+      g.poly(pts).stroke({
+        width: 3.2,
+        color: w.hitFlash > 0.2 ? 0xfef08a : 0x7dd3fc,
+        alpha: 0.9 * fade,
+      });
 
-      // Hexagonal cells drawn along the energy shield
-      for (let k = -1; k <= 1; k++) {
-        const hy = midY + k * 30;
-        const hx = w.x + w.facing * 6;
-        g.poly([
-          hx, hy - 11,
-          hx + 9, hy - 5,
-          hx + 9, hy + 5,
-          hx, hy + 11,
-          hx - 9, hy + 5,
-          hx - 9, hy - 5,
-        ]);
-        g.stroke({ width: 1.5, color: 0xf59e0b, alpha: 0.65 * fade });
+      // Outer energy framing rails
+      g.moveTo(w.x - tx * hl, w.y - ty * hl)
+        .lineTo(w.x + tx * hl, w.y + ty * hl)
+        .stroke({ width: 2.2, color: 0xf59e0b, alpha: 0.62 * fade });
+
+      // 5 Hexagonal honeycomb cells along shield span
+      for (let k = -2; k <= 2; k++) {
+        const cx = w.x + tx * (k * 34) + nx * 6;
+        const cy = w.y + ty * (k * 34) + ny * 6;
+        const hexPts: number[] = [];
+        for (let s = 0; s < 6; s++) {
+          const ha = w.angle + (s * Math.PI) / 3;
+          hexPts.push(cx + Math.cos(ha) * 14, cy + Math.sin(ha) * 14);
+        }
+        g.poly(hexPts).stroke({
+          width: 1.6,
+          color: w.hitFlash > 0.18 ? 0xfef08a : 0xf59e0b,
+          alpha: (0.62 + w.hitFlash * 0.28) * fade,
+        });
       }
+
+      // Shield emitter tether beam from commander to shield center
+      g.moveTo(ownerX, ownerY - 62)
+        .lineTo(w.x - nx * 8, w.y - ny * 8)
+        .stroke({ width: 1.8, color: 0x38bdf8, alpha: 0.34 * fade });
     }
 
-    // Tank Mode Aura & Guardian Link Tether
+    // 2. Tank Mode Parabolic Trajectory Preview, Guardian Link & Critical Countdown Ring
     if (this.tankModeTimer > 0) {
       const pulse = 0.72 + Math.sin(clock * 6) * 0.18;
-      g.ellipse(ownerX, ownerY - 4, 88, 16);
-      g.fill({ color: 0xf59e0b, alpha: 0.12 * pulse });
-      g.stroke({ width: 2.2, color: 0xfbbf24, alpha: 0.52 * pulse });
+      const integrity = this.getIntegrityState();
+      const ringCol = integrity === 'critical' ? 0xef4444 : integrity === 'damaged' ? 0xf59e0b : 0x38bdf8;
+
+      g.ellipse(ownerX, ownerY - 4, 96, 18);
+      g.fill({ color: ringCol, alpha: 0.1 * pulse });
+      g.stroke({ width: 2.4, color: ringCol, alpha: 0.55 * pulse });
+
+      // Subtle parabolic rainbow aim curve + landing target ring
+      const shot = this.solveParabolicShot(ownerX, ownerY - 82, ownerFacing, this.aimTargetWorld, groundY);
+      const steps = 12;
+      for (let i = 1; i <= steps; i++) {
+        const t = (i / steps) * shot.flightTime;
+        const px = ownerX + shot.vx * t;
+        const py = ownerY - 82 + shot.vy * t + 0.5 * MSCAPETANK_CONFIG.cannonGravity * t * t;
+        if (py > groundY) break;
+        g.circle(px, py, i === steps ? 4.2 : 2.6).fill({
+          color: i % 2 === 0 ? 0xfbbf24 : 0x7dd3fc,
+          alpha: 0.42,
+        });
+      }
+      g.ellipse(shot.targetX, Math.min(groundY - 2, shot.targetY), 32, 8)
+        .stroke({ width: 1.8, color: 0xf59e0b, alpha: 0.48 });
+
+      // Critical overload explosion warning ring!
+      if (this.overloadTimer > 0) {
+        const frac = this.overloadTimer / MSCAPETANK_CONFIG.tankExplosionCountdown;
+        const warnPulse = 0.5 + 0.5 * Math.sin(clock * 22);
+        g.circle(ownerX, ownerY - 62, 118 + warnPulse * 14)
+          .stroke({ width: 4, color: 0xef4444, alpha: 0.65 + warnPulse * 0.3 });
+        // Arc countdown shrinking toward 0
+        const startA = -Math.PI * 0.5;
+        g.arc(ownerX, ownerY - 62, 108, startA, startA + Math.PI * 2 * frac)
+          .stroke({ width: 5, color: 0xfef08a, alpha: 0.92 });
+      }
 
       if (this.linkTargetPos) {
         const ax = ownerX;
-        const ay = ownerY - 56;
+        const ay = ownerY - 64;
         const bx = this.linkTargetPos.x;
         const by = this.linkTargetPos.y;
-        g.moveTo(ax, ay);
-        g.lineTo(bx, by);
-        g.stroke({ width: 3.5, color: 0xf59e0b, alpha: 0.45 * pulse });
-        g.moveTo(ax, ay);
-        g.lineTo(bx, by);
-        g.stroke({ width: 1.4, color: 0xfef08a, alpha: 0.85 * pulse });
-        g.circle(bx, by, 20 + Math.sin(clock * 8) * 2.5);
-        g.stroke({ width: 2, color: 0xfbbf24, alpha: 0.55 * pulse });
+        g.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 3.5, color: 0xf59e0b, alpha: 0.38 * pulse });
+        g.moveTo(ax, ay).lineTo(bx, by).stroke({ width: 1.4, color: 0xfef08a, alpha: 0.8 * pulse });
+        g.circle(bx, by, 20 + Math.sin(clock * 8) * 2.5).stroke({ width: 2, color: 0xfbbf24, alpha: 0.5 * pulse });
       }
     }
 
-    // Artillery Shells
+    // 3. Damage smoke & sparks
+    for (const p of this.smoke) {
+      const a = Math.max(0, p.life / p.maxLife);
+      if (p.isSpark) {
+        g.circle(p.x, p.y, p.radius).fill({ color: 0xfef08a, alpha: a });
+      } else {
+        g.circle(p.x, p.y, p.radius * (1.2 - a * 0.4)).fill({ color: 0x334155, alpha: a * 0.55 });
+      }
+    }
+
+    // 4. Short-range Tactical Pistol tracers
+    for (const b of this.pistolBullets) {
+      const tx = b.x - Math.cos(b.angle) * (b.isFinisher ? 26 : 18);
+      const ty = b.y - Math.sin(b.angle) * (b.isFinisher ? 26 : 18);
+      g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({
+        width: b.isFinisher ? 5.2 : 3.6,
+        color: b.isFinisher ? 0xf59e0b : 0x38bdf8,
+        alpha: 0.82,
+        cap: 'round',
+      });
+      g.circle(b.x, b.y, b.isFinisher ? 4.4 : 3.0).fill({ color: 0xfef08a, alpha: 0.98 });
+    }
+
+    // 5. Parabolic ("Rainbow") Artillery Shells + blazing trail
     for (const s of this.shells) {
-      g.ellipse(s.x - s.facing * 12, s.y, 18, 6);
-      g.fill({ color: 0xf59e0b, alpha: 0.72 });
-      g.circle(s.x, s.y, 8);
-      g.fill({ color: 0xfef08a, alpha: 0.98 });
+      if (s.trail.length > 1) {
+        for (let i = 1; i < s.trail.length; i++) {
+          const prev = s.trail[i - 1];
+          const cur = s.trail[i];
+          const frac = i / s.trail.length;
+          g.moveTo(prev.x, prev.y).lineTo(cur.x, cur.y).stroke({
+            width: 3 + frac * 7,
+            color: frac > 0.65 ? 0xfef08a : 0xf59e0b,
+            alpha: frac * 0.68,
+            cap: 'round',
+          });
+        }
+      }
+      const ang = Math.atan2(s.vy, s.vx);
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const nx = -sa;
+      const ny = ca;
+      g.poly([
+        s.x + ca * 14, s.y + sa * 14,
+        s.x + nx * 6.5 - ca * 4, s.y + ny * 6.5 - sa * 4,
+        s.x - ca * 10, s.y - sa * 10,
+        s.x - nx * 6.5 - ca * 4, s.y - ny * 6.5 - sa * 4,
+      ]).fill({ color: 0x1e293b, alpha: 0.98 }).stroke({ width: 2, color: 0xfbbf24, alpha: 0.96 });
+      g.circle(s.x - ca * 10, s.y - sa * 10, 6).fill({ color: 0xfef08a, alpha: 0.92 });
     }
   }
 }

@@ -66,7 +66,7 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   boeshoko: { atk: 'LIÊN CÔN', e: 'XUNG TRÚC', q: 'HỎA LUÂN' },
   takiiro: { atk: 'TIA LỤC', e: 'ẤN KÉO', q: 'THIÊN THẠCH' },
   pilera: { atk: 'PHA LÊ', e: 'TRỤ HỘ MỆNH', q: 'THÁNH TƯỢNG' },
-  mscapetank: { atk: 'GẬY / PHÁO', e: 'KHIÊN LỤC GIÁC', q: 'XE TĂNG Q' },
+  mscapetank: { atk: 'SÚNG LỤC / PHÁO', e: 'KHIÊN LỤC GIÁC', q: 'XE TĂNG Q' },
   lortencha: { atk: 'ĐÈN HỒN', e: 'SÓNG NHỊP', q: 'ĐẢO ĐÈN HỒN' },
 };
 
@@ -156,10 +156,10 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
       return s.comboStep > 0 ? `PHA LÊ ${s.comboStep}/3` : 'TRƯỢNG PHA LÊ';
     case 'mscapetank':
       return (s.mscapetankTankRemaining ?? 0) > 0
-        ? 'PHÁO CÔNG THÀNH'
+        ? 'PHÁO CẦU VỒNG'
         : s.comboStep > 0
-        ? `GẬY GIÁP ${s.comboStep}/3`
-        : 'ÁO CHOÀNG';
+        ? `SÚNG LỤC ${s.comboStep}/3`
+        : 'SÚNG LỤC';
     case 'lortencha':
       return s.comboStep > 0 ? `LỒNG ĐÈN ${s.comboStep}/3` : 'ĐÈN HỒN';
     case 'mujinkafu':
@@ -299,7 +299,13 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
     case 'pilera':
       return (s.pileraObeliskRemaining ?? 0) > 0 ? `THÁNH TƯỢNG ${s.pileraObeliskRemaining}s` : 'THÁNH TƯỢNG';
     case 'mscapetank':
-      return (s.mscapetankTankRemaining ?? 0) > 0 ? `XE TĂNG ${s.mscapetankTankRemaining}s` : 'BIẾN XE TĂNG';
+      return (s.mscapetankTankRemaining ?? 0) > 0
+        ? `XE TĂNG ${s.mscapetankTankRemaining}s`
+        : (s.mscapetankTankCooldown ?? 0) > 0
+        ? `HỒI ${s.mscapetankTankCooldown}s`
+        : (s.mscapetankTankArmorPct ?? 100) < 25
+        ? `GIÁP ${Math.round(s.mscapetankTankArmorPct ?? 0)}%`
+        : 'BIẾN XE TĂNG';
     case 'lortencha':
       return (s.lortenchaLanternRemaining ?? 0) > 0 ? `ĐẢO ĐÈN ${s.lortenchaLanternRemaining}s` : 'ĐẢO ĐÈN HỒN';
     case 'takayo':
@@ -630,6 +636,38 @@ function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
       ];
     }
 
+    case 'mscapetank': {
+      const inTank = (s.mscapetankTankRemaining ?? 0) > 0;
+      const overload = s.mscapetankOverloadTimer ?? 0;
+      const armorPct = Math.round(s.mscapetankTankArmorPct ?? 100);
+      return [
+        {
+          id: 'mscapetank.ejectR',
+          keyLabel: 'R',
+          action: 'skillR',
+          label: inTank
+            ? overload > 0
+              ? 'THOÁT NGAY!'
+              : `THOÁT XE (${armorPct}%)`
+            : `GIÁP XE ${armorPct}%`,
+          title: inTank
+            ? 'Rời tháp pháo về dạng Chỉ Huy ngay lập tức (giữ lại lượng Giáp Xe còn lại & giảm hồi chiêu [Q]).'
+            : 'Theo dõi hồi Giáp Xe Tăng ở dạng thường trước khi triển khai [Q] (cần ≥25% giáp).',
+          icon: inTank && overload > 0 ? 'flame' : 'shield',
+          iconColor:
+            inTank && overload > 0
+              ? '#ef4444'
+              : inTank
+              ? '#f59e0b'
+              : armorPct >= 25
+              ? '#38bdf8'
+              : '#94a3b8',
+          highlight: inTank ? 'ready-ult' : '',
+          overlayText: inTank && overload > 0 ? `${overload.toFixed(1)}s` : undefined,
+        },
+      ];
+    }
+
     default:
       return [];
   }
@@ -779,6 +817,20 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     title: tx(btn.title),
   }));
 
+  const tankArmorGauge =
+    s.characterId === 'mscapetank'
+      ? {
+          pct: Math.max(0, Math.min(100, Math.round(s.mscapetankTankArmorPct ?? 100))),
+          integrity: (s.mscapetankTankIntegrity ?? 'normal') as 'normal' | 'damaged' | 'critical',
+          inTank: (s.mscapetankTankRemaining ?? 0) > 0,
+          overloadTimer: s.mscapetankOverloadTimer ?? 0,
+          tankRemaining: s.mscapetankTankRemaining ?? 0,
+          tankMaxTimer: s.mscapetankTankMaxTimer ?? 14,
+          cooldown: s.mscapetankTankCooldown ?? 0,
+          canDeploy: s.mscapetankCanDeployTank ?? true,
+        }
+      : null;
+
   return {
     basicLabel: tx(buildBasicLabel(s)),
     basicHighlight,
@@ -799,5 +851,6 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     extraButtons,
     ammoChamber: ammoChamber ? { ...ammoChamber, label: tx(ammoChamber.label) } : null,
     coinGauge,
+    tankArmorGauge,
   };
 }

@@ -380,43 +380,59 @@ export class LortenchaController {
       }
     }
 
-    // Render Cadence Tide waves [E]
+    // Render Cadence Tide waves [E] — layered crescent harmonic ribbons
     for (const w of this.waves) {
-      g.arc(w.x, w.y, 44, w.facing > 0 ? -0.95 : Math.PI - 0.95, w.facing > 0 ? 0.95 : Math.PI + 0.95);
-      g.stroke({ width: 6, color: 0x8b5cf6, alpha: 0.72 });
-      g.arc(w.x + w.facing * 4, w.y, 40, w.facing > 0 ? -0.82 : Math.PI - 0.82, w.facing > 0 ? 0.82 : Math.PI + 0.82);
-      g.stroke({ width: 2.5, color: 0x22d3ee, alpha: 0.95 });
+      const baseA = w.facing > 0 ? 0 : Math.PI;
+      g.arc(w.x - w.facing * 8, w.y, 48, baseA - 1.05, baseA + 1.05)
+        .stroke({ width: 7, color: 0x7e22ce, alpha: 0.5 });
+      g.arc(w.x, w.y, 46, baseA - 0.96, baseA + 0.96)
+        .stroke({ width: 4.5, color: 0xc084fc, alpha: 0.8 });
+      g.arc(w.x + w.facing * 6, w.y, 42, baseA - 0.82, baseA + 0.82)
+        .stroke({ width: 2.4, color: 0x67e8f9, alpha: 0.96 });
+      g.circle(w.x + w.facing * 44, w.y, 4.2).fill({ color: 0xf9a8d4, alpha: 0.92 });
     }
 
-    // Render Lantern Inversion [Q] corridor & 5 floating spirit lanterns
+    // Render Lantern Inversion [Q] corridor & 5 ornate floating spirit lanterns
     if (this.field.active) {
       const f = this.field;
       const fade = Math.min(1, f.timer * 1.4);
 
       // Soft ground spirit corridor
-      g.ellipse(f.centerX, f.groundY - 4, f.halfWidthPx, 16);
-      g.fill({ color: 0x6d28d9, alpha: 0.1 * fade });
-      g.stroke({ width: 2, color: 0x22d3ee, alpha: 0.36 * fade });
+      g.ellipse(f.centerX, f.groundY - 4, f.halfWidthPx, 17);
+      g.fill({ color: 0x581c87, alpha: 0.09 * fade });
+      g.stroke({ width: 2, color: 0x22d3ee, alpha: 0.34 * fade });
 
-      // Luminous spirit tether connecting lanterns
+      // Luminous twin spirit tether connecting lanterns
       for (let i = 0; i < f.lanterns.length - 1; i++) {
         const a = f.lanterns[i];
         const b = f.lanterns[i + 1];
         const ay = a.baseY + Math.sin(clock * 4.5 + a.phase) * 7;
         const by = b.baseY + Math.sin(clock * 4.5 + b.phase) * 7;
-        g.moveTo(a.x, ay);
-        g.lineTo(b.x, by);
-        g.stroke({ width: 1.8, color: 0x22d3ee, alpha: 0.55 * fade });
+        g.moveTo(a.x, ay).lineTo(b.x, by).stroke({ width: 3.4, color: 0x9333ea, alpha: 0.32 * fade });
+        g.moveTo(a.x, ay).lineTo(b.x, by).stroke({ width: 1.5, color: 0x67e8f9, alpha: 0.68 * fade });
       }
 
-      // Draw each hanging spectral lantern
+      // Draw each hanging hexagonal spirit lantern with top cap & swaying tassel
       for (const l of f.lanterns) {
         const ly = l.baseY + Math.sin(clock * 4.5 + l.phase) * 7;
-        g.roundRect(l.x - 10, ly - 15, 20, 30, 6);
-        g.fill({ color: 0x3b0764, alpha: 0.85 * fade });
-        g.stroke({ width: 2, color: 0xc4b5fd, alpha: 0.9 * fade });
-        g.circle(l.x, ly, 5.5);
-        g.fill({ color: 0x67e8f9, alpha: 0.95 * fade });
+        const sway = Math.sin(clock * 5.4 + l.phase) * 4;
+        g.circle(l.x, ly, 24).fill({ color: 0x9333ea, alpha: 0.16 * fade });
+        // Hexagonal body
+        g.poly([
+          l.x, ly - 17,
+          l.x + 12, ly - 7,
+          l.x + 10, ly + 11,
+          l.x, ly + 17,
+          l.x - 10, ly + 11,
+          l.x - 12, ly - 7,
+        ]).fill({ color: 0x2e1065, alpha: 0.92 * fade }).stroke({ width: 2, color: 0xc4b5fd, alpha: 0.95 * fade });
+        // Inner flame diamond
+        g.poly([l.x, ly - 7, l.x + 6, ly, l.x, ly + 8, l.x - 6, ly])
+          .fill({ color: 0x67e8f9, alpha: 0.96 * fade });
+        g.circle(l.x, ly, 2.8).fill({ color: 0xf9a8d4, alpha: 0.98 * fade });
+        // Swaying silk tassel underneath
+        g.moveTo(l.x, ly + 17).lineTo(l.x + sway, ly + 31)
+          .stroke({ width: 2.2, color: 0xf472b6, alpha: 0.85 * fade, cap: 'round' });
       }
     }
   }

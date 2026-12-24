@@ -402,11 +402,32 @@ export function renderWave2HeroVisuals(
     ];
     bd.poly(helmetPts).fill({ color: 0x1e293b, alpha: 0.99 * alphaMult });
     gl.poly(helmetPts).stroke({ width: 2.2 * scale, color: accentCol, alpha: 0.96 * alphaMult, join: 'round' });
-    // Top NVG / Tactical Rail ridge on helmet
+    // Diagonal tactical ammo bandolier across kevlar vest
+    bd.moveTo(cx - 8 * scale, cy - 1 * scale)
+      .lineTo(hipX + 7 * scale, hipY - 3 * scale)
+      .stroke({ width: 3.2 * scale, color: 0x020617, alpha: 0.95 * alphaMult });
+    for (let p = 0; p < 3; p++) {
+      const t = 0.22 + p * 0.26;
+      const px = cx - 8 * scale + (hipX - cx + 15 * scale) * t;
+      const py = cy - 1 * scale + (hipY - cy - 2 * scale) * t;
+      bd.rect(px - 1.5 * scale, py - 2.4 * scale, 3 * scale, 4.6 * scale).fill({
+        color: brightCol,
+        alpha: 0.9 * alphaMult,
+      });
+    }
+
+    // Top NVG / Tactical Rail ridge + folded NVG mount on helmet
     gl.moveTo(hx - facing * headR * 0.2, hy - headR * 1.36)
       .lineTo(hx + facing * headR * 0.65, hy - headR * 1.32)
       .stroke({ width: 2.8 * scale, color: brightCol, alpha: 0.95 * alphaMult, cap: 'round' });
-    // Glowing Tactical Ballistic Visor Goggles!
+    bd.roundRect(hx + facing * headR * 0.42 - 3 * scale, hy - headR * 1.62, 6.5 * scale, 5.2 * scale, 1.4 * scale)
+      .fill({ color: 0x0f172a, alpha: 0.98 * alphaMult })
+      .stroke({ width: 1.4 * scale, color: accentCol, alpha: 0.95 * alphaMult });
+    gl.circle(hx + facing * headR * 0.56, hy - headR * 1.36, 1.6 * scale).fill({
+      color: emp ? 0xfacc15 : 0x38bdf8,
+      alpha: 0.98 * alphaMult,
+    });
+    // Glowing Tactical Ballistic Visor Goggles + diagonal glass sheen
     const visorX = facing === 1 ? hx + headR * 0.05 : hx - headR * 1.28;
     bd.roundRect(visorX, hy - headR * 0.48, headR * 1.24, headR * 0.56, 2.5 * scale)
       .fill({ color: 0x0c4a6e, alpha: 0.96 * alphaMult });
@@ -415,22 +436,25 @@ export function renderWave2HeroVisuals(
     gl.moveTo(visorX + 2 * scale, hy - headR * 0.22)
       .lineTo(visorX + headR * 1.1, hy - headR * 0.22)
       .stroke({ width: 2.2 * scale, color: emp ? 0xfef08a : 0xe0f2fe, alpha: 0.95 * alphaMult, cap: 'round' });
-    // Short helmet comms earpiece antenna (only 9px tall)
+    gl.moveTo(visorX + 3 * scale, hy - headR * 0.42)
+      .lineTo(visorX + 7.5 * scale, hy - headR * 0.06)
+      .stroke({ width: 1.5 * scale, color: 0xffffff, alpha: 0.55 * alphaMult, cap: 'round' });
+    // Short helmet comms earpiece antenna
     gl.moveTo(hx - facing * headR * 0.95, hy - headR * 0.72)
       .lineTo(hx - facing * headR * 1.15, hy - headR * 1.52)
       .stroke({ width: 1.8 * scale, color: brightCol, alpha: 0.9 * alphaMult, cap: 'round' });
 
-    // Empowered Suppression Rage Aura!
+    // Empowered Suppression Rage Aura
     if (emp) {
       const pulse = 0.88 + Math.sin(clock * 16) * 0.12;
       gl.circle(cx, cy, 40 * scale * pulse).stroke({ width: 2.8 * scale, color: 0xfacc15, alpha: 0.82 * alphaMult });
     }
 
-    // 6c. Iconic SWAT Ballistic Riot Shield held on Left Arm (with beveled tactical silhouette & glowing viewport!)
+    // 6c. Iconic SWAT Ballistic Riot Shield (translucent polycarbonate feel + viewport glare)
     const shX = joints.handL.x + facing * (fort ? 12 : 8) * scale;
     const shY = joints.handL.y + (fort ? 4 : 0) * scale;
-    const shW = (fort ? 17 : 13) * scale;
-    const shH = (fort ? 64 : 48) * scale;
+    const shW = (fort ? 18 : 14) * scale;
+    const shH = (fort ? 66 : 50) * scale;
     const shPts = [
       shX - shW * 0.42, shY - shH * 0.5,
       shX + shW * 0.42, shY - shH * 0.5,
@@ -441,27 +465,33 @@ export function renderWave2HeroVisuals(
       shX - shW * 0.52, shY + shH * 0.36,
       shX - shW * 0.52, shY - shH * 0.36,
     ];
-    bd.poly(shPts).fill({ color: 0x0f172a, alpha: 0.97 * alphaMult });
+    bd.poly(shPts).fill({ color: 0x0f172a, alpha: 0.82 * alphaMult });
+    // Subtle inner arm grip bar visible behind polycarbonate face
+    bd.moveTo(shX - facing * 2 * scale, shY - 8 * scale)
+      .lineTo(shX - facing * 2 * scale, shY + 10 * scale)
+      .stroke({ width: 3.0 * scale, color: 0x334155, alpha: 0.65 * alphaMult, cap: 'round' });
     gl.poly(shPts).stroke({
       width: (fort ? 3.2 : 2.4) * scale,
       color: accentCol,
       alpha: 0.96 * alphaMult,
       join: 'round',
     });
-    // Ballistic Viewport Slit on upper shield + Tactical SWAT stripe
-    gl.roundRect(shX - shW * 0.36, shY - shH * 0.32, shW * 0.72, 7 * scale, 1.5 * scale).fill({
+    // Ballistic Viewport Slit + crisp diagonal glare streak
+    gl.roundRect(shX - shW * 0.36, shY - shH * 0.32, shW * 0.72, 7.5 * scale, 1.5 * scale).fill({
       color: brightCol,
-      alpha: 0.95 * alphaMult,
+      alpha: 0.9 * alphaMult,
     });
+    gl.moveTo(shX - shW * 0.34, shY - shH * 0.14)
+      .lineTo(shX + shW * 0.36, shY - shH * 0.24)
+      .stroke({ width: 1.6 * scale, color: 0xffffff, alpha: 0.62 * alphaMult, cap: 'round' });
     gl.moveTo(shX - shW * 0.36, shY + shH * 0.14)
       .lineTo(shX + shW * 0.36, shY + shH * 0.14)
       .stroke({ width: 2.2 * scale, color: accentCol, alpha: 0.85 * alphaMult, cap: 'round' });
 
-    // 6d. Right-Hand Tactical Weapon (Steel Baton / Electric Stun Baton / Assault Rifle / SMG!)
+    // 6d. Right-Hand Tactical Weapon (Steel Baton / Electric Stun Baton / Assault Rifle / SMG)
     const hr = joints.handR;
     const er = joints.elbowR;
     const wMode = opts.tfuneonWeaponMode ?? (opts.tfuneonStance === 'melee' ? 'steel_baton' : 'rifle');
-    // Show spare second baton clipped at hip!
     const spareColor = wMode === 'electric_baton' ? 0x93c5fd : 0x38bdf8;
     bd.moveTo(hipX - facing * 8 * scale, hipY + 2 * scale)
       .lineTo(hipX - facing * 17 * scale, hipY + 18 * scale)
@@ -486,7 +516,6 @@ export function renderWave2HeroVisuals(
       bd.moveTo(hr.x - dx * 7 * scale, hr.y - dy * 7 * scale)
         .lineTo(tipX, tipY)
         .stroke({ width: 5.8 * scale, color: 0x1e293b, alpha: 0.98 * alphaMult, cap: 'round' });
-      // Tonfa side handle
       bd.moveTo(hr.x + dx * 6 * scale, hr.y + dy * 6 * scale)
         .lineTo(hr.x + dx * 6 * scale + nx * 8 * scale, hr.y + dy * 6 * scale + ny * 8 * scale)
         .stroke({ width: 3.4 * scale, color: 0x334155, alpha: 0.96 * alphaMult, cap: 'round' });
@@ -497,10 +526,14 @@ export function renderWave2HeroVisuals(
         cap: 'round',
       });
       if (wMode === 'electric_baton') {
-        gl.circle(tipX, tipY, (6.5 + Math.sin(clock * 45) * 2) * scale).fill({ color: 0xe0f2fe, alpha: 0.96 });
+        const sparkOff = Math.sin(clock * 48) * 5 * scale;
+        gl.circle(tipX, tipY, (6.5 + Math.sin(clock * 45) * 2) * scale).fill({ color: 0xe0f2fe, alpha: 0.92 });
+        gl.moveTo(hr.x + dx * 18 * scale + nx * 3 * scale, hr.y + dy * 18 * scale + ny * 3 * scale)
+          .lineTo(hr.x + dx * 29 * scale - nx * sparkOff, hr.y + dy * 29 * scale - ny * sparkOff)
+          .lineTo(tipX, tipY)
+          .stroke({ width: 1.8 * scale, color: 0x7dd3fc, alpha: 0.95 * alphaMult, cap: 'round' });
       }
     } else if (wMode === 'smg') {
-      // Compact Submachine Gun with vertical foregrip, magazine & glowing hot barrel!
       const heat = (opts.tfuneonSmgHeat ?? 0) / 100;
       const barrelCol = heat > 0.65 ? 0xef4444 : 0xfacc15;
       const tipX = hr.x + dx * 32 * scale;
@@ -508,30 +541,33 @@ export function renderWave2HeroVisuals(
       bd.moveTo(hr.x - dx * 9 * scale, hr.y - dy * 9 * scale)
         .lineTo(tipX, tipY)
         .stroke({ width: 7.0 * scale, color: 0x1e293b, alpha: 0.98 * alphaMult, cap: 'round' });
-      // Extended SMG magazine
       bd.moveTo(hr.x + dx * 10 * scale, hr.y + dy * 10 * scale)
         .lineTo(hr.x + dx * 12 * scale - nx * 12 * scale * facing, hr.y + dy * 12 * scale - ny * 12 * scale * facing)
         .stroke({ width: 3.6 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
       gl.moveTo(hr.x + dx * 4 * scale, hr.y + dy * 4 * scale)
         .lineTo(tipX, tipY)
         .stroke({ width: 3.2 * scale, color: barrelCol, alpha: 0.96 * alphaMult, cap: 'round' });
+      if (heat > 0.35) {
+        gl.circle(tipX, tipY, (4 + heat * 6) * scale).fill({ color: heat > 0.7 ? 0xef4444 : 0xf97316, alpha: 0.45 * heat * alphaMult });
+      }
     } else {
-      // High-Damage Tactical Assault Rifle (stock, receiver, magazine, optic scope, barrel!)
       const tipX = hr.x + dx * 46 * scale;
       const tipY = hr.y + dy * 46 * scale;
       bd.moveTo(hr.x - dx * 15 * scale, hr.y - dy * 15 * scale)
         .lineTo(tipX, tipY)
         .stroke({ width: 5.8 * scale, color: 0x1e293b, alpha: 0.98 * alphaMult, cap: 'round' });
-      // Curved rifle magazine
       bd.moveTo(hr.x + dx * 13 * scale, hr.y + dy * 13 * scale)
         .lineTo(hr.x + dx * 16 * scale - nx * 11 * scale * facing, hr.y + dy * 16 * scale - ny * 11 * scale * facing)
         .stroke({ width: 3.4 * scale, color: 0x0f172a, alpha: 0.98 * alphaMult, cap: 'round' });
       gl.moveTo(hr.x + dx * 4 * scale, hr.y + dy * 4 * scale)
         .lineTo(tipX, tipY)
         .stroke({ width: 2.4 * scale, color: 0x60a5fa, alpha: 0.96 * alphaMult, cap: 'round' });
-      // Holographic Tactical Sight on top of receiver
+      // Holographic sight + subtle forward laser dot
       gl.circle(hr.x + dx * 10 * scale + nx * 5 * scale * facing, hr.y + dy * 10 * scale + ny * 5 * scale * facing, 2.8 * scale)
         .fill({ color: 0xfacc15, alpha: 0.96 });
+      gl.moveTo(tipX, tipY)
+        .lineTo(tipX + dx * 38 * scale, tipY + dy * 38 * scale)
+        .stroke({ width: 1.2 * scale, color: 0x38bdf8, alpha: 0.34 * alphaMult });
     }
   }
 

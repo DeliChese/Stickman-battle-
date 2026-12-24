@@ -37,7 +37,7 @@
 | 25 | `takiiro` | **TAKII-RO** | Chúa Tể Trọng Lực | Đa Năng · S+ | 6★ | 225 | 30 | Lai | 11 / 17 | 376 | 1.04x | 11.0 / 22.0 (`R: 18.0`) | `gravity_sigil` |
 | 26 | `centone` | **CENTONE** | Đại Tông Sư Âm Thoa | Xạ Thủ · S+ | 5★ | 206 | 34 | Vật lý | 6 / 12 | 382 | 1.05x | 5.8 / 11.0 (`R: 12.0`) | `resonance_fork` |
 | 27 | `boeshoko` | **BOESHOKO** | Hộ Vệ Song Côn | Đấu Sĩ · A+ | 4★ | 252 | 31 | Vật lý | 17 / 11 | 356 | 1.04x | 5.0 / 10.0 | `twin_tonfa` |
-| 28 | `mscapetank` | **MS-CAPETANK** | Cơ Giáp Biến Hình Hộ Vệ | Trợ Thủ · S+ (`0.35×` Gacha) | 5★ | 275 | 29 | Vật lý | 24 / 22 | 346 | 0.98x | 6.8 / 14.5 | `aegis_cape` |
+| 28 | `mscapetank` | **MS-CAPETANK** | Cơ Giáp Biến Hình Hộ Vệ | Trợ Thủ · SS (`0.35×` Gacha) | 5★ | 285 | 31 | Vật lý | 26 / 22 | 350 | 0.98x | 6.8 / 14.5 | `aegis_cape` |
 | 29 | `pilera` | **PILERA** | Thánh Trụ Hộ Sinh | Trợ Thủ · A (`0.38×` Gacha · Thưởng Map 6–8) | 3★ | 235 | 26 | Phép | 12 / 16 | 350 | 1.02x | 7.0 / 13.0 | `pylon_staff` |
 | 30 | `lortencha` | **LORTENCHA** | Quân Sư Đèn Hồn | Trợ Thủ · A (`0.40×` Gacha) | 4★ | 218 | 27 | Phép | 9 / 15 | 372 | 1.08x | 6.2 / 12.5 | `soul_lantern` |
 

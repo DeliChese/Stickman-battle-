@@ -312,8 +312,9 @@ export function computeTeamCombatPower(
     const lDef = CHARACTER_DEFINITIONS[leaderId];
     const rDef = CHARACTER_DEFINITIONS[reserve.heroId];
     if (lDef && rDef) {
-      const hasSupport = lDef.role === 'support' || rDef.role === 'support';
-      if (hasSupport && lDef.role !== rDef.role) {
+      const lSup = lDef.role === 'support' || Boolean(lDef.secondaryRoles?.includes('support'));
+      const rSup = rDef.role === 'support' || Boolean(rDef.secondaryRoles?.includes('support'));
+      if ((lSup || rSup) && lDef.role !== rDef.role) {
         synergyTags.push('Trợ Thủ + Chủ Lực');
       }
       if (leaderId === 'mscapetank' || reserve.heroId === 'mscapetank') {

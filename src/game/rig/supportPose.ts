@@ -78,53 +78,53 @@ export function supportPose(
   if (hero === 'mscapetank') {
     const inTank = tankMode || state === 'mscapetankCannon' || state === 'mscapetankTransformQ';
     if (inTank) {
-      // Heavy low-slung Siege Tank hull posture
-      const recoil = state === 'mscapetankCannon' ? strike * 0.35 : 0;
-      pose.hipY = 12 + breath * 0.8;
-      pose.hipX = -recoil * 16;
-      pose.torso = 0.06 - recoil * 0.32;
+      // Compact seated pilot inside the open-hatch Siege Tank (hull drawn by supportHeroVisuals)
+      const recoil = state === 'mscapetankCannon' ? strike * 0.22 : 0;
+      pose.hipY = 14 + breath * 0.6;
+      pose.hipX = -recoil * 6;
+      pose.torso = 0.02 - recoil * 0.14;
       pose.head = -0.04;
-      pose.upperLegL = -0.52;
-      pose.lowerLegL = -0.45;
-      pose.upperLegR = 0.58;
-      pose.lowerLegR = -0.48;
-      pose.upperArmL = 0.45 - recoil * 0.3;
-      pose.lowerArmL = 0.95;
-      pose.upperArmR = 0.78 - recoil * 0.45;
-      pose.lowerArmR = 0.48 + recoil * 0.3;
-      pose.scaleX = 1.12;
-      pose.scaleY = 0.96;
+      pose.upperLegL = -0.46;
+      pose.lowerLegL = -0.42;
+      pose.upperLegR = 0.46;
+      pose.lowerLegR = -0.42;
+      pose.upperArmL = 0.32;
+      pose.lowerArmL = 0.9;
+      pose.upperArmR = 0.46 - recoil * 0.2;
+      pose.lowerArmR = 0.72 + recoil * 0.18;
+      pose.scaleX = 0.92;
+      pose.scaleY = 0.92;
       return pose;
     }
 
-    // Upright Hex-Cape Vanguard posture
-    pose.hipY = 3 + breath * 1.1 - Math.abs(step) * 2.5;
-    pose.hipX = strike * 7 - wind * 4;
-    pose.torso = 0.1 + (moving ? 0.18 : 0) + strike * 0.24 - wind * 0.18;
-    pose.head = -pose.torso * 0.6;
-    pose.upperLegL = air ? -0.55 : -0.34 - step * 0.58;
-    pose.lowerLegL = air ? -0.4 : -0.22 - Math.max(0, step) * 0.62;
-    pose.upperLegR = air ? 0.72 : 0.42 + step * 0.58;
-    pose.lowerLegR = air ? -0.65 : -0.28 + Math.min(0, step) * 0.62;
+    // Upright Futuristic Armored Commander posture (short-range tactical pistol)
+    pose.hipY = 2 + breath * 1.1 - Math.abs(step) * 2.4;
+    pose.hipX = -strike * 2.5;
+    pose.torso = 0.08 + (moving ? 0.16 : 0) - strike * 0.05;
+    pose.head = -pose.torso * 0.55;
+    pose.upperLegL = air ? -0.52 : -0.32 - step * 0.56;
+    pose.lowerLegL = air ? -0.38 : -0.2 - Math.max(0, step) * 0.6;
+    pose.upperLegR = air ? 0.68 : 0.4 + step * 0.56;
+    pose.lowerLegR = air ? -0.62 : -0.26 + Math.min(0, step) * 0.6;
 
     if (state === 'mscapetankWallE') {
-      pose.hipY = 6;
-      pose.torso = 0.06;
-      pose.upperArmL = 1.05;
-      pose.lowerArmL = 0.42;
-      pose.upperArmR = 0.85;
-      pose.lowerArmR = 0.65;
+      pose.hipY = 5;
+      pose.torso = 0.05;
+      pose.upperArmL = 1.1;
+      pose.lowerArmL = 0.38;
+      pose.upperArmR = 0.88;
+      pose.lowerArmR = 0.48;
     } else if (isOwnAttack) {
-      const slam = state === 'mscapetankHit3';
-      pose.upperArmL = -0.45 + strike * 0.85;
-      pose.lowerArmL = 0.95;
-      pose.upperArmR = 0.35 + strike * (slam ? 1.55 : 1.12) - wind * 0.85;
-      pose.lowerArmR = 1.18 - strike * 0.88 + wind * 0.4;
+      const kick = state === 'mscapetankHit3' ? 0.26 : 0.14;
+      pose.upperArmL = -0.32 + strike * 0.55;
+      pose.lowerArmL = 0.86;
+      pose.upperArmR = 1.38 - strike * kick;
+      pose.lowerArmR = 0.18 + strike * kick * 0.7;
     } else {
-      pose.upperArmL = -0.34 + breath * 0.04;
-      pose.lowerArmL = 0.78;
-      pose.upperArmR = 0.42 - breath * 0.04;
-      pose.lowerArmR = 0.74;
+      pose.upperArmL = -0.28 + breath * 0.04;
+      pose.lowerArmL = 0.76;
+      pose.upperArmR = 1.05 - breath * 0.03;
+      pose.lowerArmR = 0.42;
     }
     return pose;
   }

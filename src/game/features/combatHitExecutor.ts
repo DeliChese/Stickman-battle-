@@ -501,6 +501,18 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     if (mitRes.burstReduced >= 10) {
       eng.vfx.spawnFloatingText(target.x, target.y - 126, `CHỐNG SỐC -${mitRes.burstReduced}`, 0x38bdf8, 15);
     }
+    if (eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive()) {
+      const isPhysicalHit = !spec.state.toLowerCase().includes('magic') && !spec.state.toLowerCase().includes('beam') && !spec.piercesArmor;
+      const tankFilter = eng.mscapetank.filterIncomingTankDamage(dmg, isPhysicalHit, crit, {
+        ownerX: target.x,
+        ownerY: target.y,
+        spawnFloatingText: (x, y, text, color, size) => eng.vfx.spawnFloatingText(x, y, text, color, size),
+        addShake: (a) => {
+          eng.shakeIntensity = Math.max(eng.shakeIntensity, a);
+        },
+      });
+      dmg = tankFilter.hpDamage;
+    }
   }
 
   if (!target.isPlayer && target.archetype === 'mutant_cocoon' && (target.mutantForm ?? 'cocoon') === 'cocoon') {
@@ -685,7 +697,16 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
   const robot = eng.isTakayoRobot(target);
   const resistsJuraenChainHit = target.isPlayer && eng.characterId === 'juraen' && target.hp > 0 &&
     eng.juraen.resistsChainHit(battleRandom);
-  const canFlinch = spec.state !== 'denraiHighNoon' && !resistsJuraenChainHit && !eng.resistsHitReaction(target);
+  const resistsTankStun =
+    target.isPlayer &&
+    eng.characterId === 'mscapetank' &&
+    eng.mscapetank.isTankModeActive() &&
+    eng.mscapetank.getIntegrityState() !== 'critical';
+  const canFlinch =
+    spec.state !== 'denraiHighNoon' &&
+    !resistsJuraenChainHit &&
+    !resistsTankStun &&
+    !eng.resistsHitReaction(target);
   if (!enemyResistsFlinch && canFlinch) {
     target.currentAttack = null;
     target.pendingEnemyAttack = null;
@@ -856,6 +877,10 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     if (target.isBoss) {
       target.bossControlSlowTimer = Math.max(target.bossControlSlowTimer ?? 0, KENSEI_DOMAIN_STUN_SECONDS);
     } else if (target.isPlayer) {
+      if (eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive() && eng.mscapetank.getIntegrityState() !== 'critical') {
+        eng.vfx.spawnFloatingText(target.x, target.y - 128, 'MIỄN CHOÁNG', 0x38bdf8, 15);
+        return;
+      }
       const stunRes = resolvePlayerStunResist(KENSEI_DOMAIN_STUN_SECONDS, eng.stats.stunResistPct, battleRandom);
       if (stunRes.resisted || stunRes.stunSec <= 0) {
         eng.vfx.spawnFloatingText(target.x, target.y - 118, 'KHÁNG CHOÁNG!', 0x34d399, 16);

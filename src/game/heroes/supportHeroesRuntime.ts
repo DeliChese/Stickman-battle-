@@ -194,10 +194,18 @@ export function buildPileraCallbacks(eng: StickmanGameEngine): PileraRuntimeCall
 
 export function buildMsCapetankCallbacks(eng: StickmanGameEngine): MsCapetankCallbacks {
   const p = eng.player;
+  const mw =
+    eng.phase === 'playing' && eng.hasMousePos
+      ? eng.getMouseWorldPos()
+      : null;
   return {
     ownerX: p?.x ?? 0,
     ownerY: p?.y ?? eng.arena.groundY,
+    ownerMaxHp: p?.maxHp ?? 290,
     ownerFacing: p?.facing ?? 1,
+    groundY: eng.arena.groundY,
+    getGroundYAt: (x) => eng.aodawaFloorY(x),
+    mouseWorld: mw,
     heroLevel: eng.stats.heroLevel,
     baseAtk: eng.stats.baseAtk,
     damageMult: eng.getEffectiveDamageMult(),
@@ -223,6 +231,21 @@ export function buildMsCapetankCallbacks(eng: StickmanGameEngine): MsCapetankCal
         else if (kbX !== 0) target.vx = kbX;
       }
     },
+    dealPistolDamage: (enemyId, rawDmg, heavy, kbX) => {
+      const target = eng.enemies.find((e) => e.id === enemyId && e.state !== 'death');
+      if (!target || !eng.player) return;
+      eng.applyDirectDamage(eng.player, target, rawDmg, heavy, false);
+      const dir: 1 | -1 = target.x >= eng.player.x ? 1 : -1;
+      eng.applyEnemyPostureDamage(target, Math.round(12 * (heavy ? 1.45 : 1) * eng.stats.guardBreakMult), dir);
+      if (target.hp > 0 && !target.isBoss && kbX !== 0) {
+        target.vx = kbX;
+      }
+    },
+    damageOwnerSelf: (amount) => {
+      if (!eng.player || eng.player.hp <= 0) return;
+      eng.player.hp = Math.max(1, eng.player.hp - amount);
+      eng.player.flashTimer = 0.25;
+    },
     shieldAlly: (allyId, nextShield) => applyShieldToAllyId(eng, allyId, nextShield),
     addOwnerEnergy: (amt) => {
       eng.energy = Math.min(eng.maxEnergy, eng.energy + amt * eng.stats.energyGainMult);
@@ -233,6 +256,16 @@ export function buildMsCapetankCallbacks(eng: StickmanGameEngine): MsCapetankCal
       eng.shakeIntensity = Math.max(eng.shakeIntensity, a);
     },
     playExplosionSfx: () => sound.playSignature('mscapetank', 'skill_q'),
+    playPistolSfx: () => sound.playSignature('mscapetank', 'basic'),
+    playEjectSfx: () => sound.playDash(true),
+    onTankEjected: (reason) => {
+      if (reason === 'exploded') {
+        eng.pushEvent('mscapetank', 'XE TĂNG PHÁT NỔ! HỒI CHIÊU PHẠT & KHÓA NẠP GIÁP!');
+      } else if (reason === 'manual') {
+        eng.pushEvent('mscapetank', 'R: THOÁT XE AN TOÀN — BẢO TOÀN GIÁP & HỒI NHANH!');
+      }
+      eng.emitHud(true);
+    },
   };
 }
 
@@ -295,13 +328,16 @@ export function dispatchSupportBasicAttack(eng: StickmanGameEngine, clickWorld?:
 
   const facing = eng.getPointFacing(p, clickWorld) ?? p.facing;
 
+  const mw =
+    clickWorld ?? (eng.phase === 'playing' && eng.hasMousePos ? eng.getMouseWorldPos() : null);
+
   if (id === 'pilera') {
     if (p.currentAttack && p.currentAttack.nextCombo) {
       const cancelAt = p.currentAttack.cancelAfter / p.attackSpeedScale;
       if (p.stateTime >= cancelAt) {
         const nextSpec = PLAYER_ATTACKS[p.currentAttack.nextCombo];
         eng.beginAttack(p, nextSpec, facing);
-        eng.pilera.fireCrystalBolt(p.x, p.y, facing, nextSpec.state === 'pileraCast3');
+        eng.pilera.fireCrystalBolt(p.x, p.y, facing, nextSpec.state === 'pileraCast3', 0, mw);
         sound.playSignature('pilera', 'basic');
       } else {
         p.bufferedAttack = true;
@@ -315,7 +351,7 @@ export function dispatchSupportBasicAttack(eng: StickmanGameEngine, clickWorld?:
     if (air) p.airComboUsed = true;
     const spec = air ? PLAYER_ATTACKS.pileraAirCast : PLAYER_ATTACKS.pileraCast1;
     eng.beginAttack(p, spec, facing);
-    eng.pilera.fireCrystalBolt(p.x, p.y, facing, false, air ? 85 : 0);
+    eng.pilera.fireCrystalBolt(p.x, p.y, facing, false, air ? 85 : 0, mw);
     sound.playSignature('pilera', 'basic');
     return true;
   }
@@ -323,15 +359,20 @@ export function dispatchSupportBasicAttack(eng: StickmanGameEngine, clickWorld?:
   if (id === 'mscapetank') {
     if (eng.mscapetank.isTankModeActive()) {
       if (eng.attackCooldown > 0 || p.currentAttack) return true;
-      eng.beginAttack(p, PLAYER_ATTACKS.mscapetankCannon, facing);
-      eng.mscapetank.fireTankCannon(p.x, p.y, facing);
+      eng.beginAttack(p, PLAYER_ATTACKS.mscapetankCannon, p.facing);
+      eng.attackCooldown = 0.42 * eng.mscapetank.getCannonCooldownMult();
+      eng.mscapetank.fireTankCannon(p.x, p.y, p.facing, eng.arena.groundY, mw);
+      eng.shakeIntensity = Math.max(eng.shakeIntensity, 6.5);
       sound.playSignature('mscapetank', 'basic');
       return true;
     }
+    // Normal Commander Mode: 3-hit short-range tactical pistol aimed toward cursor!
     if (p.currentAttack && p.currentAttack.nextCombo) {
       const cancelAt = p.currentAttack.cancelAfter / p.attackSpeedScale;
       if (p.stateTime >= cancelAt) {
-        eng.beginAttack(p, PLAYER_ATTACKS[p.currentAttack.nextCombo], facing);
+        const nextSpec = PLAYER_ATTACKS[p.currentAttack.nextCombo];
+        eng.beginAttack(p, nextSpec, facing);
+        eng.mscapetank.firePistolBasic(p.x, p.y, facing, nextSpec.state === 'mscapetankHit3', mw);
         sound.playSignature('mscapetank', 'basic');
       } else {
         p.bufferedAttack = true;
@@ -344,6 +385,7 @@ export function dispatchSupportBasicAttack(eng: StickmanGameEngine, clickWorld?:
     if (air && p.airComboUsed) return true;
     if (air) p.airComboUsed = true;
     eng.beginAttack(p, air ? PLAYER_ATTACKS.mscapetankAir : PLAYER_ATTACKS.mscapetankHit1, facing);
+    eng.mscapetank.firePistolBasic(p.x, p.y, facing, false, mw);
     sound.playSignature('mscapetank', 'basic');
     return true;
   }
@@ -430,13 +472,15 @@ export function dispatchSupportSkillQ(eng: StickmanGameEngine): boolean {
   }
 
   if (id === 'mscapetank') {
-    eng.ultimateDimAlpha = 0.34;
+    const deployed = eng.mscapetank.activateTankModeQ(buildMsCapetankCallbacks(eng), eng.getEffectiveCooldownMult());
+    if (!deployed) return true;
+    eng.ultimateDimAlpha = 0.32;
     p.invincibleTimer = Math.max(p.invincibleTimer, 0.55);
     eng.skillECooldown = 0; // Tank Shockwave ready immediately!
     eng.beginAttack(p, PLAYER_ATTACKS.mscapetankTransformQ);
-    eng.mscapetank.activateTankModeQ(buildMsCapetankCallbacks(eng));
     sound.playSignature('mscapetank', 'skill_q');
-    eng.pushEvent('mscapetank', 'Q: BIẾN HÌNH XE TĂNG PHÁO ĐÀI (9s) — GÁNH 35% ST ĐỒNG ĐỘI!');
+    eng.pushEvent('mscapetank', 'Q: XE TĂNG PHÁO ĐÀI (+60% TẦM NHÌN · BẤM [R] THOÁT XE)!');
+    eng.emitHud(true);
     return true;
   }
 
@@ -471,12 +515,13 @@ export function stepSupportHeroesRuntime(eng: StickmanGameEngine, dt: number, dr
     }
   }
 
-  // MS-Capetank updates while selected or while Tank Mode / Wall / Shells are active
+  // MS-Capetank updates while selected or while Tank Mode / Wall / Shells / Bullets are active
   if (
     eng.characterId === 'mscapetank' ||
     eng.mscapetank.isTankModeActive() ||
     eng.mscapetank.wall.active ||
-    eng.mscapetank.shells.length > 0
+    eng.mscapetank.shells.length > 0 ||
+    eng.mscapetank.pistolBullets.length > 0
   ) {
     eng.mscapetank.update(dt, eng.clock, buildMsCapetankCallbacks(eng), draw);
     if (eng.mscapetank.isTankModeActive()) {

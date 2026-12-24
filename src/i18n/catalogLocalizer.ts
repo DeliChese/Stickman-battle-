@@ -66,6 +66,8 @@ export const EXACT_VI_TO_EN: Record<string, string> = {
   'Hải Vương Đinh Ba': 'Abyssal Trident Lord',
   'Thánh Trụ Hộ Sinh': 'Sanctuary Pillar Support',
   'Cơ Giáp Biến Hình Hộ Vệ': 'Transforming Tank Guardian',
+  'Chỉ Huy Thiết Giáp Quân Sự': 'Military Armored Commander',
+  'Đa Năng · Quân Sự': 'Hybrid · Military',
   'Quân Sư Đèn Hồn': 'Soul-Lantern Tactician',
 
   // Vietnamese Weapon Names
@@ -78,6 +80,7 @@ export const EXACT_VI_TO_EN: Record<string, string> = {
   'Âm Thoa Tử Tinh': 'Amethyst Tuning Fork',
   'Thánh Trụ Tinh Thể': 'Crystal Sanctuary Pillar',
   'Áo Choàng Lục Giác & Pháo Hộ Vệ': 'Hex-Shield Cloak & Siege Cannon',
+  'Súng Lục Tác Chiến & Pháo Đài Thiết Giáp': 'Tactical Pistol & Armored Siege Tank',
   'Lư Đèn Dẫn Hồn': 'Soul-Guiding Lantern',
 
   // Hero Unlock Hints

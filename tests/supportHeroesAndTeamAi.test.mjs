@@ -38,9 +38,16 @@ test('Support role filter and Pilera, MS-Capetank, Lortencha economy rules hold 
 
   for (const id of ['pilera', 'mscapetank', 'lortencha']) {
     const hero = CHARACTER_DEFINITIONS[id];
-    assert.ok(hero, `Missing support hero ${id}`);
-    assert.equal(hero.role, 'support');
-    assert.equal(hero.roleLabelVi, 'Trợ Thủ');
+    assert.ok(hero, `Missing support/hybrid hero ${id}`);
+    if (id === 'mscapetank') {
+      assert.equal(hero.tier, 'SS');
+      assert.equal(hero.role, 'hybrid');
+      assert.equal(hero.roleLabelVi, 'Đa Năng · Quân Sự');
+      assert.ok(hero.secondaryRoles?.includes('support'));
+    } else {
+      assert.equal(hero.role, 'support');
+      assert.equal(hero.roleLabelVi, 'Trợ Thủ');
+    }
     assert.equal(hero.directBuyDisabled, true);
     assert.equal(isHeroDirectBuyAllowed(hero.tier, hero), false);
     assert.equal(getHeroDirectBuyPrice(hero.tier, hero), null);
@@ -57,7 +64,7 @@ test('Support role filter and Pilera, MS-Capetank, Lortencha economy rules hold 
     assert.equal(buyResult, false, `Direct buy must be blocked for ${id}`);
   }
 
-  // Low-weight supports must pull at strictly lower rate than normal-weight heroes of the same tier
+  // Low-weight supports/hybrid must pull at strictly lower rate than normal-weight heroes of the same tier
   assert.ok(
     getHeroEffectivePullRatePct(CHARACTER_LIST, 'pilera', 'hero') <
       getHeroEffectivePullRatePct(CHARACTER_LIST, 'veldris', 'hero')
@@ -68,7 +75,7 @@ test('Support role filter and Pilera, MS-Capetank, Lortencha economy rules hold 
   );
   assert.ok(
     getHeroEffectivePullRatePct(CHARACTER_LIST, 'mscapetank', 'hero') <
-      getHeroEffectivePullRatePct(CHARACTER_LIST, 'chronos', 'hero')
+      getHeroEffectivePullRatePct(CHARACTER_LIST, 'mujinkafu', 'hero')
   );
   assert.equal(CHARACTER_DEFINITIONS.mscapetank.hasRevealCinematic, true);
 });
@@ -127,10 +134,12 @@ test('Support team math enforces 35% shield cap, weaken caps, Boss 25% slow & 0.
   const dummyCb = {
     ownerX: 500,
     ownerY: 560,
+    ownerMaxHp: 285,
     ownerFacing: 1,
+    groundY: 560,
     heroLevel: 5,
     baseAtk: 35,
-    damageMult: 1.06,
+    damageMult: 1.1,
     enemies: [],
     allies: [{ id: 'lead', x: 540, y: 560, hp: 180, maxHp: 220, shield: 0, alive: true }],
     dealExplosionDamage: () => {},
@@ -140,11 +149,13 @@ test('Support team math enforces 35% shield cap, weaken caps, Boss 25% slow & 0.
     spawnFloatingText: () => {},
     addShake: () => {},
   };
+  tank.reset(285);
   tank.activateTankModeQ(dummyCb);
   assert.equal(tank.isTankModeActive(), true);
   assert.equal(tank.tankModeTimer, MSCAPETANK_CONFIG.tankDurationLv5);
   assert.equal(tank.getTankBonusArmor(), MSCAPETANK_CONFIG.tankBonusArmor);
   assert.equal(tank.getTankBonusMagicArmor(), MSCAPETANK_CONFIG.tankBonusMagicArmor);
+  assert.equal(tank.getVisionMult(), 1.6);
 
   const redirected = resolveGuardianDamageRedirect(
     100,
@@ -152,8 +163,8 @@ test('Support team math enforces 35% shield cap, weaken caps, Boss 25% slow & 0.
     MSCAPETANK_CONFIG.tankGuardianRedirectRatio,
     tank.getGuardianMitigationPct(5)
   );
-  assert.equal(redirected.allyDamage, 65);
-  assert.ok(redirected.tankRedirectedDamage > 0 && redirected.tankRedirectedDamage < 35);
+  assert.equal(redirected.allyDamage, 70);
+  assert.ok(redirected.tankRedirectedDamage > 0 && redirected.tankRedirectedDamage < 30);
 
   // Pilera & Lortencha controllers reset and respect Boss invariants
   const pilera = new PileraController();
@@ -318,8 +329,94 @@ test('Map 6-8 High Stage Rewards deterministically unlock Pilera on Boss first-c
   assert.equal(resolvePileraExpansionStageReward(20, 'HARDCORE', false, unownedState)?.shards, 15);
   assert.equal(resolvePileraExpansionStageReward(20, 'NORMAL', false, unownedState)?.shards, 6);
 
-  // Party synergy tags highlight Support pairings
+  // Party synergy tags highlight Support pairings (including MS-Capetank secondary support role)
   const synergy = computeTeamCombatPower('ronin', 'mscapetank', {}, { ronin: 3, mscapetank: 2 }, {});
   assert.ok(synergy.synergyTags.includes('Trợ Thủ + Chủ Lực'));
   assert.ok(synergy.synergyTags.includes('Hộ Vệ Xe Tăng'));
 });
+
+test('MS-Capetank SS Military Hybrid enforces armor immunity, heavy damage degradation, overload explosion, R eject, and 360 shield', () => {
+  const tank = new MsCapetankController();
+  const selfHits = [];
+  const ejectReasons = [];
+  const cb = {
+    ownerX: 400,
+    ownerY: 560,
+    ownerMaxHp: 300,
+    ownerFacing: 1,
+    groundY: 560,
+    heroLevel: 3,
+    baseAtk: 31,
+    damageMult: 1.1,
+    enemies: [],
+    allies: [],
+    dealExplosionDamage: () => {},
+    damageOwnerSelf: (amt, label) => selfHits.push({ amt, label }),
+    shieldAlly: () => {},
+    addOwnerEnergy: () => {},
+    spawnAuraRing: () => {},
+    spawnFloatingText: () => {},
+    addShake: () => {},
+    onTankEjected: (reason) => ejectReasons.push(reason),
+  };
+
+  tank.reset(300);
+  assert.equal(tank.getVisionMult(), 1.0);
+  assert.equal(tank.activateTankModeQ(cb), true);
+  assert.equal(tank.getVisionMult(), 1.6);
+
+  // Rear turret rotation works independently of facing = 1
+  tank.updateAimFromCursor(400, 560, 1, { x: 180, y: 460 });
+  assert.ok(Math.abs(tank.turretAngle) > Math.PI * 0.5, 'Turret must rotate backwards past 90 degrees');
+
+  // Normal state (>35% armor): 100% physical HP immunity, CRIT immunity, stun immunity
+  const hit1 = tank.filterIncomingTankDamage(80, true, true, cb);
+  assert.equal(hit1.hpDamage, 0);
+  assert.equal(hit1.blockedCrit, true);
+  assert.equal(hit1.blockedStun, true);
+  assert.equal(hit1.integrity, 'normal');
+
+  // Push armor into heavy-damage state (1%..35%): slowed + HP bleed
+  tank.tankArmor = Math.round(tank.tankMaxArmor * 0.25);
+  assert.equal(tank.getIntegrityState(), 'damaged');
+  assert.ok(tank.getMoveSpeedMult() < MSCAPETANK_CONFIG.tankMoveSpeedNormal);
+  assert.ok(tank.getCannonCooldownMult() > 1.0);
+  const hit2 = tank.filterIncomingTankDamage(60, true, true, cb);
+  assert.ok(hit2.hpDamage > 0, 'Heavy damage state must bleed partial damage to HP');
+
+  // Manual [R] eject preserves armor and grants shorter cooldown than explosion
+  tank.ejectTank(cb, 'manual');
+  assert.equal(tank.isTankModeActive(), false);
+  assert.equal(ejectReasons[0], 'manual');
+  const manualCd = tank.tankCooldown;
+  assert.ok(manualCd < MSCAPETANK_CONFIG.tankCooldownExploded);
+
+  // Passive armor regeneration ticks upward outside tank once regen delay elapses
+  const beforeRegen = tank.tankArmor;
+  tank.tankArmorRegenDelay = 0;
+  tank.update(1.0, 1.0, cb, false);
+  assert.ok(tank.tankArmor > beforeRegen, 'Tank armor must regenerate in normal mode');
+
+  // Deploy again and verify normal -> damaged -> critical (0% armor) -> 2.5s overload explosion
+  tank.tankCooldown = 0;
+  tank.tankArmor = tank.tankMaxArmor;
+  assert.equal(tank.activateTankModeQ(cb), true);
+  tank.filterIncomingTankDamage(tank.tankMaxArmor + 50, true, false, cb);
+  assert.equal(tank.getIntegrityState(), 'damaged');
+  const critHit = tank.filterIncomingTankDamage(tank.tankMaxArmor + 100, true, false, cb);
+  assert.equal(critHit.enteredCritical, true);
+  assert.equal(tank.getIntegrityState(), 'critical');
+  tank.update(MSCAPETANK_CONFIG.tankExplosionCountdown + 0.1, 4.0, cb, false);
+  assert.equal(tank.isTankModeActive(), false);
+  assert.equal(ejectReasons[1], 'exploded');
+  assert.equal(selfHits.length, 1);
+  assert.equal(tank.tankCooldown, MSCAPETANK_CONFIG.tankCooldownExploded);
+
+  // Rotatable 360° Hex Shield [E] blocks overhead/angled enemy projectiles
+  tank.updateAimFromCursor(400, 560, 1, { x: 400, y: 300 });
+  tank.activateHexWallE(cb);
+  const blocked = tank.tryBlockEnemyProjectile(tank.wall.x, tank.wall.y, 1, () => {});
+  assert.equal(blocked, true);
+  assert.equal(tank.wall.blockedShots, 1);
+});
+

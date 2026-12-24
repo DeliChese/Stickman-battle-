@@ -85,6 +85,14 @@ export function rndRt_renderFighterFrame(
             f.state === 'mscapetankCannon' ||
             f.state === 'mscapetankTransformQ'),
       msCapetankShieldCharge: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.shieldChargeStacks : 0,
+      msCapetankTurretAngle: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.turretAngle : undefined,
+      msCapetankAimAngle: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.aimAngle : undefined,
+      msCapetankHatchOpen: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.hatchOpen : 1,
+      msCapetankRecoil: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.recoil : 0,
+      msCapetankTreadPhase: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.treadPhase : 0,
+      msCapetankIntegrity: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.getIntegrityState() : 'normal',
+      msCapetankArmorRatio: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.getArmorRatio() : 1,
+      msCapetankOverload: f.stance === 'mscapetank' && f.isPlayer && eng.mscapetank.overloadTimer > 0,
       pileraPylonActive: f.stance === 'pilera' && f.isPlayer && eng.pilera.pylon.active,
       lortenchaFieldActive: f.stance === 'lortencha' && f.isPlayer && eng.lortencha.field.active,
       fighterState: renderState,
@@ -391,6 +399,7 @@ export function rndRt_updateCamera(eng: StickmanGameEngine, rawDt: number) : voi
     takayoVisionBoost: eng.takayo.hasVisionBoost(),
     aetherStormActive: eng.aetherStormTimer > 0,
     takiiroUltVisionActive: eng.takiiro.isUltVisionActive(),
+    msCapetankWideTank: eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive(),
   });
   eng.camZoom += (effectiveTargetZoom - eng.camZoom) * (1 - Math.exp(-6.5 * rawDt));
   eng.camTilt += (eng.targetCamTilt - eng.camTilt) * (1 - Math.exp(-7.5 * rawDt));

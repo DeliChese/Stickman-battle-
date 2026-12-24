@@ -360,7 +360,16 @@ export interface HeroHudLazyReaders {
   pilera: () => Pick<HeroSkillHintSource, 'pileraPylonRemaining' | 'pileraObeliskRemaining' | 'supportHasteRemaining'>;
   mscapetank: () => Pick<
     HeroSkillHintSource,
-    'mscapetankTankRemaining' | 'mscapetankWallRemaining' | 'mscapetankShieldCharges' | 'supportHasteRemaining'
+    | 'mscapetankTankRemaining'
+    | 'mscapetankTankMaxTimer'
+    | 'mscapetankTankCooldown'
+    | 'mscapetankTankArmorPct'
+    | 'mscapetankTankIntegrity'
+    | 'mscapetankOverloadTimer'
+    | 'mscapetankCanDeployTank'
+    | 'mscapetankWallRemaining'
+    | 'mscapetankShieldCharges'
+    | 'supportHasteRemaining'
   >;
   lortencha: () => Pick<
     HeroSkillHintSource,

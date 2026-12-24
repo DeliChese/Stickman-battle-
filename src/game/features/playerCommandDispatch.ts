@@ -5,6 +5,7 @@ import { sound } from '../audio';
 import { ARENA_CENTER_X, MIN_AIR_Y } from '../engineTypes';
 import { ACHIKO_E } from '../heroes/achiko';
 import { KOHANO_CONFIG } from '../heroes/kohano';
+import { buildMsCapetankCallbacks } from '../heroes/supportHeroesRuntime';
 import { hasCombatResolve } from './combatResolve';
 
 /**
@@ -332,6 +333,23 @@ export function cmdvirtualSkillR(eng: StickmanGameEngine): void {
       sound.playSignature('centone', 'skill_q');
       eng.vfx.spawnAuraRing(eng.player.x, eng.player.y - 46, 0x78fff4, 115);
       eng.pushEvent('centone', 'R: ĐẠI HÒA TẤU PHÁ GIÁP · QUÁ TẢI ÂM TẦN!');
+    }
+  } else if (eng.characterId === 'mscapetank' && eng.player) {
+    if (eng.mscapetank.isTankModeActive()) {
+      eng.mscapetank.ejectTank(buildMsCapetankCallbacks(eng), 'manual', eng.getEffectiveCooldownMult());
+      eng.player.currentAttack = null;
+      eng.player.state = eng.isFighterGrounded(eng.player) ? 'idle' : 'fall';
+      eng.player.invincibleTimer = Math.max(eng.player.invincibleTimer, 0.35);
+      eng.emitHud(true);
+    } else {
+      const pct = Math.round(eng.mscapetank.getArmorRatio() * 100);
+      eng.vfx.spawnFloatingText(
+        eng.player.x,
+        eng.player.y - 114,
+        `GIÁP XE TĂNG ${pct}%`,
+        pct <= 35 ? 0xf59e0b : 0x7dd3fc,
+        14
+      );
     }
   }
 }

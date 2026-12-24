@@ -630,15 +630,31 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
           burstMitigationPct: eng.stats.burstMitigationPct,
         });
         dmg = burstMit.damage;
-        const hpDmg = eng.absorbPlayerDamageWithShield(dmg);
-        eng.player.hp = Math.max(0, eng.player.hp - hpDmg);
-        eng.reflectGearDamage(hpDmg, source);
+        let tankNoKb = false;
+        if (eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive()) {
+          const isPhysicalProj = label === 'TIỄN HƯ KHÔNG!' || label === 'MẢNH BĂNG!' || label === 'CHÍ MẠNG ĐIỂM HUYỆT!';
+          const tankRes = eng.mscapetank.filterIncomingTankDamage(dmg, isPhysicalProj, isCrit, {
+            ownerX: eng.player.x,
+            ownerY: eng.player.y,
+            spawnFloatingText: (x, y, text, color, size) => eng.vfx.spawnFloatingText(x, y, text, color, size),
+            addShake: (a) => {
+              eng.shakeIntensity = Math.max(eng.shakeIntensity, a);
+            },
+          });
+          dmg = tankRes.hpDamage;
+          tankNoKb = tankRes.blockedStun;
+        }
+        const hpDmg = dmg > 0 ? eng.absorbPlayerDamageWithShield(dmg) : 0;
+        if (hpDmg > 0) eng.player.hp = Math.max(0, eng.player.hp - hpDmg);
+        if (hpDmg > 0) eng.reflectGearDamage(hpDmg, source);
         eng.player.flashTimer = 0.14;
         const hzKb = eng.computePlayerEdgeAwareKnockback(eng.player, kbDir * 240, 0);
-        if (!eng.resistsHitReaction(eng.player)) eng.player.vx = hzKb.vx;
+        if (!tankNoKb && !eng.resistsHitReaction(eng.player)) eng.player.vx = hzKb.vx;
         eng.vfx.spawnImpact(eng.player.x, eng.player.y - 48, kbDir, BOSS_PALETTE, true, 1.0);
-        eng.spawnDamageNumber(eng.player.x, eng.player.y - 96, dmg, { kind: 'playerHit', isCrit, heavy: true });
-        if (isCrit) {
+        if (dmg > 0) {
+          eng.spawnDamageNumber(eng.player.x, eng.player.y - 96, dmg, { kind: 'playerHit', isCrit: isCrit && !tankNoKb, heavy: true });
+        }
+        if (isCrit && !tankNoKb) {
           eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 126, label, 0xfbbf24, 18);
         }
         eng.shakeIntensity = Math.max(eng.shakeIntensity, 12);

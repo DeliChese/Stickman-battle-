@@ -84,6 +84,7 @@ export interface CameraTargetZoomInput {
   takayoVisionBoost: boolean;
   aetherStormActive: boolean;
   takiiroUltVisionActive: boolean;
+  msCapetankWideTank?: boolean;
 }
 
 export function resolveCameraTargetZoom(input: CameraTargetZoomInput): number {
@@ -122,6 +123,9 @@ export function resolveCameraTargetZoom(input: CameraTargetZoomInput): number {
       }
       if (input.characterId === 'takayo' && input.takayoVisionBoost && !input.aetherStormActive) {
         effectiveTargetZoom = Math.min(effectiveTargetZoom, 0.82);
+      }
+      if (input.characterId === 'mscapetank' && input.msCapetankWideTank) {
+        effectiveTargetZoom /= 1.6;
       }
     }
   }

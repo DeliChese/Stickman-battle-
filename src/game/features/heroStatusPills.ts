@@ -170,6 +170,12 @@ export interface HeroStatusPillSource {
   pileraPylonRemaining?: number;
   pileraObeliskRemaining?: number;
   mscapetankTankRemaining?: number;
+  mscapetankTankMaxTimer?: number;
+  mscapetankTankCooldown?: number;
+  mscapetankTankArmorPct?: number;
+  mscapetankTankIntegrity?: 'normal' | 'damaged' | 'critical';
+  mscapetankOverloadTimer?: number;
+  mscapetankCanDeployTank?: boolean;
   mscapetankWallRemaining?: number;
   mscapetankShieldCharges?: number;
   lortenchaLanternRemaining?: number;
@@ -1351,17 +1357,63 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
     }
 
     case 'mscapetank': {
-      if ((s.mscapetankTankRemaining ?? 0) > 0) {
+      const inTank = (s.mscapetankTankRemaining ?? 0) > 0;
+      const armorPct = Math.round(s.mscapetankTankArmorPct ?? 100);
+      const integrity = s.mscapetankTankIntegrity ?? 'normal';
+      const overload = s.mscapetankOverloadTimer ?? 0;
+      const tankCd = s.mscapetankTankCooldown ?? 0;
+      if (inTank) {
+        if (overload > 0) {
+          pills.push({
+            id: 'mscapetank.overload',
+            characterId: 'mscapetank',
+            kind: 'timer',
+            label: 'SẮP PHÁT NỔ!',
+            value: `(${overload.toFixed(1)}s)`,
+            detail: '· BẤM [R] THOÁT NGAY',
+            tone: 'danger',
+            cssClass: 'venom-danger',
+            icon: 'flame',
+            priority: 205,
+          });
+        } else if (integrity === 'damaged') {
+          pills.push({
+            id: 'mscapetank.damaged',
+            characterId: 'mscapetank',
+            kind: 'gauge',
+            label: `HƯ HẠI NẶNG · GIÁP ${armorPct}%`,
+            value: `(${s.mscapetankTankRemaining}s)`,
+            detail: '· GIẢM TỐC & LỌT ST · [R] THOÁT',
+            tone: 'danger',
+            cssClass: 'venom-danger',
+            icon: 'shield',
+            priority: 206,
+          });
+        } else {
+          pills.push({
+            id: 'mscapetank.tank',
+            characterId: 'mscapetank',
+            kind: 'timer',
+            label: 'XE TĂNG [Q]',
+            value: `(${s.mscapetankTankRemaining}s)`,
+            detail: '· MIỄN ST VL/CRIT/CHOÁNG · +60% TẦM NHÌN · [R] THOÁT',
+            tone: 'empowered',
+            cssClass: 'aberration',
+            icon: 'shield',
+            priority: 210,
+          });
+        }
+      } else if (tankCd > 0) {
         pills.push({
-          id: 'mscapetank.tank',
+          id: 'mscapetank.tankCd',
           characterId: 'mscapetank',
           kind: 'timer',
-          label: 'DẠNG XE TĂNG [Q]',
-          value: `(${s.mscapetankTankRemaining}s)`,
-          detail: '· GÁNH 35% ST ĐỒNG ĐỘI · PHÁO NỔ',
-          tone: 'empowered',
-          cssClass: 'aberration',
-          icon: 'shield',
+          label: 'HỒI XE TĂNG [Q]',
+          value: `(${tankCd.toFixed(1)}s)`,
+          detail: `· GIÁP ${armorPct}%`,
+          tone: 'default',
+          cssClass: 'resist',
+          icon: 'clock',
           priority: 210,
         });
       }
@@ -1372,7 +1424,7 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
           kind: 'timer',
           label: 'KHIÊN LỤC GIÁC [E]',
           value: `(${s.mscapetankWallRemaining}s)`,
-          detail: '· CHẶN ĐẠN',
+          detail: '· XOAY THEO CHUỘT',
           tone: 'buff',
           cssClass: 'empowered',
           icon: 'shield',

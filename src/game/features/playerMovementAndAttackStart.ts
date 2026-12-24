@@ -219,6 +219,7 @@ export function movRt_isAirborne(eng: StickmanGameEngine, f: Fighter) : boolean 
 export function movRt_performPlayerJump(eng: StickmanGameEngine) : void {
 
   if (eng.enemyTraits.isPlayerRooted() || eng.enemyTraits.isPlayerGrabbed()) return;
+  if (eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive()) return;
   const p = eng.player;
   eng.playerCoyoteTimer = 0;
   eng.playerJumpBufferTimer = 0;
@@ -250,6 +251,11 @@ export function movRt_tryJump(eng: StickmanGameEngine) : void {
   const p = eng.player;
   // During Aether Q 7s Storm Flight, W controls continuous mid-air altitude instead of ground jump!
   if (eng.characterId === 'aether' && eng.aetherStormTimer > 0) return;
+  // MS-Capetank heavy Siege Tank is strictly grounded and cannot jump!
+  if (eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive()) {
+    eng.vfx.spawnDust(p.x, p.y, 0, 3);
+    return;
+  }
 
   const onPlatform = eng.terrain.isStandingOnPlatform(
     p.x,

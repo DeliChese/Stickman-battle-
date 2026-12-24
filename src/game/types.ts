@@ -779,6 +779,17 @@ export interface HeroCoinGaugeHud {
   zone: CoinZone;
 }
 
+export interface HeroTankArmorGaugeHud {
+  pct: number;
+  integrity: 'normal' | 'damaged' | 'critical';
+  inTank: boolean;
+  overloadTimer: number;
+  tankRemaining: number;
+  tankMaxTimer: number;
+  cooldown: number;
+  canDeploy: boolean;
+}
+
 export interface SkillHintSnapshot {
   basicLabel: string;
   basicHighlight: SkillCardHighlight;
@@ -799,6 +810,7 @@ export interface SkillHintSnapshot {
   extraButtons: SkillExtraButtonHint[];
   ammoChamber: HeroAmmoChamberHud | null;
   coinGauge: HeroCoinGaugeHud | null;
+  tankArmorGauge?: HeroTankArmorGaugeHud | null;
 }
 
 export interface HudSnapshot {

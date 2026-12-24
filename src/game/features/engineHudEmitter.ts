@@ -249,12 +249,21 @@ export function hudRt_buildLazyHeroHudReaders(eng: StickmanGameEngine) : HeroHud
       pileraObeliskRemaining: eng.pilera.obelisk.active ? Number(eng.pilera.obelisk.timer.toFixed(1)) : 0,
       supportHasteRemaining: Number(eng.teamSupportBuffs.hasteTimer.toFixed(1)),
     }),
-    mscapetank: () => ({
-      mscapetankTankRemaining: Number(eng.mscapetank.tankModeTimer.toFixed(1)),
-      mscapetankWallRemaining: eng.mscapetank.wall.active ? Number(eng.mscapetank.wall.timer.toFixed(1)) : 0,
-      mscapetankShieldCharges: eng.mscapetank.shieldChargeStacks,
-      supportHasteRemaining: Number(eng.teamSupportBuffs.hasteTimer.toFixed(1)),
-    }),
+    mscapetank: () => {
+      const deployCheck = eng.mscapetank.canActivateTankQ();
+      return {
+        mscapetankTankRemaining: Number(eng.mscapetank.tankModeTimer.toFixed(1)),
+        mscapetankTankMaxTimer: Number(eng.mscapetank.tankModeMaxTimer.toFixed(1)),
+        mscapetankTankCooldown: Number(eng.mscapetank.tankCooldown.toFixed(1)),
+        mscapetankTankArmorPct: Math.round(eng.mscapetank.getArmorRatio() * 100),
+        mscapetankTankIntegrity: eng.mscapetank.getIntegrityState(),
+        mscapetankOverloadTimer: Number(eng.mscapetank.overloadTimer.toFixed(1)),
+        mscapetankCanDeployTank: deployCheck.ok,
+        mscapetankWallRemaining: eng.mscapetank.wall.active ? Number(eng.mscapetank.wall.timer.toFixed(1)) : 0,
+        mscapetankShieldCharges: eng.mscapetank.shieldChargeStacks,
+        supportHasteRemaining: Number(eng.teamSupportBuffs.hasteTimer.toFixed(1)),
+      };
+    },
     lortencha: () => ({
       lortenchaLanternRemaining: eng.lortencha.field.active ? Number(eng.lortencha.field.timer.toFixed(1)) : 0,
       lortenchaMarkedCount: eng.lortencha.marks.size,

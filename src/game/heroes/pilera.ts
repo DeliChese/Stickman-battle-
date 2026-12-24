@@ -155,27 +155,39 @@ export class PileraController {
     originY: number,
     facing: 1 | -1,
     isFinisher: boolean,
-    aimYOffset = 0
+    aimYOffset = 0,
+    targetWorld?: { x: number; y: number } | null
   ): void {
+    let angle = facing === 1 ? 0 : Math.PI;
+    if (targetWorld && Number.isFinite(targetWorld.x) && Number.isFinite(targetWorld.y)) {
+      const dx = targetWorld.x - originX;
+      const dy = targetWorld.y - (originY - 54);
+      if (Math.hypot(dx, dy) > 10) angle = Math.atan2(dy, dx);
+    }
+    const baseVx = targetWorld ? Math.cos(angle) * PILERA_CONFIG.boltSpeed : facing * PILERA_CONFIG.boltSpeed;
+    const baseVy = targetWorld
+      ? Math.max(-420, Math.min(420, Math.sin(angle) * PILERA_CONFIG.boltSpeed))
+      : Math.max(-180, Math.min(180, aimYOffset));
     this.bolts.push({
       x: originX + facing * 34,
       y: originY - 54,
-      vx: facing * PILERA_CONFIG.boltSpeed,
-      vy: Math.max(-180, Math.min(180, aimYOffset)),
+      vx: baseVx,
+      vy: baseVy,
       startX: originX,
-      facing,
+      facing: baseVx >= 0 ? 1 : -1,
       isFinisher,
       life: 0.72,
       hitIds: new Set<number>(),
     });
     if (isFinisher) {
+      const spreadA = angle - 0.12 * facing;
       this.bolts.push({
         x: originX + facing * 26,
         y: originY - 68,
-        vx: facing * (PILERA_CONFIG.boltSpeed * 0.94),
-        vy: Math.max(-180, Math.min(180, aimYOffset - 36)),
+        vx: targetWorld ? Math.cos(spreadA) * PILERA_CONFIG.boltSpeed * 0.94 : facing * (PILERA_CONFIG.boltSpeed * 0.94),
+        vy: targetWorld ? Math.sin(spreadA) * PILERA_CONFIG.boltSpeed * 0.94 : Math.max(-180, Math.min(180, aimYOffset - 36)),
         startX: originX,
-        facing,
+        facing: baseVx >= 0 ? 1 : -1,
         isFinisher: false,
         life: 0.68,
         hitIds: new Set<number>(),
@@ -398,55 +410,75 @@ export class PileraController {
     const g = this.gfx;
     g.clear();
 
-    // Render Sanctuary Pylon [E]
+    // Render Sanctuary Pylon [E] — faceted floating emerald-ivory obelisk with pedestal rune
     if (this.pylon.active) {
       const p = this.pylon;
       const bob = Math.sin(clock * 4.2) * 6;
       const fade = Math.min(1, p.timer * 1.4);
 
-      // Translucent sanctuary ground zone (kept soft so Gold/Red enemy telegraphs stay razor-sharp!)
+      // Soft translucent sanctuary ground zone (keeps Gold/Red enemy telegraphs razor-sharp!)
       g.ellipse(p.x, p.y - 3, p.radiusPx, 18);
-      g.fill({ color: 0x10b981, alpha: (0.09 + p.pulseFlash * 0.1) * fade });
-      g.stroke({ width: 2, color: 0x6ee7b7, alpha: (0.36 + p.pulseFlash * 0.35) * fade });
+      g.fill({ color: 0x10b981, alpha: (0.08 + p.pulseFlash * 0.1) * fade });
+      g.stroke({ width: 2, color: 0x6ee7b7, alpha: (0.34 + p.pulseFlash * 0.35) * fade });
 
-      // Inner gold rune ellipse
+      // Inner gold rune ellipse + ground anchor base
       g.ellipse(p.x, p.y - 3, p.radiusPx * 0.45, 9);
       g.stroke({ width: 1.5, color: 0xfef08a, alpha: 0.34 * fade });
+      g.poly([p.x - 24, p.y - 2, p.x - 16, p.y - 12, p.x + 16, p.y - 12, p.x + 24, p.y - 2])
+        .fill({ color: 0x064e3b, alpha: 0.9 * fade })
+        .stroke({ width: 1.6, color: 0xfde047, alpha: 0.8 * fade });
 
-      // Floating emerald crystal obelisk body
+      // Floating emerald crystal obelisk body (multi-faceted shading)
       const cx = p.x;
-      const cy = p.y - 64 + bob;
-      g.poly([cx, cy - 34, cx + 15, cy - 4, cx, cy + 28, cx - 15, cy - 4]);
-      g.fill({ color: 0x059669, alpha: 0.85 * fade });
-      g.stroke({ width: 2.2, color: 0xfef08a, alpha: 0.9 * fade });
+      const cy = p.y - 68 + bob;
+      g.poly([cx, cy - 40, cx + 18, cy - 6, cx, cy + 32, cx - 18, cy - 6])
+        .fill({ color: 0x047857, alpha: 0.9 * fade })
+        .stroke({ width: 2.2, color: 0xfef08a, alpha: 0.92 * fade });
+      // Lit right facet
+      g.poly([cx, cy - 40, cx + 18, cy - 6, cx, cy + 32, cx + 2, cy - 6])
+        .fill({ color: 0x34d399, alpha: 0.52 * fade });
+      // Inner ivory core diamond
+      g.poly([cx, cy - 22, cx + 8, cy - 6, cx, cy + 14, cx - 8, cy - 6])
+        .fill({ color: 0xfef3c7, alpha: 0.94 * fade });
 
-      g.poly([cx, cy - 22, cx + 8, cy - 4, cx, cy + 16, cx - 8, cy - 4]);
-      g.fill({ color: 0xa7f3d0, alpha: 0.9 * fade });
-
-      // Orbiting golden ring around pylon
-      const ringW = 24 + Math.sin(clock * 5.2) * 3;
-      g.ellipse(cx, cy, ringW, 7);
-      g.stroke({ width: 1.8, color: 0xfde047, alpha: 0.72 * fade });
+      // Twin counter-rotating halo rings + orbiting shard specks
+      const ringW = 28 + Math.sin(clock * 5.2) * 3;
+      g.ellipse(cx, cy - 4, ringW, 8).stroke({ width: 1.8, color: 0xfde047, alpha: 0.78 * fade });
+      for (let i = 0; i < 3; i++) {
+        const a = clock * 2.6 + (i * Math.PI * 2) / 3;
+        const sx = cx + Math.cos(a) * 30;
+        const sy = cy - 4 + Math.sin(a) * 10;
+        g.poly([sx, sy - 6, sx + 4, sy, sx, sy + 6, sx - 4, sy])
+          .fill({ color: 0xa7f3d0, alpha: 0.9 * fade });
+      }
     }
 
     // Render Grand Obelisk [Q] radiant sanctuary pillar
     if (this.obelisk.active) {
       const o = this.obelisk;
       const alpha = Math.min(1, o.timer / 0.8);
-      g.rect(o.x - 28, o.y - 340, 56, 340);
-      g.fill({ color: 0x34d399, alpha: 0.16 * alpha });
-      g.rect(o.x - 10, o.y - 360, 20, 360);
-      g.fill({ color: 0xfef08a, alpha: 0.32 * alpha });
-      g.ellipse(o.x, o.y - 4, o.radiusPx, 22);
-      g.stroke({ width: 2.5, color: 0x6ee7b7, alpha: 0.48 * alpha });
+      g.rect(o.x - 36, o.y - 360, 72, 360).fill({ color: 0x10b981, alpha: 0.14 * alpha });
+      g.rect(o.x - 16, o.y - 380, 32, 380).fill({ color: 0x6ee7b7, alpha: 0.24 * alpha });
+      g.rect(o.x - 6, o.y - 390, 12, 390).fill({ color: 0xfef08a, alpha: 0.42 * alpha });
+      g.ellipse(o.x, o.y - 4, o.radiusPx, 24).stroke({ width: 2.6, color: 0x6ee7b7, alpha: 0.48 * alpha });
+      g.ellipse(o.x, o.y - 4, o.radiusPx * 0.58, 13).stroke({ width: 1.8, color: 0xfde047, alpha: 0.52 * alpha });
     }
 
-    // Render crystal bolts
+    // Render crystal bolts aligned along velocity angle
     for (const b of this.bolts) {
-      const r = b.isFinisher ? 11 : 7;
-      g.poly([b.x + b.facing * r * 1.6, b.y, b.x, b.y - r * 0.7, b.x - b.facing * r * 1.4, b.y, b.x, b.y + r * 0.7]);
-      g.fill({ color: 0x34d399, alpha: 0.92 });
-      g.stroke({ width: 1.8, color: 0xfef08a, alpha: 0.95 });
+      const ang = Math.atan2(b.vy, b.vx);
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const nx = -sa;
+      const ny = ca;
+      const r = b.isFinisher ? 13 : 8.5;
+      g.poly([
+        b.x + ca * r * 1.8, b.y + sa * r * 1.8,
+        b.x + nx * r * 0.65, b.y + ny * r * 0.65,
+        b.x - ca * r * 1.5, b.y - sa * r * 1.5,
+        b.x - nx * r * 0.65, b.y - ny * r * 0.65,
+      ]).fill({ color: 0x34d399, alpha: 0.94 }).stroke({ width: 1.8, color: 0xfef08a, alpha: 0.96 });
+      g.circle(b.x, b.y, r * 0.35).fill({ color: 0xffffff, alpha: 0.9 });
     }
   }
 }

@@ -173,6 +173,45 @@ export function CombatHudOverlay({
                 </span>
               </div>
             )}
+            {skillHint.tankArmorGauge && (() => {
+              const g = skillHint.tankArmorGauge;
+              const isCrit = g.integrity === 'critical' || g.overloadTimer > 0;
+              const isDmg = g.integrity === 'damaged';
+              const barColor = isCrit
+                ? 'linear-gradient(90deg, #dc2626, #f87171)'
+                : isDmg
+                ? 'linear-gradient(90deg, #ea580c, #fb923c)'
+                : 'linear-gradient(90deg, #0284c7, #38bdf8)';
+              const statusText = g.overloadTimer > 0
+                ? tr(`NỔ SAU ${g.overloadTimer.toFixed(1)}s · [R]`, `BOOM ${g.overloadTimer.toFixed(1)}s · [R]`)
+                : g.inTank
+                ? isDmg
+                  ? tr(`HƯ HẠI · ${g.tankRemaining.toFixed(1)}s`, `DAMAGED · ${g.tankRemaining.toFixed(1)}s`)
+                  : tr(`XE TĂNG ${g.tankRemaining.toFixed(1)}s`, `TANK ${g.tankRemaining.toFixed(1)}s`)
+                : g.cooldown > 0
+                ? tr(`HỒI Q ${g.cooldown.toFixed(1)}s`, `CD Q ${g.cooldown.toFixed(1)}s`)
+                : g.pct < 25
+                ? tr('CẦN ≥25% GIÁP', 'NEED ≥25%')
+                : tr('SẴN SÀNG [Q]', 'READY [Q]');
+              return (
+                <div className="mt-1.5 flex flex-col gap-1" aria-label="Tank Armor Integrity">
+                  <div className="flex items-center justify-between text-[10px] font-bold tracking-wide font-display" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ color: isCrit ? '#fca5a5' : isDmg ? '#fdba74' : '#7dd3fc' }}>
+                      {tr('GIÁP XE TĂNG', 'TANK ARMOR')} {g.pct}%
+                    </span>
+                    <span style={{ color: isCrit ? '#f87171' : g.inTank ? '#fde047' : g.canDeploy ? '#38bdf8' : '#94a3b8' }}>
+                      {statusText}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(148, 163, 184, 0.25)' }}>
+                    <div
+                      className={isCrit ? 'h-full transition-all duration-100 animate-pulse' : 'h-full transition-all duration-150'}
+                      style={{ width: `${g.pct}%`, background: barColor }}
+                    />
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {hud.party && (

@@ -548,65 +548,85 @@ export class FighterRenderer {
       alpha: 0.98 * alphaMult,
     });
 
-    // 3b. Ronin Light Armor (Chest Cuirass, Shoulder Pauldrons, Belt Plate & Forearm Bracer!)
+    // 3b. Ronin Do-Maru Samurai Armor (Scaled Cuirass, 2-tier Sode Pauldrons, Silk Sash + Tassets, Bracer & Hip Scabbard)
     if (options.hasLightArmor) {
       const tdx = joints.neck.x - joints.hip.x;
       const tdy = joints.neck.y - joints.hip.y;
+      const tAngle = Math.atan2((joints.hip.x - joints.neck.x) * -facing, joints.hip.y - joints.neck.y);
+      const cA = Math.cos(tAngle) * scale;
+      const sA = Math.sin(tAngle) * scale;
+      const rFrame = (origin: { x: number; y: number }, pts: number[]) => {
+        const out = new Array<number>(pts.length);
+        for (let i = 0; i < pts.length; i += 2) {
+          out[i] = origin.x + facing * (pts[i] * cA - pts[i + 1] * sA);
+          out[i + 1] = origin.y + pts[i] * sA + pts[i + 1] * cA;
+        }
+        return out;
+      };
       const tlen = Math.hypot(tdx, tdy) || 1;
-      const tux = tdx / tlen;
-      const tuy = tdy / tlen;
-      const tnx = -tuy;
-      const tny = tux;
+      const _unused = tlen;
+      void _unused;
 
-      const topC = { x: joints.chest.x + tux * 2 * scale, y: joints.chest.y + tuy * 2 * scale };
-      const botC = { x: joints.hip.x + tux * 7 * scale, y: joints.hip.y + tuy * 7 * scale };
-      const wTop = 9.2 * scale;
-      const wBot = 6.8 * scale;
-      const cuirassPts = [
-        topC.x - tnx * wTop, topC.y - tny * wTop,
-        topC.x + tnx * wTop, topC.y + tny * wTop,
-        botC.x + tnx * wBot, botC.y + tny * wBot,
-        botC.x - tnx * wBot, botC.y - tny * wBot,
-      ];
-      bd.poly(cuirassPts).fill({ color: 0x1e293b, alpha: 0.98 * alphaMult });
-      bd.poly(cuirassPts).stroke({ width: 1.7 * scale, color: palette.bladeEdge, alpha: 0.92 * alphaMult, join: 'round' });
-      // Chest armor ridge line
-      gl.moveTo(topC.x, topC.y).lineTo(botC.x, botC.y).stroke({
-        width: 1.6 * scale,
-        color: palette.outline,
-        alpha: 0.78 * alphaMult,
-      });
+      // Hip scabbard (saya) slung backward from waist
+      const scb = rFrame(joints.hip, [-6, 1, -34, 15, -36, 12, -8, -3]);
+      bd.poly(scb)
+        .fill({ color: 0x0f172a, alpha: 0.96 * alphaMult })
+        .stroke({ width: 1.3 * scale, color: palette.bladeEdge, alpha: 0.85 * alphaMult, join: 'round' });
 
-      // Layered Shoulder Pauldrons (Giáp vai nhẹ)
-      for (const shPt of [joints.shoulderL, joints.shoulderR]) {
-        bd.ellipse(shPt.x, shPt.y - 2 * scale, 8.2 * scale, 5.2 * scale).fill({
-          color: 0x334155,
-          alpha: 0.98 * alphaMult,
-        });
-        bd.ellipse(shPt.x, shPt.y - 2 * scale, 8.2 * scale, 5.2 * scale).stroke({
-          width: 1.6 * scale,
-          color: palette.outline,
-          alpha: 0.95 * alphaMult,
+      // Layered do-maru chest cuirass with 3 horizontal laced lamellae scales
+      bd.poly(rFrame(joints.neck, [-9, 3, 9.5, 2, 8, 25, -7, 25]))
+        .fill({ color: 0x1e293b, alpha: 0.98 * alphaMult })
+        .stroke({ width: 1.6 * scale, color: palette.bladeEdge, alpha: 0.92 * alphaMult, join: 'round' });
+      for (let tier = 0; tier < 3; tier++) {
+        const ly = 9 + tier * 5.2;
+        const lPts = rFrame(joints.neck, [-7.2, ly, 7.6, ly - 0.6]);
+        bd.moveTo(lPts[0], lPts[1]).lineTo(lPts[2], lPts[3]).stroke({
+          width: 1.5 * scale,
+          color: tier === 1 ? palette.outline : palette.bladeEdge,
+          alpha: 0.78 * alphaMult,
         });
       }
-
-      // Waist armor belt + side tasset plate
-      bd.ellipse(joints.hip.x, joints.hip.y, 8.5 * scale, 4.0 * scale).fill({
-        color: 0x334155,
-        alpha: 0.96 * alphaMult,
+      // Armored chest center ridge highlight
+      const rMid = rFrame(joints.neck, [1, 4, 1, 24]);
+      gl.moveTo(rMid[0], rMid[1]).lineTo(rMid[2], rMid[3]).stroke({
+        width: 1.5 * scale,
+        color: palette.outline,
+        alpha: 0.8 * alphaMult,
       });
-      gl.circle(joints.hip.x + facing * 2 * scale, joints.hip.y, 2.6 * scale).fill({
+
+      // 2-tier Japanese sode shoulder pauldrons
+      for (const shPt of [joints.shoulderL, joints.shoulderR]) {
+        bd.poly(rFrame(shPt, [-7.5, -4, 7, -5, 9, 1.5, -6, 2.5]))
+          .fill({ color: 0x334155, alpha: 0.98 * alphaMult })
+          .stroke({ width: 1.4 * scale, color: palette.outline, alpha: 0.94 * alphaMult, join: 'round' });
+        bd.poly(rFrame(shPt, [-6.5, 2.5, 8.2, 1.5, 7.2, 6.2, -5.2, 6.8]))
+          .fill({ color: 0x1e293b, alpha: 0.98 * alphaMult })
+          .stroke({ width: 1.2 * scale, color: palette.bladeEdge, alpha: 0.88 * alphaMult, join: 'round' });
+      }
+
+      // Silk waist sash (obi) + hanging side kusazuri tassets
+      bd.poly(rFrame(joints.hip, [-9, -3, 9.5, -3, 9, 3, -9, 3]))
+        .fill({ color: palette.coreShadow ?? 0x0f172a, alpha: 0.98 * alphaMult })
+        .stroke({ width: 1.4 * scale, color: palette.bladeEdge, alpha: 0.9 * alphaMult });
+      for (const tx of [-8.5, 2.5]) {
+        bd.poly(rFrame(joints.hip, [tx, 3, tx + 6.5, 3, tx + 7.5, 13, tx - 0.8, 12]))
+          .fill({ color: 0x1e293b, alpha: 0.96 * alphaMult })
+          .stroke({ width: 1.3 * scale, color: palette.outline, alpha: 0.86 * alphaMult, join: 'round' });
+      }
+      gl.circle(joints.hip.x + facing * 2 * scale, joints.hip.y, 2.8 * scale).fill({
         color: palette.bladeEdge,
         alpha: 0.95 * alphaMult,
       });
 
-      // Right forearm armored bracer
+      // Right forearm armored kote bracer with rim highlight
+      const bx2 = joints.elbowR.x + (joints.handR.x - joints.elbowR.x) * 0.78;
+      const by2 = joints.elbowR.y + (joints.handR.y - joints.elbowR.y) * 0.78;
       bd.moveTo(joints.elbowR.x, joints.elbowR.y)
-        .lineTo(
-          joints.elbowR.x + (joints.handR.x - joints.elbowR.x) * 0.72,
-          joints.elbowR.y + (joints.handR.y - joints.elbowR.y) * 0.72
-        )
-        .stroke({ width: 6.5 * scale, color: 0x334155, alpha: 0.96 * alphaMult, cap: 'round' });
+        .lineTo(bx2, by2)
+        .stroke({ width: 7.0 * scale, color: 0x1e293b, alpha: 0.97 * alphaMult, cap: 'round' });
+      gl.moveTo(joints.elbowR.x, joints.elbowR.y)
+        .lineTo(bx2, by2)
+        .stroke({ width: 2.0 * scale, color: palette.outline, alpha: 0.82 * alphaMult, cap: 'round' });
     }
 
     if (options.sonLamHero === 'moutte') {

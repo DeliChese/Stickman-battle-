@@ -272,6 +272,23 @@ export function duelOpp_updateDuelOpponent(eng: StickmanGameEngine, dt: number, 
         const totalArmor = eng.getEffectivePlayerArmor();
         const red = 100 / (100 + Math.max(0, totalArmor));
         let dmg = Math.max(4, Math.round(rawDmg * DUEL_BOT_BALANCE.damage * eng.opponentGearDamageScale * debuffScale * red));
+        let blockedTankStun = false;
+        if (eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive()) {
+          const tankFilter = eng.mscapetank.filterIncomingTankDamage(dmg, true, false, {
+            ownerX: eng.player.x,
+            ownerY: eng.player.y,
+            spawnFloatingText: (x, y, t, c, sz) => eng.vfx.spawnFloatingText(x, y, t, c, sz),
+            addShake: (a) => { eng.shakeIntensity = Math.max(eng.shakeIntensity, a); },
+          });
+          blockedTankStun = tankFilter.blockedStun;
+          dmg = tankFilter.hpDamage;
+          if (dmg <= 0) {
+            eng.player.flashTimer = 0.08;
+            eng.shakeIntensity = Math.max(eng.shakeIntensity, heavy ? 8 : 4);
+            eng.vfx.spawnImpact(eng.player.x, eng.player.y - 52, (Math.sign(kbX || 1) as 1 | -1), rival.palette, false, eng.stats.vfxScale * 0.85);
+            return;
+          }
+        }
         if (eng.characterId === 'tfuneon') {
           const swatRes = eng.tfuneon.processIncomingDamage(
             dmg,
@@ -294,13 +311,14 @@ export function duelOpp_updateDuelOpponent(eng: StickmanGameEngine, dt: number, 
         eng.reflectGearDamage(hpDmg, rival);
         eng.player.flashTimer = 0.14;
         const duelKb = eng.computePlayerEdgeAwareKnockback(eng.player, kbX, kbY);
-        const resistsCombatResolve = eng.resistsHitReaction(eng.player);
+        const resistsCombatResolve = eng.resistsHitReaction(eng.player) || blockedTankStun;
         if (!resistsCombatResolve) {
           eng.player.vx = duelKb.vx;
           eng.player.vy = Math.min(eng.player.vy, duelKb.vy);
         }
-        const resistsFlinch = eng.characterId === 'juraen' && eng.player.hp > 0 &&
-          eng.juraen.resistsChainHit(battleRandom);
+        const resistsFlinch =
+          blockedTankStun ||
+          (eng.characterId === 'juraen' && eng.player.hp > 0 && eng.juraen.resistsChainHit(battleRandom));
         if (!resistsCombatResolve && stunSec && stunSec > 0 && eng.player.hp > 0 && !resistsFlinch) {
           const stunRes = resolvePlayerStunResist(stunSec, eng.stats.stunResistPct, battleRandom);
           if (stunRes.resisted || stunRes.stunSec <= 0) {
