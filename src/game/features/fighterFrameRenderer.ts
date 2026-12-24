@@ -71,6 +71,17 @@ export function rndRt_renderFighterFrame(
       centoneHarmonicStacks: f.stance === 'centone' && f.isPlayer ? eng.centone.harmonicStacks : 0,
       centoneOverdriveActive: f.stance === 'centone' && f.isPlayer && eng.centone.isOverdriveActive(),
       centoneAimAngle: f.stance === 'centone' && f.isPlayer ? eng.centone.aimAngle : undefined,
+      msCapetankTankActive:
+        f.stance === 'mscapetank' &&
+        (f.isPlayer
+          ? eng.mscapetank.isTankModeActive()
+          : (eng.liveAlly?.fighter === f && eng.liveAlly.tankModeTimer > 0) ||
+            (eng.opponentLiveAlly?.fighter === f && eng.opponentLiveAlly.tankModeTimer > 0) ||
+            f.state === 'mscapetankCannon' ||
+            f.state === 'mscapetankTransformQ'),
+      msCapetankShieldCharge: f.stance === 'mscapetank' && f.isPlayer ? eng.mscapetank.shieldChargeStacks : 0,
+      pileraPylonActive: f.stance === 'pilera' && f.isPlayer && eng.pilera.pylon.active,
+      lortenchaFieldActive: f.stance === 'lortencha' && f.isPlayer && eng.lortencha.field.active,
       fighterState: renderState,
       isStealthed: eng.isDenraiStealthed(f),
       isPoisoned: f.poisonTimer > 0,

@@ -496,6 +496,20 @@ export function PostMatchModals({
                 </div>
               )}
 
+              {ev.pileraReward && (
+                <div
+                  className="cmp-unlock-banner font-display"
+                  style={{
+                    borderColor: 'rgba(16, 185, 129, 0.78)',
+                    background: 'rgba(6, 78, 59, 0.45)',
+                    color: '#a7f3d0',
+                  }}
+                >
+                  <Sparkles size={16} color="#34d399" />
+                  <span>{ev.pileraReward.labelVi}</span>
+                </div>
+              )}
+
               {mr && !ev.duplicateMessageVi && mr.kind === 'FULL_HERO' && mr.heroName && (
                 <div className="cmp-unlock-banner font-display">
                   <Sparkles size={16} color="#fde047" />

@@ -312,6 +312,19 @@ export function computeTeamCombatPower(
     const lDef = CHARACTER_DEFINITIONS[leaderId];
     const rDef = CHARACTER_DEFINITIONS[reserve.heroId];
     if (lDef && rDef) {
+      const hasSupport = lDef.role === 'support' || rDef.role === 'support';
+      if (hasSupport && lDef.role !== rDef.role) {
+        synergyTags.push('Trợ Thủ + Chủ Lực');
+      }
+      if (leaderId === 'mscapetank' || reserve.heroId === 'mscapetank') {
+        synergyTags.push('Hộ Vệ Xe Tăng');
+      }
+      if (leaderId === 'lortencha' || reserve.heroId === 'lortencha') {
+        synergyTags.push('Tăng Nhịp Q');
+      }
+      if (leaderId === 'pilera' || reserve.heroId === 'pilera') {
+        synergyTags.push('Trụ Hồi Phục');
+      }
       if (lDef.stats.damageType !== rDef.stats.damageType) {
         synergyTags.push('Song Hệ VL + Phép');
       }
@@ -324,7 +337,7 @@ export function computeTeamCombatPower(
         synergyTags.push('Công + Thủ');
       }
       const isRanged = (d: typeof lDef) =>
-        d.role === 'marksman' || d.role === 'mage' || d.role === 'summoner';
+        d.role === 'marksman' || d.role === 'mage' || d.role === 'summoner' || d.role === 'support';
       const isMelee = (d: typeof lDef) =>
         d.role === 'assassin' || d.role === 'fighter' || d.role === 'hybrid';
       if ((isMelee(lDef) && isRanged(rDef)) || (isMelee(rDef) && isRanged(lDef))) {

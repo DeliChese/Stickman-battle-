@@ -40,11 +40,15 @@ export const HERO_FACTION_BY_ID: Record<CharacterId, HeroFactionId> = {
   tfuneon: 'vanguard_mech',
   veldris: 'vanguard_mech',
   centone: 'vanguard_mech',
+  mscapetank: 'vanguard_mech',
   // Sơn Lâm
   futugo: 'son_lam',
   aodawa: 'son_lam',
   moutte: 'son_lam',
   achiko: 'son_lam',
+  // Trợ Thủ Thánh Quang & Đèn Hồn
+  pilera: 'arcane_spire',
+  lortencha: 'arcane_spire',
 };
 
 export type StorySpeakerKind = 'hero' | 'narrator' | 'boss' | 'elite' | 'eclipse';

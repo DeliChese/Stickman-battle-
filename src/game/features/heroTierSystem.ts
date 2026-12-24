@@ -195,7 +195,18 @@ export const HERO_DIRECT_BUY_PRICES: Partial<Record<HeroTier, number>> = {
   S: 12750,
 };
 
-export function getHeroDirectBuyPrice(tier: HeroTier): number | null {
+export function isHeroDirectBuyAllowed(
+  hero: Pick<CharacterDefinition, 'tier' | 'directBuyDisabled'> | null | undefined
+): boolean {
+  if (!hero || hero.directBuyDisabled) return false;
+  return HERO_DIRECT_BUY_PRICES[hero.tier] !== undefined;
+}
+
+export function getHeroDirectBuyPrice(
+  tier: HeroTier,
+  hero?: Pick<CharacterDefinition, 'directBuyDisabled'> | null
+): number | null {
+  if (hero?.directBuyDisabled) return null;
   return HERO_DIRECT_BUY_PRICES[tier] ?? null;
 }
 

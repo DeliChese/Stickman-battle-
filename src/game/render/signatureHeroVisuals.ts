@@ -1,8 +1,9 @@
 import { Graphics } from 'pixi.js';
 import type { CharacterId, FighterPalette, FighterState, SkeletonJoints } from '../types';
 import { signatureTiming } from '../rig/signaturePose';
+import { renderSupportHeroVisuals, type SupportHeroVisualOptions } from './supportHeroVisuals';
 
-export interface SignatureHeroVisualOptions {
+export interface SignatureHeroVisualOptions extends SupportHeroVisualOptions {
   weaponHero?: CharacterId;
   attackProgress?: number;
   boeshokoCharged?: boolean;
@@ -23,6 +24,10 @@ export function renderSignatureHeroVisuals(
   clock: number,
   opts: SignatureHeroVisualOptions
 ): void {
+  if (opts.weaponHero === 'pilera' || opts.weaponHero === 'mscapetank' || opts.weaponHero === 'lortencha') {
+    renderSupportHeroVisuals(gl, bd, joints, facing, palette, scale, alphaMult, clock, opts);
+    return;
+  }
   if (opts.weaponHero !== 'centone' && opts.weaponHero !== 'boeshoko') return;
 
   const motion = opts.fighterState ? signatureTiming(opts.fighterState, opts.attackProgress ?? 0) : undefined;

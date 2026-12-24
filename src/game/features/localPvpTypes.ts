@@ -4,6 +4,7 @@ import { HeroLoadout } from './gearTypes';
 import type { CircuitNodeId } from './heroCircuitGrid';
 
 export type PvpSlot = 'p1' | 'p2';
+export type PvpTeamMode = '1v1' | '2v2';
 export const PVP_SLOT_COLORS = { p1: '#67e8f9', p2: '#fda4af' } as const;
 export type PvpRoomPhase = 'waiting' | 'draft' | 'reveal' | 'playing';
 export type PvpTransportKind = 'ws' | 'broadcast' | 'disconnected';
@@ -15,6 +16,7 @@ export interface PvpOpenRoomInfo {
   hostName: string;
   arenaTheme: ArenaThemeId;
   bestOf: 1 | 3 | 5;
+  teamMode?: PvpTeamMode;
   createdAt: number;
 }
 
@@ -29,11 +31,13 @@ export interface PvpRoomView {
   phase: PvpRoomPhase;
   arenaTheme: ArenaThemeId;
   bestOf: 1 | 3 | 5;
+  teamMode?: PvpTeamMode;
   draftSecondsLeft: number;
   mySlot: PvpSlot;
   me: {
     name: string;
     heroId: CharacterId;
+    partnerHeroId?: CharacterId | null;
     locked: boolean;
     connected: boolean;
   } | null;
@@ -41,6 +45,8 @@ export interface PvpRoomView {
     name: string;
     /** Strictly NULL during 'waiting' and 'draft' (Server-Enforced Blind Pick!) */
     heroId: CharacterId | null;
+    /** Strictly NULL during 'waiting' and 'draft' (Server-Enforced Blind Pick!) */
+    partnerHeroId?: CharacterId | null;
     hasPicked: boolean;
     locked: boolean;
     connected: boolean;
@@ -52,15 +58,18 @@ export interface PvpMatchStartPayload {
   roomId: string;
   arenaTheme: ArenaThemeId;
   bestOf: 1 | 3 | 5;
+  teamMode?: PvpTeamMode;
   mySlot: PvpSlot;
   p1: {
     name: string;
     heroId: CharacterId;
+    partnerHeroId?: CharacterId | null;
     loadout: PvpLoadout | null;
   };
   p2: {
     name: string;
     heroId: CharacterId;
+    partnerHeroId?: CharacterId | null;
     loadout: PvpLoadout | null;
   };
 }

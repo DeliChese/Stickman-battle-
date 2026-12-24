@@ -569,7 +569,11 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
       playerStormDomeActive: eng.characterId === 'aether' && eng.aetherStormTimer > 0,
       playerDodging: eng.player.state === 'dodge',
       interceptProjectile: (from, to, damage) =>
-        eng.stopSonLamShot({ from, to }, damage) || eng.sonLam.strikeSpirits(from, to, 29, damage),
+        eng.stopSonLamShot({ from, to }, damage) ||
+        eng.sonLam.strikeSpirits(from, to, 29, damage) ||
+        eng.mscapetank.tryBlockEnemyProjectile(to.x, to.y, eng.stats.heroLevel, (n) => {
+          eng.energy = Math.min(eng.maxEnergy, eng.energy + n * eng.stats.energyGainMult);
+        }),
       groundY: eng.arena.groundY,
       arenaLeft: eng.arena.arenaLeft,
       arenaRight: eng.arena.arenaRight,

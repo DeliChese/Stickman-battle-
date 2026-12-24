@@ -1,0 +1,325 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { CHARACTER_DEFINITIONS, CHARACTER_LIST, HERO_ROLE_FILTERS } from '../src/game/classes.ts';
+import {
+  getHeroDirectBuyPrice,
+  getHeroEffectivePullRatePct,
+  isHeroDirectBuyAllowed,
+} from '../src/game/features/heroTierSystem.ts';
+import { buyHeroDirectInEconomy } from '../src/game/features/progressionEconomyService.ts';
+import { computeHeroStatsWithLoadout } from '../src/game/features/gearEngine.ts';
+import { CIRCUIT_NODES, canUnlockCircuitNode } from '../src/game/features/heroCircuitGrid.ts';
+import {
+  SUPPORT_BOSS_MARK_SCALE,
+  SUPPORT_BOSS_SLOW_PCT,
+  SUPPORT_SHIELD_CAP_RATIO,
+  clampSupportWeakenMultipliers,
+  computeCappedSupportShieldGrant,
+  computeScaledEnergyTransfer,
+  computeScaledSupportHeal,
+  resolveGuardianDamageRedirect,
+} from '../src/game/heroes/supportTeamBus.ts';
+import { MSCAPETANK_CONFIG, MsCapetankController } from '../src/game/heroes/mscapetank.ts';
+import { LORTENCHA_CONFIG, LortenchaController } from '../src/game/heroes/lortencha.ts';
+import { PILERA_CONFIG, PileraController } from '../src/game/heroes/pilera.ts';
+import { decideMasterAllyIntent } from '../src/game/features/liveAllyAi.ts';
+import {
+  applyPileraExpansionStageRewardToState,
+  resolvePileraExpansionStageReward,
+} from '../src/game/features/rewardSystem.ts';
+import { computeTeamCombatPower } from '../src/game/features/partyPresets.ts';
+
+test('Support role filter and Pilera, MS-Capetank, Lortencha economy rules hold strictly', () => {
+  assert.ok(
+    HERO_ROLE_FILTERS.some((f) => f.id === 'support' && f.label === 'Trợ Thủ'),
+    'HERO_ROLE_FILTERS must expose Support (Trợ Thủ)'
+  );
+
+  for (const id of ['pilera', 'mscapetank', 'lortencha']) {
+    const hero = CHARACTER_DEFINITIONS[id];
+    assert.ok(hero, `Missing support hero ${id}`);
+    assert.equal(hero.role, 'support');
+    assert.equal(hero.roleLabelVi, 'Trợ Thủ');
+    assert.equal(hero.directBuyDisabled, true);
+    assert.equal(isHeroDirectBuyAllowed(hero.tier, hero), false);
+    assert.equal(getHeroDirectBuyPrice(hero.tier, hero), null);
+    assert.ok((hero.gachaWeight ?? 1) < 0.5, `${id} should have low relative gacha weight`);
+
+    const bag = {
+      souls: 999_999,
+      emeralds: 500,
+      heroLevels: { kazetsu: 1 },
+      heroCopies: { kazetsu: 1 },
+      heroShards: {},
+    };
+    const buyResult = buyHeroDirectInEconomy(bag, id);
+    assert.equal(buyResult, false, `Direct buy must be blocked for ${id}`);
+  }
+
+  // Low-weight supports must pull at strictly lower rate than normal-weight heroes of the same tier
+  assert.ok(
+    getHeroEffectivePullRatePct(CHARACTER_LIST, 'pilera', 'hero') <
+      getHeroEffectivePullRatePct(CHARACTER_LIST, 'veldris', 'hero')
+  );
+  assert.ok(
+    getHeroEffectivePullRatePct(CHARACTER_LIST, 'lortencha', 'hero') <
+      getHeroEffectivePullRatePct(CHARACTER_LIST, 'veldris', 'hero')
+  );
+  assert.ok(
+    getHeroEffectivePullRatePct(CHARACTER_LIST, 'mscapetank', 'hero') <
+      getHeroEffectivePullRatePct(CHARACTER_LIST, 'chronos', 'hero')
+  );
+  assert.equal(CHARACTER_DEFINITIONS.mscapetank.hasRevealCinematic, true);
+});
+
+test('Support Specialization Grid nodes (s_1, s_2a, s_2b) unlock and propagate support stat modifiers', () => {
+  const s1 = CIRCUIT_NODES.find((n) => n.id === 's_1');
+  const s2a = CIRCUIT_NODES.find((n) => n.id === 's_2a');
+  const s2b = CIRCUIT_NODES.find((n) => n.id === 's_2b');
+  assert.ok(s1 && s2a && s2b, 'Support tactical nodes must exist in CIRCUIT_NODES');
+  assert.equal(s1.axis, 'support_oath');
+  assert.equal(s1.tactical, true);
+
+  assert.equal(canUnlockCircuitNode(null, 's_1', 100, 100, 100_000).allowed, true);
+  assert.equal(canUnlockCircuitNode(null, 's_2a', 100, 100, 100_000).allowed, false);
+  assert.equal(
+    canUnlockCircuitNode({ unlockedNodes: ['s_1'], resetCount: 0 }, 's_2a', 100, 100, 100_000).allowed,
+    true
+  );
+
+  const baseStats = computeHeroStatsWithLoadout('pilera', null, 1, null);
+  const specStats = computeHeroStatsWithLoadout('pilera', null, 1, {
+    unlockedNodes: ['s_1', 's_2a', 's_2b'],
+    resetCount: 0,
+  });
+
+  assert.ok(specStats.allyHealPowerPct > baseStats.allyHealPowerPct);
+  assert.ok(specStats.allyShieldPowerPct > baseStats.allyShieldPowerPct);
+  assert.ok(specStats.auraRadiusPct > baseStats.auraRadiusPct);
+  assert.ok(specStats.energySharePct > baseStats.energySharePct);
+  assert.ok(specStats.guardianMitigationPct > baseStats.guardianMitigationPct);
+});
+
+test('Support team math enforces 35% shield cap, weaken caps, Boss 25% slow & 0.7 mark scale, and Tank Mode redirection', () => {
+  assert.equal(SUPPORT_SHIELD_CAP_RATIO, 0.35);
+  assert.equal(SUPPORT_BOSS_SLOW_PCT, 0.25);
+  assert.equal(SUPPORT_BOSS_MARK_SCALE, 0.7);
+
+  // Shield grant never exceeds 35% Max HP
+  const shieldGrant = computeCappedSupportShieldGrant(60, 200, 100, 0.2);
+  assert.equal(shieldGrant.nextShield, 70);
+  assert.equal(shieldGrant.added, 10);
+
+  // Heal and energy share scale cleanly
+  assert.ok(computeScaledSupportHeal(20, 0.25) === 25);
+  assert.ok(computeScaledEnergyTransfer(16, 0.25) === 20);
+
+  // Weaken multipliers are capped safely
+  const clamped = clampSupportWeakenMultipliers(0.4, 0.4);
+  assert.ok(clamped.atkMult >= 0.75);
+  assert.ok(clamped.defMult >= 0.75);
+
+  // MS-Capetank Q Tank Mode bonuses & damage redirection
+  const tank = new MsCapetankController();
+  assert.equal(tank.isTankModeActive(), false);
+  assert.equal(tank.getTankBonusArmor(), 0);
+  const dummyCb = {
+    ownerX: 500,
+    ownerY: 560,
+    ownerFacing: 1,
+    heroLevel: 5,
+    baseAtk: 35,
+    damageMult: 1.06,
+    enemies: [],
+    allies: [{ id: 'lead', x: 540, y: 560, hp: 180, maxHp: 220, shield: 0, alive: true }],
+    dealExplosionDamage: () => {},
+    shieldAlly: () => {},
+    addOwnerEnergy: () => {},
+    spawnAuraRing: () => {},
+    spawnFloatingText: () => {},
+    addShake: () => {},
+  };
+  tank.activateTankModeQ(dummyCb);
+  assert.equal(tank.isTankModeActive(), true);
+  assert.equal(tank.tankModeTimer, MSCAPETANK_CONFIG.tankDurationLv5);
+  assert.equal(tank.getTankBonusArmor(), MSCAPETANK_CONFIG.tankBonusArmor);
+  assert.equal(tank.getTankBonusMagicArmor(), MSCAPETANK_CONFIG.tankBonusMagicArmor);
+
+  const redirected = resolveGuardianDamageRedirect(
+    100,
+    tank.isTankModeActive(),
+    MSCAPETANK_CONFIG.tankGuardianRedirectRatio,
+    tank.getGuardianMitigationPct(5)
+  );
+  assert.equal(redirected.allyDamage, 65);
+  assert.ok(redirected.tankRedirectedDamage > 0 && redirected.tankRedirectedDamage < 35);
+
+  // Pilera & Lortencha controllers reset and respect Boss invariants
+  const pilera = new PileraController();
+  assert.equal(PILERA_CONFIG.pylonBaseDuration, 8.5);
+  pilera.reset();
+  const lortencha = new LortenchaController();
+  assert.equal(LORTENCHA_CONFIG.lanternCount, 5);
+  assert.equal(LORTENCHA_CONFIG.markMaxStacks, 3);
+  lortencha.reset();
+});
+
+test('Master-playstyle Live AI Ally dodges red telegraphs, deflects gold telegraphs, and coordinates Support skills', () => {
+  const dodge = decideMasterAllyIntent({
+    heroId: 'pilera',
+    role: 'support',
+    stance: 'follow',
+    allyX: 400,
+    allyHpRatio: 0.9,
+    allyEnergy: 50,
+    skillECooldown: 0,
+    skillQCooldown: 0,
+    attackCooldown: 0,
+    dodgeCooldown: 0,
+    tankModeActive: false,
+    leadX: 500,
+    leadHpRatio: 0.85,
+    leadEnergy: 50,
+    leadDebuffed: false,
+    nearestEnemyDist: 160,
+    enemyNearLeadDist: 160,
+    incomingTelegraph: 'unblockable',
+    incomingTelegraphTimeLeft: 0.25,
+  });
+  assert.equal(dodge.action, 'dodge');
+
+  const deflect = decideMasterAllyIntent({
+    heroId: 'mscapetank',
+    role: 'support',
+    stance: 'peel',
+    allyX: 480,
+    allyHpRatio: 0.9,
+    allyEnergy: 50,
+    skillECooldown: 0,
+    skillQCooldown: 0,
+    attackCooldown: 0,
+    dodgeCooldown: 0,
+    tankModeActive: false,
+    leadX: 420,
+    leadHpRatio: 0.9,
+    leadEnergy: 50,
+    leadDebuffed: false,
+    nearestEnemyDist: 120,
+    enemyNearLeadDist: 140,
+    incomingTelegraph: 'parryable',
+    incomingTelegraphTimeLeft: 0.2,
+  });
+  assert.equal(deflect.action, 'deflect');
+
+  const pileraUlt = decideMasterAllyIntent({
+    heroId: 'pilera',
+    role: 'support',
+    stance: 'follow',
+    allyX: 380,
+    allyHpRatio: 0.9,
+    allyEnergy: 100,
+    skillECooldown: 0,
+    skillQCooldown: 0,
+    attackCooldown: 0,
+    dodgeCooldown: 0,
+    tankModeActive: false,
+    leadX: 460,
+    leadHpRatio: 0.42,
+    leadEnergy: 40,
+    leadDebuffed: false,
+    nearestEnemyDist: 260,
+    enemyNearLeadDist: 220,
+    incomingTelegraph: 'none',
+    incomingTelegraphTimeLeft: 0,
+  });
+  assert.equal(pileraUlt.action, 'support_q');
+
+  const tankTransform = decideMasterAllyIntent({
+    heroId: 'mscapetank',
+    role: 'support',
+    stance: 'peel',
+    allyX: 460,
+    allyHpRatio: 0.95,
+    allyEnergy: 100,
+    skillECooldown: 0,
+    skillQCooldown: 0,
+    attackCooldown: 0,
+    dodgeCooldown: 0,
+    tankModeActive: false,
+    leadX: 420,
+    leadHpRatio: 0.72,
+    leadEnergy: 50,
+    leadDebuffed: false,
+    nearestEnemyDist: 180,
+    enemyNearLeadDist: 180,
+    incomingTelegraph: 'none',
+    incomingTelegraphTimeLeft: 0,
+  });
+  assert.equal(tankTransform.action, 'support_q');
+
+  const lortenchaBoost = decideMasterAllyIntent({
+    heroId: 'lortencha',
+    role: 'support',
+    stance: 'follow',
+    allyX: 360,
+    allyHpRatio: 0.95,
+    allyEnergy: 45,
+    skillECooldown: 0,
+    skillQCooldown: 0,
+    attackCooldown: 0,
+    dodgeCooldown: 0,
+    tankModeActive: false,
+    leadX: 460,
+    leadHpRatio: 0.9,
+    leadEnergy: 55,
+    leadDebuffed: false,
+    nearestEnemyDist: 300,
+    enemyNearLeadDist: 240,
+    incomingTelegraph: 'none',
+    incomingTelegraphTimeLeft: 0,
+  });
+  assert.equal(lortenchaBoost.action, 'support_e');
+});
+
+test('Map 6-8 High Stage Rewards deterministically unlock Pilera on Boss first-clear and grant shards on milestones/repeats', () => {
+  const unownedState = {
+    souls: 1000,
+    heroLevels: { kazetsu: 1 },
+    heroCopies: { kazetsu: 1 },
+    heroShards: {},
+  };
+
+  // First clear of Map 6 Stage 20 Boss -> unlocks Pilera
+  const firstClearReward = resolvePileraExpansionStageReward(20, 'NORMAL', true, unownedState);
+  assert.ok(firstClearReward);
+  assert.equal(firstClearReward.unlocked, true);
+  assert.equal(firstClearReward.shards, 0);
+  applyPileraExpansionStageRewardToState(unownedState, firstClearReward);
+  assert.equal(unownedState.heroLevels.pilera, 1);
+  assert.equal(unownedState.heroCopies.pilera, 0);
+
+  // First clear of Map 7 Stage 20 Boss when Pilera is already owned -> converts to +30 shards + 2500 Gold
+  const dupReward = resolvePileraExpansionStageReward(20, 'NORMAL', true, unownedState);
+  assert.ok(dupReward);
+  assert.equal(dupReward.unlocked, false);
+  assert.equal(dupReward.shards, 30);
+  assert.equal(dupReward.bonusSouls, 2500);
+  applyPileraExpansionStageRewardToState(unownedState, dupReward);
+  assert.equal(unownedState.heroShards.pilera, 30);
+  assert.equal(unownedState.souls, 3500);
+
+  // Hardcore Stage 10 milestone -> +8 Pilera shards
+  const hcMid = resolvePileraExpansionStageReward(10, 'HARDCORE', false, unownedState);
+  assert.ok(hcMid);
+  assert.equal(hcMid.shards, 8);
+
+  // Repeat Stage 20 Hardcore -> +15 Pilera shards; Normal -> +6 Pilera shards
+  assert.equal(resolvePileraExpansionStageReward(20, 'HARDCORE', false, unownedState)?.shards, 15);
+  assert.equal(resolvePileraExpansionStageReward(20, 'NORMAL', false, unownedState)?.shards, 6);
+
+  // Party synergy tags highlight Support pairings
+  const synergy = computeTeamCombatPower('ronin', 'mscapetank', {}, { ronin: 3, mscapetank: 2 }, {});
+  assert.ok(synergy.synergyTags.includes('Trợ Thủ + Chủ Lực'));
+  assert.ok(synergy.synergyTags.includes('Hộ Vệ Xe Tăng'));
+});

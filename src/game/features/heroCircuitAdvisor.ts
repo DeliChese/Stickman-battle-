@@ -34,6 +34,7 @@ export interface HeroCircuitProfile {
   parryAffinity: number;
   frontlineNeed: number;
   hpCostTolerance: number;
+  supportAffinity?: number;
   thirdStyleTitle: 'Khai Thác Chiêu Thức' | 'Cơ Động & Nhịp Đánh';
   kitNoteVi: string;
 }
@@ -427,6 +428,53 @@ export const HERO_CIRCUIT_PROFILES: Record<CharacterId, HeroCircuitProfile> = {
     hpCostTolerance: 0.25,
     thirdStyleTitle: 'Khai Thác Chiêu Thức',
     kitNoteVi: 'Trọng lực song hệ với Q rất dài (22s) — cực cần CDR, hồi NL/tích NL và xuyên song giáp.',
+  },
+
+  // ── SUPPORTS (Trợ Thủ) ──
+  pilera: {
+    damageType: 'magic',
+    skillWeight: 0.72,
+    autoAttackWeight: 0.28,
+    critAffinity: 0.42,
+    energyNeed: 0.92,
+    cdrNeed: 0.96,
+    mobilityNeed: 0.54,
+    parryAffinity: 0.35,
+    frontlineNeed: 0.68,
+    hpCostTolerance: 0.22,
+    supportAffinity: 1.0,
+    thirdStyleTitle: 'Khai Thác Chiêu Thức',
+    kitNoteVi: 'Trợ Thủ Thánh Trụ hồi máu & lá chắn bền bỉ — ưu tiên CDR, hồi NL, khiên và nhánh Hộ Mệnh.',
+  },
+  mscapetank: {
+    damageType: 'physical',
+    skillWeight: 0.62,
+    autoAttackWeight: 0.38,
+    critAffinity: 0.58,
+    energyNeed: 0.94,
+    cdrNeed: 0.88,
+    mobilityNeed: 0.44,
+    parryAffinity: 0.8,
+    frontlineNeed: 0.98,
+    hpCostTolerance: 0.38,
+    supportAffinity: 1.0,
+    thirdStyleTitle: 'Khai Thác Chiêu Thức',
+    kitNoteVi: 'Trợ Thủ biến hình Xe Tăng [Q] gánh 35% sát thương đồng đội — ưu tiên giáp, chống sốc, tích NL nhanh và Hộ Mệnh.',
+  },
+  lortencha: {
+    damageType: 'magic',
+    skillWeight: 0.74,
+    autoAttackWeight: 0.26,
+    critAffinity: 0.5,
+    energyNeed: 0.96,
+    cdrNeed: 0.98,
+    mobilityNeed: 0.64,
+    parryAffinity: 0.3,
+    frontlineNeed: 0.52,
+    hpCostTolerance: 0.22,
+    supportAffinity: 1.0,
+    thirdStyleTitle: 'Khai Thác Chiêu Thức',
+    kitNoteVi: 'Quân sư Đèn Hồn truyền năng lượng Q & tăng tốc đồng đội — ưu tiên CDR, hồi NL, xuyên GP và Nhịp Điệu Đồng Minh.',
   },
 };
 
@@ -921,6 +969,7 @@ function scoreTacticalSubset(
   styleId: CircuitAdvisorStyleId
 ): number {
   let score = 0;
+  const sup = profile.supportAffinity ?? 0;
   for (const id of subset) {
     if (id === 'p_1') score += styleId === 'max_dps' ? 14 : styleId === 'skill_tempo' ? 12 : 9;
     else if (id === 'p_2a') score += styleId === 'max_dps' ? 22 : 12;
@@ -931,6 +980,9 @@ function scoreTacticalSubset(
     else if (id === 'c_1') score += (styleId === 'skill_tempo' ? 15 : 8) + profile.parryAffinity * 5;
     else if (id === 'c_2a') score += (styleId === 'skill_tempo' ? 23 : 9) + profile.cdrNeed * 6;
     else if (id === 'c_2b') score += (styleId === 'balanced' ? 17 : styleId === 'max_dps' ? 14 : 11) + profile.parryAffinity * 10;
+    else if (id === 's_1') score += 6 + sup * 26;
+    else if (id === 's_2a') score += 4 + sup * (styleId === 'balanced' ? 32 : 24) + profile.frontlineNeed * sup * 6;
+    else if (id === 's_2b') score += 4 + sup * (styleId === 'skill_tempo' ? 34 : 24) + profile.energyNeed * sup * 6;
   }
   return score;
 }
@@ -965,11 +1017,13 @@ function solveTacticalNodes(
 
   const best = validSubsets[0]?.nodes ?? [];
   const axisOrder: CircuitNodeDefinition['axis'][] =
-    styleId === 'max_dps'
-      ? ['hunt', 'counter', 'adapt']
+    (profile.supportAffinity ?? 0) > 0.5
+      ? ['support_oath', 'adapt', 'counter', 'hunt']
+      : styleId === 'max_dps'
+      ? ['hunt', 'counter', 'adapt', 'support_oath']
       : styleId === 'balanced'
-      ? ['adapt', 'counter', 'hunt']
-      : ['counter', 'hunt', 'adapt'];
+      ? ['adapt', 'support_oath', 'counter', 'hunt']
+      : ['counter', 'hunt', 'support_oath', 'adapt'];
   return orderNodesTopologically(best, axisOrder);
 }
 

@@ -230,6 +230,7 @@ class PvpRoomHub {
           hostName: room.p1.name,
           arenaTheme: room.arenaTheme,
           bestOf: room.bestOf,
+          teamMode: room.teamMode || '1v1',
           createdAt: room.createdAt,
         });
       }
@@ -255,12 +256,14 @@ class PvpRoomHub {
         phase: room.phase,
         arenaTheme: room.arenaTheme,
         bestOf: room.bestOf,
+        teamMode: room.teamMode || '1v1',
         draftSecondsLeft: room.draftSecondsLeft,
         mySlot: viewerSlot,
         me: me
           ? {
               name: me.name,
               heroId: me.heroId,
+              partnerHeroId: me.partnerHeroId ?? null,
               locked: me.locked,
               connected: true,
             }
@@ -268,8 +271,9 @@ class PvpRoomHub {
         opponent: opp
           ? {
               name: opp.name,
-              // STRICT BLIND PICK: NEVER leak opponent's heroId until BOTH players lock in!
+              // STRICT BLIND PICK: NEVER leak opponent's heroId or partnerHeroId until BOTH players lock in!
               heroId: revealOpponentHero ? opp.heroId : null,
+              partnerHeroId: revealOpponentHero ? opp.partnerHeroId ?? null : null,
               hasPicked: Boolean(opp.heroId),
               locked: opp.locked,
               connected: true,
@@ -349,14 +353,17 @@ class PvpRoomHub {
         roomId: room.id,
         arenaTheme: room.arenaTheme,
         bestOf: room.bestOf,
+        teamMode: room.teamMode || '1v1',
         p1: {
           name: room.p1.name,
           heroId: room.p1.heroId,
+          partnerHeroId: room.teamMode === '2v2' ? room.p1.partnerHeroId || 'pilera' : null,
           loadout: room.p1.loadout ?? null,
         },
         p2: {
           name: room.p2.name,
           heroId: room.p2.heroId,
+          partnerHeroId: room.teamMode === '2v2' ? room.p2.partnerHeroId || 'lortencha' : null,
           loadout: room.p2.loadout ?? null,
         },
       };
@@ -429,11 +436,13 @@ class PvpRoomHub {
         const playerName = sanitizeName(msg.playerName, 'Player 1');
         const arenaTheme = msg.arenaTheme || 'crimson_moon';
         const bestOf = [1, 3, 5].includes(msg.bestOf) ? msg.bestOf : 3;
+        const teamMode = msg.teamMode === '2v2' ? '2v2' : '1v1';
         const room = {
           id: roomId,
           phase: 'waiting',
           arenaTheme,
           bestOf,
+          teamMode,
           draftSecondsLeft: DRAFT_SECONDS,
           draftTimer: null,
           revealTimer: null,
@@ -443,6 +452,7 @@ class PvpRoomHub {
             client,
             name: playerName,
             heroId: msg.heroId || 'ronin',
+            partnerHeroId: typeof msg.partnerHeroId === 'string' ? msg.partnerHeroId : 'pilera',
             loadout: msg.loadout ?? null,
             locked: false,
           },
@@ -475,6 +485,7 @@ class PvpRoomHub {
           client,
           name: playerName,
           heroId: msg.heroId || 'denrai',
+          partnerHeroId: typeof msg.partnerHeroId === 'string' ? msg.partnerHeroId : 'lortencha',
           loadout: msg.loadout ?? null,
           locked: false,
         };
@@ -498,6 +509,7 @@ class PvpRoomHub {
         if (!room || room.phase === 'playing') return;
         if (msg.arenaTheme) room.arenaTheme = msg.arenaTheme;
         if ([1, 3, 5].includes(msg.bestOf)) room.bestOf = msg.bestOf;
+        if (msg.teamMode === '1v1' || msg.teamMode === '2v2') room.teamMode = msg.teamMode;
         this._broadcastRoom(room);
         return;
       }
@@ -510,6 +522,9 @@ class PvpRoomHub {
         if (!player || player.locked) return;
         if (typeof msg.heroId === 'string') {
           player.heroId = msg.heroId;
+        }
+        if (typeof msg.partnerHeroId === 'string' || msg.partnerHeroId === null) {
+          player.partnerHeroId = msg.partnerHeroId;
         }
         if (msg.loadout !== undefined) {
           player.loadout = msg.loadout;
@@ -527,6 +542,9 @@ class PvpRoomHub {
         if (!player) return;
         if (typeof msg.heroId === 'string') {
           player.heroId = msg.heroId;
+        }
+        if (typeof msg.partnerHeroId === 'string' || msg.partnerHeroId === null) {
+          player.partnerHeroId = msg.partnerHeroId;
         }
         if (msg.loadout !== undefined) {
           player.loadout = msg.loadout;
@@ -564,14 +582,17 @@ class PvpRoomHub {
           roomId: room.id,
           arenaTheme: room.arenaTheme,
           bestOf: room.bestOf,
+          teamMode: room.teamMode || '1v1',
           p1: {
             name: room.p1.name,
             heroId: room.p1.heroId,
+            partnerHeroId: room.teamMode === '2v2' ? room.p1.partnerHeroId || 'pilera' : null,
             loadout: room.p1.loadout ?? null,
           },
           p2: {
             name: room.p2.name,
             heroId: room.p2.heroId,
+            partnerHeroId: room.teamMode === '2v2' ? room.p2.partnerHeroId || 'lortencha' : null,
             loadout: room.p2.loadout ?? null,
           },
         };

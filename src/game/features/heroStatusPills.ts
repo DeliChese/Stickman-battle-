@@ -166,6 +166,15 @@ export interface HeroStatusPillSource {
   takiiroQActive?: boolean;
   takiiroQRemaining?: number;
   takiiroQShield?: number;
+  // Support Heroes: Pilera, MS-Capetank, Lortencha
+  pileraPylonRemaining?: number;
+  pileraObeliskRemaining?: number;
+  mscapetankTankRemaining?: number;
+  mscapetankWallRemaining?: number;
+  mscapetankShieldCharges?: number;
+  lortenchaLanternRemaining?: number;
+  lortenchaMarkedCount?: number;
+  supportHasteRemaining?: number;
 }
 
 /**
@@ -1308,6 +1317,129 @@ export function buildHeroStatusPills(s: HeroStatusPillSource): HeroStatusPill[] 
       }
       break;
     }
+
+    case 'pilera': {
+      if ((s.pileraPylonRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'pilera.pylon',
+          characterId: 'pilera',
+          kind: 'timer',
+          label: 'TRỤ HỘ MỆNH [E]',
+          value: `(${s.pileraPylonRemaining}s)`,
+          detail: '· HỒI MÁU & KHIÊN ĐỒNG ĐỘI',
+          tone: 'buff',
+          cssClass: 'empowered',
+          icon: 'sparkle',
+          priority: 211,
+        });
+      }
+      if ((s.pileraObeliskRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'pilera.obelisk',
+          characterId: 'pilera',
+          kind: 'timer',
+          label: 'ĐÀI THÁNH TƯỢNG [Q]',
+          value: `(${s.pileraObeliskRemaining}s)`,
+          detail: '· THANH TẨY & BẢO HỘ',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'shield',
+          priority: 210,
+        });
+      }
+      break;
+    }
+
+    case 'mscapetank': {
+      if ((s.mscapetankTankRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'mscapetank.tank',
+          characterId: 'mscapetank',
+          kind: 'timer',
+          label: 'DẠNG XE TĂNG [Q]',
+          value: `(${s.mscapetankTankRemaining}s)`,
+          detail: '· GÁNH 35% ST ĐỒNG ĐỘI · PHÁO NỔ',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'shield',
+          priority: 210,
+        });
+      }
+      if ((s.mscapetankWallRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'mscapetank.wall',
+          characterId: 'mscapetank',
+          kind: 'timer',
+          label: 'KHIÊN LỤC GIÁC [E]',
+          value: `(${s.mscapetankWallRemaining}s)`,
+          detail: '· CHẶN ĐẠN',
+          tone: 'buff',
+          cssClass: 'empowered',
+          icon: 'shield',
+          priority: 211,
+        });
+      }
+      if ((s.mscapetankShieldCharges ?? 0) > 0) {
+        pills.push({
+          id: 'mscapetank.charge',
+          characterId: 'mscapetank',
+          kind: 'stack',
+          label: 'TÍCH KHIÊN',
+          value: `${s.mscapetankShieldCharges}/3`,
+          tone: 'default',
+          cssClass: 'resist',
+          icon: 'sparkle',
+          priority: 212,
+        });
+      }
+      break;
+    }
+
+    case 'lortencha': {
+      if ((s.lortenchaLanternRemaining ?? 0) > 0) {
+        pills.push({
+          id: 'lortencha.lanternQ',
+          characterId: 'lortencha',
+          kind: 'timer',
+          label: 'ĐẢO ĐÈN HỒN [Q]',
+          value: `(${s.lortenchaLanternRemaining}s)`,
+          detail: '· 5 LỒNG ĐÈN SUY YẾU & HỒI NL',
+          tone: 'empowered',
+          cssClass: 'aberration',
+          icon: 'sparkle',
+          priority: 210,
+        });
+      }
+      if ((s.lortenchaMarkedCount ?? 0) > 0) {
+        pills.push({
+          id: 'lortencha.marks',
+          characterId: 'lortencha',
+          kind: 'stack',
+          label: 'ẤN CỘNG HƯỞNG',
+          value: `${s.lortenchaMarkedCount} MỤC TIÊU`,
+          tone: 'buff',
+          cssClass: 'empowered',
+          icon: 'zap',
+          priority: 211,
+        });
+      }
+      break;
+    }
+  }
+
+  if ((s.supportHasteRemaining ?? 0) > 0) {
+    pills.push({
+      id: 'support.haste',
+      characterId: s.characterId,
+      kind: 'timer',
+      label: 'TĂNG NHỊP ĐỒNG MINH',
+      value: `(${s.supportHasteRemaining}s)`,
+      detail: '· +TỐC ĐÁNH & TỐC CHẠY',
+      tone: 'buff',
+      cssClass: 'empowered',
+      icon: 'wind',
+      priority: 18,
+    });
   }
 
   // Visible to the silenced target in PvP / duel so BOTH players see the exact 2.8s Ult lockout countdown!

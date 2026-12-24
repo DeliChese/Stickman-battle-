@@ -241,6 +241,22 @@ export function hudRt_buildLazyHeroHudReaders(eng: StickmanGameEngine) : HeroHud
     futugo: () => ({ pill: eng.sonLam.hud('futugo') }),
     aodawa: () => ({ pill: eng.sonLam.hud('aodawa'), aodawaAimingQ: eng.isAodawaPlacing() }),
     achiko: () => ({ pill: eng.sonLam.hud('achiko'), achikoAimingQ: eng.player?.state === 'achikoAimQ' }),
+    pilera: () => ({
+      pileraPylonRemaining: eng.pilera.pylon.active ? Number(eng.pilera.pylon.timer.toFixed(1)) : 0,
+      pileraObeliskRemaining: eng.pilera.obelisk.active ? Number(eng.pilera.obelisk.timer.toFixed(1)) : 0,
+      supportHasteRemaining: Number(eng.teamSupportBuffs.hasteTimer.toFixed(1)),
+    }),
+    mscapetank: () => ({
+      mscapetankTankRemaining: Number(eng.mscapetank.tankModeTimer.toFixed(1)),
+      mscapetankWallRemaining: eng.mscapetank.wall.active ? Number(eng.mscapetank.wall.timer.toFixed(1)) : 0,
+      mscapetankShieldCharges: eng.mscapetank.shieldChargeStacks,
+      supportHasteRemaining: Number(eng.teamSupportBuffs.hasteTimer.toFixed(1)),
+    }),
+    lortencha: () => ({
+      lortenchaLanternRemaining: eng.lortencha.field.active ? Number(eng.lortencha.field.timer.toFixed(1)) : 0,
+      lortenchaMarkedCount: eng.lortencha.marks.size,
+      supportHasteRemaining: Number(eng.teamSupportBuffs.hasteTimer.toFixed(1)),
+    }),
   };
 }
 
@@ -263,6 +279,8 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
   const baseCdE =
     eng.characterId === 'takayo' && eng.takayo.isRobotActive()
       ? TAKAYO_ROBOT_E_CD
+      : eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive()
+      ? 4.2
       : curCharDef.stats.baseCdE;
   const baseCdQ = curCharDef.stats.baseCdQ;
 
@@ -412,6 +430,27 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     pvpLocalPingMs: eng.pvpPingMs,
     pvpLocalDisconnected: eng.mode === 'pvp_local' && eng.pvpSync.disconnected,
     pvpLocalOpponentShield: eng.mode === 'pvp_local' ? Math.round(eng.pvpSync.opponentShield) : 0,
+    pvpLocalTeamMode: eng.mode === 'pvp_local' ? eng.pvpSync.teamMode : '1v1',
+    pvpLocalPartnerHeroId: eng.mode === 'pvp_local' ? eng.pvpSync.myPartnerHeroId : null,
+    pvpLocalOpponentPartnerHeroId: eng.mode === 'pvp_local' ? eng.pvpSync.opponentPartnerHeroId : null,
+    liveAlly:
+      eng.liveAlly && eng.phase === 'playing'
+        ? {
+            active: true,
+            heroId: eng.liveAlly.heroId,
+            name: CHARACTER_DEFINITIONS[eng.liveAlly.heroId]?.name ?? eng.liveAlly.heroId,
+            role: CHARACTER_DEFINITIONS[eng.liveAlly.heroId]?.role ?? 'fighter',
+            hp: Math.ceil(eng.liveAlly.fighter.hp),
+            maxHp: eng.liveAlly.fighter.maxHp,
+            shield: Math.ceil(eng.liveAlly.shield),
+            energy: Math.floor(eng.liveAlly.energy),
+            maxEnergy: 100,
+            alive: eng.liveAlly.alive && eng.liveAlly.fighter.hp > 0,
+            stance: eng.liveAlly.stance,
+            statusLabel: eng.liveAlly.statusLabel,
+            tankModeActive: eng.liveAlly.heroId === 'mscapetank' && eng.liveAlly.tankModeTimer > 0,
+          }
+        : null,
     coop: eng.coopCombat?.buildHudSnapshot(eng.coopAlly?.hp ?? 0, eng.coopAlly?.maxHp ?? 1) ?? null,
     combo: eng.combo,
     comboTimer: eng.comboTimer,

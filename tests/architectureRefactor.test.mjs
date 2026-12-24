@@ -111,17 +111,17 @@ function makeEconomyBagFromDefaultSave() {
 // 1. HUD Boundary, Lazy Active-Hero Registry & Meta Slice Caching
 // ============================================================================
 
-test('HERO_HUD_ADAPTERS registers 100% of all 27 playable heroes in CHARACTER_LIST', () => {
+test('HERO_HUD_ADAPTERS registers 100% of all 30 playable heroes in CHARACTER_LIST', () => {
   const playableIds = CHARACTER_LIST.filter((c) => c.playable).map((c) => c.id).sort();
   const registeredIds = [...REGISTERED_HERO_HUD_IDS].sort();
-  assert.equal(playableIds.length, 27);
+  assert.equal(playableIds.length, 30);
   assert.deepEqual(registeredIds, playableIds);
 });
 
-test('HERO_ACTION_REGISTRY registers 100% of all 27 playable heroes in CHARACTER_LIST', () => {
+test('HERO_ACTION_REGISTRY registers 100% of all 30 playable heroes in CHARACTER_LIST', () => {
   const playableIds = CHARACTER_LIST.filter((c) => c.playable).map((c) => c.id).sort();
   const actionIds = Object.keys(HERO_ACTION_REGISTRY).sort();
-  assert.equal(playableIds.length, 27);
+  assert.equal(playableIds.length, 30);
   assert.deepEqual(actionIds, playableIds);
 });
 

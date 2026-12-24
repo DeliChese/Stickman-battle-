@@ -42,7 +42,7 @@ function training(t, hero) {
 }
 
 test('CENTONE (S+) and BOESHOKO (A+) roster definitions, economy, and Lv.5 progression match spec', () => {
-  assert.equal(CHARACTER_LIST.filter((h) => h.playable).length, 27);
+  assert.equal(CHARACTER_LIST.filter((h) => h.playable).length, 30);
 
   const centone = CHARACTER_DEFINITIONS.centone;
   assert.ok(centone);

@@ -356,6 +356,15 @@ export interface HeroHudLazyReaders {
   futugo: () => { pill: HeroStatusPill };
   aodawa: () => { pill: HeroStatusPill; aodawaAimingQ: boolean };
   achiko: () => { pill: HeroStatusPill; achikoAimingQ: boolean };
+  pilera: () => Pick<HeroSkillHintSource, 'pileraPylonRemaining' | 'pileraObeliskRemaining' | 'supportHasteRemaining'>;
+  mscapetank: () => Pick<
+    HeroSkillHintSource,
+    'mscapetankTankRemaining' | 'mscapetankWallRemaining' | 'mscapetankShieldCharges' | 'supportHasteRemaining'
+  >;
+  lortencha: () => Pick<
+    HeroSkillHintSource,
+    'lortenchaLanternRemaining' | 'lortenchaMarkedCount' | 'supportHasteRemaining'
+  >;
 }
 
 export interface ActiveHeroHudResult {
@@ -601,6 +610,9 @@ export const HERO_HUD_ADAPTERS: Record<CharacterId, HeroHudAdapter> = {
       skillHint: buildHeroSkillHint(source),
     };
   },
+  pilera: makeStandardAdapter((r) => r.pilera()),
+  mscapetank: makeStandardAdapter((r) => r.mscapetank()),
+  lortencha: makeStandardAdapter((r) => r.lortencha()),
 };
 
 export const REGISTERED_HERO_HUD_IDS = Object.keys(HERO_HUD_ADAPTERS) as CharacterId[];

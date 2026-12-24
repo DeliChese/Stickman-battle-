@@ -33,6 +33,8 @@ import {
   applyPlayerFrostMark,
   tryTransformMutantCocoon,
 } from './newEnemyMechanics';
+import { resolveGuardianDamageRedirect } from '../heroes/supportTeamBus';
+import { buildMsCapetankCallbacks } from '../heroes/supportHeroesRuntime';
 
 export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, target: Fighter, spec: AttackSpec, fromGuardBreak: boolean) : void {
   if (eng.campaignCheckpointRestoring) return;
@@ -379,6 +381,38 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
       (x, y, text, color, size) => eng.vfx.spawnFloatingText(x, y, text, color, size)
     );
   }
+  if (attacker.isPlayer && eng.characterId === 'mscapetank' && !target.isPlayer && spec.state.startsWith('mscapetankHit')) {
+    eng.mscapetank.onCapeBasicHit(buildMsCapetankCallbacks(eng));
+  }
+  if (attacker.isPlayer && eng.characterId === 'lortencha' && !target.isPlayer && spec.state.startsWith('lortencha')) {
+    const resMult = eng.lortencha.getResonanceBonusMult(target.id, eng.stats.heroLevel, target.isBoss);
+    if (resMult > 1) dmg = Math.round(dmg * resMult);
+    const stacks = eng.lortencha.applyResonanceMark(target.id);
+    if (stacks === 3) {
+      eng.vfx.spawnFloatingText(target.x, target.y - 116, 'CỘNG HƯỞNG ×3!', 0x67e8f9, 15);
+    }
+  }
+  if (!attacker.isPlayer && target.isPlayer && eng.teamSupportBuffs.guardianLinkTimer > 0 && eng.liveAlly?.alive && eng.liveAlly.tankModeTimer > 0) {
+    const redir = resolveGuardianDamageRedirect(
+      dmg,
+      true,
+      eng.teamSupportBuffs.guardianRedirectRatio || 0.35,
+      eng.teamSupportBuffs.guardianMitigationPct
+    );
+    dmg = redir.allyDamage;
+    if (redir.tankRedirectedDamage > 0 && eng.liveAlly.fighter.hp > 1) {
+      let rem = redir.tankRedirectedDamage;
+      if (eng.liveAlly.shield > 0) {
+        const absorbed = Math.min(eng.liveAlly.shield, rem);
+        eng.liveAlly.shield -= absorbed;
+        rem -= absorbed;
+      }
+      if (rem > 0) {
+        eng.liveAlly.fighter.hp = Math.max(1, eng.liveAlly.fighter.hp - rem);
+      }
+      eng.vfx.spawnFloatingText(eng.liveAlly.fighter.x, eng.liveAlly.fighter.y - 106, `GÁNH ST -${redir.tankRedirectedDamage}`, 0xf59e0b, 14);
+    }
+  }
 
   // Player armor includes gear, relics and Takayo's robot form.
   const effArmor = eng.getEffectivePlayerArmor();
@@ -517,7 +551,24 @@ export function cmbHit_applyHit(eng: StickmanGameEngine, attacker: Fighter, targ
     ? eng.mitigateCombatResolveDamage(target, dmg)
     : eng.absorbPlayerDamageWithShield(dmg);
   if (eng.coopCombat?.isHostActive() && eng.coopAlly && target === eng.coopAlly && !attacker.isPlayer) {
-    const allyDmg = scaleCoopEnemyDamage(Math.max(1, Math.round(dmg)));
+    let allyDmg = scaleCoopEnemyDamage(Math.max(1, Math.round(dmg)));
+    if (eng.teamSupportBuffs.guardianLinkTimer > 0 && eng.mscapetank.isTankModeActive() && eng.player && eng.player.hp > 1) {
+      const redir = resolveGuardianDamageRedirect(
+        allyDmg,
+        true,
+        eng.teamSupportBuffs.guardianRedirectRatio || 0.35,
+        eng.teamSupportBuffs.guardianMitigationPct
+      );
+      allyDmg = redir.allyDamage;
+      const tankTaken = eng.absorbPlayerDamageWithShield(redir.tankRedirectedDamage);
+      if (tankTaken > 0) eng.player.hp = Math.max(1, eng.player.hp - tankTaken);
+      eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 112, `GÁNH ĐÒN -${redir.tankRedirectedDamage}`, 0xf59e0b, 15);
+    }
+    if (eng.coopAllyShield > 0) {
+      const absorbed = Math.min(eng.coopAllyShield, allyDmg);
+      eng.coopAllyShield -= absorbed;
+      allyDmg -= absorbed;
+    }
     eng.coopAlly.hp = Math.max(0, eng.coopAlly.hp - allyDmg);
     eng.coopAlly.flashTimer = 0.12;
     eng.coopCombat.guestPendingFlash = true;

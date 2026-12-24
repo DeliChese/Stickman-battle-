@@ -106,8 +106,8 @@ test('TAKII-RO roster definition, Tier SS economy, Lv.1 stats, and Lv.5 power ma
     ]
   );
 
-  // Playable roster count is 27
-  assert.equal(CHARACTER_LIST.filter((h) => h.playable).length, 27);
+  // Playable roster count is 30
+  assert.equal(CHARACTER_LIST.filter((h) => h.playable).length, 30);
 });
 
 test('Passive Xiềng Trọng Lực: 15m cursor beam, 6 stacks trigger 1.5s Root + 12%/18% shred, Boss converts Root to 25% Slow', () => {

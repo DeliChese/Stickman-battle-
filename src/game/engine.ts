@@ -198,6 +198,14 @@ import { TakiiroController } from './heroes/takiiro';
 import { SonLamController, type SonLamContext, type SonLamHit, type SonLamShotPath } from './heroes/sonLam';
 import { type AodawaRidge, type AodawaStoneStep } from './heroes/aodawa';
 import { CentoneController } from './heroes/centone';
+import { PileraController } from './heroes/pilera';
+import { MsCapetankController } from './heroes/mscapetank';
+import { LortenchaController } from './heroes/lortencha';
+import {
+  createTeamSupportBuffState,
+  type LiveAllyRuntimeState,
+  type LiveAllyStance,
+} from './heroes/supportTeamBus';
 import { BOESHOKO_CHARGE_SECONDS } from './heroes/boeshoko';
 import { type SonLamAction, type SonLamId } from './heroes/sonLamAttacks';
 import { ChinDMarksController } from './heroes/chindMarks';
@@ -320,6 +328,14 @@ export class StickmanGameEngine {
   /** @internal */ readonly enader = new EnaderController();
   /** @internal */ readonly takiiro = new TakiiroController();
   /** @internal */ readonly centone = new CentoneController();
+  /** @internal */ readonly pilera = new PileraController();
+  /** @internal */ readonly mscapetank = new MsCapetankController();
+  /** @internal */ readonly lortencha = new LortenchaController();
+  /** @internal */ teamSupportBuffs = createTeamSupportBuffState();
+  /** @internal */ liveAlly: LiveAllyRuntimeState<Fighter> | null = null;
+  /** @internal */ opponentLiveAlly: LiveAllyRuntimeState<Fighter> | null = null;
+  /** @internal */ liveAllyPreferredStance: LiveAllyStance = 'follow';
+  /** @internal */ coopAllyShield = 0;
   /** @internal */ enaderAimAngle = 0;
   /** @internal */ kohanoBleedTargets = new Map<number, { timer: number; tickAcc: number; dps: number }>();
   /** @internal */ readonly pvpDecoyLayer = new Container();
@@ -666,6 +682,9 @@ export class StickmanGameEngine {
       this.enader.container,
       this.takiiro.container,
       this.centone.container,
+      this.pilera.layer,
+      this.mscapetank.layer,
+      this.lortencha.layer,
       this.pvpDecoyLayer,
       this.pvpDecoyHpGfx,
       this.sonLamGraphics
@@ -968,6 +987,13 @@ export class StickmanGameEngine {
 
   readonly party = new SoloParty();
   public setPartyReserve(id: CharacterId | null): void { setPartyReserve(this, id); }
+  public setLiveAllyStance(stance: LiveAllyStance): void {
+    this.liveAllyPreferredStance = stance;
+    if (this.liveAlly) {
+      this.liveAlly.stance = stance;
+    }
+    this.emitHud(true);
+  }
   public selectPartyPreset(index: number): void { selectPartyPreset(this, index); }
   public updatePartyPreset(
     index: number,
@@ -2290,7 +2316,9 @@ export class StickmanGameEngine {
     return computeEffectiveArmorValue({
       baseArmor: this.stats.armor,
       relicBonusArmor: this.relicMods.bonusArmor,
-      heroBonusArmor: this.characterId === 'takayo' ? this.takayo.getBonusArmor() : 0,
+      heroBonusArmor:
+        (this.characterId === 'takayo' ? this.takayo.getBonusArmor() : 0) +
+        (this.characterId === 'mscapetank' ? this.mscapetank.getTankBonusArmor() : 0),
       tfBonusPct: this.characterId === 'tfuneon' ? this.tfuneon.getBonusArmorPct() : 0,
       corrosionActive: this.terrain.natural.active('corrosion'),
       corrosionMult: NATURAL_HAZARDS.armorMultiplier,
@@ -2303,7 +2331,9 @@ export class StickmanGameEngine {
     return computeEffectiveMagicArmorValue({
       baseMagicArmor: this.stats.magicArmor,
       relicBonusMagicArmor: this.relicMods.bonusMagicArmor,
-      heroBonusMagicArmor: this.characterId === 'takayo' ? this.takayo.getBonusMagicArmor() : 0,
+      heroBonusMagicArmor:
+        (this.characterId === 'takayo' ? this.takayo.getBonusMagicArmor() : 0) +
+        (this.characterId === 'mscapetank' ? this.mscapetank.getTankBonusMagicArmor() : 0),
       corrosionActive: this.terrain.natural.active('corrosion'),
       corrosionMult: NATURAL_HAZARDS.armorMultiplier,
     });

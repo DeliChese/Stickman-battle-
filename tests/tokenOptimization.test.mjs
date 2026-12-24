@@ -5,6 +5,8 @@ import path from 'node:path';
 
 import { syncDocTables } from '../scripts/syncDocTables.mjs';
 import { buildAiCodeIndex } from '../scripts/generateAiIndex.mjs';
+import { resolveAffectedTests } from '../scripts/affectedTests.mjs';
+import { compactFailuresForAi } from '../scripts/runTestsQuiet.mjs';
 import {
   clampCameraForExpandedVision,
   computeWorldToScreenPoint,
@@ -18,7 +20,7 @@ test('AGENTS.md stays lean (<3.5 KB) while preserving 3-Lane workflow, pushback 
   const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
   const bytes = Buffer.byteLength(agents, 'utf8');
   assert.ok(bytes <= 3500, `AGENTS.md grew too large (${bytes} bytes > 3500 bytes budget)`);
-  for (const token of ['Làn 1', 'Làn 2', 'Làn 3', '27 tướng', '21', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
+  for (const token of ['Làn 1', 'Làn 2', 'Làn 3', '30 tướng', '21', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
     assert.ok(agents.includes(token), `AGENTS.md must retain "${token}"`);
   }
 });
@@ -83,11 +85,61 @@ test('docs/AI_CODE_INDEX.md stays compact (<4 KB) and matches live index generat
   assert.equal(onDisk.replace(/\r\n/g, '\n'), fresh.replace(/\r\n/g, '\n'), 'docs/AI_CODE_INDEX.md is stale; run npm run ai:index');
 });
 
-test('package.json exposes quiet build and lint scripts backed by runQuietCommand.mjs', () => {
+test('package.json exposes quiet build, lint, typecheck, changed-test, and verify gates with incremental caches', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['build:quiet'], 'node scripts/runQuietCommand.mjs build');
   assert.equal(pkg.scripts['lint:quiet'], 'node scripts/runQuietCommand.mjs lint');
+  assert.equal(pkg.scripts['typecheck:quiet'], 'node scripts/runQuietCommand.mjs typecheck');
+  assert.equal(pkg.scripts['test:changed'], 'node --import ./tests/registerTypeScript.mjs scripts/runTestsQuiet.mjs --changed');
+  assert.equal(pkg.scripts['verify:fast'], 'node scripts/verifyGate.mjs fast');
+  assert.equal(pkg.scripts['verify:full'], 'node scripts/verifyGate.mjs full');
+  assert.ok(pkg.scripts.lint.includes('--cache'), 'lint script should enable ESLint caching');
   assert.ok(fs.existsSync(path.join(ROOT, 'scripts/runQuietCommand.mjs')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/affectedTests.mjs')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/verifyGate.mjs')));
+
+  const tsconfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8'));
+  assert.equal(tsconfig.compilerOptions.incremental, true);
+  assert.ok(
+    String(tsconfig.compilerOptions.tsBuildInfoFile || '').includes('node_modules/.cache'),
+    'tsBuildInfoFile should stay inside node_modules/.cache'
+  );
+});
+
+test('affectedTests maps localized edits to targeted tests, escalates core edits safely, and compactFailuresForAi deduplicates noise', () => {
+  // Localized hero module edit -> targeted subset including its dedicated test
+  const pileraImpact = resolveAffectedTests(['src/game/heroes/pilera.ts'], ROOT);
+  assert.equal(pileraImpact.mode, 'targeted');
+  assert.ok(pileraImpact.files.length > 0 && pileraImpact.files.length < 40);
+  assert.ok(
+    pileraImpact.files.some((f) => f.endsWith('supportHeroesAndTeamAi.test.mjs')),
+    'pilera.ts edit must select supportHeroesAndTeamAi.test.mjs'
+  );
+
+  // Core shared file edit -> safely escalates to full suite
+  const coreImpact = resolveAffectedTests(['src/game/types.ts'], ROOT);
+  assert.equal(coreImpact.mode, 'full');
+  assert.equal(coreImpact.reason, 'core-file:src/game/types.ts');
+
+  // Manifest 0-change fast path -> cached skip
+  const cachedSkip = resolveAffectedTests([], ROOT, { allowEmptyCached: true });
+  assert.equal(cachedSkip.mode, 'cached');
+  assert.equal(cachedSkip.files.length, 0);
+
+  // Repeated identical failures collapse to a single group for AI token safety
+  const deduped = compactFailuresForAi(
+    Array.from({ length: 15 }, (_, idx) => ({
+      name: `test-${idx}`,
+      file: `tests/sample${idx}.test.mjs`,
+      line: 1,
+      message: 'ReferenceError: sharedSymbol is not defined',
+      stack: '',
+    })),
+    5
+  );
+  assert.equal(deduped.displayed.length, 1);
+  assert.equal(deduped.displayed[0].count, 15);
+  assert.equal(deduped.omittedGroups, 0);
 });
 
 test('cameraAndFlash pure helpers preserve lobby/combat focus, zoom multipliers, arena clamp, and world-to-screen projection', () => {

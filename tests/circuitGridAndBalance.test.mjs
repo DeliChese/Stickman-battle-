@@ -122,21 +122,22 @@ test('Alkone, Futugo, Moutte, and ChinD rebalance targets match runtime constant
   assert.equal(CHIND_WEAKEN_DURATION, 9);
 });
 
-test('Specialization Grid enforces 4-branch 77-node radial tree (24+5=29 pts), 16 separate apex nodes, dual materials, legacy migration, and Map 5 / Hardcore Map 3+ unlock gating', (t) => {
+test('Specialization Grid enforces 4-branch 80-node radial tree (24+5=29 pts, 12 tactical incl. Support Oath), 16 separate apex nodes, dual materials, legacy migration, and Map 5 / Hardcore Map 3+ unlock gating', (t) => {
   t.mock.method(sound, 'playUiClick', () => {});
 
   assert.equal(CIRCUIT_CORE_LIMIT, 24);
   assert.equal(CIRCUIT_TACTIC_LIMIT, 5);
   assert.equal(CIRCUIT_MAX_POINTS, 29);
-  assert.equal(CIRCUIT_NODES.length, 77);
+  assert.equal(CIRCUIT_NODES.length, 80);
   assert.equal(CIRCUIT_NODES.filter((n) => !n.tactical).length, 68);
-  assert.equal(CIRCUIT_NODES.filter((n) => n.tactical).length, 9);
+  assert.equal(CIRCUIT_NODES.filter((n) => n.tactical).length, 12);
   assert.equal(CIRCUIT_NODES.filter((n) => n.tier === 4).length, 16);
   for (const newId of [
     'v_2e', 'v_3e', 'v_2f', 'v_3f', 'v_4a', 'v_4b', 'v_4c', 'v_4d',
     'o_2e', 'o_3e', 'o_2f', 'o_3f', 'o_4a', 'o_4b', 'o_4c', 'o_4d',
     'b_2e', 'b_3e', 'b_2f', 'b_3f', 'b_4a', 'b_4b', 'b_4c', 'b_4d',
     'g_2e', 'g_3e', 'g_2f', 'g_3f', 'g_4a', 'g_4b', 'g_4c', 'g_4d',
+    's_1', 's_2a', 's_2b',
   ]) {
     assert.ok(CIRCUIT_NODES.some((n) => n.id === newId), `missing expanded node ${newId}`);
   }

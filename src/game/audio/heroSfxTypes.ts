@@ -23,7 +23,10 @@ export interface HeroSfxHost {
   playJump(): void;
   playPerfectDeflect(streak?: number): void;
   playUiClick(): void;
-  playSignature(hero: 'centone' | 'boeshoko', action: 'basic' | 'skill_e' | 'skill_q' | 'passive'): void;
+  playSignature(
+    hero: 'centone' | 'boeshoko' | 'pilera' | 'mscapetank' | 'lortencha',
+    action: 'basic' | 'skill_e' | 'skill_q' | 'passive'
+  ): void;
   playSonLam(hero: SonLamId, action: 'basic' | 'skill_e' | 'skill_q'): void;
   playSkillE(): void;
   playUltimateCharge(): void;

@@ -92,6 +92,12 @@ export interface ComputedPlayerStats {
   trueDamageChance: number;
   hpRegenPctPerSec: number;
   energyRegenPerSec: number;
+  // Support Specialization bonuses
+  allyHealPowerPct: number;
+  allyShieldPowerPct: number;
+  auraRadiusPct: number;
+  energySharePct: number;
+  guardianMitigationPct: number;
 }
 
 const GEAR_SLOTS: GearSlotType[] = ['weapon', 'armor', 'mobility', 'core'];
@@ -439,6 +445,11 @@ export function computeHeroStatsWithLoadout(
     trueDamageChance: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.trueDamageChance, (base.trueDamageChance ?? 0) + (m.trueDamageChance ?? 0) + cMods.trueDamageChance)),
     hpRegenPctPerSec: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.hpRegenPctPerSec, (m.hpRegenPctPerSec ?? 0) + cMods.hpRegenPctPerSec)),
     energyRegenPerSec: Math.max(0, Math.min(ANTI_INFLATION_STAT_CAPS.energyRegenPerSec, (m.energyRegenPerSec ?? 0) + cMods.energyRegenPerSec)),
+    allyHealPowerPct: Math.max(0, Math.min(0.45, cMods.allyHealPowerPct)),
+    allyShieldPowerPct: Math.max(0, Math.min(0.45, cMods.allyShieldPowerPct)),
+    auraRadiusPct: Math.max(0, Math.min(0.4, cMods.auraRadiusPct)),
+    energySharePct: Math.max(0, Math.min(0.4, cMods.energySharePct)),
+    guardianMitigationPct: Math.max(0, Math.min(0.25, cMods.guardianMitigationPct)),
   };
 }
 

@@ -1,10 +1,10 @@
-# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 27 Nhân Vật (Hero Roster Reference)
+# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 30 Nhân Vật (Hero Roster Reference)
 
-> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (28+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 68 Trang Bị / 15 Ngọc / 4 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
+> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (31+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 68 Trang Bị / 15 Ngọc / 4 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
 
 ---
 
-## 1. Bảng Tổng Hợp Chỉ Số Gốc (27 Tướng)
+## 1. Bảng Tổng Hợp Chỉ Số Gốc (30 Tướng)
 
 > **Lưu ý hồi chiêu:** Cột `CD E / Q (s)` ghi giá trị gốc (`baseCdE / baseCdQ`) trong JSON. Một số tướng có `cooldownMult < 1` (ví dụ `tfuneon` `cooldownMult = 0.90` → thực tế trước đồ là `5.94 / 12.96s`; `gnyx`/`mujinkafu` `0.95`; `alkone`/`denrai`/`chind`/`veldris` `0.96`; `huyiyang` `0.98`).
 
@@ -37,27 +37,31 @@
 | 25 | `takiiro` | **TAKII-RO** | Chúa Tể Trọng Lực | Đa Năng · S+ | 6★ | 225 | 30 | Lai | 11 / 17 | 376 | 1.04x | 11.0 / 22.0 (`R: 18.0`) | `gravity_sigil` |
 | 26 | `centone` | **CENTONE** | Đại Tông Sư Âm Thoa | Xạ Thủ · S+ | 5★ | 206 | 34 | Vật lý | 6 / 12 | 382 | 1.05x | 5.8 / 11.0 (`R: 12.0`) | `resonance_fork` |
 | 27 | `boeshoko` | **BOESHOKO** | Hộ Vệ Song Côn | Đấu Sĩ · A+ | 4★ | 252 | 31 | Vật lý | 17 / 11 | 356 | 1.04x | 5.0 / 10.0 | `twin_tonfa` |
+| 28 | `mscapetank` | **MS-CAPETANK** | Cơ Giáp Biến Hình Hộ Vệ | Trợ Thủ · S+ (`0.35×` Gacha) | 5★ | 275 | 29 | Vật lý | 24 / 22 | 346 | 0.98x | 6.8 / 14.5 | `aegis_cape` |
+| 29 | `pilera` | **PILERA** | Thánh Trụ Hộ Sinh | Trợ Thủ · A (`0.38×` Gacha · Thưởng Map 6–8) | 3★ | 235 | 26 | Phép | 12 / 16 | 350 | 1.02x | 7.0 / 13.0 | `pylon_staff` |
+| 30 | `lortencha` | **LORTENCHA** | Quân Sư Đèn Hồn | Trợ Thủ · A (`0.40×` Gacha) | 4★ | 218 | 27 | Phép | 9 / 15 | 372 | 1.08x | 6.2 / 12.5 | `soul_lantern` |
 
 ---
 
 ## 2. Phân Bổ Chất Tướng (Role Balance) & Hạng (Tier Split)
 
-- **Theo Role (27 tướng):**
+- **Theo Role (30 tướng):**
   - **Đấu Sĩ (`fighter` — 5 tướng):** `ronin`, `takayo`, `kensei`, `aodawa`, `boeshoko`
   - **Sát Thủ (`assassin` — 6 tướng):** `kazetsu`, `alkone`, `nagozae`, `chind`, `mujinkafu`, `kohano`
   - **Xạ Thủ (`marksman` — 5 tướng):** `denrai`, `huyiyang`, `veldris`, `enader`, `centone`
   - **Pháp Sư (`mage` — 5 tướng):** `aether`, `chronos`, `zhiming`, `futugo`, `moutte`
   - **Triệu Hồi (`summoner` — 2 tướng):** `gnyx`, `oceanor`
   - **Đa Năng (`hybrid` — 4 tướng):** `juraen`, `tfuneon`, `achiko`, `takiiro`
-- **Theo Hạng (27 tướng — Phương án A giảm lạm phát):**
+  - **Trợ Thủ (`support` — 3 tướng):** `mscapetank`, `pilera`, `lortencha`
+- **Theo Hạng (30 tướng — Phương án A giảm lạm phát):**
   - **SS (3 tướng — Gacha/40 Mảnh):** `chind`, `mujinkafu`, `zhiming`
-  - **S+ (5 tướng — Gacha/40 Mảnh):** `centone`, `chronos`, `enader` (`gachaWeight: 0.25`), `kensei`, `takiiro`
+  - **S+ (6 tướng — Gacha/40 Mảnh):** `centone`, `chronos`, `enader` (`gachaWeight: 0.25`), `kensei`, `mscapetank` (`gachaWeight: 0.35`), `takiiro`
   - **S (6 tướng — `12,750` Xu Vàng):** `alkone`, `denrai`, `kohano`, `moutte`, `ronin`, `tfuneon`
   - **A+ (6 tướng — `7,200` Xu Vàng):** `achiko`, `aodawa`, `boeshoko`, `gnyx`, `juraen`, `takayo`
-  - **A (4 tướng — `3,900` Xu Vàng):** `huyiyang`, `nagozae`, `oceanor`, `veldris`
+  - **A (6 tướng — `3,900` Xu Vàng cho 4 tướng Shop; `pilera` & `lortencha` không bán thẳng):** `huyiyang`, `lortencha` (`0.40×` Gacha), `nagozae`, `oceanor`, `pilera` (`0.38×` Gacha · Thưởng Map 6–8), `veldris`
   - **B (3 tướng — `1,800` Xu Vàng; `kazetsu` miễn phí khởi đầu):** `aether`, `futugo`, `kazetsu`
 
-> **Lưu ý mở rộng:** Mọi tướng mới bắt buộc khai báo hồ sơ tiến cấp 5 bậc tại `HERO_PROGRESSION_REGISTRY` (`src/game/features/heroProgression.ts`) — TypeScript kiểm tra exhaustive theo `CharacterId`. Không thêm thuần `tank` hay `support`.
+> **Lưu ý mở rộng:** Mọi tướng mới bắt buộc khai báo hồ sơ tiến cấp 5 bậc tại `HERO_PROGRESSION_REGISTRY` (`src/game/features/heroProgression.ts`) — TypeScript kiểm tra exhaustive theo `CharacterId`. Nhánh **Trợ Thủ (`support`)** đồng bộ với Sơ Đồ Chuyên Môn Hóa (`support_oath`: `s_1`/`s_2a`/`s_2b`) và Đồng Đội AI Master (`liveAllyAi.ts`).
 
 ---
 
@@ -69,10 +73,11 @@
 - **Phe Sơn Lâm (`futugo`, `aodawa`, `moutte`, `achiko`):** Dữ liệu theo vai trò trong `src/data/heroes/`. Logic kỹ năng nằm tại `src/game/heroes/sonLam.ts`, `sonLamAttacks.ts`, `futugoBalance.ts`, `aodawa.ts`, `moutte.ts`, `achiko.ts`; đồ họa riêng tại `src/game/render/sonLamVisuals.ts`, `sonLamEffects.ts`, `aodawaVisuals.ts`, `moutteVisuals.ts`.
 - **Đợt 3 (`kohano`, `enader`, `takiiro`):** Module độc lập tại `src/game/heroes/kohano.ts`, `enader.ts`, `takiiro.ts` cùng test tự động `tests/kohanoEnader.test.mjs`, `tests/takiiro.test.mjs`.
 - **Đợt 4 (`centone`, `boeshoko`):** Logic & attack spec tại `src/game/heroes/centone.ts`, `src/game/heroes/boeshoko.ts`; hoạt ảnh & đồ họa riêng tại `src/game/rig/signaturePose.ts`, `src/game/render/signatureHeroVisuals.ts`; test tự động `tests/centoneBoeshoko.test.mjs`.
+- **Đợt 5 — Nhóm Trợ Thủ (`pilera`, `mscapetank`, `lortencha`):** Dữ liệu tại `src/data/heroes/supports.json`, bus hỗ trợ đồng đội tại `src/game/heroes/supportTeamBus.ts`, bộ điều khiển tại `pilera.ts`, `mscapetank.ts`, `lortencha.ts`, `supportHeroesRuntime.ts`; rig/visual tại `src/game/rig/supportPose.ts`, `src/game/render/supportHeroVisuals.ts`; Đồng Đội AI Master & 2v2 PvP tại `src/game/features/liveAllyAi.ts`; kiểm chứng bởi `tests/supportHeroesAndTeamAi.test.mjs`.
 
 ---
 
-## 4. Tóm Tắt Cơ Chế Độc Quyền Của Toàn Bộ 27 Tướng
+## 4. Tóm Tắt Cơ Chế Độc Quyền Của Toàn Bộ 30 Tướng
 
 1. **RONIN (`S · 3★`):** Kiếm Ý 5 đòn phóng Song Sóng Hỏa Kiếm (+12 HP, +15% tốc chạy). Q mở rộng tầm nhìn +40%, treo giữa trời tối đa 7s để người chơi tự chỉ chuột bắn 15 kiếm; nếu hết 7s không bắn thì đáp đất choáng 5m & hoàn 90% CD. Sau khi đòn thường mặt đất gây sát thương, Ronin có thể nối E hoặc né ngay khi hết khung đánh. Đòn hụt hoặc bị chặn phải thu kiếm hết nhịp trước khi dùng E hoặc né. Hồi đánh thường vẫn được tính.
 2. **ALKONE (`S · 6★`):** Phi đao Tam Giác Ngược (▽) choáng `0.65s` (Boss chậm `25%` `1.5s`) + `[R]` tốc biến tới dao; nhặt đủ 3 dao nổ X-Cross, gắn Huyết Ấn & Huyết Nhãn (`+12%` ST, đốt `12/s`). Q Huyết Nộ 5s giảm `30%` ST vật lý nhận vào, hút máu `5–9%`, chạm 6 tầng tăng `+38%` ST Huyết Nộ.

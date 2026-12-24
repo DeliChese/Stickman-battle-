@@ -2,6 +2,7 @@ import { BonePose, CharacterId, DeathStyle, DodgeStyle, EnemyArchetype, FighterS
 import { evaluateNewHeroActionPose } from './rig/newHeroPoses';
 import { evaluateEnemyActionPose, evaluateEnemyIdleOrMovePose } from './rig/enemyPoses';
 import { signaturePose } from './rig/signaturePose';
+import { isSupportStance, supportPose } from './rig/supportPose';
 import { isSonLam } from './heroes/sonLamAttacks';
 import { sonLamPose } from './render/sonLamVisuals';
 import { DEATH_FRAMES, DEATH_KNEEL_FRAMES } from './rig/keyframes';
@@ -61,6 +62,10 @@ export function evaluateTargetPose(
   }
   if (stance === 'centone' || stance === 'boeshoko') {
     const pose = signaturePose(stance, state, norm, animClock, createNeutralPose());
+    if (pose) return pose;
+  }
+  if (isSupportStance(stance)) {
+    const pose = supportPose(stance, state, norm, animClock, createNeutralPose(), juraenCannonForm);
     if (pose) return pose;
   }
   if (isSonLam(stance)) {

@@ -1219,12 +1219,138 @@ export const HERO_PROGRESSION_REGISTRY: Record<CharacterId, HeroProgressionProfi
       },
     ],
   },
+  pilera: {
+    powerCapOffset: 1,
+    powerBaseOffset: 1,
+    growth: {
+      hpPctAtMax: 0.34,
+      atkPctAtMax: 0.3,
+      armorAtMax: 12,
+      magicArmorAtMax: 16,
+      critRateAtMax: 0.05,
+      critDamageAtMax: 0.14,
+      attackSpeedPctAtMax: 0.06,
+      cdrPctAtMax: 0.1,
+      energyGainPctAtMax: 0.12,
+      moveSpeedFlatAtMax: 12,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Cộng Hưởng Thánh Pha Lê',
+        effectText: 'Mỗi nhịp sóng Trụ Hộ Mệnh [E] hồi thêm +18% hiệu lực hồi máu & lá chắn cho đồng đội trong bán kính 6m.',
+        combatMods: { passiveProcDmgPct: 0.14, energyOnHit: 1.4 },
+      },
+      {
+        level: 3,
+        title: 'Trụ Ngọc Kiên Cố',
+        effectText: 'Trụ Hộ Mệnh [E] tồn tại thêm +1.5s, làm chậm địch quanh trụ lên 25% và tăng +14% Phá Giáp Thế.',
+        combatMods: { guardBreakPct: 0.14 },
+      },
+      {
+        level: 4,
+        title: 'Quang Lưu Vĩnh Hằng',
+        effectText: 'Giảm 6% hồi chiêu toàn bộ kỹ năng; đòn đánh thường pha lê hồi thêm +2 Năng Lượng khi trúng mục tiêu bị làm chậm.',
+        combatMods: { cdrBonusPct: 0.06, energyOnHit: 1.2 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Đài Thánh Tượng Bất Diệt',
+        effectText: 'Đài Thánh Tượng [Q] tăng +20% sát thương chấn động, mở rộng bán kính thanh tẩy và cường hóa lá chắn đồng đội tối đa 28% HP.',
+        combatMods: { skillDmgPct: 0.2 },
+      },
+    ],
+  },
+  mscapetank: {
+    powerCapOffset: 2,
+    powerBaseOffset: 1,
+    growth: {
+      hpPctAtMax: 0.56,
+      atkPctAtMax: 0.44,
+      armorAtMax: 24,
+      magicArmorAtMax: 22,
+      critRateAtMax: 0.08,
+      critDamageAtMax: 0.22,
+      attackSpeedPctAtMax: 0.08,
+      cdrPctAtMax: 0.1,
+      energyGainPctAtMax: 0.13,
+      moveSpeedFlatAtMax: 14,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Giáp Áo Choàng Lục Giác',
+        effectText: 'Khiên Lục Giác [E] tăng +20% độ bền hấp thụ đạn và hồi +2.0 Năng Lượng mỗi lần che chắn thành công.',
+        combatMods: { passiveProcDmgPct: 0.15, energyOnHit: 1.8 },
+      },
+      {
+        level: 3,
+        title: 'Nòng Pháo Công Thành',
+        effectText: 'Pháo Nổ trong Dạng Xe Tăng [Q] tăng +22% Phá Giáp Thế và mở rộng vùng nổ đẩy lùi.',
+        combatMods: { guardBreakPct: 0.22 },
+      },
+      {
+        level: 4,
+        title: 'Liên Kết Cận Vệ',
+        effectText: 'Giảm 6% hồi chiêu; khi gánh 35% sát thương thay đồng đội ở Dạng Xe Tăng, MS-Capetank nhận giảm thêm 10% sát thương chuyển tiếp.',
+        combatMods: { cdrBonusPct: 0.06 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Pháo Đài Thép Di Động',
+        effectText: 'Biến hình Xe Tăng [Q] kéo dài lên 10.5s, tăng +22% sát thương Pháo Công Thành và tạo lá chắn khởi đầu 24% HP cho toàn đội.',
+        combatMods: { skillDmgPct: 0.22, critDmgBonus: 0.12 },
+      },
+    ],
+  },
+  lortencha: {
+    powerCapOffset: 1,
+    powerBaseOffset: 1,
+    growth: {
+      hpPctAtMax: 0.3,
+      atkPctAtMax: 0.36,
+      armorAtMax: 10,
+      magicArmorAtMax: 16,
+      critRateAtMax: 0.07,
+      critDamageAtMax: 0.18,
+      attackSpeedPctAtMax: 0.08,
+      cdrPctAtMax: 0.11,
+      energyGainPctAtMax: 0.15,
+      moveSpeedFlatAtMax: 15,
+    },
+    passiveMilestones: [
+      {
+        level: 2,
+        title: 'Ấn Cộng Hưởng Lửa Hồn',
+        effectText: 'Mỗi tầng Ấn Cộng Hưởng từ đòn đánh thường giúp mục tiêu chịu thêm +12% sát thương cộng hưởng và tăng +1.6 NL khi kích nổ.',
+        combatMods: { passiveProcDmgPct: 0.14, energyOnHit: 1.6 },
+      },
+      {
+        level: 3,
+        title: 'Triều Nhịp Khế Ước',
+        effectText: 'Sóng Nhịp Điệu [E] truyền thêm +6 Năng Lượng Q cho đồng đội và kéo dài hiệu ứng suy yếu địch thêm +1.0s.',
+        combatMods: { guardBreakPct: 0.14 },
+      },
+      {
+        level: 4,
+        title: 'Hành Lang Lồng Đèn',
+        effectText: 'Giảm 6% hồi chiêu mọi kỹ năng; tăng +10% Tốc Đánh cho đồng đội khi đứng gần Lortencha.',
+        combatMods: { cdrBonusPct: 0.06 },
+      },
+      {
+        level: 5,
+        title: 'Thức Tỉnh · Đảo Nghịch Đèn Hồn',
+        effectText: 'Đảo Nghịch Đèn Hồn [Q] tăng +20% sát thương vụ nổ linh hồn, hồi thêm máu và +24 Năng Lượng cho toàn đội khi kết thúc trận đồ.',
+        combatMods: { skillDmgPct: 0.2, critDmgBonus: 0.12 },
+      },
+    ],
+  },
 };
 
 function createFallbackProfile(role: HeroRole, tier: HeroTier): HeroProgressionProfile {
   const s = TIER_GROWTH_SCALAR[tier] ?? 1.0;
   const isTanky = role === 'fighter' || role === 'hybrid';
-  const isMage = role === 'mage' || role === 'summoner';
+  const isMage = role === 'mage' || role === 'summoner' || role === 'support';
   return {
     powerCapOffset: 0,
     powerBaseOffset: 0,

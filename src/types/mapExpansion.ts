@@ -206,6 +206,14 @@ export interface HardcoreMilestoneRewardResult {
   conversionSouls?: number;
 }
 
+export interface PileraStageRewardSummary {
+  heroId: 'pilera';
+  unlocked: boolean;
+  shards: number;
+  bonusSouls: number;
+  labelVi: string;
+}
+
 export interface ExpansionVictorySummary {
   mapId: ExpansionMapId;
   stage: number;
@@ -219,6 +227,7 @@ export interface ExpansionVictorySummary {
   milestoneReward: HardcoreMilestoneRewardResult | null;
   duplicateMessageVi: string | null;
   materialDrop?: { cores: number; rubies: number };
+  pileraReward?: PileraStageRewardSummary | null;
 }
 
 /**

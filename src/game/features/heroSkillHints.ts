@@ -63,6 +63,9 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
   centone: { atk: 'TAM ÂM', e: 'NGHỊCH ÂM', q: 'TUYỆT ÂM' },
   boeshoko: { atk: 'LIÊN CÔN', e: 'XUNG TRÚC', q: 'HỎA LUÂN' },
   takiiro: { atk: 'TIA LỤC', e: 'ẤN KÉO', q: 'THIÊN THẠCH' },
+  pilera: { atk: 'PHA LÊ', e: 'TRỤ HỘ MỆNH', q: 'THÁNH TƯỢNG' },
+  mscapetank: { atk: 'GẬY / PHÁO', e: 'KHIÊN LỤC GIÁC', q: 'XE TĂNG Q' },
+  lortencha: { atk: 'ĐÈN HỒN', e: 'SÓNG NHỊP', q: 'ĐẢO ĐÈN HỒN' },
 };
 
 function buildBasicLabel(s: HeroSkillHintSource): string {
@@ -147,6 +150,16 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
         : (s.takiiroPassiveStacks ?? 0) > 0
         ? `TIA ${s.takiiroPassiveStacks}/6`
         : 'TIA LỤC 15M';
+    case 'pilera':
+      return s.comboStep > 0 ? `PHA LÊ ${s.comboStep}/3` : 'TRƯỢNG PHA LÊ';
+    case 'mscapetank':
+      return (s.mscapetankTankRemaining ?? 0) > 0
+        ? 'PHÁO CÔNG THÀNH'
+        : s.comboStep > 0
+        ? `GẬY GIÁP ${s.comboStep}/3`
+        : 'ÁO CHOÀNG';
+    case 'lortencha':
+      return s.comboStep > 0 ? `LỒNG ĐÈN ${s.comboStep}/3` : 'ĐÈN HỒN';
     case 'mujinkafu':
       return s.mujinkafuDrawingQ
         ? 'DRAWING!'
@@ -199,6 +212,12 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
       return s.enaderCityActive ? `${s.enaderNpcAlive ?? 0}/10 NPC` : 'THÀNH PHỐ';
     case 'takiiro':
       return s.takiiroPullWarning ? 'ĐANG GHIM!' : 'ẤN KÉO CRIT';
+    case 'pilera':
+      return (s.pileraPylonRemaining ?? 0) > 0 ? `TRỤ ${s.pileraPylonRemaining}s` : 'TRỤ HỘ MỆNH';
+    case 'mscapetank':
+      return (s.mscapetankTankRemaining ?? 0) > 0 ? 'XUNG KÍCH' : 'KHIÊN LỤC GIÁC';
+    case 'lortencha':
+      return 'SÓNG NHỊP';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? 'ĐẤM TÊN LỬA' : 'VẬT NGÃ';
     case 'oceanor':
@@ -275,6 +294,12 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
         : 'CẦN [E]';
     case 'takiiro':
       return s.takiiroQActive ? `VÔ TRỌNG ${s.takiiroQRemaining ?? 0}s` : 'THIÊN THẠCH';
+    case 'pilera':
+      return (s.pileraObeliskRemaining ?? 0) > 0 ? `THÁNH TƯỢNG ${s.pileraObeliskRemaining}s` : 'THÁNH TƯỢNG';
+    case 'mscapetank':
+      return (s.mscapetankTankRemaining ?? 0) > 0 ? `XE TĂNG ${s.mscapetankTankRemaining}s` : 'BIẾN XE TĂNG';
+    case 'lortencha':
+      return (s.lortenchaLanternRemaining ?? 0) > 0 ? `ĐẢO ĐÈN ${s.lortenchaLanternRemaining}s` : 'ĐẢO ĐÈN HỒN';
     case 'takayo':
       return s.takayoRobotTimer > 0 ? `${s.takayoRobotTimer}s ROBOT` : 'TITAN Q';
     case 'oceanor':

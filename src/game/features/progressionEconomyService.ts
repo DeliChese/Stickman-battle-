@@ -476,8 +476,8 @@ export function rollEmeraldGachaInEconomy(
 
 export function buyHeroDirectInEconomy(state: EconomyStateBag, heroId: CharacterId): boolean {
   const def = CHARACTER_DEFINITIONS[heroId];
-  if (!def || !def.playable) return false;
-  const price = getHeroDirectBuyPrice(def.tier);
+  if (!def || !def.playable || def.directBuyDisabled) return false;
+  const price = getHeroDirectBuyPrice(def.tier, def);
   if (price === null) return false;
   const owned = isHeroOwned(heroId, state.heroLevels, state.heroCopies, def.tier);
   const curLv = owned ? getHeroLevel(heroId, state.heroLevels) : 0;

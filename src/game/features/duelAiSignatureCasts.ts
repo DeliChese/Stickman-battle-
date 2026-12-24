@@ -171,7 +171,10 @@ export function daiCast_castSignatureE(ctrl: DuelAiController, ctx: DuelUpdateCo
     case 'nagozae':
     case 'zhiming':
     case 'tfuneon':
-    case 'takiiro': {
+    case 'takiiro':
+    case 'pilera':
+    case 'mscapetank':
+    case 'lortencha': {
       ctrl.wave2Heroes.castSkillE(
         ctrl.opponentId,
         ctx,
@@ -329,7 +332,10 @@ export function daiCast_castSignatureQ(ctrl: DuelAiController, ctx: DuelUpdateCo
     case 'nagozae':
     case 'zhiming':
     case 'tfuneon':
-    case 'takiiro': {
+    case 'takiiro':
+    case 'pilera':
+    case 'mscapetank':
+    case 'lortencha': {
       ctrl.wave2Heroes.castSkillQ(ctrl.opponentId, ctx, dir, (l, d) => ctrl.setStatus(l, d));
       break;
     }

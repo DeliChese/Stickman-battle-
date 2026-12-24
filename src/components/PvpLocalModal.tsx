@@ -31,6 +31,7 @@ import { localPvpClient } from '../game/features/localPvpClient';
 import {
   PvpNetworkInfo,
   PvpRoomView,
+  PvpTeamMode,
   PvpTransportKind,
 } from '../game/features/localPvpTypes';
 import { ArenaThemeId, CharacterId, HeroRole } from '../game/types';
@@ -57,7 +58,8 @@ function RevealPortrait({ heroId, portrait }: { heroId: CharacterId; portrait?: 
   const hero = CHARACTER_DEFINITIONS[heroId];
   const noStaticPortrait =
     heroId === 'centone' || heroId === 'boeshoko' ||
-    heroId === 'moutte' || heroId === 'kohano' || heroId === 'enader' || heroId === 'takiiro';
+    heroId === 'moutte' || heroId === 'kohano' || heroId === 'enader' || heroId === 'takiiro' ||
+    heroId === 'pilera' || heroId === 'mscapetank' || heroId === 'lortencha';
   const src = portrait ?? (noStaticPortrait ? undefined : publicUrl(`assets/pvp-portraits/${heroId}.png`));
   return (
     <div className="pvp-portrait" style={{ color: hero.accentHex }}>
@@ -94,6 +96,7 @@ export function PvpLocalModal({
   const [joinCode, setJoinCode] = useState<string>(initialJoinRoomId ?? '');
   const [selectedArena, setSelectedArena] = useState<ArenaThemeId>(defaultArenaTheme);
   const [bestOf, setBestOf] = useState<1 | 3 | 5>(3);
+  const [teamMode, setTeamMode] = useState<PvpTeamMode>('1v1');
   const [networkInfo, setNetworkInfo] = useState<PvpNetworkInfo | null>(null);
   const [copiedId, setCopiedId] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -101,6 +104,8 @@ export function PvpLocalModal({
   // Mini-LoL Draft local state
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
   const [draftHeroId, setDraftHeroId] = useState<CharacterId>(defaultHeroId);
+  const [draftPartnerHeroId, setDraftPartnerHeroId] = useState<CharacterId>('pilera');
+  const [draftPickSlot, setDraftPickSlot] = useState<'main' | 'partner'>('main');
 
   useEffect(() => {
     if (initialJoinRoomId) {
@@ -112,7 +117,13 @@ export function PvpLocalModal({
     if (room?.me?.heroId) {
       setDraftHeroId(room.me.heroId);
     }
-  }, [room?.me?.heroId]);
+    if (room?.me?.partnerHeroId) {
+      setDraftPartnerHeroId(room.me.partnerHeroId);
+    }
+    if (room?.teamMode) {
+      setTeamMode(room.teamMode);
+    }
+  }, [room?.me?.heroId, room?.me?.partnerHeroId, room?.teamMode]);
 
   useEffect(() => {
     if (!open) return;
@@ -141,7 +152,7 @@ export function PvpLocalModal({
   const portraitIds = useMemo(() => {
     if (!open || (room?.phase !== 'draft' && room?.phase !== 'reveal')) return [];
     // Prepare portraits during draft even when the opposing pick is still hidden.
-    return ['moutte', 'kohano', 'enader', 'takiiro', 'centone', 'boeshoko'] as const;
+    return ['moutte', 'kohano', 'enader', 'takiiro', 'centone', 'boeshoko', 'pilera', 'mscapetank', 'lortencha'] as const;
   }, [open, room?.phase]);
   const portraits = useHeroPortraits(portraitIds);
 
@@ -180,6 +191,8 @@ export function PvpLocalModal({
     }
   };
 
+  const is2v2Room = (room?.teamMode ?? teamMode) === '2v2';
+
   const handleCreateRoom = () => {
     onClearError();
     const cleanName = playerName.trim() || 'Player 1';
@@ -188,7 +201,9 @@ export function PvpLocalModal({
       defaultHeroId,
       selectedArena,
       bestOf,
-      getLoadoutForHero(defaultHeroId)
+      getLoadoutForHero(defaultHeroId),
+      teamMode,
+      teamMode === '2v2' ? draftPartnerHeroId : null
     );
   };
 
@@ -196,13 +211,28 @@ export function PvpLocalModal({
     onClearError();
     const target = (overrideCode ?? joinCode).trim().toUpperCase();
     const cleanName = playerName.trim() || 'Player 2';
-    localPvpClient.joinRoom(target, cleanName, defaultHeroId, getLoadoutForHero(defaultHeroId));
+    localPvpClient.joinRoom(
+      target,
+      cleanName,
+      defaultHeroId,
+      getLoadoutForHero(defaultHeroId),
+      draftPartnerHeroId
+    );
   };
 
   const handlePickHero = (heroId: CharacterId) => {
     if (room?.me?.locked) return;
+    if (is2v2Room && draftPickSlot === 'partner') {
+      setDraftPartnerHeroId(heroId);
+      localPvpClient.selectDraftHero(draftHeroId, getLoadoutForHero(draftHeroId), heroId);
+      return;
+    }
     setDraftHeroId(heroId);
-    localPvpClient.selectDraftHero(heroId, getLoadoutForHero(heroId));
+    localPvpClient.selectDraftHero(
+      heroId,
+      getLoadoutForHero(heroId),
+      is2v2Room ? draftPartnerHeroId : null
+    );
   };
 
   const handleRandomHero = () => {
@@ -214,7 +244,11 @@ export function PvpLocalModal({
 
   const handleLockIn = () => {
     if (!room || room.me?.locked) return;
-    localPvpClient.lockDraftHero(draftHeroId, getLoadoutForHero(draftHeroId));
+    localPvpClient.lockDraftHero(
+      draftHeroId,
+      getLoadoutForHero(draftHeroId),
+      is2v2Room ? draftPartnerHeroId : null
+    );
   };
 
   const handleLeaveOrClose = () => {
@@ -243,11 +277,13 @@ export function PvpLocalModal({
   if (room && room.phase === 'reveal' && room.me && room.opponent && room.opponent.heroId) {
     const myHero = CHARACTER_DEFINITIONS[room.me.heroId];
     const oppHero = CHARACTER_DEFINITIONS[room.opponent.heroId];
+    const myPartner = room.teamMode === '2v2' && room.me.partnerHeroId ? CHARACTER_DEFINITIONS[room.me.partnerHeroId] : null;
+    const oppPartner = room.teamMode === '2v2' && room.opponent.partnerHeroId ? CHARACTER_DEFINITIONS[room.opponent.partnerHeroId] : null;
     return (
       <div className="pvp-overlay">
         <div className="pvp-reveal-stage">
           <div className="pvp-reveal-top font-display">
-            PHÒNG {room.roomId} · LỘ DIỆN ĐỐI THỦ
+            PHÒNG {room.roomId} · {room.teamMode === '2v2' ? 'PVP 2V2 ĐỒNG ĐỘI AI' : 'LỘ DIỆN ĐỐI THỦ'}
           </div>
           <div className="pvp-reveal-cards">
             <div
@@ -264,6 +300,11 @@ export function PvpLocalModal({
                 {myHero.name} <TierBadge tier={myHero.tier} size="xs" />
               </div>
               <div className="pvp-reveal-sub">{myHero.titleVi} • {myHero.roleLabelVi}</div>
+              {myPartner && (
+                <div className="pvp-reveal-sub" style={{ color: myPartner.accentHex, marginTop: 4, fontWeight: 700 }}>
+                  + Đồng đội AI: {myPartner.name} ({myPartner.roleLabelVi})
+                </div>
+              )}
             </div>
 
             <div className="pvp-reveal-vs font-display">VS</div>
@@ -284,6 +325,11 @@ export function PvpLocalModal({
                 {oppHero.name} <TierBadge tier={oppHero.tier} size="xs" />
               </div>
               <div className="pvp-reveal-sub">{oppHero.titleVi} • {oppHero.roleLabelVi}</div>
+              {oppPartner && (
+                <div className="pvp-reveal-sub" style={{ color: oppPartner.accentHex, marginTop: 4, fontWeight: 700 }}>
+                  + Đồng đội AI: {oppPartner.name} ({oppPartner.roleLabelVi})
+                </div>
+              )}
             </div>
           </div>
           <div className="pvp-reveal-loader">
@@ -307,7 +353,9 @@ export function PvpLocalModal({
           <div className="pvp-draft-topbar">
             <div className="pvp-draft-meta">
               <span className="pvp-room-chip font-display">PHÒNG #{room.roomId}</span>
-              <span className="pvp-bo-chip font-display">BO{room.bestOf} • CHỌN ẨN</span>
+              <span className="pvp-bo-chip font-display">
+                {room.teamMode === '2v2' ? '2V2 ĐỒNG ĐỘI AI' : '1V1'} • BO{room.bestOf} • CHỌN ẨN
+              </span>
               {transportBadge}
             </div>
 
@@ -392,6 +440,28 @@ export function PvpLocalModal({
 
             {/* CENTER: MINI CHAMPION SELECT GRID */}
             <div className="pvp-draft-center">
+              {is2v2Room && (
+                <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                  <button
+                    type="button"
+                    disabled={myLocked}
+                    className={`util-btn font-display ${draftPickSlot === 'main' ? 'active' : ''}`}
+                    style={{ flex: 1, justifyContent: 'center' }}
+                    onClick={() => setDraftPickSlot('main')}
+                  >
+                    1. Tướng Chính: {CHARACTER_DEFINITIONS[draftHeroId]?.name}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={myLocked}
+                    className={`util-btn font-display ${draftPickSlot === 'partner' ? 'active' : ''}`}
+                    style={{ flex: 1, justifyContent: 'center', borderColor: '#10b981' }}
+                    onClick={() => setDraftPickSlot('partner')}
+                  >
+                    2. Đồng Đội AI (Master): {CHARACTER_DEFINITIONS[draftPartnerHeroId]?.name}
+                  </button>
+                </div>
+              )}
               <div className="pvp-filter-row">
                 {HERO_ROLE_FILTERS.map((rf) => (
                   <button
@@ -419,21 +489,33 @@ export function PvpLocalModal({
 
               <div className="pvp-champ-grid">
                 {playableHeroes.map((hero) => {
-                  const isSel = draftHeroId === hero.id;
+                  const isSel =
+                    is2v2Room && draftPickSlot === 'partner'
+                      ? draftPartnerHeroId === hero.id
+                      : draftHeroId === hero.id;
+                  const isOtherSlot =
+                    is2v2Room &&
+                    (draftPickSlot === 'partner' ? draftHeroId === hero.id : draftPartnerHeroId === hero.id);
                   return (
                     <button
                       key={hero.id}
                       disabled={myLocked}
                       className={`pvp-champ-tile ${isSel ? 'selected' : ''}`}
                       style={{
-                        borderColor: isSel ? hero.accentHex : `${hero.accentHex}38`,
+                        borderColor: isSel ? hero.accentHex : isOtherSlot ? '#10b98188' : `${hero.accentHex}38`,
                         boxShadow: isSel ? `0 0 18px ${hero.accentHex}55` : undefined,
                       }}
                       onClick={() => handlePickHero(hero.id)}
                       onDoubleClick={() => {
                         if (!myLocked) {
                           handlePickHero(hero.id);
-                          localPvpClient.lockDraftHero(hero.id, getLoadoutForHero(hero.id));
+                          const mainId = is2v2Room && draftPickSlot === 'partner' ? draftHeroId : hero.id;
+                          const partnerId = is2v2Room
+                            ? draftPickSlot === 'partner'
+                              ? hero.id
+                              : draftPartnerHeroId
+                            : null;
+                          localPvpClient.lockDraftHero(mainId, getLoadoutForHero(mainId), partnerId);
                         }
                       }}
                     >
@@ -533,10 +615,10 @@ export function PvpLocalModal({
             <Swords size={22} color="#38bdf8" />
             <div>
               <div className="font-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '0.06em' }}>
-                ĐỐI KHÁNG 1V1
+                ĐỐI KHÁNG 1V1 / 2V2 ĐỒNG ĐỘI
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                Tạo hoặc nhập mã phòng để chọn tướng bí mật.
+                Đấu đơn 1v1 hoặc 2v2 cùng Đồng Đội AI Bậc Thầy (Master) hỗ trợ trực tiếp!
               </div>
             </div>
           </div>
@@ -597,6 +679,23 @@ export function PvpLocalModal({
 
             {room.mySlot === 'p1' && <div className="pvp-host-settings">
               <div>
+                <div className="pvp-field-label font-display">CHẾ ĐỘ ĐỘI</div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {(['1v1', '2v2'] as const).map((tm) => (
+                    <button
+                      key={tm}
+                      className={`util-btn ${(room.teamMode ?? '1v1') === tm ? 'active' : ''}`}
+                      onClick={() => {
+                        setTeamMode(tm);
+                        localPvpClient.updateRoomConfig(room.arenaTheme, room.bestOf, tm);
+                      }}
+                    >
+                      {tm === '2v2' ? '2v2 Đồng Đội AI' : '1v1 Solo'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
                 <div className="pvp-field-label font-display">THỂ THỨC</div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {([1, 3, 5] as const).map((bo) => (
@@ -605,7 +704,7 @@ export function PvpLocalModal({
                       className={`util-btn ${room.bestOf === bo ? 'active' : ''}`}
                       onClick={() => {
                         setBestOf(bo);
-                        localPvpClient.updateRoomConfig(room.arenaTheme, bo);
+                        localPvpClient.updateRoomConfig(room.arenaTheme, bo, room.teamMode ?? '1v1');
                       }}
                     >
                       BO{bo}
@@ -622,7 +721,7 @@ export function PvpLocalModal({
                       className={`util-btn ${room.arenaTheme === t.id ? 'active' : ''}`}
                       onClick={() => {
                         setSelectedArena(t.id);
-                        localPvpClient.updateRoomConfig(t.id, room.bestOf);
+                        localPvpClient.updateRoomConfig(t.id, room.bestOf, room.teamMode ?? '1v1');
                       }}
                     >
                       {t.name}
@@ -681,6 +780,26 @@ export function PvpLocalModal({
                       {t.name}
                     </button>
                   ))}
+                </div>
+
+                <div className="pvp-field-label font-display" style={{ marginTop: 10 }}>
+                  CHẾ ĐỘ ĐỘI HÌNH
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    className={`util-btn ${teamMode === '1v1' ? 'active' : ''}`}
+                    style={{ flex: 1, justifyContent: 'center' }}
+                    onClick={() => setTeamMode('1v1')}
+                  >
+                    1v1 Solo
+                  </button>
+                  <button
+                    className={`util-btn ${teamMode === '2v2' ? 'active' : ''}`}
+                    style={{ flex: 1, justifyContent: 'center', borderColor: teamMode === '2v2' ? '#10b981' : undefined }}
+                    onClick={() => setTeamMode('2v2')}
+                  >
+                    2v2 + Đồng Đội AI
+                  </button>
                 </div>
 
                 <div className="pvp-field-label font-display" style={{ marginTop: 10 }}>
@@ -760,7 +879,9 @@ export function PvpLocalModal({
                         >
                           <span style={{ color: '#fde047', fontWeight: 700 }}>#{r.roomId}</span>
                           <span>{r.hostName}</span>
-                          <span style={{ color: '#94a3b8', fontSize: 10 }}>BO{r.bestOf}</span>
+                          <span style={{ color: r.teamMode === '2v2' ? '#34d399' : '#94a3b8', fontSize: 10 }}>
+                            {r.teamMode === '2v2' ? '2v2' : '1v1'} · BO{r.bestOf}
+                          </span>
                           <span className="pvp-quick-join-tag">VÀO →</span>
                         </button>
                       ))}

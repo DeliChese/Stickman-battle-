@@ -242,6 +242,7 @@ export interface Fighter {
   electrifiedTimer: number; // Numb attack slowdown +0.3s/strike (Aether Q)
   // Takayo E debuffs (-20% ATK any type for 10s + +5% Physical Damage taken for 10s!)
   atkDebuffTimer: number;
+  defDebuffTimer: number;
   physVulnTimer: number;
   // ChinD 7★ 12-Stack Blood Suture Rupture: -30% Combat Capability (ATK + Move/Atk Speed) for 24s!
   combatWeakenTimer: number;

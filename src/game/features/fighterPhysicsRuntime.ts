@@ -105,6 +105,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   }
   f.electrifiedTimer = Math.max(0, f.electrifiedTimer - dt);
   f.atkDebuffTimer = Math.max(0, f.atkDebuffTimer - dt);
+  f.defDebuffTimer = Math.max(0, (f.defDebuffTimer ?? 0) - dt);
   f.physVulnTimer = Math.max(0, f.physVulnTimer - dt);
   f.combatWeakenTimer = Math.max(0, f.combatWeakenTimer - dt);
   eng.tickHeroControlDebuffs(f, controlDt);
@@ -362,6 +363,11 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
       const kenseiMove = eng.characterId === 'kensei' && eng.kensei.isDomainActive() ? KENSEI_DOMAIN_RUN_SPEED : 1;
       const kohanoMove = eng.characterId === 'kohano' && eng.kohano.ultTimer > 0 ? 1 + KOHANO_CONFIG.qMoveSpeedBonus : 1;
       const enaderMove = eng.characterId === 'enader' ? eng.enader.getMoveSpeedMult(eng.stats.heroLevel) : 1;
+      const msCapeMove = eng.characterId === 'mscapetank' ? eng.mscapetank.getMoveSpeedMult() : 1;
+      const teamSupportMove =
+        1 +
+        (eng.teamSupportBuffs.hasteTimer > 0 ? eng.teamSupportBuffs.hasteMoveSpeedPct : 0) +
+        (eng.teamSupportBuffs.pileraAuraTimer > 0 ? eng.teamSupportBuffs.pileraAuraMovePct : 0);
       const speed =
         (onGround ? eng.stats.moveSpeed : eng.stats.moveSpeed * 0.92) *
         rageSlow *
@@ -370,7 +376,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
         zhimingMove *
         roninSpeedBoost *
         tfuneonMove *
-        huyiyangMove * denraiMove * juraenMove * kenseiMove * kohanoMove * enaderMove * eng.controlMoveMultiplier(f) *
+        huyiyangMove * denraiMove * juraenMove * kenseiMove * kohanoMove * enaderMove * msCapeMove * teamSupportMove * eng.controlMoveMultiplier(f) *
         eng.mapPhysics.getPlayerMoveMult() *
         (eng.arenaEnv?.getPlayerMoveSpeedMult(f.x, onGround) ?? 1) *
         (eng.terrain.natural.active('headwind') ? NATURAL_HAZARDS.moveMultiplier : 1);
@@ -746,6 +752,12 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   const progress = f.stateDuration > 0 ? Math.min(1, f.stateTime / f.stateDuration) : 0;
   const poseTime = ronin && f.currentAttack && roninStroke(renderState)
     ? roninArcTime(f.currentAttack, progress) * f.stateDuration : f.stateTime;
+  const isMsCapetankTank =
+    f.stance === 'mscapetank' &&
+    (f.isPlayer
+      ? eng.mscapetank.isTankModeActive()
+      : (eng.liveAlly?.fighter === f && eng.liveAlly.tankModeTimer > 0) ||
+        (eng.opponentLiveAlly?.fighter === f && eng.opponentLiveAlly.tankModeTimer > 0));
   let rawTargetPose = evaluateTargetPose(
     renderState,
     mouttePose?.time ?? poseTime,
@@ -754,7 +766,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     f.vy,
     f.stance,
     chindSwordDrawn,
-    isJuraenCannon,
+    isJuraenCannon || isMsCapetankTank,
     !f.isPlayer && !f.isDummy ? f.archetype : undefined,
     f.dodgeDir,
     f.dodgeStyle,

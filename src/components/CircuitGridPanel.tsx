@@ -188,16 +188,20 @@ const CORE_NODE_POS: Partial<Record<CircuitNodeId, { x: number; y: number }>> = 
 const TACTICAL_NODE_POS: Partial<Record<CircuitNodeId, { x: number; y: number }>> = {
   // Thích Ứng (Top)
   a_1: { x: 1320, y: 720 },
-  a_2a: { x: 1050, y: 530 },
-  a_2b: { x: 1590, y: 530 },
-  // Phản Kích (Bottom-Left)
-  c_1: { x: 1040, y: 1140 },
-  c_2a: { x: 790, y: 1030 },
-  c_2b: { x: 880, y: 1340 },
-  // Chinh Phạt (Bottom-Right)
-  p_1: { x: 1600, y: 1140 },
-  p_2a: { x: 1850, y: 1030 },
-  p_2b: { x: 1760, y: 1340 },
+  a_2a: { x: 1080, y: 530 },
+  a_2b: { x: 1560, y: 530 },
+  // Phản Kích (Left)
+  c_1: { x: 980, y: 980 },
+  c_2a: { x: 740, y: 830 },
+  c_2b: { x: 740, y: 1130 },
+  // Chinh Phạt (Right)
+  p_1: { x: 1660, y: 980 },
+  p_2a: { x: 1900, y: 830 },
+  p_2b: { x: 1900, y: 1130 },
+  // Trợ Thủ · Hộ Mệnh (Bottom)
+  s_1: { x: 1320, y: 1240 },
+  s_2a: { x: 1080, y: 1430 },
+  s_2b: { x: 1560, y: 1430 },
 };
 
 const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
@@ -283,6 +287,10 @@ const GLYPHS: Record<CircuitNodeId, typeof Swords> = {
   p_1: Target,
   p_2a: Crosshair,
   p_2b: Skull,
+  // Support Specialization (Hộ Mệnh · Trợ Thủ)
+  s_1: Heart,
+  s_2a: ShieldCheck,
+  s_2b: Sparkles,
 };
 
 function summarizeCircuitMods(state: HeroCircuitState): { label: string; value: string; negative?: boolean }[] {
@@ -331,6 +339,11 @@ function summarizeCircuitMods(state: HeroCircuitState): { label: string; value: 
   if (Math.abs(m.energyRegenPerSec) > 1e-6) {
     rows.push({ label: 'Hồi NL/Mana/s', value: `+${Number(m.energyRegenPerSec.toFixed(1))}/s` });
   }
+  pushPct('Hồi Máu Đồng Đội', m.allyHealPowerPct);
+  pushPct('Khiên Đồng Đội', m.allyShieldPowerPct);
+  pushPct('Bán Kính Hào Quang', m.auraRadiusPct);
+  pushPct('Truyền NL Q Đồng Đội', m.energySharePct);
+  pushPct('Giảm ST Chuyển Tiếp', m.guardianMitigationPct);
   return rows;
 }
 
@@ -618,7 +631,7 @@ export function CircuitGridPanel({
   };
 
   const detail = CIRCUIT_AXIS_META[node.axis];
-  const rootIds: CircuitNodeId[] = layer === 'core' ? ['v_1', 'o_1', 'b_1', 'g_1'] : ['a_1', 'c_1', 'p_1'];
+  const rootIds: CircuitNodeId[] = layer === 'core' ? ['v_1', 'o_1', 'b_1', 'g_1'] : ['a_1', 'c_1', 'p_1', 's_1'];
 
   return (
     <section
@@ -712,7 +725,7 @@ export function CircuitGridPanel({
               aria-pressed={layer === 'tactical'}
               onClick={() => switchLayer('tactical')}
             >
-              CHIẾN THUẬT PvE · {budget.tactical}/{CIRCUIT_TACTIC_LIMIT}
+              CHIẾN THUẬT & TRỢ THỦ · {budget.tactical}/{CIRCUIT_TACTIC_LIMIT}
             </button>
           </div>
 
@@ -906,13 +919,17 @@ export function CircuitGridPanel({
                   <span style={{ color: '#38bdf8' }}>THÍCH ỨNG</span>
                   <small>KHÁNG THIÊN TAI</small>
                 </div>
-                <div className="cg-axis-tag" style={{ left: 1040, top: 1235 }}>
+                <div className="cg-axis-tag" style={{ left: 980, top: 1052 }}>
                   <span style={{ color: '#facc15' }}>PHẢN KÍCH</span>
                   <small>NÉ & ĐỠ HOÀN HẢO</small>
                 </div>
-                <div className="cg-axis-tag" style={{ left: 1600, top: 1235 }}>
+                <div className="cg-axis-tag" style={{ left: 1660, top: 1052 }}>
                   <span style={{ color: '#fb7185' }}>CHINH PHẠT</span>
                   <small>TINH ANH & BOSS</small>
+                </div>
+                <div className="cg-axis-tag" style={{ left: 1320, top: 1148 }}>
+                  <span style={{ color: '#2dd4bf' }}>TRỢ THỦ · HỘ MỆNH</span>
+                  <small>HỒI MÁU · KHIÊN · NL ĐỒNG ĐỘI</small>
                 </div>
               </>
             )}
@@ -976,7 +993,7 @@ export function CircuitGridPanel({
             Kéo nền để di chuyển · Lăn chuột để thu phóng ·{' '}
             {layer === 'core'
               ? '4 nhánh Nền Tảng áp dụng cả PvE & PvP'
-              : 'Nhánh Chiến Thuật chỉ kích hoạt trong PvE (sét Tháp Hư Không giữ nguyên)'}
+              : 'Nhánh Chiến Thuật PvE & Nhánh Trợ Thủ Hộ Mệnh (hỗ trợ Đồng Đội Solo / Co-op / 2v2)'}
           </div>
         </div>
       </main>

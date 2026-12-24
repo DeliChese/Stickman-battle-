@@ -6,6 +6,7 @@ import {
   PvpNetworkInfo,
   PvpRoomView,
   PvpSlot,
+  PvpTeamMode,
   PvpTransportKind,
 } from './localPvpTypes';
 
@@ -31,6 +32,7 @@ interface BroadcastRoomPlayer {
   id: string;
   name: string;
   heroId: CharacterId;
+  partnerHeroId?: CharacterId | null;
   loadout: PvpLoadout | null;
   locked: boolean;
 }
@@ -53,6 +55,7 @@ export class LocalPvpClient {
     phase: 'waiting' | 'draft' | 'reveal' | 'playing';
     arenaTheme: ArenaThemeId;
     bestOf: 1 | 3 | 5;
+    teamMode: PvpTeamMode;
     draftSecondsLeft: number;
     draftTimer: number | null;
     revealTimer: number | null;
@@ -186,29 +189,39 @@ export class LocalPvpClient {
     heroId: CharacterId,
     arenaTheme: ArenaThemeId,
     bestOf: 1 | 3 | 5,
-    loadout: PvpLoadout | null
+    loadout: PvpLoadout | null,
+    teamMode: PvpTeamMode = '1v1',
+    partnerHeroId: CharacterId | null = 'pilera'
   ): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'create_room', playerName, heroId, arenaTheme, bestOf, loadout }));
+      this.ws.send(
+        JSON.stringify({ type: 'create_room', playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId })
+      );
       return;
     }
     if (this.transport === 'broadcast') {
-      this.bcCreateRoom(playerName, heroId, arenaTheme, bestOf, loadout);
+      this.bcCreateRoom(playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId);
     }
   }
 
-  public joinRoom(roomId: string, playerName: string, heroId: CharacterId, loadout: PvpLoadout | null): void {
+  public joinRoom(
+    roomId: string,
+    playerName: string,
+    heroId: CharacterId,
+    loadout: PvpLoadout | null,
+    partnerHeroId: CharacterId | null = 'lortencha'
+  ): void {
     const cleanId = roomId.trim().toUpperCase();
     if (!cleanId) {
       this.listeners.onRoomError?.('Hãy nhập mã Phòng ID!');
       return;
     }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'join_room', roomId: cleanId, playerName, heroId, loadout }));
+      this.ws.send(JSON.stringify({ type: 'join_room', roomId: cleanId, playerName, heroId, loadout, partnerHeroId }));
       return;
     }
     if (this.transport === 'broadcast') {
-      this.bcJoinRoom(cleanId, playerName, heroId, loadout);
+      this.bcJoinRoom(cleanId, playerName, heroId, loadout, partnerHeroId);
     }
   }
 
@@ -222,29 +235,38 @@ export class LocalPvpClient {
     this.listeners.onRoomUpdate?.(null);
   }
 
-  public updateRoomConfig(arenaTheme: ArenaThemeId, bestOf: 1 | 3 | 5): void {
+  public updateRoomConfig(arenaTheme: ArenaThemeId, bestOf: 1 | 3 | 5, teamMode?: PvpTeamMode): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'update_room_config', arenaTheme, bestOf }));
+      this.ws.send(JSON.stringify({ type: 'update_room_config', arenaTheme, bestOf, teamMode }));
     } else if (this.transport === 'broadcast' && this.bcHostRoom) {
       this.bcHostRoom.arenaTheme = arenaTheme;
       this.bcHostRoom.bestOf = bestOf;
+      if (teamMode) this.bcHostRoom.teamMode = teamMode;
       this.bcBroadcastHostRoom();
     }
   }
 
-  public selectDraftHero(heroId: CharacterId, loadout: PvpLoadout | null): void {
+  public selectDraftHero(
+    heroId: CharacterId,
+    loadout: PvpLoadout | null,
+    partnerHeroId?: CharacterId | null
+  ): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'draft_select', heroId, loadout }));
+      this.ws.send(JSON.stringify({ type: 'draft_select', heroId, loadout, partnerHeroId }));
     } else if (this.transport === 'broadcast') {
-      this.bcSendToHost({ type: 'draft_select', heroId, loadout });
+      this.bcSendToHost({ type: 'draft_select', heroId, loadout, partnerHeroId });
     }
   }
 
-  public lockDraftHero(heroId: CharacterId, loadout: PvpLoadout | null): void {
+  public lockDraftHero(
+    heroId: CharacterId,
+    loadout: PvpLoadout | null,
+    partnerHeroId?: CharacterId | null
+  ): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'draft_lock', heroId, loadout }));
+      this.ws.send(JSON.stringify({ type: 'draft_lock', heroId, loadout, partnerHeroId }));
     } else if (this.transport === 'broadcast') {
-      this.bcSendToHost({ type: 'draft_lock', heroId, loadout });
+      this.bcSendToHost({ type: 'draft_lock', heroId, loadout, partnerHeroId });
     }
   }
 
@@ -338,6 +360,7 @@ export class LocalPvpClient {
         phase: 'waiting',
         arenaTheme: msg.arenaTheme as ArenaThemeId,
         bestOf: msg.bestOf as 1 | 3 | 5,
+        teamMode: (msg.teamMode as PvpTeamMode) ?? '1v1',
         draftSecondsLeft: DRAFT_SECONDS,
         draftTimer: null,
         revealTimer: null,
@@ -402,6 +425,7 @@ export class LocalPvpClient {
           id: data.from,
           name: String(data.playerName || 'Player 2').slice(0, 16),
           heroId: data.heroId || 'denrai',
+          partnerHeroId: data.partnerHeroId ?? 'lortencha',
           loadout: data.loadout ?? null,
           locked: false,
         };
@@ -433,7 +457,9 @@ export class LocalPvpClient {
     heroId: CharacterId,
     arenaTheme: ArenaThemeId,
     bestOf: 1 | 3 | 5,
-    loadout: PvpLoadout | null
+    loadout: PvpLoadout | null,
+    teamMode: PvpTeamMode = '1v1',
+    partnerHeroId: CharacterId | null = 'pilera'
   ): void {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
@@ -443,6 +469,7 @@ export class LocalPvpClient {
       phase: 'waiting',
       arenaTheme,
       bestOf,
+      teamMode,
       draftSecondsLeft: DRAFT_SECONDS,
       draftTimer: null,
       revealTimer: null,
@@ -450,6 +477,7 @@ export class LocalPvpClient {
         id: this.bcClientId,
         name: playerName.trim().slice(0, 16) || 'Player 1',
         heroId,
+        partnerHeroId,
         loadout,
         locked: false,
       },
@@ -460,7 +488,13 @@ export class LocalPvpClient {
     this.bcBroadcastHostRoom();
   }
 
-  private bcJoinRoom(roomId: string, playerName: string, heroId: CharacterId, loadout: PvpLoadout | null): void {
+  private bcJoinRoom(
+    roomId: string,
+    playerName: string,
+    heroId: CharacterId,
+    loadout: PvpLoadout | null,
+    partnerHeroId: CharacterId | null = 'lortencha'
+  ): void {
     this.bcMyRoomId = roomId;
     this.bcMySlot = 'p2';
     this.bc?.postMessage({
@@ -469,6 +503,7 @@ export class LocalPvpClient {
       roomId,
       playerName,
       heroId,
+      partnerHeroId,
       loadout,
     });
   }
@@ -487,6 +522,7 @@ export class LocalPvpClient {
             roomId: this.bcHostRoom.id,
             arenaTheme: this.bcHostRoom.arenaTheme,
             bestOf: this.bcHostRoom.bestOf,
+            teamMode: this.bcHostRoom.teamMode,
             player: { ...this.bcHostRoom.p2, locked: false },
           },
         });
@@ -525,13 +561,17 @@ export class LocalPvpClient {
       phase: r.phase,
       arenaTheme: r.arenaTheme,
       bestOf: r.bestOf,
+      teamMode: r.teamMode,
       draftSecondsLeft: r.draftSecondsLeft,
       mySlot: slot,
-      me: me ? { name: me.name, heroId: me.heroId, locked: me.locked, connected: true } : null,
+      me: me
+        ? { name: me.name, heroId: me.heroId, partnerHeroId: me.partnerHeroId ?? null, locked: me.locked, connected: true }
+        : null,
       opponent: opp
         ? {
             name: opp.name,
             heroId: reveal ? opp.heroId : null,
+            partnerHeroId: reveal ? opp.partnerHeroId ?? null : null,
             hasPicked: Boolean(opp.heroId),
             locked: opp.locked,
             connected: true,
@@ -605,8 +645,19 @@ export class LocalPvpClient {
         roomId: this.bcHostRoom.id,
         arenaTheme: this.bcHostRoom.arenaTheme,
         bestOf: this.bcHostRoom.bestOf,
-        p1: { name: this.bcHostRoom.p1.name, heroId: this.bcHostRoom.p1.heroId, loadout: this.bcHostRoom.p1.loadout },
-        p2: { name: this.bcHostRoom.p2.name, heroId: this.bcHostRoom.p2.heroId, loadout: this.bcHostRoom.p2.loadout },
+        teamMode: this.bcHostRoom.teamMode,
+        p1: {
+          name: this.bcHostRoom.p1.name,
+          heroId: this.bcHostRoom.p1.heroId,
+          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p1.partnerHeroId ?? 'pilera' : null,
+          loadout: this.bcHostRoom.p1.loadout,
+        },
+        p2: {
+          name: this.bcHostRoom.p2.name,
+          heroId: this.bcHostRoom.p2.heroId,
+          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p2.partnerHeroId ?? 'lortencha' : null,
+          loadout: this.bcHostRoom.p2.loadout,
+        },
       };
       this.handleServerMessage({ ...base, mySlot: 'p1' });
       this.bc?.postMessage({
@@ -624,10 +675,16 @@ export class LocalPvpClient {
     const player = slot === 'p1' ? r.p1 : r.p2;
     if (payload.type === 'draft_select' && player && !player.locked) {
       if (typeof payload.heroId === 'string') player.heroId = payload.heroId as CharacterId;
+      if (typeof payload.partnerHeroId === 'string' || payload.partnerHeroId === null) {
+        player.partnerHeroId = payload.partnerHeroId as CharacterId | null;
+      }
       if (payload.loadout !== undefined) player.loadout = payload.loadout as PvpLoadout | null;
       this.bcBroadcastHostRoom();
     } else if (payload.type === 'draft_lock' && player) {
       if (typeof payload.heroId === 'string') player.heroId = payload.heroId as CharacterId;
+      if (typeof payload.partnerHeroId === 'string' || payload.partnerHeroId === null) {
+        player.partnerHeroId = payload.partnerHeroId as CharacterId | null;
+      }
       if (payload.loadout !== undefined) player.loadout = payload.loadout as PvpLoadout | null;
       player.locked = true;
       this.bcCheckReveal();
@@ -645,8 +702,19 @@ export class LocalPvpClient {
         roomId: r.id,
         arenaTheme: r.arenaTheme,
         bestOf: r.bestOf,
-        p1: { name: r.p1.name, heroId: r.p1.heroId, loadout: r.p1.loadout },
-        p2: { name: r.p2.name, heroId: r.p2.heroId, loadout: r.p2.loadout },
+        teamMode: r.teamMode,
+        p1: {
+          name: r.p1.name,
+          heroId: r.p1.heroId,
+          partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? 'pilera' : null,
+          loadout: r.p1.loadout,
+        },
+        p2: {
+          name: r.p2.name,
+          heroId: r.p2.heroId,
+          partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? 'lortencha' : null,
+          loadout: r.p2.loadout,
+        },
       };
       this.handleServerMessage({ ...base, mySlot: 'p1' });
       this.bc?.postMessage({

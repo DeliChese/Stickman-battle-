@@ -16,24 +16,24 @@
 | Chiêu tướng | `heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}` |
 | Audio & Rig | `src/game/audio.ts + audio/*, src/game/rig.ts + rig/*` |
 
-## 2. `src/game/engine.ts` (3098 dòng — đọc theo khoảng dòng)
+## 2. `src/game/engine.ts` (3128 dòng — đọc theo khoảng dòng)
 
 | Dòng | Vùng / Hàm mốc |
 | ---: | :--- |
-| L802 | Public Lobby & UI Controls |
-| L817 | EconomyState facade & Progression methods |
-| L1597 | Player Command Dispatch & Virtual Controls API |
-| L2257 | clearProjectiles & Wave-0 legacy reset |
-| L2526 | resetRun (match lifecycle reset) |
-| L2650 | Input Handling |
-| L2674 | Player Actions |
-| L2866 | Main Step |
-| L2868 | step() fixed-timestep simulation loop |
-| L2884 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
-| L3019 | applyHit() combat damage pipeline |
-| L3025 | Enemy AI |
-| L3037 | Camera & Screen Flash |
-| L3096 | emitHud() lazy 27-hero HUD snapshot |
+| L821 | Public Lobby & UI Controls |
+| L836 | EconomyState facade & Progression methods |
+| L1623 | Player Command Dispatch & Virtual Controls API |
+| L2283 | clearProjectiles & Wave-0 legacy reset |
+| L2556 | resetRun (match lifecycle reset) |
+| L2680 | Input Handling |
+| L2704 | Player Actions |
+| L2896 | Main Step |
+| L2898 | step() fixed-timestep simulation loop |
+| L2914 | Wave-0 Hero Module Host Adapters & Delegators (Ronin, Alkone, Denrai, ChinD, Aether) |
+| L3049 | applyHit() combat damage pipeline |
+| L3055 | Enemy AI |
+| L3067 | Camera & Screen Flash |
+| L3126 | emitHud() lazy 27-hero HUD snapshot |
 
 ## 3. CSS (`src/index.css` theo thứ tự)
 
@@ -53,9 +53,9 @@
 
 | Tệp | Dòng | KB |
 | :--- | ---: | ---: |
-| `src/game/engine.ts` | 3098 | 145.3 |
-| `src/data/attacks/coreHeroes.json` | 2064 | 46.8 |
-| `src/game/vfx.ts` | 2005 | 66.3 |
-| `src/game/features/heroCircuitGrid.ts` | 1959 | 63.8 |
-| `src/data/attacks/wave2Heroes.json` | 1706 | 37.9 |
-| `src/game/fighterRenderer.ts` | 1645 | 67.4 |
+| `src/game/engine.ts` | 3128 | 146.6 |
+| `src/data/attacks/wave2Heroes.json` | 2155 | 46 |
+| `src/data/attacks/coreHeroes.json` | 2064 | 44.8 |
+| `src/game/features/heroCircuitGrid.ts` | 2046 | 65 |
+| `src/game/vfx.ts` | 2005 | 64.3 |
+| `src/game/fighterRenderer.ts` | 1645 | 65.8 |

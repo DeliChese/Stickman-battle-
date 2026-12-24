@@ -4,25 +4,25 @@
 
 ## 1. Roster Tier Distribution & Economy
 
-- **Total Playable Heroes:** 27 (3 SS · 5 S+ · 6 S · 6 A+ · 4 A · 3 B — Option A anti-inflation rebalance)
-- **Acquisition Split:** 8 Gacha-Only (SS, S+) · 19 Direct-Buy (S, A+, A, B)
+- **Total Playable Heroes:** 30 (3 SS · 6 S+ · 6 S · 6 A+ · 6 A · 3 B — Option A anti-inflation rebalance + 3 Support heroes)
+- **Acquisition Split:** 11 Non-Shop (3 SS + 6 S+ + 2 Tier A Supports: Pilera & Lortencha) · 19 Direct-Buy (S, A+, 4 A, B)
 - **Hero Gacha Cost:** 220 Xu Vàng / 1 roll · 1980 Xu Vàng / 10 rolls · Shards per unlock/upgrade: 40
 - **Pity Thresholds:** Guaranteed ≥ S Hero at 25 rolls · Guaranteed ≥ S+ Hero at 70 rolls
-- **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 27 heroes share 30 permanent unlocks and keep three independent presets each. Each preset has a **15-point cap** with 10 core points (three branches and three bridges) and 5 PvE tactical points (natural and expansion hazards, counters, elite and boss encounters). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Xu Vàng**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Xu Vàng refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
+- **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 30 heroes share the 80-node radial tree (`68` core nodes + `12` PvE tactical nodes including 3 `support_oath` Support nodes `s_1`/`s_2a`/`s_2b`) and keep three independent presets each (`24` core + `5` tactical = `29` pts max). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Xu Vàng**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Xu Vàng refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
 
 | Tier | Count | Direct Buy | Cinematic Slot | Lv.5 Power Target | Lv.1→Lv.5 Emeralds | Full Hero Gacha % | Shards (1–5) Gacha % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **SS** | 3 | Gacha-Only | Yes | 1005 | 1,790 (180/320/510/780) | 0.30% | 1.80% |
-| **S+** | 5 | Gacha-Only | Yes | 980 | 1,336 (136/240/380/580) | 0.80% | 4.00% |
+| **S+** | 6 | Gacha-Only | Yes | 980 | 1,336 (136/240/380/580) | 0.80% | 4.00% |
 | **S** | 6 | 12,750 Xu Vàng | No | 955 | 986 (100/176/280/430) | 2.10% | 9.00% |
 | **A+** | 6 | 7,200 Xu Vàng | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
-| **A** | 4 | 3,900 Xu Vàng | No | 905 | 487 (35/74/148/230) | 3.45% | 14.20% |
+| **A** | 6 | 3,900 Xu Vàng (4) / Gacha+Map6-8 (2) | No | 905 | 487 (35/74/148/230) | 3.45% | 14.20% |
 | **B** | 3 | 1,800 Xu Vàng | No | 880 | 340 (24/52/104/160) | 6.60% | 23.50% |
 
 - **General Hero Gacha Breakdown (100.00% Total):** Full Hero **16.00%** · Shards (1–5) **64.00%** · Emeralds **20.00%** (+3: 11%, +6: 5.5%, +12: 2.5%, +25: 0.8%, +50: 0.2%).
 - **Anti-Inflation Stat Hard Caps (`gearEngine.ts`):** `critRate ≤ 80%` · `critDamage ≤ 280%` · `attackSpeedMult ≤ 1.65×` · `cdrPct ≤ 40%` · `lifestealPct ≤ 25%` · `armorPen / magicPen ≤ 50%`.
 
-## 2. All 27 Playable Heroes — Stats, Ratings, Gacha & Lv.5 Power
+## 2. All 30 Playable Heroes — Stats, Ratings, Gacha & Lv.5 Power
 
 | Hero | ID | Tier | Role | Diff ★ | Label | Power/Mob | HP | ATK | ARM/MR | SPD | DmgMult | Lv.1→Lv.5 Power | Full Pull % | Shard Pull % | Direct Buy |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -32,8 +32,9 @@
 | **CENTONE** | `centone` | **S+** | marksman | 5★ | Cộng Hưởng | 8/7 | 206 | 34 | 6/12 | 382 | 1.09 | 549→981 | 0.1882% | 0.9412% | Gacha |
 | **CHRONOS** | `chronos` | **S+** | mage | 5★ | Chiến Thuật | 8/6 | 205 | 28 | 6/22 | 364 | 1.06 | 549→981 | 0.1882% | 0.9412% | Gacha |
 | **ENADER** | `enader` | **S+** | marksman | 4★ | Đột Kích | 8/4 | 200 | 28 | 8/12 | 350 | 1.08 | 548→980 | 0.0471% (0.25×) | 0.2353% | Gacha |
-| **KENSEI** | `kensei` | **S+** | fighter | 6★ | Siêu Khó | 8/6 | 240 | 29 | 14/10 | 374 | 1.08 | 553→986 | 0.1882% | 0.9412% | Gacha |
-| **TAKII-RO** | `takiiro` | **S+** | hybrid | 6★ | Siêu Khó | 8/6 | 225 | 30 | 11/17 | 376 | 1.08 | 549→981 | 0.1882% | 0.9412% | Gacha |
+| **KENSEI** | `kensei` | **S+** | fighter | 6★ | Siêu Khó | 8/6 | 240 | 29 | 14/10 | 374 | 1.08 | 553→986 | 0.1739% | 0.8696% | Gacha |
+| **MS-CAPETANK** | `mscapetank` | **S+** | support | 5★ | Chiến Thuật | 8/5 | 275 | 29 | 24/22 | 346 | 1.06 | 548→979 | 0.0609% (0.35×) | 0.3043% | Gacha |
+| **TAKII-RO** | `takiiro` | **S+** | hybrid | 6★ | Siêu Khó | 8/6 | 225 | 30 | 11/17 | 376 | 1.08 | 549→981 | 0.1739% | 0.8696% | Gacha |
 | **ALKONE** | `alkone` | **S** | assassin | 6★ | Siêu Khó | 7/7 | 205 | 29 | 4/8 | 370 | 1.05 | 537→955 | 0.3500% | 1.5000% | 12,750 |
 | **DENRAI** | `denrai` | **S** | marksman | 5★ | Căn Nhịp | 8/7 | 210 | 27 | 0/8 | 385 | 1.06 | 540→962 | 0.3500% | 1.5000% | 12,750 |
 | **KOHANO** | `kohano` | **S** | assassin | 5★ | Săn Lẻ | 8/9 | 220 | 30 | 8/10 | 412 | 1.06 | 537→955 | 0.3500% | 1.5000% | 12,750 |
@@ -49,7 +50,9 @@
 | **HUYIYANG** | `huyiyang` | **A** | marksman | 3★ | Bùng Nổ | 7/6 | 215 | 28 | 5/10 | 394 | 1.06 | 514→901 | 0.8625% | 3.5500% | 3,900 |
 | **NAGOZAE** | `nagozae` | **A** | assassin | 5★ | Tốc Biến | 7/9 | 196 | 26 | 4/8 | 422 | 1.02 | 514→900 | 0.8625% | 3.5500% | 3,900 |
 | **OCEANOR** | `oceanor` | **A** | summoner | 3★ | Kỹ Thuật | 7/5 | 238 | 30 | 10/18 | 374 | 1.08 | 513→903 | 0.8625% | 3.5500% | 3,900 |
-| **VELDRIS** | `veldris` | **A** | marksman | 4★ | Tâm Ngắm | 7/7 | 208 | 29 | 4/8 | 396 | 1.04 | 517→913 | 0.8625% | 3.5500% | 3,900 |
+| **VELDRIS** | `veldris` | **A** | marksman | 4★ | Tâm Ngắm | 7/7 | 208 | 29 | 4/8 | 396 | 1.04 | 517→913 | 0.7218% | 2.9707% | 3,900 |
+| **PILERA** | `pilera` | **A** | support | 3★ | Chiến Thuật | 7/5 | 235 | 26 | 12/16 | 350 | 1 | 512→904 | 0.2743% (0.38×) | 1.1289% | Map 6–8 / Gacha |
+| **LORTENCHA** | `lortencha` | **A** | support | 4★ | Kỹ Thuật | 7/7 | 218 | 27 | 9/15 | 372 | 1.02 | 513→905 | 0.2887% (0.40×) | 1.1883% | Gacha |
 | **AETHER** | `aether` | **B** | mage | 2★ | Nhập Môn | 6/5 | 205 | 30 | 5/25 | 355 | 1.06 | 498→882 | 2.2000% | 7.8333% | 1,800 |
 | **FUTUGO** | `futugo` | **B** | mage | 2★ | Nhập Môn | 6/4 | 260 | 27 | 16/24 | 350 | 1.12 | 499→878 | 2.2000% | 7.8333% | 1,800 |
 | **KAZETSU** | `kazetsu` | **B** | assassin | 2★ | Nhập Môn | 6/8 | 218 | 26 | 2/6 | 410 | 1.12 | 499→879 | 2.2000% | 7.8333% | 1,800 |

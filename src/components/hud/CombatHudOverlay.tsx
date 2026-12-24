@@ -175,6 +175,58 @@ export function CombatHudOverlay({
             </button>
           )}
 
+          {hud.liveAlly && hud.liveAlly.active && (() => {
+            const ally = hud.liveAlly;
+            const allyDef = CHARACTER_DEFINITIONS[ally.heroId];
+            const allyHpPct = Math.max(0, Math.min(100, (ally.hp / Math.max(1, ally.maxHp)) * 100));
+            const nextStance =
+              ally.stance === 'follow' ? 'peel' : ally.stance === 'peel' ? 'aggressive' : 'follow';
+            const stanceLabel =
+              ally.stance === 'follow' ? 'THEO' : ally.stance === 'peel' ? 'BẢO VỆ' : 'ĐỘT KÍCH';
+            return (
+              <div
+                className="coop-hud-card"
+                style={{
+                  borderColor: ally.tankModeActive ? '#f59e0b' : `${allyDef?.accentHex ?? '#10b981'}88`,
+                  pointerEvents: 'auto',
+                }}
+              >
+                <div className="coop-hud-top">
+                  <span className="coop-hud-role" style={{ color: allyDef?.accentHex ?? '#34d399' }}>
+                    ĐỒNG ĐỘI AI (MASTER){ally.tankModeActive ? ' · XE TĂNG' : ''}
+                  </span>
+                  <button
+                    type="button"
+                    className="util-btn font-display"
+                    style={{ padding: '1px 7px', fontSize: 10, height: 20 }}
+                    title="Đổi lối chơi AI Đồng Đội: Theo Chủ Lực / Bảo Vệ / Đột Kích"
+                    onClick={() => engineRef.current?.setLiveAllyStance(nextStance)}
+                  >
+                    {stanceLabel}
+                  </button>
+                </div>
+                <div className="coop-hud-partner">
+                  <strong style={{ color: allyDef?.accentHex ?? '#e2e8f0' }}>{ally.name}</strong>
+                  <span>{ally.statusLabel ?? allyDef?.roleLabelVi}</span>
+                  <span className="coop-hud-hp-num">
+                    {ally.alive
+                      ? `${ally.hp}/${ally.maxHp}${ally.shield > 0 ? ` +🛡${ally.shield}` : ''}`
+                      : 'ĐÃ GỤC'}
+                  </span>
+                </div>
+                <div className="coop-hud-hp-bar">
+                  <div
+                    className="coop-hud-hp-fill"
+                    style={{
+                      width: `${allyHpPct}%`,
+                      background: ally.alive ? allyDef?.accentHex ?? '#34d399' : '#64748b',
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
+
           {hud.coop?.active && (
             <div className={`coop-hud-card${hud.coop.partnerDowned ? ' downed' : ''}`}>
               <div className="coop-hud-top">

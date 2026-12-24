@@ -25,6 +25,13 @@ import {
 import type { CharacterId, HeroRole } from '../game/types';
 import { TierBadge } from './TierBadge';
 import { publicUrl } from '../utils/publicUrl';
+import { useHeroPortraits } from '../hooks/useHeroPortraits';
+import type { LiveAllyStance } from '../game/heroes/supportTeamBus';
+
+const LIVE_PORTRAIT_IDS: readonly CharacterId[] = [
+  'moutte', 'kohano', 'enader', 'takiiro', 'centone', 'boeshoko',
+  'pilera', 'mscapetank', 'lortencha',
+];
 
 interface PartyPresetOverlayProps {
   characterId: CharacterId;
@@ -37,12 +44,14 @@ interface PartyPresetOverlayProps {
   heroCircuits: Partial<Record<CharacterId, HeroCircuitState>>;
   onSelectPreset: (index: number) => void;
   onUpdatePreset: (index: number, patch: Partial<SoloPartyPresetSlot> & { swap?: boolean }) => void;
+  onSetLiveAllyStance?: (stance: LiveAllyStance) => void;
   onEquipHero: (heroId: CharacterId) => void;
   onClose: () => void;
 }
 
 const ROLE_FILTERS: Array<{ id: 'all' | HeroRole; label: string }> = [
   { id: 'all', label: 'Tất cả' },
+  { id: 'support', label: 'Trợ Thủ' },
   { id: 'fighter', label: 'Đấu Sĩ' },
   { id: 'assassin', label: 'Sát Thủ' },
   { id: 'marksman', label: 'Xạ Thủ' },
@@ -62,10 +71,14 @@ export function PartyPresetOverlay({
   heroCircuits,
   onSelectPreset,
   onUpdatePreset,
+  onSetLiveAllyStance,
   onEquipHero,
   onClose,
 }: PartyPresetOverlayProps) {
   const { t } = useI18n();
+  const livePortraits = useHeroPortraits(LIVE_PORTRAIT_IDS);
+  const heroPortraitSrc = (id: CharacterId) =>
+    livePortraits.get(id) ?? publicUrl(`assets/pvp-portraits/${id}.png`);
   const safePresets = useMemo(
     () =>
       partyPresets.length >= 4
@@ -80,6 +93,7 @@ export function PartyPresetOverlay({
   const [editingSlot, setEditingSlot] = useState<1 | 2>(partyReserve ? 1 : 2);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
+  const [allyStance, setAllyStance] = useState<LiveAllyStance>('follow');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -211,13 +225,13 @@ export function PartyPresetOverlay({
                   <div className="ppo-preset-avatars">
                     <img
                       className="ppo-mini-avatar"
-                      src={publicUrl(`assets/pvp-portraits/${slot.leader}.png`)}
+                      src={heroPortraitSrc(slot.leader)}
                       alt={CHARACTER_DEFINITIONS[slot.leader]?.name ?? slot.leader}
                     />
                     {slot.reserve ? (
                       <img
                         className="ppo-mini-avatar"
-                        src={publicUrl(`assets/pvp-portraits/${slot.reserve}.png`)}
+                        src={heroPortraitSrc(slot.reserve)}
                         alt={CHARACTER_DEFINITIONS[slot.reserve]?.name ?? slot.reserve}
                       />
                     ) : (
@@ -232,8 +246,35 @@ export function PartyPresetOverlay({
               );
             })}
             <div className="ppo-presets-tip">
-              Trong trận chơi đơn: bấm <strong>1 / 2</strong> hoặc nút HUD để đổi tướng (hồi chuyển <strong>2 giây</strong>). Tự tiếp ứng khi tướng đang đánh gục. Tắt trong PvP 1v1 và Co-op LAN.
+              Tướng ô <strong>[2]</strong> sẽ <strong>trực tiếp ra sân sát cánh cùng bạn</strong> bằng <strong>AI Bậc Thầy (Master)</strong> (biết né đòn đỏ, phản đòn vàng và buff Trợ Thủ). Bấm <strong>1 / 2</strong> để hoán đổi điều khiển bất cứ lúc nào!
             </div>
+            {onSetLiveAllyStance && (
+              <div style={{ marginTop: 8 }}>
+                <div className="ppo-col-label" style={{ marginBottom: 6 }}>Lối Chơi AI Đồng Đội</div>
+                <div style={{ display: 'flex', gap: 5 }}>
+                  {(
+                    [
+                      ['follow', 'Theo Chủ Lực'],
+                      ['peel', 'Bảo Vệ'],
+                      ['aggressive', 'Đột Kích'],
+                    ] as const
+                  ).map(([st, label]) => (
+                    <button
+                      key={st}
+                      type="button"
+                      className={`ppo-role-chip ${allyStance === st ? 'is-active' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        setAllyStance(st);
+                        onSetLiveAllyStance(st);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </aside>
 
           {/* CENTER: POWER BANNER + 2 HERO CARDS */}
@@ -317,7 +358,7 @@ export function PartyPresetOverlay({
 
                 <div
                   className="ppo-portrait-wrap"
-                  style={{ backgroundImage: `url(${publicUrl(`assets/pvp-portraits/${leaderDef.id}.png`)})` }}
+                  style={{ backgroundImage: `url(${heroPortraitSrc(leaderDef.id)})` }}
                 >
                   <div className="ppo-hero-name-row">
                     <strong className="font-display">{leaderDef.name}</strong>
@@ -402,7 +443,7 @@ export function PartyPresetOverlay({
                   <>
                     <div
                       className="ppo-portrait-wrap"
-                      style={{ backgroundImage: `url(${publicUrl(`assets/pvp-portraits/${reserveDef.id}.png`)})` }}
+                      style={{ backgroundImage: `url(${heroPortraitSrc(reserveDef.id)})` }}
                     >
                       <div className="ppo-hero-name-row">
                         <strong className="font-display">{reserveDef.name}</strong>
@@ -520,7 +561,7 @@ export function PartyPresetOverlay({
                     className={`ppo-roster-item ${inSlotLabel ? 'in-slot' : ''}`}
                     onClick={() => handlePickHero(def.id)}
                   >
-                    <img src={publicUrl(`assets/pvp-portraits/${def.id}.png`)} alt={def.name} />
+                    <img src={heroPortraitSrc(def.id)} alt={def.name} />
                     <div className="ppo-roster-info">
                       <div className="ppo-roster-name">
                         <span>{def.name}</span>

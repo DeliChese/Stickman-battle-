@@ -174,6 +174,18 @@
 - **Chỉ số Lv.1:** `252 HP` · `31 ATK` (Vật lý) · `17 Giáp / 11 GP` · `356 SPD` · `damageMult 1.08` · `AS 1.04x` · `CD E 5.0s / Q 10.0s` · `twin_tonfa`.
 - **Bộ chiêu:** Nội tại **Tá Lực**: Phản Đòn hoặc đánh trúng nhịp `3` nhận **Tá Lực** trong `5s`; chiêu **E** hoặc **Q** kế tiếp tiêu lực khi xuất chiêu, tăng **`+30%` ST**. Mọi đòn trúng gây **Tích Điện** rút **`10 HP/s`** trong `5s` (**`16 HP/s`** với nhịp `3` / `E` / `Q`, kèm chậm đánh Tê `1.5s`; Boss `×0.7`). **Liên Côn** `3` nhịp cận chiến (`22/25/34`, Air `28`). **E (*Xung Trúc*)** lao tới thúc song côn `3m` trước mặt (`46`). **Q (*Hỏa Luân Phá*)** xoay song côn quét cả hai phía trong `4m` (`200px`, `86`).
 
+### 28. MS-CAPETANK (`mscapetank`) — *Cơ Giáp Biến Hình Hộ Vệ* (Trợ Thủ · Hạng `S+` · `5★` · Chỉ Gacha `0.35×` / 40 Mảnh)
+- **Chỉ số Lv.1:** `275 HP` · `29 ATK` (Vật lý) · `24 Giáp / 22 GP` · `346 SPD` · `damageMult 1.06` · `AS 0.98x` · `CD E 6.8s / Q 14.5s` · `aegis_cape`.
+- **Bộ chiêu:** 6 tấm khiên lục giác sau lưng chặn đòn tích Điện Tích Khiên cấp giáp ảo đồng đội. **E (*Tường Lục Giác*)** dựng tường năng lượng chặn đạn địch & cấp khiên `14%` Max HP cho đồng đội. **Q (*Biến Hình Thiết Giáp*)** ghép áo choàng thành **Xe Tăng Pháo Đài** trong `9.0s` (`10.5s` Lv.5): `+40` Giáp, `+35` GP, hấp thụ `35%` sát thương thay đồng đội, bắn đạn pháo nổ `12m` và dậm xung kích E.
+
+### 29. PILERA (`pilera`) — *Thánh Trụ Hộ Sinh* (Trợ Thủ · Hạng `A` · `3★` · Thưởng Map 6–8 & Gacha `0.38×`, không bán Shop)
+- **Chỉ số Lv.1:** `235 HP` · `26 ATK` (Phép) · `12 Giáp / 16 GP` · `350 SPD` · `damageMult 1.00` · `AS 1.02x` · `CD E 7.0s / Q 13.0s` · `pylon_staff`.
+- **Bộ chiêu:** Nội tại **Hào Quang Hộ Sinh** giảm sát thương và hồi máu bền bỉ trong vùng trụ (có trần chống câu giờ). **E (*Thánh Trụ Tụ Lực*)** cắm trụ `7s` (giữ nguyên khi đổi tướng) liên tục hồi máu + cấp khiên (trần `35%` Max HP) và làm chậm địch `25%`. **Q (*Thánh Trụ Giáng Lâm*)** thanh tẩy hiệu ứng xấu, ban khiên đội hình và đẩy lùi địch (Boss chậm `25%`). Mở khóa chắc chắn khi vượt lần đầu Boss ải 20 bất kỳ Map 6–8 (trùng quy đổi `+30` Mảnh + `2,500` Xu Vàng).
+
+### 30. LORTENCHA (`lortencha`) — *Quân Sư Đèn Hồn* (Trợ Thủ · Hạng `A` · `4★` · Chỉ Gacha `0.40×` / 40 Mảnh, không bán Shop)
+- **Chỉ số Lv.1:** `218 HP` · `27 ATK` (Phép) · `9 Giáp / 15 GP` · `372 SPD` · `damageMult 1.02` · `AS 1.08x` · `CD E 6.2s / Q 12.5s` · `soul_lantern`.
+- **Bộ chiêu:** Đòn thường gắn **Dấu Hồn** (tối đa 3 tầng; đồng đội đánh trúng nhận `+4` NL & nổ ST phép `×0.7` lên Boss). **E (*Khúc Dẫn Nhịp*)** tăng tốc đánh/chạy + truyền `+16` NL Q cho đồng đội và làm suy yếu ATK/DEF địch (có trần chống cộng dồn quá đà). **Q (*Đèn Hồn Đảo Chiều*)** liên kết 5 đèn hồn làm chậm địch (`25%` lên Boss) rồi phát nổ hồi máu & nạp thêm NL Q cho đội.
+
 ### Backlog Thiết Kế Tướng Tương Lai (Chưa Triển Khai)
 - **IGNIS** (*Hỏa Ngục Pháo Thủ* · Pháp Sư · `4★`): Cầu lửa parabol + Rocket Jump phản lực + kích nổ lõi dung nham.
 - **ORION** (*Tinh Tú Thuật Sư* · Pháp Sư · `5★`): Cắm Điểm Sao, đạn khúc xạ, E nối lưới laser chòm sao.

@@ -88,6 +88,7 @@ export function spawnRt_createFighter(eng: StickmanGameEngine, cfg: { isPlayer: 
     attackSlowTimer: 0,
     electrifiedTimer: 0,
     atkDebuffTimer: 0,
+    defDebuffTimer: 0,
     physVulnTimer: 0,
     combatWeakenTimer: 0,
     burnTimer: 0,

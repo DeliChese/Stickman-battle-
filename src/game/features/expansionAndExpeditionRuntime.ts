@@ -3,7 +3,7 @@ import type { ExpansionMapId, DifficultyMode, ExpansionVictorySummary } from '..
 import { isExpansionStageUnlocked, EXPANSION_MAP_BY_ID, getExpansionStageKey } from '../../config/balanceRules';
 import { clampWideMapEntityX } from './wideMapCamera';
 import { compareStyleGrades, FinisherCandidate } from './styleAndFinisher';
-import { isHardcoreMilestoneStage, rollHardcoreMilestoneReward, applyHardcoreMilestoneRewardToState, rollNormalExpansionClearReward, applyNormalRewardToState, rollBossGearDrop } from './rewardSystem';
+import { isHardcoreMilestoneStage, rollHardcoreMilestoneReward, applyHardcoreMilestoneRewardToState, rollNormalExpansionClearReward, applyNormalRewardToState, rollBossGearDrop, resolvePileraExpansionStageReward, applyPileraExpansionStageRewardToState } from './rewardSystem';
 import { COOP_COMBAT_CONFIG } from './coopCombatSync';
 import { PVE_BALANCE } from './pveBalance';
 import { computeSpecializationMaterialDrop, isSpecializationMaterialUnlocked } from './heroCircuitGrid';
@@ -142,6 +142,25 @@ export function expRt_resolveExpansionStageVictory(eng: StickmanGameEngine, mapI
     };
   }
 
+  const pileraReward = resolvePileraExpansionStageReward(stage, mode, isFirstClear, {
+    heroLevels: eng.heroLevels,
+    heroCopies: eng.heroCopies,
+  });
+  if (pileraReward) {
+    const pileraBag = {
+      souls: eng.souls,
+      emeralds: eng.emeralds,
+      heroLevels: eng.heroLevels,
+      heroCopies: eng.heroCopies,
+      heroShards: eng.heroShards,
+      inventory: eng.inventory,
+    };
+    applyPileraExpansionStageRewardToState(pileraBag, pileraReward);
+    eng.souls = pileraBag.souls;
+    summary.soulsEarned += pileraReward.bonusSouls;
+    summary.pileraReward = pileraReward;
+  }
+
   const expDrop = computeSpecializationMaterialDrop({
     source: 'expansion',
     mapId,
@@ -179,7 +198,9 @@ export function expRt_resolveExpansionStageVictory(eng: StickmanGameEngine, mapI
       : '';
   eng.pushEvent(
     'wave',
-    summary.duplicateMessageVi
+    pileraReward
+      ? pileraReward.labelVi
+      : summary.duplicateMessageVi
       ? summary.duplicateMessageVi
       : `VƯỢT ${config.name} STAGE ${stage} (${mode === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'})!${expMatNote}`
   );

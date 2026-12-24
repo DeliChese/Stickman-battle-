@@ -778,6 +778,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           heroCircuits={hud.heroCircuits}
           onSelectPreset={(idx) => engineRef.current?.selectPartyPreset(idx)}
           onUpdatePreset={(idx, patch) => engineRef.current?.updatePartyPreset(idx, patch)}
+          onSetLiveAllyStance={(stance) => engineRef.current?.setLiveAllyStance(stance)}
           onEquipHero={(id) => {
             engineRef.current?.selectCharacter(id);
             setPartyOverlayOpen(false);

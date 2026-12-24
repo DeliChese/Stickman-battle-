@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0 --port 47200",
     "build": "tsc -b && vite build",
     "build:quiet": "node scripts/runQuietCommand.mjs build",
-    "lint": "eslint src",
+    "typecheck:quiet": "node scripts/runQuietCommand.mjs typecheck",
+    "lint": "eslint src --cache --cache-location node_modules/.cache/eslintcache --cache-strategy content",
     "lint:quiet": "node scripts/runQuietCommand.mjs lint",
     "check:docs": "node --import ./tests/registerTypeScript.mjs scripts/checkDocsSync.mjs",
     "docs:sync-tables": "node --import ./tests/registerTypeScript.mjs scripts/syncDocTables.mjs",
@@ -19,6 +20,11 @@
     "test": "node --import ./tests/registerTypeScript.mjs --test tests/*.test.mjs",
     "test:quiet": "node --import ./tests/registerTypeScript.mjs scripts/runTestsQuiet.mjs",
     "test:fast": "node --import ./tests/registerTypeScript.mjs scripts/runTestsQuiet.mjs",
+    "test:changed": "node --import ./tests/registerTypeScript.mjs scripts/runTestsQuiet.mjs --changed",
+    "verify:fast": "node scripts/verifyGate.mjs fast",
+    "verify:full": "node scripts/verifyGate.mjs full",
+    "profile:bench": "node --import ./tests/registerTypeScript.mjs scripts/perfTokenProfiler.mjs",
+    "profile:render": "node --import ./tests/registerTypeScript.mjs scripts/perfTokenProfiler.mjs --render-only",
     "preview": "vite preview --host 0.0.0.0 --port 47200"
   },
   "dependencies": {

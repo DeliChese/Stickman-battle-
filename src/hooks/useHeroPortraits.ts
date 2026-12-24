@@ -3,7 +3,11 @@ import { getCachedHeroPortraits, requestHeroPortraits, subscribeToHeroPortraits 
 import type { CharacterId } from '../game/types';
 
 export function useHeroPortraits(heroIds: readonly CharacterId[]) {
-  const portraits = useSyncExternalStore(subscribeToHeroPortraits, getCachedHeroPortraits);
+  const portraits = useSyncExternalStore(
+    subscribeToHeroPortraits,
+    getCachedHeroPortraits,
+    getCachedHeroPortraits
+  );
 
   useEffect(() => {
     requestHeroPortraits(heroIds);

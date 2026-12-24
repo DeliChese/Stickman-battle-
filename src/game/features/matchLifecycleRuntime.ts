@@ -17,6 +17,7 @@ import { getCampaignStageDefinition, buildCampaignStageSpawns } from './campaign
 import { computePortalEntrySpawn } from './stageEntryPortal';
 import { DUEL_BOT_BALANCE } from './pveBalance';
 import { setupEliteBattleArenaAndSpawns } from './eliteBattleRuntime';
+import { createTeamSupportBuffState } from '../heroes/supportTeamBus';
 
 export function lifeRt_previewSkill(eng: StickmanGameEngine, kind: 'basic' | 'skillE' | 'skillQ') : void {
 
@@ -86,6 +87,12 @@ export function lifeRt_previewSkill(eng: StickmanGameEngine, kind: 'basic' | 'sk
           ? PLAYER_ATTACKS.zhimingAttack1
           : eng.characterId === 'tfuneon'
           ? PLAYER_ATTACKS.tfuneonBaton1
+          : eng.characterId === 'pilera'
+          ? PLAYER_ATTACKS.pileraCast1
+          : eng.characterId === 'mscapetank'
+          ? PLAYER_ATTACKS.mscapetankHit1
+          : eng.characterId === 'lortencha'
+          ? PLAYER_ATTACKS.lortenchaSwing1
           : PLAYER_ATTACKS.attack1;
       if (isSonLam(eng.characterId)) {
         eng.player.facing = 1;
@@ -175,6 +182,18 @@ export function lifeRt_previewSkill(eng: StickmanGameEngine, kind: 'basic' | 'sk
       eng.player.x = LOBBY_PLAYER_X + 10;
       eng.tfuneon.fireRifleShot(eng.buildTFuneonCtx({ x: LOBBY_DUMMY_X, y: eng.arena.groundY - 48 }));
       eng.beginAttack(eng.player, PLAYER_ATTACKS.tfuneonRifleShot);
+    } else if (eng.characterId === 'pilera') {
+      eng.player.x = LOBBY_PLAYER_X + 12;
+      eng.beginAttack(eng.player, PLAYER_ATTACKS.pileraCast1);
+      eng.pilera.fireCrystalBolt(eng.player.x, eng.player.y, 1, false);
+    } else if (eng.characterId === 'mscapetank') {
+      eng.player.x = LOBBY_DUMMY_X - 96;
+      eng.beginAttack(eng.player, PLAYER_ATTACKS.mscapetankHit1);
+      eng.player.bufferedAttack = true;
+    } else if (eng.characterId === 'lortencha') {
+      eng.player.x = LOBBY_DUMMY_X - 112;
+      eng.beginAttack(eng.player, PLAYER_ATTACKS.lortenchaSwing1);
+      eng.player.bufferedAttack = true;
     } else {
       eng.player.x = LOBBY_DUMMY_X - 95; // Longsword +10% extended reach!
       eng.beginAttack(eng.player, PLAYER_ATTACKS.attack1);
@@ -282,6 +301,10 @@ export function lifeRt_clearProjectiles(eng: StickmanGameEngine) : void {
   eng.enader.reset();
   eng.takiiro.reset();
   eng.centone.reset();
+  eng.pilera.reset();
+  eng.mscapetank.reset();
+  eng.lortencha.reset();
+  eng.teamSupportBuffs = createTeamSupportBuffState();
   if (eng.player) eng.player.boeshokoCharge = 0;
   eng.clearPvpDecoys();
   eng.arena.setOverrideScene(null);
@@ -337,6 +360,13 @@ export function lifeRt_setupLobbyStage(eng: StickmanGameEngine) : void {
   eng.enader.reset();
   eng.takiiro.reset();
   eng.centone.reset();
+  eng.pilera.reset();
+  eng.mscapetank.reset();
+  eng.lortencha.reset();
+  eng.teamSupportBuffs = createTeamSupportBuffState();
+  eng.liveAlly = null;
+  eng.opponentLiveAlly = null;
+  eng.coopAllyShield = 0;
   if (eng.player) eng.player.boeshokoCharge = 0;
   eng.clearPvpDecoys();
   eng.arena.setOverrideScene(null);
@@ -441,6 +471,13 @@ export function lifeRt_resetRun(eng: StickmanGameEngine) : void {
   eng.enader.reset();
   eng.takiiro.reset();
   eng.centone.reset();
+  eng.pilera.reset();
+  eng.mscapetank.reset();
+  eng.lortencha.reset();
+  eng.teamSupportBuffs = createTeamSupportBuffState();
+  eng.liveAlly = null;
+  eng.opponentLiveAlly = null;
+  eng.coopAllyShield = 0;
   if (eng.player) eng.player.boeshokoCharge = 0;
   eng.clearPvpDecoys();
   eng.arena.setOverrideScene(null);
@@ -759,6 +796,12 @@ export function lifeRt_startNextDuelRound(eng: StickmanGameEngine) : void {
   eng.kazetsu.reset();
   eng.gnyx.reset();
   eng.mujinkafu.reset();
+  eng.pilera.reset();
+  eng.mscapetank.reset();
+  eng.lortencha.reset();
+  eng.teamSupportBuffs = createTeamSupportBuffState();
+  eng.liveAlly = null;
+  eng.opponentLiveAlly = null;
   eng.hitstopTimer = 0;
   eng.combatFeel.reset();
   eng.slowMoTimer = 0;

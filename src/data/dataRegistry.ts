@@ -16,6 +16,7 @@ import marksmenJson from './heroes/marksmen.json';
 import magesJson from './heroes/mages.json';
 import summonersJson from './heroes/summoners.json';
 import hybridsJson from './heroes/hybrids.json';
+import supportsJson from './heroes/supports.json';
 import heroesMetaJson from './heroes/meta.json';
 
 // --- Attack JSON groups ---
@@ -86,6 +87,7 @@ function loadHeroDefinitions(): Record<CharacterId, CharacterDefinition> {
     ...magesJson,
     ...summonersJson,
     ...hybridsJson,
+    ...supportsJson,
   } as unknown as Record<string, Omit<CharacterDefinition, 'palette'> & { palette: JsonHexPalette }>;
 
   const result = {} as Record<CharacterId, CharacterDefinition>;

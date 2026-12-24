@@ -533,9 +533,10 @@ export function movRt_beginAttack(eng: StickmanGameEngine, f: Fighter, spec: Att
     eng.enemyTraits.onEnemyAttackStart(f as unknown as EnemyTraitEntity);
   }
   const kenseiBasicSpeed = spec.state.startsWith('kenseiAttack') || spec.state === 'kenseiAir1' ? KENSEI_BASIC_SPEED : 1;
+  const teamHasteAtk = f.isPlayer && eng.teamSupportBuffs.hasteTimer > 0 ? 1 + eng.teamSupportBuffs.hasteAtkSpeedPct : 1.0;
   const speedScale = (fixedTiming ? 1
     : (f.isPlayer
-      ? eng.stats.attackSpeedMult * takayoAtkSlow * zhimingDrunkAtk * enaderCityAtk * takiiroSpatialAtk * centoneOverdriveAtk *
+      ? eng.stats.attackSpeedMult * takayoAtkSlow * zhimingDrunkAtk * enaderCityAtk * takiiroSpatialAtk * centoneOverdriveAtk * teamHasteAtk *
         eng.mapPhysics.getPlayerAttackSpeedMult() *
         (eng.terrain.natural.active('fatigue') ? NATURAL_HAZARDS.attackSpeedMultiplier : 1)
       : (isPveEnemy(f) ? PVE_BALANCE.attackSpeed : 1) * eng.mapPhysics.getEnemyAttackSpeedMult(f.id, f.isBoss)) *

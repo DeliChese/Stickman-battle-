@@ -78,7 +78,7 @@ export class DuelAiWave2HeroesExtension {
   }
 
   public castSkillE(
-    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon' | 'takiiro',
+    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon' | 'takiiro' | 'pilera' | 'mscapetank' | 'lortencha',
     ctx: DuelUpdateContext,
     dir: 1 | -1,
     setStatus: (label: string, dur: number) => void,
@@ -198,11 +198,59 @@ export class DuelAiWave2HeroesExtension {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
         else ctx.damagePlayer(32, -dir * 260, -120, true, 0.55, 'ẤN KÉO CRIT!');
       }
+      return;
+    }
+
+    if (heroId === 'pilera') {
+      setStatus('E: TRỤ HỘ MỆNH!', 1.2);
+      ctx.setAiState('pileraPylonE', 0.48, 0.28);
+      ctx.spawnAuraRing(ai.x + dir * 70, ctx.groundY - 40, 0x34d399, 155);
+      this.waves.push({
+        x: ai.x + dir * 32,
+        y: ai.y - 52,
+        vx: dir * 760,
+        facing: dir,
+        color: 0x34d399,
+        damage: 19,
+        life: 0.72,
+        hit: false,
+      });
+      ctx.playBurst();
+      return;
+    }
+
+    if (heroId === 'mscapetank') {
+      setStatus('E: KHIÊN LỤC GIÁC!', 1.2);
+      ctx.setAiState('mscapetankWallE', 0.48, 0.28);
+      ctx.spawnAuraRing(ai.x + dir * 56, ai.y - 48, 0xf59e0b, 145);
+      ctx.playBurst();
+      if (Math.abs(player.x - ai.x) <= 180) {
+        if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
+        else ctx.damagePlayer(24, dir * 360, -120, true, 0, 'XUNG KÍCH KHIÊN!');
+      }
+      return;
+    }
+
+    if (heroId === 'lortencha') {
+      setStatus('E: SÓNG NHỊP ĐIỆU!', 1.2);
+      ctx.setAiState('lortenchaTideE', 0.5, 0.28);
+      ctx.spawnAuraRing(ai.x, ai.y - 48, 0x8b5cf6, 160);
+      this.waves.push({
+        x: ai.x + dir * 28,
+        y: ai.y - 50,
+        vx: dir * 820,
+        facing: dir,
+        color: 0x8b5cf6,
+        damage: 21,
+        life: 0.65,
+        hit: false,
+      });
+      ctx.playBurst();
     }
   }
 
   public castSkillQ(
-    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon' | 'takiiro',
+    heroId: 'kensei' | 'chronos' | 'nagozae' | 'zhiming' | 'tfuneon' | 'takiiro' | 'pilera' | 'mscapetank' | 'lortencha',
     ctx: DuelUpdateContext,
     dir: 1 | -1,
     setStatus: (label: string, dur: number) => void
@@ -308,6 +356,49 @@ export class DuelAiWave2HeroesExtension {
       if (Math.abs(player.x - ai.x) <= 560) {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
         else ctx.damagePlayer(46, dir * 240, -185, true, 0.9, 'THIÊN THẠCH VÔ TRỌNG!');
+      }
+      return;
+    }
+
+    if (heroId === 'pilera') {
+      setStatus('Q: ĐÀI THÁNH TƯỢNG!', 1.8);
+      ctx.setAiState('pileraObeliskQ', 0.8, 0.42);
+      ctx.spawnAuraRing(ai.x, ctx.groundY - 40, 0xfef08a, 240);
+      ctx.playBurst();
+      if (Math.abs(player.x - ai.x) <= 260) {
+        if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
+        else ctx.damagePlayer(30, dir * 320, -140, true, 0, 'THÁNH QUANG ĐẨY LÙI!');
+      }
+      return;
+    }
+
+    if (heroId === 'mscapetank') {
+      setStatus('Q: BIẾN HÌNH XE TĂNG PHÁO ĐÀI!', 2.2);
+      ctx.setAiState('mscapetankTransformQ', 0.85, 0.45);
+      ctx.spawnAuraRing(ai.x, ai.y - 46, 0xf59e0b, 220);
+      this.waves.push({
+        x: ai.x + dir * 48,
+        y: ai.y - 54,
+        vx: dir * 960,
+        facing: dir,
+        color: 0xf59e0b,
+        damage: 38,
+        life: 0.72,
+        hit: false,
+      });
+      ctx.playBurst();
+      ctx.addShake(16);
+      return;
+    }
+
+    if (heroId === 'lortencha') {
+      setStatus('Q: ĐẢO NGHỊCH ĐÈN HỒN!', 1.8);
+      ctx.setAiState('lortenchaLanternQ', 0.8, 0.42);
+      ctx.spawnAuraRing(player.x, ctx.groundY - 40, 0x8b5cf6, 230);
+      ctx.playBurst();
+      if (Math.abs(player.x - ai.x) <= 380) {
+        if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
+        else ctx.damagePlayer(32, dir * 210, -110, true, 0.45, 'ĐÈN HỒN HỘI TỤ!');
       }
     }
   }

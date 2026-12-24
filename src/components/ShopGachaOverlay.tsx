@@ -116,7 +116,7 @@ const SHOP_HEROES = CHARACTER_LIST
   );
 
 const SHOP_IDS = SHOP_HEROES.map(hero => hero.id);
-const DIRECT_BUY_IDS = SHOP_HEROES.filter(hero => getHeroDirectBuyPrice(hero.tier) !== null).map(hero => hero.id);
+const DIRECT_BUY_IDS = SHOP_HEROES.filter(hero => getHeroDirectBuyPrice(hero.tier, hero) !== null).map(hero => hero.id);
 const NO_PORTRAITS: CharacterId[] = [];
 
 function SummonPortal({ kind, portraits }: {
@@ -154,7 +154,10 @@ function SummonPortal({ kind, portraits }: {
         <div aria-live="polite">
           <strong><TierBadge tier={hero.tier} size="sm" /> {hero.name}</strong>
           <p>{hero.titleVi} · {hero.roleLabelVi}</p>
-          <small>Xem trước · Tỉ lệ cơ bản {getHeroEffectivePullRatePct(CHARACTER_LIST, hero.id, 'hero').toFixed(4)}%</small>
+          <small>
+            Xem trước · Tỉ lệ cơ bản {getHeroEffectivePullRatePct(CHARACTER_LIST, hero.id, 'hero').toFixed(4)}%
+            {hero.directBuyDisabled && hero.unlockHintVi ? ` · ${hero.unlockHintVi}` : ''}
+          </small>
         </div>
       )}
     </section>
@@ -232,8 +235,8 @@ export function ShopGachaOverlay({
 
   const handleBuyHero = (heroId: CharacterId) => {
     const hero = CHARACTER_DEFINITIONS[heroId];
-    if (!hero) return;
-    const price = getHeroDirectBuyPrice(hero.tier);
+    if (!hero || hero.directBuyDisabled) return;
+    const price = getHeroDirectBuyPrice(hero.tier, hero);
     if (price === null) return;
     const wasOwned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
     if (onBuyHeroDirect(heroId)) {
@@ -410,6 +413,14 @@ export function ShopGachaOverlay({
                   <span style={{ color: '#bae6fd' }}>
                     Tướng {getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'hero').toFixed(4)}% · Mảnh{' '}
                     {getHeroEffectivePullRatePct(CHARACTER_LIST, 'enader', 'shards').toFixed(3)}% (hiếm hơn 4× so với SS thường)
+                  </span>
+                </div>
+                <div className="gacha-emerald-inline font-display" style={{ marginTop: 4 }}>
+                  <span style={{ color: '#10b981', fontWeight: 700 }}>✦ Trợ Thủ Độc Quyền (Không bán Shop):</span>{' '}
+                  <span style={{ color: '#a7f3d0' }}>
+                    MS-Capetank [S+] {getHeroEffectivePullRatePct(CHARACTER_LIST, 'mscapetank', 'hero').toFixed(3)}% ·
+                    Pilera [A] {getHeroEffectivePullRatePct(CHARACTER_LIST, 'pilera', 'hero').toFixed(3)}% (tặng chắc chắn khi hạ Boss Map 6–8) ·
+                    Lortencha [A] {getHeroEffectivePullRatePct(CHARACTER_LIST, 'lortencha', 'hero').toFixed(3)}%
                   </span>
                 </div>
 
@@ -831,7 +842,7 @@ export function ShopGachaOverlay({
             {shelf === 'hero' && (
             <div className="shop-cards-grid shop-hero-purchase-grid">
               {SHOP_HEROES.map((hero) => {
-                const price = getHeroDirectBuyPrice(hero.tier);
+                const price = getHeroDirectBuyPrice(hero.tier, hero);
                 if (price === null) return null;
                 const owned = isHeroOwned(hero.id, heroLevels, heroCopies, hero.tier);
                 const isMaxed = owned && getHeroLevel(hero.id, heroLevels) + (heroCopies[hero.id] ?? 0) >= MAX_HERO_LEVEL;

@@ -14,6 +14,8 @@ import { TAKIIRO_CONFIG } from '../heroes/takiiro';
 import { CENTONE_CONFIG } from '../heroes/centone';
 import { resolveArmorPenetrationDamage, resolveTrueDamageProc } from './combatDamageResolver';
 import type { StepPhaseContext } from './stepTimeAndWorldPhase';
+import { stepSupportHeroesRuntime } from '../heroes/supportHeroesRuntime';
+import { stepLiveAllyRuntime } from './liveAllyAi';
 
 export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPhaseContext): void {
   const { dt, rawDt, draw } = ctx;
@@ -944,5 +946,6 @@ export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPh
       eng.clock
     );
   }
-
+  stepSupportHeroesRuntime(eng, dt, draw);
+  stepLiveAllyRuntime(eng, dt, draw);
 }

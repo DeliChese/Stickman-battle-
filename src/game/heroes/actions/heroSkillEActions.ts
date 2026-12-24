@@ -12,6 +12,7 @@ import { type TakiiroTargetView } from '../takiiro';
 import { ENADER_CONFIG } from '../enader';
 import { KOHANO_CONFIG } from '../kohano';
 import { DENRAI_E } from '../denrai';
+import { dispatchSupportSkillE } from '../supportHeroesRuntime';
 
 
 export function dispatchSkillEImpl(eng: StickmanGameEngine): void {
@@ -156,6 +157,8 @@ export function dispatchSkillEImpl(eng: StickmanGameEngine): void {
     );
     return;
   }
+
+  if (dispatchSupportSkillE(eng)) return;
 
   const baseE = CHARACTER_DEFINITIONS[eng.characterId].stats.baseCdE;
   const cd = baseE * eng.getEffectiveCooldownMult();

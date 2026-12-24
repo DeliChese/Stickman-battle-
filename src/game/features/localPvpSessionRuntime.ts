@@ -16,6 +16,8 @@ import { buildHeroSkeletonOptions, buildHeroRenderOptions } from '../render/hero
 import { FighterRenderer } from '../fighterRenderer';
 import { evaluateTargetPose, computeSkeleton } from '../rig';
 import { isSonLam } from '../heroes/sonLamAttacks';
+import { createTeamSupportBuffState } from '../heroes/supportTeamBus';
+import { spawnLiveAllyForSide } from './liveAllyAi';
 
 export function pvpSes_startLocalPvpMatch(
   eng: StickmanGameEngine,
@@ -362,6 +364,12 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
   eng.enader.reset();
   eng.takiiro.reset();
   eng.centone.reset();
+  eng.pilera.reset();
+  eng.mscapetank.reset();
+  eng.lortencha.reset();
+  eng.teamSupportBuffs = createTeamSupportBuffState();
+  eng.liveAlly = null;
+  eng.opponentLiveAlly = null;
   if (eng.player) eng.player.boeshokoCharge = 0;
   eng.clearPvpDecoys();
   eng.arena.setOverrideScene(null);
@@ -487,6 +495,17 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
   eng.player.animClock = 0;
   eng.prevZhiMingDragonActive = false;
   eng.prevMujinkafuDrawingQ = false;
+
+  // 2v2 Team PvP: each side's engine spawns & simulates its own Live Master AI partner on its own layer
+  if (payload.teamMode === '2v2' && me.partnerHeroId && CHARACTER_DEFINITIONS[me.partnerHeroId]) {
+    spawnLiveAllyForSide(
+      eng,
+      me.partnerHeroId,
+      'player',
+      myStartX - (isP1 ? 90 : -90),
+      eng.liveAllyPreferredStance
+    );
+  }
 
   const winsNeeded = eng.pvpSync.getWinsNeeded();
   const isFinal =

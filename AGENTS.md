@@ -23,13 +23,13 @@ Không đồng ý mù quáng. Nếu yêu cầu phá Core Pillars (2D side-scroll
 
 ## 3. Bất Biến Runtime
 
-- **Dữ liệu:** **27 tướng** (`src/data/heroes/`), **21 thực thể** Bestiary (`src/data/enemies/`: 4 thường, 12 nâng cao, 5 Boss), cân bằng tại `src/config/balanceRules.ts`.
+- **Dữ liệu:** **30 tướng** (`src/data/heroes/`), **21 thực thể** Bestiary (`src/data/enemies/`: 4 thường, 12 nâng cao, 5 Boss), cân bằng tại `src/config/balanceRules.ts`.
 - **Kiến trúc:** Tướng ở `src/game/heroes/<id>.ts`; hệ thống ở `src/game/features/<name>.ts`; CSS ở `src/styles/*.css`; giữ `engine.ts` gọn.
-- **Chế độ & Save:** Web **desktop-only** (`M` minimap, `N` mute). Chiến Dịch **8 map / 135 ải** (**5×15** + Map 6–8, 20 ải/map), Đột Kích **3×10**, Survival, Boss Rush, Training, PvP 1v1/LAN. Xu Vàng dùng số dư `souls` theo tỷ lệ 1:1; Save v2 khóa `stickman_battle_save_v1` (+ LAN SQLite).
+- **Chế độ & Save:** Web **desktop-only** (`M` minimap, `N` mute). Chiến Dịch **8 map / 135 ải** (**5×15** + Map 6–8, 20 ải/map), Đột Kích **3×10**, Survival, Boss Rush, Training, PvP 1v1/2v2/LAN. Xu Vàng dùng số dư `souls` theo tỷ lệ 1:1; Save v2 khóa `stickman_battle_save_v1` (+ LAN SQLite).
 - **Combat & Boss:** `1m = 50px`; `attackSpeedMult > 1` nhanh hơn; `Q` cần `100` NL. Boss miễn choáng/trói/kéo cứng (→ chậm `25%`), nổ dấu ấn `bossMarkScale = 0.7`. Training Dummy không mở Bestiary. Tháp Hư Không đánh sét mỗi **`7s`** (`revivalBlocked`).
 - **Checkpoint solo Map 6–8:** Trong lượt; `≤80% +20%`, `>80% giữ nguyên`; không hồi sinh. Retry snapshot, không hồi/thưởng lặp. Chi tiết: `campaignJourney.ts`.
 
 ## 4. Tiết Kiệm Token & Báo Cáo Trung Thực
 
-- Ưu tiên `npm run test:quiet` / `npm run test:fast -- <file>`; tra `docs/AI_CODE_INDEX.md` hoặc `grep -n` trước khi mở vùng nhỏ của `engine.ts` hay `src/styles/`.
+- Ưu tiên `npm run verify:fast`, `npm run test:changed` / `test:fast -- <file>`, `test:quiet`; tra `docs/AI_CODE_INDEX.md` trước khi mở vùng nhỏ của `engine.ts` hay `src/styles/`.
 - Báo cáo rõ bước đã kiểm chứng tự động và bước chưa thể playtest thủ công.

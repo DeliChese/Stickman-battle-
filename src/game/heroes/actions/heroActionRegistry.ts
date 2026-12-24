@@ -42,6 +42,9 @@ export const HERO_ACTION_REGISTRY: Record<CharacterId, HeroActionEntry> = {
   achiko: { basic: dispatchBasicAttackImpl, skillE: dispatchSkillEImpl, skillQ: dispatchSkillQImpl },
   futugo: { basic: dispatchBasicAttackImpl, skillE: dispatchSkillEImpl, skillQ: dispatchSkillQImpl },
   moutte: { basic: dispatchBasicAttackImpl, skillE: dispatchSkillEImpl, skillQ: dispatchSkillQImpl },
+  pilera: { basic: dispatchBasicAttackImpl, skillE: dispatchSkillEImpl, skillQ: dispatchSkillQImpl },
+  mscapetank: { basic: dispatchBasicAttackImpl, skillE: dispatchSkillEImpl, skillQ: dispatchSkillQImpl },
+  lortencha: { basic: dispatchBasicAttackImpl, skillE: dispatchSkillEImpl, skillQ: dispatchSkillQImpl },
 };
 
 export function dispatchHeroBasicAttack(eng: StickmanGameEngine, clickWorld?: Vec2): void {

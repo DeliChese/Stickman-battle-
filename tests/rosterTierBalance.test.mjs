@@ -50,11 +50,14 @@ const EXPECTED_ROSTER = {
   aether: { role: 'mage', tier: 'B', diff: 2, label: 'Nhập Môn', power: 6, mobility: 5 },
   futugo: { role: 'mage', tier: 'B', diff: 2, label: 'Nhập Môn', power: 6, mobility: 4 },
   kazetsu: { role: 'assassin', tier: 'B', diff: 2, label: 'Nhập Môn', power: 6, mobility: 8 },
+  mscapetank: { role: 'support', tier: 'S+', diff: 5, label: 'Chiến Thuật', power: 8, mobility: 5 },
+  pilera: { role: 'support', tier: 'A', diff: 3, label: 'Chiến Thuật', power: 7, mobility: 5 },
+  lortencha: { role: 'support', tier: 'A', diff: 4, label: 'Kỹ Thuật', power: 7, mobility: 7 },
 };
 
-test('all 27 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
+test('all 30 heroes match the standardized tier, difficulty, label, and power/mobility ratings', () => {
   const playable = CHARACTER_LIST.filter((h) => h.playable);
-  assert.equal(playable.length, 27);
+  assert.equal(playable.length, 30);
 
   const counts = { SS: 0, 'S+': 0, S: 0, 'A+': 0, A: 0, B: 0 };
   for (const [id, spec] of Object.entries(EXPECTED_ROSTER)) {
@@ -69,11 +72,11 @@ test('all 27 heroes match the standardized tier, difficulty, label, and power/mo
     counts[hero.tier] += 1;
   }
 
-  assert.deepEqual(counts, { SS: 3, 'S+': 5, S: 6, 'A+': 6, A: 4, B: 3 });
+  assert.deepEqual(counts, { SS: 3, 'S+': 6, S: 6, 'A+': 6, A: 6, B: 3 });
 
-  const gachaOnlyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) === null).length;
-  const directBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier) !== null).length;
-  assert.equal(gachaOnlyCount, 8);
+  const gachaOnlyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier, h) === null).length;
+  const directBuyCount = playable.filter((h) => getHeroDirectBuyPrice(h.tier, h) !== null).length;
+  assert.equal(gachaOnlyCount, 11);
   assert.equal(directBuyCount, 19);
 });
 
@@ -113,7 +116,7 @@ test('Ronin and Alkone outlier base stats and growth curves match rebalance spec
   );
 });
 
-test('all 27 heroes have bespoke Lv.2-Lv.5 passives and Lv.5 power within +-15 of tier target', () => {
+test('all 30 heroes have bespoke Lv.2-Lv.5 passives and Lv.5 power within +-15 of tier target', () => {
   const genericTitles = new Set([
     'Cường Hóa Kỹ Năng I',
     'Phá Giáp Thế',

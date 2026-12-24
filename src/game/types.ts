@@ -59,9 +59,12 @@ export type CharacterId =
   | 'enader'
   | 'centone'
   | 'boeshoko'
-  | 'takiiro';
+  | 'takiiro'
+  | 'pilera'
+  | 'mscapetank'
+  | 'lortencha';
 
-export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid';
+export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid' | 'support';
 
 export type HeroTier = 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B';
 
@@ -276,6 +279,9 @@ export type WeaponStyle =
   | 'resonance_fork'
   | 'twin_tonfa'
   | 'gravity_sigil'
+  | 'pylon_staff'
+  | 'aegis_cape'
+  | 'soul_lantern'
   | 'tbd';
 
 export type DodgeStyle = 'roll' | 'slide' | 'hop' | 'vault' | 'matrix';
@@ -529,6 +535,26 @@ export type FighterState =
   | 'takiiroSpatialR'
   | 'takiiroSphereSlam'
   | 'takiiroMeteorQ'
+  // Support Heroes: Pilera, MS-Capetank, Lortencha
+  | 'pileraCast1'
+  | 'pileraCast2'
+  | 'pileraCast3'
+  | 'pileraAirCast'
+  | 'pileraPylonE'
+  | 'pileraObeliskQ'
+  | 'mscapetankHit1'
+  | 'mscapetankHit2'
+  | 'mscapetankHit3'
+  | 'mscapetankAir'
+  | 'mscapetankWallE'
+  | 'mscapetankTransformQ'
+  | 'mscapetankCannon'
+  | 'lortenchaSwing1'
+  | 'lortenchaSwing2'
+  | 'lortenchaSwing3'
+  | 'lortenchaAirSwing'
+  | 'lortenchaTideE'
+  | 'lortenchaLanternQ'
   // Enemy & Boss dedicated skill animations
   | 'enemyStrikerDash'
   | 'enemyShieldBash'
@@ -627,6 +653,10 @@ export interface CharacterDefinition {
   tier: HeroTier;
   /** Relative drop weight within the same tier bucket (defaults to 1.0). Lower = rarer. */
   gachaWeight?: number;
+  /** When true, hero cannot be purchased directly with Gold/Souls in Shop. */
+  directBuyDisabled?: boolean;
+  /** Localized unlock/drop hint shown in Shop & Armory when direct buy is disabled. */
+  unlockHintVi?: string;
   summonQuote: string;
   hasRevealCinematic?: boolean;
   role: HeroRole;
@@ -848,6 +878,24 @@ export interface HudSnapshot {
   pvpLocalPingMs: number;
   pvpLocalDisconnected: boolean;
   pvpLocalOpponentShield: number;
+  pvpLocalTeamMode?: '1v1' | '2v2';
+  pvpLocalPartnerHeroId?: CharacterId | null;
+  pvpLocalOpponentPartnerHeroId?: CharacterId | null;
+  liveAlly?: {
+    active: boolean;
+    heroId: CharacterId;
+    name: string;
+    role: HeroRole;
+    hp: number;
+    maxHp: number;
+    shield: number;
+    energy: number;
+    maxEnergy: number;
+    alive: boolean;
+    stance: 'follow' | 'peel' | 'aggressive';
+    statusLabel: string | null;
+    tankModeActive?: boolean;
+  } | null;
   coop: import('./features/coopLanTypes').CoopHudSnapshot | null;
   combo: number;
   comboTimer: number;
@@ -952,6 +1000,10 @@ export interface HudSnapshot {
       | 'enader'
       | 'takiiro'
       | 'centone'
+      | 'pilera'
+      | 'mscapetank'
+      | 'lortencha'
+      | 'support'
       | 'style'
       | 'wallCrash'
       | 'finisher'

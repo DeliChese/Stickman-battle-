@@ -28,7 +28,10 @@
     "denrai",
     "chind",
     "aether",
-    "mujinkafu"
+    "mujinkafu",
+    "mscapetank",
+    "pilera",
+    "lortencha"
   ],
   "roleFilters": [
     {
@@ -65,6 +68,11 @@
       "id": "hybrid",
       "label": "Đa Năng",
       "color": "#14b8a6"
+    },
+    {
+      "id": "support",
+      "label": "Trợ Thủ",
+      "color": "#2dd4bf"
     }
   ],
   "gameModes": [

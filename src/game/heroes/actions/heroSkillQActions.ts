@@ -9,6 +9,7 @@ import { KENSEI_Q, kenseiQAction } from '../kenseiQ';
 import { TAKIIRO_CONFIG } from '../takiiro';
 
 import { type KohanoTargetView } from '../kohano';
+import { dispatchSupportSkillQ } from '../supportHeroesRuntime';
 
 
 
@@ -153,6 +154,7 @@ export function dispatchSkillQImpl(eng: StickmanGameEngine): void {
     eng.skillQCooldown = baseQ * eng.getEffectiveCooldownMult();
     eng.applySkillHpCost();
   }
+  if (dispatchSupportSkillQ(eng)) return;
   if (eng.characterId === 'centone' || eng.characterId === 'boeshoko') {
     let facing = eng.getRadarAimFacing(p);
     if (eng.characterId === 'centone') {

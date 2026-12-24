@@ -71,9 +71,12 @@ export class LocalPvpSyncController {
   public roomId = '';
   public mySlot: PvpSlot = 'p1';
   public bestOf: 1 | 3 | 5 = 3;
+  public teamMode: '1v1' | '2v2' = '1v1';
   public myName = 'Player 1';
   public opponentName = 'Player 2';
   public opponentHeroId: CharacterId = 'denrai';
+  public myPartnerHeroId: CharacterId | null = null;
+  public opponentPartnerHeroId: CharacterId | null = null;
 
   public p1Rounds = 0;
   public p2Rounds = 0;
@@ -117,11 +120,14 @@ export class LocalPvpSyncController {
     this.roomId = payload.roomId;
     this.mySlot = payload.mySlot;
     this.bestOf = payload.bestOf;
+    this.teamMode = payload.teamMode === '2v2' ? '2v2' : '1v1';
     const me = payload.mySlot === 'p1' ? payload.p1 : payload.p2;
     const opp = payload.mySlot === 'p1' ? payload.p2 : payload.p1;
     this.myName = me.name;
     this.opponentName = opp.name;
     this.opponentHeroId = opp.heroId;
+    this.myPartnerHeroId = this.teamMode === '2v2' ? me.partnerHeroId ?? null : null;
+    this.opponentPartnerHeroId = this.teamMode === '2v2' ? opp.partnerHeroId ?? null : null;
 
     this.p1Rounds = 0;
     this.p2Rounds = 0;
@@ -158,6 +164,9 @@ export class LocalPvpSyncController {
   public stop(): void {
     this.active = false;
     this.roomId = '';
+    this.teamMode = '1v1';
+    this.myPartnerHeroId = null;
+    this.opponentPartnerHeroId = null;
     this.remoteTarget = null;
     this.roundBanner = null;
     this.matchWinnerSlot = null;

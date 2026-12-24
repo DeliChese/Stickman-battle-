@@ -7,7 +7,8 @@ export type CircuitAxisId =
   | 'agility'
   | 'adapt'
   | 'counter'
-  | 'hunt';
+  | 'hunt'
+  | 'support_oath';
 
 export type CircuitCoreAxisId = 'vanguard' | 'overclock' | 'bastion' | 'agility';
 
@@ -93,7 +94,11 @@ export type CircuitNodeId =
   | 'c_2b'
   | 'p_1'
   | 'p_2a'
-  | 'p_2b';
+  | 'p_2b'
+  // Support Specialization Axis (Hộ Mệnh · Trợ Thủ)
+  | 's_1'
+  | 's_2a'
+  | 's_2b';
 
 export interface CircuitNodeCost {
   /** Thạch Anh Hư Không (saved in persistent field `circuitCores` for compatibility). */
@@ -133,6 +138,12 @@ export interface CircuitNodeEffect {
   trueDamageChance?: number;
   hpRegenPctPerSec?: number;
   energyRegenPerSec?: number;
+  // Support / Team Specialization modifiers
+  allyHealPowerPct?: number;
+  allyShieldPowerPct?: number;
+  auraRadiusPct?: number;
+  energySharePct?: number;
+  guardianMitigationPct?: number;
 }
 
 export interface CircuitNodeDefinition {
@@ -224,6 +235,11 @@ export interface CircuitComputedMods {
   trueDamageChance: number;
   hpRegenPctPerSec: number;
   energyRegenPerSec: number;
+  allyHealPowerPct: number;
+  allyShieldPowerPct: number;
+  auraRadiusPct: number;
+  energySharePct: number;
+  guardianMitigationPct: number;
 }
 
 export interface SpecializationMaterialDropParams {
@@ -351,6 +367,14 @@ export const CIRCUIT_AXIS_META: Record<CircuitAxisId, CircuitAxisMeta> = {
     accentHex: '#fb7185',
     angleDeg: 0,
     desc: 'Áp đảo quái tinh anh và phá thế Boss trong PvE.',
+  },
+  support_oath: {
+    id: 'support_oath',
+    label: 'TRỢ THỦ · HỘ MỆNH',
+    shortLabel: 'Trợ Thủ',
+    accentHex: '#2dd4bf',
+    angleDeg: 90,
+    desc: 'Chuyên biệt cho vai trò Trợ Thủ: cường hóa hồi máu, lá chắn đồng đội, bán kính hào quang, truyền năng lượng Q và giảm sát thương chuyển tiếp.',
   },
 };
 
@@ -1425,6 +1449,59 @@ export const CIRCUIT_NODES: readonly CircuitNodeDefinition[] = Object.freeze([
   tactic('p_1', 'hunt', 'Truy Kích', 'Hạ quái nhận 2 năng lượng.'),
   tactic('p_2a', 'hunt', 'Diệt Tinh', 'Tăng 12% sát thương thế lên quái tinh anh.', 'p_1'),
   tactic('p_2b', 'hunt', 'Phá Trận', 'Tăng 8% sát thương thế lên Boss.', 'p_1'),
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SUPPORT SPECIALIZATION AXIS (Hộ Mệnh · Trợ Thủ — Solo Ally, Co-op & 2v2 PvP)
+  // ═══════════════════════════════════════════════════════════════════════════
+  Object.freeze({
+    id: 's_1',
+    axis: 'support_oath',
+    tier: 1,
+    tactical: true,
+    name: 'Giao Ước Trợ Thủ',
+    pointCost: 1,
+    cost: COST_T1,
+    effectLines: ['+12% Hiệu lực Hồi Máu & Khiên Đồng Đội', '+15% Bán Kính Vầng Quang Trợ Thủ'],
+    effects: {
+      allyHealPowerPct: 0.12,
+      allyShieldPowerPct: 0.12,
+      auraRadiusPct: 0.15,
+    },
+  }),
+  Object.freeze({
+    id: 's_2a',
+    axis: 'support_oath',
+    tier: 2,
+    branch: 'a',
+    subBranchLabel: 'Hộ Vệ',
+    tactical: true,
+    requires: 's_1',
+    name: 'Quang Lưu Hộ Mệnh',
+    pointCost: 2,
+    cost: COST_T2,
+    effectLines: ['+18% Hiệu lực Hồi Máu & Khiên Đồng Đội', '+12% Giảm ST Chuyển Tiếp Cận Vệ'],
+    effects: {
+      allyHealPowerPct: 0.18,
+      allyShieldPowerPct: 0.18,
+      guardianMitigationPct: 0.12,
+    },
+  }),
+  Object.freeze({
+    id: 's_2b',
+    axis: 'support_oath',
+    tier: 2,
+    branch: 'b',
+    subBranchLabel: 'Nhịp Điệu',
+    tactical: true,
+    requires: 's_1',
+    name: 'Nhịp Điệu Đồng Minh',
+    pointCost: 2,
+    cost: COST_T2,
+    effectLines: ['+20% Năng Lượng Q Truyền Đồng Đội', '+15% Bán Kính Vầng Quang Trợ Thủ'],
+    effects: {
+      energySharePct: 0.2,
+      auraRadiusPct: 0.15,
+    },
+  }),
 ]);
 
 export const CIRCUIT_NODE_BY_ID: Record<CircuitNodeId, CircuitNodeDefinition> = CIRCUIT_NODES.reduce(
@@ -1917,6 +1994,11 @@ export function computeCircuitModifiers(state?: HeroCircuitState | null): Circui
     trueDamageChance: 0,
     hpRegenPctPerSec: 0,
     energyRegenPerSec: 0,
+    allyHealPowerPct: 0,
+    allyShieldPowerPct: 0,
+    auraRadiusPct: 0,
+    energySharePct: 0,
+    guardianMitigationPct: 0,
   };
   if (!state?.unlockedNodes?.length) return mods;
 
@@ -1953,6 +2035,11 @@ export function computeCircuitModifiers(state?: HeroCircuitState | null): Circui
     if (e.trueDamageChance) mods.trueDamageChance += e.trueDamageChance;
     if (e.hpRegenPctPerSec) mods.hpRegenPctPerSec += e.hpRegenPctPerSec;
     if (e.energyRegenPerSec) mods.energyRegenPerSec += e.energyRegenPerSec;
+    if (e.allyHealPowerPct) mods.allyHealPowerPct += e.allyHealPowerPct;
+    if (e.allyShieldPowerPct) mods.allyShieldPowerPct += e.allyShieldPowerPct;
+    if (e.auraRadiusPct) mods.auraRadiusPct += e.auraRadiusPct;
+    if (e.energySharePct) mods.energySharePct += e.energySharePct;
+    if (e.guardianMitigationPct) mods.guardianMitigationPct += e.guardianMitigationPct;
   }
   return mods;
 }

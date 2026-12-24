@@ -8,6 +8,7 @@ import type {
   HardcoreMilestoneRewardResult,
   NormalStageGearDrop,
   NormalStageRewardResult,
+  PileraStageRewardSummary,
   RewardRange,
 } from '../../types/mapExpansion';
 import { CHARACTER_LIST } from '../classes';
@@ -359,5 +360,79 @@ export function applyHardcoreMilestoneRewardToState(
       state.heroLevels[id] = Math.max(1, state.heroLevels[id] ?? 1);
       state.heroCopies[id] = state.heroCopies[id] ?? 0;
     }
+  }
+}
+
+/**
+ * Deterministic High-Stage Reward path for Support Hero Pilera (Map 6-8 Boss & Milestones):
+ * - First clear of any Map 6-8 Boss (Stage 20, Normal or Hardcore): unlocks Pilera if unowned,
+ *   or converts into +30 Pilera shards & +2,500 Xu Vàng if already owned.
+ * - Map 6-8 Hardcore Stage 10 milestone: +8 Pilera shards.
+ * - Repeat Stage 20 Boss clears: +15 Pilera shards (Hardcore) or +6 Pilera shards (Normal).
+ */
+export function resolvePileraExpansionStageReward(
+  stage: number,
+  mode: DifficultyMode,
+  isFirstClear: boolean,
+  ownership: HeroOwnershipSnapshot
+): PileraStageRewardSummary | null {
+  const alreadyOwned = isHeroOwned('pilera', ownership.heroLevels, ownership.heroCopies, 'A');
+
+  if (stage >= 20) {
+    if (isFirstClear && !alreadyOwned) {
+      return {
+        heroId: 'pilera',
+        unlocked: true,
+        shards: 0,
+        bonusSouls: 0,
+        labelVi: 'Mở khóa Trợ Thủ Độc Quyền: PILERA (Hạng A) — Thưởng Boss Map 6–8!',
+      };
+    }
+    if (isFirstClear && alreadyOwned) {
+      return {
+        heroId: 'pilera',
+        unlocked: false,
+        shards: 30,
+        bonusSouls: 2500,
+        labelVi: 'Đã sở hữu Pilera → Quy đổi Thưởng Boss Map 6–8: +30 mảnh Pilera & +2,500 Xu Vàng',
+      };
+    }
+    const repeatShards = mode === 'HARDCORE' ? 15 : 6;
+    return {
+      heroId: 'pilera',
+      unlocked: false,
+      shards: repeatShards,
+      bonusSouls: 0,
+      labelVi: `Thưởng Mốc Boss Map 6–8: +${repeatShards} mảnh Trợ Thủ Pilera`,
+    };
+  }
+
+  if (mode === 'HARDCORE' && stage === 10) {
+    return {
+      heroId: 'pilera',
+      unlocked: false,
+      shards: 8,
+      bonusSouls: 0,
+      labelVi: 'Thưởng Mốc Hardcore Ải 10: +8 mảnh Trợ Thủ Pilera',
+    };
+  }
+
+  return null;
+}
+
+export function applyPileraExpansionStageRewardToState(
+  state: MutableRewardInventory,
+  reward: PileraStageRewardSummary | null
+): void {
+  if (!reward) return;
+  if (reward.unlocked) {
+    state.heroLevels.pilera = Math.max(1, state.heroLevels.pilera ?? 1);
+    state.heroCopies.pilera = state.heroCopies.pilera ?? 0;
+  }
+  if (reward.shards > 0) {
+    state.heroShards.pilera = (state.heroShards.pilera ?? 0) + reward.shards;
+  }
+  if (reward.bonusSouls > 0) {
+    state.souls += reward.bonusSouls;
   }
 }
