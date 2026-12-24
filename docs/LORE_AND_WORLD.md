@@ -23,14 +23,15 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 | **Map 4** (`obsidian_foundry`) | **Hầm Lò Huyết Thiết** | Đại lò rèn khổng lồ bằng đá hắc diện thạch — nơi rèn binh khí cho toàn bộ quân đoàn Nhật Thực. | Bệ di chuyển vượt dung nham, lò hơi nổ + Thiên tai mỗi `12s` + Vệ Binh Xỉ Lửa (`E-10`). | **IGNIS TITAN** (*Bạo Chúa Lò Rèn*) |
 | **Map 5** (`astral_void_spire`) | **Tháp Hư Không** | Đỉnh tháp ngoài rìa không-thời gian, nơi ánh nhật thực nuốt chửng bầu trời. | Đảo đá nổi nứt/vỡ che sét tím mỗi `7s` (cấm hồi sinh), thiên tai + Ảnh Tiễn (`E-11`). | **ECLIPSE SOVEREIGN** (*Hắc Đế Nhật Thực*) |
 
-### B. 3 Vùng Biên Giới Mở Rộng (Map 6–8 · 20 Ải/Map · Đang Chơi Được · Tổng 8 Map / 135 Ải)
+### B. Biên Giới Mở Rộng & Hồi III Sau Cổng Nhật Thực (Map 6–12 · 20 Ải/Map · Tổng 12 map / 215 ải)
 - **Map 6 (`map6` — Pháo Đài Băng Giá · `110m`):** Pháo đài băng vĩnh cửu với dốc băng trơn và *Bể Độc Băng Ngầm* (gây hại cả địch lẫn người chơi).
 - **Map 7 (`map7` — Thung Lũng Hủy Diệt · `120m`):** Thung lũng tro tàn rực lửa với *Trụ Đá Hắc Diện* sập đè diện rộng.
-- **Map 8 (`map8` — Điện Thờ Hư Vô · `130m`):** Đền thờ không gian hư vô với 3 tầng phù ấn và *Cặp Cột Lôi Điện* phóng hồ quang ngang.
+- **Map 8 (`map8` — Điện Thờ Hư Vô · `130m`):** Đền thờ không gian hư vô với 3 tầng phù ấn, *Cặp Cột Lôi Điện* và Boss cuối **DARITOD** (Ải 20).
+- **Cổng 8 Đá Thiên Thể Nhật Thực → Map 9–12 (Hồi III):** Đánh Hardcore màn cuối Map 1–8 có tỷ lệ `15%` rơi Đá Thiên Thể. Lắp đủ 8 viên vào vòng tròn cổng để mở khóa **Map 9 (Thành Quách Liệt Nhật)**, **Map 10 (Vực Gió Sương Bạc)**, **Map 11 (Cấm Địa Bóng Khuyết)** và **Map 12 (Tinh Đài Hư Ảnh)**.
 
 ---
 
-## 3. Quân Đoàn Nhật Thực (16 Chủng Quái & 5 Boss — Tổng 21 Thực Thể)
+## 3. Quân Đoàn Nhật Thực (20 Chủng Quái & 6 Boss — Tổng 26 Thực Thể)
 
 ### A. Tầng Tiền Tuyến (4 Quái Thường — Map 1+)
 1. **Shadow Striker (Chiến Binh Bóng Đêm — E-01):** Tàn dư đội cận vệ kinh thành bị Nhật Thực xóa ký ức nhưng vẫn giữ phản xạ kiếm thuật sắc bén và chiêu lướt kiếm tầm trung.
@@ -58,17 +59,18 @@ Hàng trăm năm trước, nhân giới Stickman được chia thành năm vùng
 - **B-03 RAIDEN-X:** Chiến giáp cổ đại nạp năng lượng từ cơn bão vĩnh cửu trên Đỉnh Lôi Đài suốt nhiều thế kỷ.
 - **B-04 IGNIS TITAN:** Trái tim sống của Hầm Lò Huyết Thiết — cỗ máy rèn binh khí cho cả quân đoàn nay tự cầm cự chùy dung nham bước ra chiến trường.
 - **B-05 ECLIPSE SOVEREIGN:** Nguồn cơn của mọi tai ương trên đỉnh Tháp Hư Không, hấp thụ chiêu thức của cả 4 vị thủ hộ trước vào một thể xác tối thượng.
+- **B-06 DARITOD (Map 8 Ải 20):** Thực thể đen tuyệt đối `#000000` không chút sắc màu hay giáp sáng, bay lơ lửng, công thủ toàn diện gần-xa với liên hoàn đòn, Ulti 1 & Ulti 2 và thanh Giáp Thế siêu dày.
 
 ---
 
-## 4. Các Phe Phái Anh Hùng (30 Nhân Vật Chơi Được)
+## 4. Các Phe Phái Anh Hùng (34 Nhân Vật Chơi Được)
 
 | Nhóm / Nguồn Gốc | Các Tướng Thuộc Nhóm | Đặc Trưng Chiến Đấu |
 | :--- | :--- | :--- |
-| **Kiếm Đạo & Lãng Khách Cổ Đại** | `RONIN`, `KENSEI`, `KAZETSU`, `MUJINKAFU`, `ZHIMING`, `BOESHOKO` | Kiếm ý, phản đòn Iaido, ngự phong, vết trảm vô hình, thần long tửu hỏa, song côn tá lực. |
-| **Hội Bóng Đêm & Đô Thị Ngầm** | `ALKONE`, `CHIND`, `NAGOZAE`, `KOHANO`, `ENADER` | Phi đao tốc biến, xích giáo & hoa anh đào, ảnh độn phân thân, săn lẻ hẻm đêm, ảo ảnh đô thị & súng tỉa Scouter. |
-| **Tháp Pháp Thuật, Thời Không & Trọng Lực** | `AETHER`, `CHRONOS`, `G-NYX`, `OCEANOR`, `TAKII-RO`, `PILERA`, `LORTENCHA` | Lôi pháp 360°, đóng băng & tua thời gian, sân khấu dây rối, hải vương cá mập, xiềng trọng lực, Thánh Trụ hồi sinh và Lư Đèn Dẫn Hồn. |
-| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HALIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS`, `CENTONE`, `MS-CAPETANK` | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray nhật thực, sóng âm cộng hưởng, áo choàng lục giác biến hình Xe Tăng. |
+| **Kiếm Đạo & Lãng Khách Cổ Đại** | `RONIN`, `KENSEI`, `KAZETSU`, `MUJINKAFU`, `ZHIMING`, `BOESHOKO`, `RUANGUANG` (`ruanguang`) | Kiếm ý, phản đòn Iaido, ngự phong, vết trảm vô hình, thần long tửu hỏa, song côn tá lực, Liệt Nhật Chiến Kích SSS Max. |
+| **Hội Bóng Đêm & Đô Thị Ngầm** | `ALKONE`, `CHIND`, `NAGOZAE`, `KOHANO`, `ENADER`, `SHURUNJI` (`shurunji`) | Phi đao tốc biến, xích giáo & hoa anh đào, ảnh độn phân thân, săn lẻ hẻm đêm, ảo ảnh đô thị, Hư Không Song Đao SSS Max. |
+| **Tháp Pháp Thuật, Thời Không & Trọng Lực** | `AETHER`, `CHRONOS`, `G-NYX`, `OCEANOR`, `TAKII-RO`, `PILERA`, `LORTENCHA`, `MOGOLLE` (`mogolle`) | Lôi pháp 360°, đóng băng & tua thời gian, sân khấu dây rối, hải vương cá mập, xiềng trọng lực, Thánh Trụ bất tử 2s, Lư Đèn Dẫn Hồn, Tinh Điển Hư Ảnh SSS. |
+| **Biệt Đội Hỏa Lực & Cơ Giáp** | `DENRAI`, `HALIYANG`, `JURAEN`, `TAKAYO`, `TFUNEON`, `VELDRIS`, `CENTONE`, `MS-CAPETANK`, `ONU-KATOME` (`onukatome`) | Súng lục đồng xu, long pháo hoa đăng, thương-pháo biến hình, chiến giáp robot, đặc nhiệm SWAT, nỏ ray nhật thực, sóng âm cộng hưởng, Xe Tăng 10s phá giáp, Nguyệt Cung Nhật Thực SSS. |
 | **Sơn Lâm** | `FUTUGO`, `AODAWA`, `MOUTTE`, `ACHIKO` | Trượng mầm, đại đao đá, cánh điện vàng, cung với ưng linh. |
 
 - **Sơn Lâm:** Bảo vệ dải rừng nằm giữa Rừng Anh Đào Đêm và Đỉnh Lôi Đài Cổ. Khi Nhật Thực tràn qua, Futugo giữ giống cây bản địa, Aodawa khoác giáp đá và dùng Đại Đao Vân Thạch dựng vách chắn lối lên núi, Moutte bay dọc sườn núi dùng tia điện vàng dẫn dân qua lối mòn, còn Achiko tuần tra tán rừng cùng ưng linh.

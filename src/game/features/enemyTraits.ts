@@ -226,6 +226,9 @@ export function getDefaultTraitsForArchetype(
       case 'boss_eclipse':
         traits.push('STEALTH', 'LINK_TETHER', 'ROOT_BIND', 'LIFESTEAL');
         break;
+      case 'boss_daritod':
+        traits.push('COUNTER_SHIELD', 'FAST_TEMPO', 'LIFESTEAL');
+        break;
       default:
         traits.push('COUNTER_SHIELD', 'LIFESTEAL');
         break;
@@ -274,6 +277,18 @@ export function getDefaultTraitsForArchetype(
     case 'mutant_cocoon':
       traits.push('VOLATILE_DEATH');
       break;
+    case 'void_lancer':
+      traits.push('FAST_TEMPO', 'LIFESTEAL');
+      break;
+    case 'aegis_tactician':
+      traits.push('COUNTER_SHIELD', 'LINK_TETHER');
+      break;
+    case 'mirage_weaver':
+      traits.push('STEALTH', 'ROOT_BIND');
+      break;
+    case 'rift_stalker':
+      traits.push('AERIAL_GRAB', 'FAST_TEMPO');
+      break;
     case 'striker':
     default:
       traits.push('FAST_TEMPO');
@@ -286,7 +301,11 @@ export function getDefaultTraitsForArchetype(
       archetype === 'cryomancer' ||
       archetype === 'chrono_warden' ||
       archetype === 'necro_summoner' ||
-      archetype === 'sky_stalker')
+      archetype === 'sky_stalker' ||
+      archetype === 'void_lancer' ||
+      archetype === 'aegis_tactician' ||
+      archetype === 'mirage_weaver' ||
+      archetype === 'rift_stalker')
   ) {
     traits.push('HARDCORE_SKILL_LOCK');
   }
@@ -300,7 +319,11 @@ function isEliteArchetype(archetype: EnemyArchetype): boolean {
     archetype === 'cryomancer' ||
     archetype === 'chrono_warden' ||
     archetype === 'necro_summoner' ||
-    archetype === 'sky_stalker'
+    archetype === 'sky_stalker' ||
+    archetype === 'void_lancer' ||
+    archetype === 'aegis_tactician' ||
+    archetype === 'mirage_weaver' ||
+    archetype === 'rift_stalker'
   );
 }
 

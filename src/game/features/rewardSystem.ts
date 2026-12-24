@@ -78,7 +78,14 @@ export function rollBossGearDrop(
   difficulty: DifficultyMode,
   rng: () => number = Math.random
 ): NormalStageGearDrop {
-  const isLate = regionKey === 'map6' || regionKey === 'map7' || regionKey === 'map8';
+  const isLate =
+    regionKey === 'map6' ||
+    regionKey === 'map7' ||
+    regionKey === 'map8' ||
+    regionKey === 'map9' ||
+    regionKey === 'map10' ||
+    regionKey === 'map11' ||
+    regionKey === 'map12';
   const isEarly =
     regionKey === 'crimson_moon' ||
     regionKey === 'sakura_ruins' ||

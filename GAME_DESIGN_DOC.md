@@ -1,11 +1,11 @@
 # STICKMAN BATTLE — Master Game Design Document (GDD)
 
-> Tài liệu thống nhất tầm nhìn, bản sắc gameplay, dàn 27 nhân vật, 21 thực thể Bestiary, chế độ chơi, hệ thống trang bị/ngọc/kinh tế, ngôn ngữ hình ảnh (VFX) và âm thanh (SFX) cho dự án **Stickman Battle (PixiJS v8 WebGPU/WebGL + React · Desktop Web)**.
+> Tài liệu thống nhất tầm nhìn, bản sắc gameplay, dàn **34 nhân vật**, **26 thực thể Bestiary**, chiến dịch **12 map / 215 ải** (**5×15** = 75 ải + 7 map mở rộng Map 6–12, Map 9–12 mở qua Cổng 8 Đá Thiên Thể), chế độ **Giải Cứu Huyền Thoại**, hệ thống trang bị/ngọc/kinh tế, ngôn ngữ hình ảnh (VFX) và âm thanh (SFX) cho dự án **Stickman Battle (PixiJS v8 WebGPU/WebGL + React · Desktop Web)**.
 >
 > **Các tài liệu chi tiết đồng bộ cùng GDD:**
 > - Bảng chỉ số, tiến cấp Lv.1→Lv.5, Gacha & 68 Trang Bị / 15 Ngọc / 4 Thẻ Cầu Vồng: [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md)
-> - Bảng tra cứu 30 tướng & phân bổ module: [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
-> - Bách khoa 16 quái & 5 Boss + 12 Traits: [`docs/ENEMY_AND_BOSS_CODEX.md`](docs/ENEMY_AND_BOSS_CODEX.md)
+> - Bảng tra cứu 34 tướng & phân bổ module: [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
+> - Bách khoa 20 quái & 6 Boss (gồm Daritod) + 12 Traits: [`docs/ENEMY_AND_BOSS_CODEX.md`](docs/ENEMY_AND_BOSS_CODEX.md)
 > - Đặc tả kiến trúc, vòng lặp engine, LAN & lưu trữ: [`docs/GAME_ARCHITECTURE_SPEC.md`](docs/GAME_ARCHITECTURE_SPEC.md)
 > - Thế giới quan & tiểu sử: [`docs/LORE_AND_WORLD.md`](docs/LORE_AND_WORLD.md)
 > - Định hướng đồ họa: [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md)
@@ -15,7 +15,7 @@
 ## 1. Bản Sắc Cốt Lõi (Core Pillars)
 1. **Stylish Skill-Based 2D Action:** Không phải game spam chuột vô não — mỗi tướng có nhịp đánh, khoảng cách, cơ chế căn thời điểm (timing), Phản Đòn Chủ Động (`Deflect`) và cách phá giải đối thủ riêng.
 2. **High-Contrast Neon Silhouette Aesthetic:** Nhân vật stickman lõi tối viền phát sáng rực (có phụ kiện đặc trưng nhận diện ngay từ bóng dáng) trên nền đấu trường đêm có chiều sâu parallax.
-3. **Zero-Reskin Roster:** Toàn bộ **30 tướng** đều là **Kit độc lập** về vũ khí, dáng đứng Idle, nội tại, chiêu `E`, chiêu `Q` và nội tại thức tỉnh Lv.2–Lv.5 riêng.
+3. **Zero-Reskin Roster:** Toàn bộ **34 tướng** đều là **Kit độc lập** về vũ khí, dáng đứng Idle, nội tại, chiêu `E`, chiêu `Q` và nội tại thức tỉnh Lv.2–Lv.5 riêng (gồm 4 Huyền Thoại `SSS` / `SSS Max` độc quyền Giải Cứu).
 4. **Responsive Desktop-Only Controls (Chuột + WASD · Viewport `≥ 1100px`):**
    - Di chuyển: `A / D` • Nhảy: `W / Space`
    - Đánh thường: **Click Trái (`LMB`)** hoặc `J`
@@ -43,14 +43,15 @@
 
 ## 3. Phân Loại Chất Tướng (6 Roles) & Quy Ước Chung
 
-| Chất Tướng (Role) | Số Lượng | Vai Trò & Phong Cách | Toàn Bộ 27 Tướng |
+| Chất Tướng (Role) | Số Lượng | Vai Trò & Phong Cách | Toàn Bộ 34 Tướng |
 | :--- | :-: | :--- | :--- |
-| **Đấu Sĩ (`fighter`)** | 5 | Công thủ cân bằng, combo đầm tay, mở `[X]` Kết Liễu | `RONIN`, `TAKAYO`, `KENSEI`, `AODAWA`, `BOESHOKO` |
-| **Sát Thủ (`assassin`)** | 6 | Cơ động/tốc biến cao, giáp mỏng, trần kỹ năng & sốc ST lớn | `KAZETSU`, `ALKONE`, `NAGOZAE`, `CHIND`, `MUJINKAFU`, `KOHANO` |
-| **Xạ Thủ (`marksman`)** | 5 | Tầm xa, quản lý đạn/pháo/vị trí, căn góc & giữ cự ly | `DENRAI`, `HALIYANG`, `VELDRIS`, `ENADER`, `CENTONE` |
-| **Pháp Sư (`mage`)** | 5 | Kiểm soát nguyên tố/thời không diện rộng, combo phép tầm trung-xa | `AETHER`, `CHRONOS`, `ZHIMING`, `FUTUGO`, `MOUTTE` |
+| **Đấu Sĩ (`fighter`)** | 6 | Công thủ cân bằng, combo đầm tay, mở `[X]` Kết Liễu | `RONIN`, `TAKAYO`, `KENSEI`, `AODAWA`, `BOESHOKO`, `RUANGUANG` (`ruanguang`, SSS Max) |
+| **Sát Thủ (`assassin`)** | 7 | Cơ động/tốc biến cao, giáp mỏng, trần kỹ năng & sốc ST lớn | `KAZETSU`, `ALKONE`, `NAGOZAE`, `CHIND`, `MUJINKAFU`, `KOHANO`, `SHURUNJI` (`shurunji`, SSS Max) |
+| **Xạ Thủ (`marksman`)** | 6 | Tầm xa, quản lý đạn/pháo/vị trí, căn góc & giữ cự ly | `DENRAI`, `HALIYANG`, `VELDRIS`, `ENADER`, `CENTONE`, `ONU-KATOME` (`onukatome`, SSS) |
+| **Pháp Sư (`mage`)** | 6 | Kiểm soát nguyên tố/thời không diện rộng, combo phép tầm trung-xa | `AETHER`, `CHRONOS`, `ZHIMING`, `FUTUGO`, `MOUTTE`, `MOGOLLE` (`mogolle`, SSS) |
 | **Triệu Hồi (`summoner`)** | 2 | Điều phối thực thể phụ (rối, cá mập) phối hợp khống chế & dồn ST | `G-NYX`, `OCEANOR` |
-| **Đa Năng (`hybrid`)** | 4 | Chuyển dạng cận chiến ↔ tầm xa, đa tài nguyên hoặc kiểm soát không gian | `JURAEN`, `TFUNEON`, `ACHIKO`, `TAKII-RO` |
+| **Đa Năng (`hybrid`)** | 5 | Chuyển dạng cận chiến ↔ tầm xa, đa tài nguyên hoặc kiểm soát không gian | `JURAEN`, `TFUNEON`, `ACHIKO`, `TAKII-RO`, `MS-CAPETANK` |
+| **Trợ Thủ (`support`)** | 2 | Hồi phục, bất tử 2s Q (chặn Tháp Hư Không), truyền NL đồng đội | `PILERA`, `LORTENCHA` |
 
 > **Định hướng Roster:** Game điều khiển **1 nhân vật** và ưu tiên **PvE trước, PvP sau**, vì vậy không thêm thuần `tank` hay `support`.
 

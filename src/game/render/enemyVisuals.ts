@@ -6,6 +6,8 @@ export interface EnemyVisualOptions {
   enemyFrenzyActive?: boolean; // Berserker <50% HP / Boss Phase 2 enraged visuals!
   mutantForm?: 'cocoon' | 'predator';
   sniperAimLine?: { toX: number; toY: number; locked: boolean; progress: number };
+  telegraph?: number;
+  telegraphKind?: 'parryable' | 'unblockable';
 }
 
 /**
@@ -35,7 +37,8 @@ export function renderEnemyVisuals(
   const headR = 11.5 * scale;
 
   // Enraged / Phase 2 pulsing aura for Berserker (<50% HP) & Phase 2 Bosses!
-  if (options.enemyFrenzyActive) {
+  // Daritod strictly forbids any colored aura/halo around its pure pitch-black body.
+  if (options.enemyFrenzyActive && arch !== 'boss_daritod') {
     const pulse = 0.88 + Math.sin(clock * 14) * 0.14;
     gl.ellipse(joints.hip.x, joints.hip.y - 16 * scale, 46 * scale * pulse, 66 * scale * pulse).stroke({
       width: 2.6 * scale,
@@ -665,6 +668,198 @@ export function renderEnemyVisuals(
           cap: 'round',
         });
       }
+      break;
+    }
+
+    case 'void_lancer': {
+      // Long azure-violet Void Pike + swept cavalry plume + energy ring guard
+      const dx = handR.x - elbowR.x;
+      const dy = handR.y - elbowR.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+      const tailX = handR.x - ux * 36 * scale;
+      const tailY = handR.y - uy * 36 * scale;
+      const tipX = handR.x + ux * 82 * scale;
+      const tipY = handR.y + uy * 82 * scale;
+      bd.moveTo(tailX, tailY).lineTo(tipX - ux * 20 * scale, tipY - uy * 20 * scale)
+        .stroke({ color: 0x1e1b4b, width: 4.2 * scale, alpha: alphaMult, cap: 'round' });
+      const lanceHead = [
+        tipX, tipY,
+        tipX - ux * 26 * scale + nx * 9 * scale, tipY - uy * 26 * scale + ny * 9 * scale,
+        tipX - ux * 18 * scale, tipY - uy * 18 * scale,
+        tipX - ux * 26 * scale - nx * 9 * scale, tipY - uy * 26 * scale - ny * 9 * scale,
+      ];
+      gl.poly(lanceHead).stroke({ width: 7 * scale, color: palette.glow, alpha: 0.36 * alphaMult, join: 'round' });
+      bd.poly(lanceHead).fill({ color: palette.outline, alpha: 0.95 * alphaMult })
+        .stroke({ width: 1.8 * scale, color: 0xe0f2fe, alpha: alphaMult });
+      // Swept knight helmet plume
+      const plumeWave = Math.sin(clock * 11) * 5 * scale;
+      bd.moveTo(head.x - facing * 4 * scale, head.y - headR * 0.9)
+        .quadraticCurveTo(head.x - facing * 26 * scale, head.y - headR * 1.65 + plumeWave, head.x - facing * 42 * scale, head.y - headR * 0.4 - plumeWave)
+        .stroke({ width: 3.4 * scale, color: palette.outline, alpha: 0.9 * alphaMult, cap: 'round' });
+      break;
+    }
+
+    case 'aegis_tactician': {
+      // Floating Golden Hexagonal Barrier Array + Tactical Scepter
+      const sx = handR.x + facing * 8 * scale;
+      const sy = handR.y - 6 * scale;
+      bd.moveTo(handR.x, handR.y + 18 * scale).lineTo(sx, sy - 30 * scale)
+        .stroke({ color: 0x451a03, width: 3.8 * scale, alpha: alphaMult, cap: 'round' });
+      gl.circle(sx, sy - 34 * scale, 9 * scale).fill({ color: 0xfbbf24, alpha: 0.4 * alphaMult });
+      gl.circle(sx, sy - 34 * scale, 4.5 * scale).fill({ color: 0xfef3c7, alpha: 0.96 * alphaMult });
+      // 3 Orbiting Hex-Barrier Shields
+      for (let i = 0; i < 3; i++) {
+        const a = clock * 2.4 + (i * Math.PI * 2) / 3;
+        const hx = chest.x + Math.cos(a) * 32 * scale;
+        const hy = chest.y - 6 * scale + Math.sin(a) * 16 * scale;
+        const r = 8 * scale;
+        const hex: number[] = [];
+        for (let k = 0; k < 6; k++) {
+          const ha = (k * Math.PI) / 3;
+          hex.push(hx + Math.cos(ha) * r, hy + Math.sin(ha) * r);
+        }
+        gl.poly(hex).stroke({ width: 2.2 * scale, color: 0xfde047, alpha: 0.85 * alphaMult });
+      }
+      // Tactician geometric crown halo
+      bd.poly([
+        head.x - headR * 0.9, head.y - headR * 0.6,
+        head.x, head.y - headR * 1.55,
+        head.x + headR * 0.9, head.y - headR * 0.6,
+      ]).stroke({ width: 2.2 * scale, color: 0xfbbf24, alpha: 0.95 * alphaMult });
+      break;
+    }
+
+    case 'mirage_weaver': {
+      // Orbiting Prism Mirrors + Twin-Pronged Illusion Staff
+      const tx = handR.x + facing * 10 * scale;
+      const ty = handR.y - 24 * scale;
+      bd.moveTo(handR.x - facing * 4 * scale, handR.y + 22 * scale).lineTo(tx, ty)
+        .stroke({ color: 0x3b0764, width: 3.4 * scale, alpha: alphaMult, cap: 'round' });
+      gl.poly([tx, ty - 11 * scale, tx + 7 * scale, ty, tx, ty + 11 * scale, tx - 7 * scale, ty])
+        .fill({ color: 0xe879f9, alpha: 0.85 * alphaMult })
+        .stroke({ width: 1.8 * scale, color: 0xfef08a, alpha: alphaMult });
+      // 4 Mirage Prism Shards orbiting smoothly
+      for (let i = 0; i < 4; i++) {
+        const a = -clock * 3.0 + (i * Math.PI) / 2;
+        const mx = chest.x + Math.cos(a) * 30 * scale;
+        const my = chest.y - 10 * scale + Math.sin(a) * 18 * scale;
+        gl.poly([mx, my - 8 * scale, mx + 5 * scale, my, mx, my + 8 * scale, mx - 5 * scale, my])
+          .fill({ color: i % 2 === 0 ? 0xf0abfc : 0x67e8f9, alpha: 0.78 * alphaMult });
+      }
+      break;
+    }
+
+    case 'rift_stalker': {
+      // Crimson-Obsidian Serrated Wings + Twin Rift Scythes
+      const flap = Math.sin(clock * 12.5);
+      const wingLift = flap * 24 * scale;
+      const wingSpan = 60 * scale;
+      const backDir = -facing;
+      const wx = chest.x + backDir * 4 * scale;
+      const wy = chest.y - 4 * scale;
+      const outerWing = [
+        wx, wy,
+        wx + backDir * (wingSpan * 0.44), wy - (30 * scale + wingLift * 0.72),
+        wx + backDir * wingSpan, wy - (14 * scale + wingLift),
+        wx + backDir * (wingSpan * 0.78), wy + (10 * scale - wingLift * 0.2),
+        wx + backDir * (wingSpan * 0.36), wy + (14 * scale - wingLift * 0.12),
+      ];
+      gl.poly(outerWing).stroke({ width: 8 * scale, color: 0xf43f5e, alpha: 0.36 * alphaMult, join: 'round' });
+      bd.poly(outerWing).fill({ color: 0x1c0512, alpha: 0.96 * alphaMult })
+        .stroke({ width: 2.2 * scale, color: 0xfb7185, alpha: 0.95 * alphaMult, join: 'round' });
+      // Twin crimson-white rift talons
+      for (const [hand, elbow] of [[handR, elbowR], [handL, elbowL]] as const) {
+        const dx = hand.x - elbow.x;
+        const dy = hand.y - elbow.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const tipX = hand.x + (dx / len) * 26 * scale;
+        const tipY = hand.y + (dy / len) * 26 * scale;
+        gl.moveTo(hand.x, hand.y).lineTo(tipX, tipY)
+          .stroke({ width: 6.5 * scale, color: 0xe11d48, alpha: 0.48 * alphaMult, cap: 'round' });
+        bd.moveTo(hand.x, hand.y).lineTo(tipX, tipY)
+          .stroke({ width: 2.4 * scale, color: 0xffe4e6, alpha: 0.98 * alphaMult, cap: 'round' });
+      }
+      break;
+    }
+
+    case 'boss_daritod': {
+      // DARITOD — Absolute Pitch-Black (#000000) Flying Final Boss of Map 8!
+      // ZERO armor color, ZERO colored glow/aura. Separated from dark arenas strictly by
+      // a razor-thin negative-space rim (~1.5px, 0xf8fafc) that flashes Gold/Red on telegraphs.
+      const rimColor =
+        (options.telegraph ?? 0) > 0.05
+          ? options.telegraphKind === 'unblockable'
+            ? 0xef4444
+            : 0xfacc15
+          : 0xf8fafc;
+      const rimAlpha = (options.telegraph ?? 0) > 0.05 ? 0.98 * alphaMult : 0.78 * alphaMult;
+      const flap = Math.sin(clock * 6.8);
+      const wingLift = flap * 20 * scale;
+      const span = 82 * scale;
+      const backDir = -facing;
+      const wx = chest.x + backDir * 4 * scale;
+      const wy = chest.y - 6 * scale;
+
+      // Sweeping jagged obsidian-black sovereign wings (back wing + primary wing)
+      const backWing = [
+        wx, wy + 2 * scale,
+        wx + backDir * (span * 0.36) + facing * 12 * scale, wy - (44 * scale - wingLift * 0.45),
+        wx + backDir * (span * 0.94) + facing * 14 * scale, wy - (30 * scale - wingLift * 0.7),
+        wx + backDir * (span * 0.64) + facing * 6 * scale, wy + (2 * scale - wingLift * 0.15),
+      ];
+      bd.poly(backWing).fill({ color: 0x000000, alpha: 0.96 * alphaMult })
+        .stroke({ width: 1.3 * scale, color: rimColor, alpha: rimAlpha * 0.72, join: 'miter' });
+
+      const mainWing = [
+        wx, wy,
+        wx + backDir * (span * 0.46), wy - (38 * scale + wingLift * 0.65),
+        wx + backDir * span, wy - (22 * scale + wingLift),
+        wx + backDir * (span * 0.84), wy + (6 * scale - wingLift * 0.25),
+        wx + backDir * (span * 0.54), wy + (18 * scale - wingLift * 0.1),
+        wx + backDir * (span * 0.24), wy + (12 * scale),
+      ];
+      bd.poly(mainWing).fill({ color: 0x000000, alpha: 0.99 * alphaMult })
+        .stroke({ width: 1.6 * scale, color: rimColor, alpha: rimAlpha, join: 'miter' });
+
+      // Pure pitch-black jagged Void Greatsword in Right Hand (monochrome negative-space edge ONLY)
+      const dx = handR.x - elbowR.x;
+      const dy = handR.y - elbowR.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy * facing;
+      const ny = ux * facing;
+      const hiltX = handR.x - ux * 20 * scale;
+      const hiltY = handR.y - uy * 20 * scale;
+      const tipX = handR.x + ux * 92 * scale;
+      const tipY = handR.y + uy * 92 * scale;
+      const swordPoly = [
+        hiltX, hiltY,
+        handR.x + ux * 10 * scale + nx * 9 * scale, handR.y + uy * 10 * scale + ny * 9 * scale,
+        tipX - ux * 16 * scale + nx * 12 * scale, tipY - uy * 16 * scale + ny * 12 * scale,
+        tipX, tipY,
+        tipX - ux * 22 * scale - nx * 7 * scale, tipY - uy * 22 * scale - ny * 7 * scale,
+        handR.x + ux * 8 * scale - nx * 7 * scale, handR.y + uy * 8 * scale - ny * 7 * scale,
+      ];
+      bd.poly(swordPoly).fill({ color: 0x000000, alpha: 0.99 * alphaMult })
+        .stroke({ width: 1.6 * scale, color: rimColor, alpha: rimAlpha, join: 'miter' });
+
+      // Razor monochrome crown horns + stark eye slit (NO color fill)
+      bd.moveTo(head.x - 4 * scale, head.y - headR * 0.78)
+        .lineTo(head.x - 16 * scale, head.y - headR * 1.95)
+        .lineTo(head.x - 2 * scale, head.y - headR * 1.15)
+        .stroke({ width: 1.5 * scale, color: rimColor, alpha: rimAlpha });
+      bd.moveTo(head.x + 4 * scale, head.y - headR * 0.78)
+        .lineTo(head.x + 16 * scale, head.y - headR * 1.95)
+        .lineTo(head.x + 2 * scale, head.y - headR * 1.15)
+        .stroke({ width: 1.5 * scale, color: rimColor, alpha: rimAlpha });
+      bd.moveTo(head.x + facing * 1 * scale, head.y - 1 * scale)
+        .lineTo(head.x + facing * (headR * 0.8), head.y - 2.5 * scale)
+        .stroke({ width: 1.8 * scale, color: rimColor, alpha: 0.95 * alphaMult, cap: 'round' });
       break;
     }
   }

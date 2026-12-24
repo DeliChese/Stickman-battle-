@@ -59,6 +59,10 @@ const MAP_TIER_INDEX: Record<string, number> = {
   map6: 5,
   map7: 6,
   map8: 7,
+  map9: 8,
+  map10: 9,
+  map11: 10,
+  map12: 11,
 };
 
 /**
@@ -89,6 +93,8 @@ export function computeEnemySmartProfile(ctx: EnemySmartContext): EnemySmartProf
   } else if (ctx.mode === 'elite') {
     const tier = Math.max(1, ctx.eliteTier ?? 1);
     smart = tier === 1 ? 14 : tier === 2 ? 18 : 20;
+  } else if (ctx.mode === 'rescue') {
+    smart = 20;
   } else {
     smart = 12;
   }
@@ -273,6 +279,17 @@ export function selectSmartBossSkillIntent(params: {
       return 'melee_signature';
     }
     if (phase2 && distX > 420 && roll < 0.35 + bias * 0.35) {
+      return 'reposition_cast';
+    }
+    return 'hazard_spell';
+  }
+
+  if (archetype === 'boss_daritod') {
+    // Daritod mixes aggressive blink-melee pressure and deadly aerial Ulti hazards seamlessly
+    if (distX <= 265 && roll < 0.56 + bias * (playerRecovering ? 0.28 : 0.16)) {
+      return 'melee_signature';
+    }
+    if (phase2 && distX > 360 && roll < 0.42 + bias * 0.28) {
       return 'reposition_cast';
     }
     return 'hazard_spell';

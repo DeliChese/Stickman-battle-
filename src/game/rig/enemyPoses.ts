@@ -382,6 +382,107 @@ export function evaluateEnemyIdleOrMovePose(
           scaleX: 1.0,
           scaleY: 0.98,
         };
+
+      case 'void_lancer':
+        return {
+          hipY: 5 + b * 1.4,
+          hipX: 3,
+          torso: 0.22 + b * 0.03,
+          head: -0.1,
+          upperArmL: -0.52,
+          lowerArmL: 0.78,
+          upperArmR: 0.84 + b * 0.05,
+          lowerArmR: 0.42,
+          upperLegL: -0.46,
+          lowerLegL: -0.32,
+          upperLegR: 0.54,
+          lowerLegR: -0.38,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.02,
+          scaleY: 1.04,
+        };
+
+      case 'aegis_tactician':
+        return {
+          hipY: -8 + Math.sin(animClock * 3.0) * 3.8,
+          hipX: -2,
+          torso: -0.04 + b * 0.02,
+          head: 0.04,
+          upperArmL: 0.54 + b * 0.05,
+          lowerArmL: 0.82,
+          upperArmR: 0.72 - b * 0.04,
+          lowerArmR: 0.58,
+          upperLegL: -0.2,
+          lowerLegL: -0.44,
+          upperLegR: 0.26,
+          lowerLegR: -0.5,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.0,
+          scaleY: 1.04,
+        };
+
+      case 'mirage_weaver':
+        return {
+          hipY: -10 + Math.sin(animClock * 3.8) * 4.4,
+          hipX: 0,
+          torso: -0.06 + b * 0.03,
+          head: 0.04,
+          upperArmL: -0.68 + b * 0.08,
+          lowerArmL: 0.62,
+          upperArmR: 0.78 - b * 0.08,
+          lowerArmR: 0.54,
+          upperLegL: -0.18,
+          lowerLegL: -0.46,
+          upperLegR: 0.24,
+          lowerLegR: -0.58,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 0.96,
+          scaleY: 1.04,
+        };
+
+      case 'rift_stalker':
+        return {
+          hipY: -14 + Math.sin(animClock * 6.4) * 5.0,
+          hipX: 5,
+          torso: 0.38 + b * 0.05,
+          head: -0.24,
+          upperArmL: -0.92 + Math.sin(animClock * 6.4) * 0.16,
+          lowerArmL: 0.88,
+          upperArmR: 0.84 - Math.sin(animClock * 6.4) * 0.16,
+          lowerArmR: 0.84,
+          upperLegL: -0.6,
+          lowerLegL: -0.82,
+          upperLegR: -0.26,
+          lowerLegR: -0.94,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.02,
+          scaleY: 0.98,
+        };
+
+      case 'boss_daritod':
+        // Serene, looming pitch-black levitating sovereign holding greatsword poised downward
+        return {
+          hipY: -16 + Math.sin(animClock * 2.6) * 5.5,
+          hipX: 0,
+          torso: 0.06 + b * 0.025,
+          head: -0.04,
+          upperArmL: -0.64 + b * 0.06,
+          lowerArmL: 0.52,
+          upperArmR: 0.74 - b * 0.05,
+          lowerArmR: 0.34,
+          upperLegL: -0.2,
+          lowerLegL: -0.48,
+          upperLegR: 0.26,
+          lowerLegR: -0.58,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.12,
+          scaleY: 1.1,
+        };
     }
   }
 
@@ -391,14 +492,17 @@ export function evaluateEnemyIdleOrMovePose(
       archetype === 'ranger' ||
       archetype === 'cryomancer' ||
       archetype === 'chrono_warden' ||
+      archetype === 'aegis_tactician' ||
+      archetype === 'mirage_weaver' ||
       archetype === 'boss_vexa' ||
-      archetype === 'boss_eclipse'
+      archetype === 'boss_eclipse' ||
+      archetype === 'boss_daritod'
     ) {
       const hover = Math.sin(animClock * 5.2) * 3.8;
       return {
         hipY: -10 + hover,
         hipX: 8,
-        torso: 0.32,
+        torso: archetype === 'boss_daritod' ? 0.38 : 0.32,
         head: -0.14,
         upperArmL: -0.95,
         lowerArmL: 0.36,
@@ -412,12 +516,12 @@ export function evaluateEnemyIdleOrMovePose(
         bladeAngleR: 0.25,
         bladeLenL: archetype === 'boss_eclipse' ? 1.15 : 0,
         bladeAngleL: -0.35,
-        scaleX: 1.03,
-        scaleY: 0.99,
+        scaleX: archetype === 'boss_daritod' ? 1.14 : 1.03,
+        scaleY: archetype === 'boss_daritod' ? 1.08 : 0.99,
       };
     }
 
-    if (archetype === 'sky_stalker') {
+    if (archetype === 'sky_stalker' || archetype === 'rift_stalker') {
       const flap = Math.sin(animClock * 9.5);
       return {
         hipY: -14 + flap * 4.2,
@@ -884,7 +988,8 @@ export function evaluateEnemyActionPose(
       };
     }
 
-    case 'enemySkyDive': {
+    case 'enemySkyDive':
+    case 'enemyRiftDive': {
       // Piercing falcon-dive lunge: stretched aerodynamic spear with twin talons raking forward!
       const s = smoothstep(Math.min(1, norm / 0.28));
       return {
@@ -904,6 +1009,190 @@ export function evaluateEnemyActionPose(
         bladeLenL: 0,
         scaleX: 1.18,
         scaleY: 0.88,
+      };
+    }
+
+    case 'enemyVoidLancerThrust': {
+      const coil = smoothstep(norm / 0.28);
+      const thrust = norm >= 0.28 ? smoothstep((norm - 0.28) / 0.24) : 0;
+      return {
+        hipY: 8 + thrust * 4,
+        hipX: -12 * coil + thrust * 32,
+        torso: -0.18 * coil + thrust * 0.64,
+        head: -0.18,
+        upperArmL: -0.65 - thrust * 0.35,
+        lowerArmL: 0.55,
+        upperArmR: -0.6 * coil + thrust * 2.15,
+        lowerArmR: 0.85 * coil - thrust * 0.72,
+        upperLegL: -0.58 - thrust * 0.32,
+        lowerLegL: -0.35,
+        upperLegR: 0.62 + thrust * 0.3,
+        lowerLegR: -0.52,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.08 + thrust * 0.12,
+        scaleY: 0.94,
+      };
+    }
+
+    case 'enemyAegisPulse':
+    case 'enemyMirageCross': {
+      const cast = smoothstep(norm < 0.4 ? norm / 0.4 : 1);
+      const release = norm >= 0.4 ? smoothstep((norm - 0.4) / 0.28) : 0;
+      return {
+        hipY: -12 - cast * 6 + release * 4,
+        hipX: -4 + release * 10,
+        torso: -0.16 * cast + release * 0.36,
+        head: -0.08 + release * 0.1,
+        upperArmL: -0.55 - cast * 1.05 + release * 2.0,
+        lowerArmL: 0.42 - release * 0.2,
+        upperArmR: 0.72 + cast * 1.25 - release * 0.55,
+        lowerArmR: 0.36 - release * 0.2,
+        upperLegL: -0.24,
+        lowerLegL: -0.52,
+        upperLegR: 0.3,
+        lowerLegR: -0.58,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.0 + release * 0.08,
+        scaleY: 1.05 - release * 0.04,
+      };
+    }
+
+    case 'daritodCombo1': {
+      const s = smoothstep(norm < 0.32 ? norm / 0.32 : (norm - 0.32) / 0.34);
+      const swinging = norm >= 0.32;
+      return {
+        hipY: -12,
+        hipX: swinging ? 20 * s : -10 * s,
+        torso: swinging ? 0.62 * s : -0.22 * s,
+        head: -0.16,
+        upperArmL: -0.9,
+        lowerArmL: 0.42,
+        upperArmR: swinging ? -1.1 + s * 2.9 : -1.1 * s,
+        lowerArmR: swinging ? 0.18 : 0.78,
+        upperLegL: -0.45,
+        lowerLegL: -0.56,
+        upperLegR: 0.42,
+        lowerLegR: -0.62,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.18,
+        scaleY: 1.04,
+      };
+    }
+
+    case 'daritodCombo2': {
+      const s = smoothstep(norm / 0.55);
+      return {
+        hipY: -14 + Math.sin(norm * Math.PI) * 8,
+        hipX: -12 + s * 32,
+        torso: -0.15 + s * 0.78,
+        head: -0.22,
+        upperArmL: 1.2 - s * 2.1,
+        lowerArmL: 0.32,
+        upperArmR: 2.35 - s * 2.95,
+        lowerArmR: 0.16,
+        upperLegL: -0.52,
+        lowerLegL: -0.52,
+        upperLegR: 0.48,
+        lowerLegR: -0.58,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.2,
+        scaleY: 1.02,
+      };
+    }
+
+    case 'daritodCombo3': {
+      // Overhead void-crashing execution slam
+      if (norm < 0.44) {
+        const rise = smoothstep(norm / 0.44);
+        return {
+          hipY: -16 - rise * 22,
+          hipX: -12 * rise,
+          torso: -0.34 * rise,
+          head: -0.1,
+          upperArmL: 2.2 * rise,
+          lowerArmL: 0.36,
+          upperArmR: 2.75 * rise,
+          lowerArmR: 0.28,
+          upperLegL: -0.36,
+          lowerLegL: -0.68,
+          upperLegR: 0.42,
+          lowerLegR: -0.72,
+          bladeLenR: 0,
+          bladeLenL: 0,
+          scaleX: 1.14,
+          scaleY: 1.14,
+        };
+      }
+      const crash = smoothstep((norm - 0.44) / 0.24);
+      return {
+        hipY: -38 + crash * 48,
+        hipX: -12 + crash * 34,
+        torso: -0.34 + crash * 1.24,
+        head: -0.3,
+        upperArmL: 2.2 - crash * 2.1,
+        lowerArmL: 0.18,
+        upperArmR: 2.75 - crash * 2.65,
+        lowerArmR: 0.12,
+        upperLegL: -0.78,
+        lowerLegL: -0.44,
+        upperLegR: 0.86,
+        lowerLegR: -0.74,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.28,
+        scaleY: 0.92,
+      };
+    }
+
+    case 'daritodRangedVolley': {
+      const sweep = smoothstep(norm / 0.52);
+      return {
+        hipY: -18,
+        hipX: -6 + sweep * 14,
+        torso: -0.18 + sweep * 0.42,
+        head: -0.08,
+        upperArmL: -1.1 + sweep * 1.8,
+        lowerArmL: 0.28,
+        upperArmR: 1.9 - sweep * 1.65,
+        lowerArmR: 0.2,
+        upperLegL: -0.22,
+        lowerLegL: -0.58,
+        upperLegR: 0.28,
+        lowerLegR: -0.62,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.14,
+        scaleY: 1.08,
+      };
+    }
+
+    case 'daritodUlti1':
+    case 'daritodUlti2': {
+      // Levitating absolute-darkness crucifixion cast -> cataclysmic downward release
+      const charge = smoothstep(Math.min(1, norm / 0.48));
+      const release = norm >= 0.48 ? smoothstep((norm - 0.48) / 0.26) : 0;
+      const pulse = Math.sin(animClock * 30) * 0.05;
+      return {
+        hipY: -24 - charge * 18 + release * 16,
+        hipX: release * 16,
+        torso: -0.22 * charge + release * 0.72,
+        head: -0.14 + release * 0.2,
+        upperArmL: -1.95 * charge + release * 2.2 + pulse,
+        lowerArmL: 0.22,
+        upperArmR: 2.25 * charge - release * 2.1 - pulse,
+        lowerArmR: 0.18,
+        upperLegL: -0.28,
+        lowerLegL: -0.64,
+        upperLegR: 0.34,
+        lowerLegR: -0.68,
+        bladeLenR: 0,
+        bladeLenL: 0,
+        scaleX: 1.16 + release * 0.14,
+        scaleY: 1.14 - release * 0.1,
       };
     }
 

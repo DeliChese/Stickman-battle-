@@ -306,5 +306,75 @@
       "dodgeSpeedMult": 1,
       "energyGainMult": 1
     }
+  },
+  "ruanguang": {
+    "id": "ruanguang",
+    "name": "RUANGUANG",
+    "titleVi": "Thái Dương Chiến Thần",
+    "tier": "SSS Max",
+    "hasRevealCinematic": true,
+    "directBuyDisabled": true,
+    "rescueOnly": true,
+    "gachaWeight": 0,
+    "summonQuote": "Nhật thực đã tàn — giờ đến lượt hào quang của ta thiêu rụi bầu trời!",
+    "role": "fighter",
+    "roleLabelVi": "Đấu Sĩ",
+    "archetype": "Thiên Kích Mặt Trời · Lĩnh Vực Nhật Thực",
+    "weaponStyle": "solar_halberd",
+    "weaponName": "Thiên Kích Hỏa Dương",
+    "playable": true,
+    "difficultyStars": 6,
+    "difficultyLabel": "Huyền Thoại",
+    "ratings": {
+      "power": 9,
+      "mobility": 8
+    },
+    "description": "Chiến thần Đấu Sĩ bậc SSS Max chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức mạnh vượt xa bậc SS ở cả PvE lẫn PvP với Thiên Kích phá khiên tuyệt đối và Lĩnh Vực Mặt Trời hủy diệt.",
+    "skills": {
+      "passive": "Hỏa Dương Bất Diệt — Đòn trúng tích Ấn Dương (+22% Xuyên Giáp, 25% ST chuẩn) và hồi 4% HP khi phá Giáp Thế.",
+      "basic": "Thiên Kích Liên Trảm — Chuỗi quét Thiên Kích tầm siêu rộng, nhát cuối bùng nổ sóng lửa xuyên giáp.",
+      "skillE": "Liệt Nhật Xung Kích (5.2s) — Lướt phá không trung kéo theo vệt lửa Mặt Trời, gây sát thương cực lớn, phá 65% Giáp Thế và hất tung kẻ địch.",
+      "skillQ": "Lĩnh Vực Thái Dương (100 NL · 12s) — Kích hoạt Nhật Luân Chí Tôn triệu hồi mưa Thiên Kích + vụ nổ Thái Dương đa nhịp, tăng miễn khống chế và lá chắn 32% HP."
+    },
+    "accentHex": "#f59e0b",
+    "palette": {
+      "core": "#1c0904",
+      "coreShadow": "#0b0302",
+      "coreHighlight": "#451a03",
+      "outline": "#fbbf24",
+      "glow": "#f59e0b",
+      "slashOuter": "#dc2626",
+      "slashMid": "#f59e0b",
+      "slashCore": "#fef9c3",
+      "eye": "#fef08a",
+      "aura": "#fbbf24",
+      "bladeEdge": "#fef08a",
+      "bladeHilt": "#7c2d12",
+      "scarfPrimary": "#dc2626",
+      "scarfTrim": "#fde047"
+    },
+    "stats": {
+      "maxHp": 340,
+      "baseAtk": 42,
+      "damageType": "physical",
+      "critRate": 0.28,
+      "critDamage": 2.0,
+      "armor": 30,
+      "magicArmor": 26,
+      "moveSpeed": 395,
+      "baseCdE": 5.2,
+      "baseCdQ": 12,
+      "damageMult": 1.42,
+      "attackSpeedMult": 1.18,
+      "reachMult": 1.24,
+      "cooldownMult": 0.9,
+      "bladeLengthMult": 1.32,
+      "bladeCurvature": 3.5,
+      "vfxScale": 1.35,
+      "dodgeSpeedMult": 1.22,
+      "energyGainMult": 1.22,
+      "armorPenPct": 0.22,
+      "trueDamageChance": 0.25
+    }
   }
 }

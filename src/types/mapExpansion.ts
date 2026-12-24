@@ -2,9 +2,9 @@ import type { HeroTier } from '../game/types';
 
 export type DifficultyMode = 'NORMAL' | 'HARDCORE';
 
-export type ExpansionMapNumber = 6 | 7 | 8;
+export type ExpansionMapNumber = 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
-export type ExpansionMapId = 'map6' | 'map7' | 'map8';
+export type ExpansionMapId = 'map6' | 'map7' | 'map8' | 'map9' | 'map10' | 'map11' | 'map12';
 
 export type AiPacingMode = 'TACTICAL_SLOW';
 
@@ -14,7 +14,15 @@ export type ExpansionStageProgressKey =
   | 'map7_normal_stage'
   | 'map7_hardcore_stage'
   | 'map8_normal_stage'
-  | 'map8_hardcore_stage';
+  | 'map8_hardcore_stage'
+  | 'map9_normal_stage'
+  | 'map9_hardcore_stage'
+  | 'map10_normal_stage'
+  | 'map10_hardcore_stage'
+  | 'map11_normal_stage'
+  | 'map11_hardcore_stage'
+  | 'map12_normal_stage'
+  | 'map12_hardcore_stage';
 
 /**
  * Additive debuff modifiers. Negative deltas reduce ATK/DEF/Heal,
@@ -131,7 +139,9 @@ export interface ExpansionMapConfig {
   /** Map 1–5 remain untouched; these flags isolate Maps 6–8 features. */
   isExpansionMap: true;
   combatEnabled: boolean;
-  requiresPreviousMapCleared: 'astral_void_spire' | 'map6' | 'map7';
+  requiresPreviousMapCleared: 'astral_void_spire' | 'map6' | 'map7' | 'map8' | 'map9' | 'map10' | 'map11';
+  /** Maps 9-12 require all 8 Celestial Eclipse Stones socketed & the Circular Gate opened. */
+  requiresCelestialGate?: boolean;
   normalDebuffs: MapDebuffConfig;
   hardcoreExtraDebuffs: MapDebuffConfig;
   hardcoreMilestoneShardDrop: HardcoreMilestoneShardDrop;
@@ -156,6 +166,14 @@ export interface ExpansionProgressState {
   map7_hardcore_stage: number;
   map8_normal_stage: number;
   map8_hardcore_stage: number;
+  map9_normal_stage: number;
+  map9_hardcore_stage: number;
+  map10_normal_stage: number;
+  map10_hardcore_stage: number;
+  map11_normal_stage: number;
+  map11_hardcore_stage: number;
+  map12_normal_stage: number;
+  map12_hardcore_stage: number;
   selectedDifficultyMode: DifficultyMode;
 }
 
@@ -228,6 +246,7 @@ export interface ExpansionVictorySummary {
   duplicateMessageVi: string | null;
   materialDrop?: { cores: number; rubies: number };
   pileraReward?: PileraStageRewardSummary | null;
+  celestialStoneDrop?: import('../game/features/celestialGate').CelestialStoneDropEvent | null;
 }
 
 /**

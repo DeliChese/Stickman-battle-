@@ -564,5 +564,197 @@
     ],
     "counterTip": "Quan sát tia ngắm khóa mục tiêu rồi né [Shift] hoặc nhảy ngược hướng lao.",
     "lore": "Sát thủ có cánh sinh ra từ mảnh vỡ không gian, chuyên săn mồi giữa những tảng đá bay."
+  },
+  "void_lancer": {
+    "id": "void_lancer",
+    "code": "E-17",
+    "name": "Void Lancer",
+    "titleVi": "Hư Không Thương Kỵ",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ Chiến Thuật",
+    "threatStars": 5,
+    "firstSeenHint": "Map 8+ · Act III · Giải Cứu Huyền Thoại",
+    "weaponLabel": "Trường Thương Hư Vô",
+    "accentHex": "#60a5fa",
+    "palette": {
+      "core": "#080d1e",
+      "outline": "#60a5fa",
+      "glow": "#2563eb",
+      "slashOuter": "#1d4ed8",
+      "slashMid": "#93c5fd",
+      "slashCore": "#eff6ff",
+      "eye": "#facc15",
+      "aura": "#3b82f6",
+      "bladeEdge": "#dbeafe",
+      "bladeHilt": "#1e3a8a"
+    },
+    "baseStats": {
+      "hp": 255,
+      "atk": 32,
+      "armor": 22,
+      "magicArmor": 18,
+      "speed": 292,
+      "dodgePct": 28,
+      "blockPct": 30,
+      "guardHp": 165
+    },
+    "skills": [
+      {
+        "name": "Thuấn Thương Xuyên Trận",
+        "tag": "Cận Chiến",
+        "description": "Lướt chớp tầm xa xuyên thẳng mục tiêu rồi chém vòng kéo giãn đội hình; phản đòn vàng nếu đọc đúng nhịp."
+      },
+      {
+        "name": "Phản Công Đọc Nhịp",
+        "tag": "Nội Tại",
+        "description": "Biết giữ nhịp chờ người chơi vừa hết khung né [Shift] mới đâm thương bồi."
+      }
+    ],
+    "counterTip": "Phản đòn vàng [F] ở nhịp lao đầu tiên để phá thế ngay trước khi hắn tung cú bồi.",
+    "lore": "Kỵ binh tinh nhuệ của kẽ nứt hư không, chiến đấu theo đội hình gọng kìm bọc hậu không khoan nhượng."
+  },
+  "aegis_tactician": {
+    "id": "aegis_tactician",
+    "code": "E-18",
+    "name": "Aegis Tactician",
+    "titleVi": "Quân Sư Kết Giới",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ Chiến Thuật",
+    "threatStars": 5,
+    "firstSeenHint": "Map 8+ · Act III · Giải Cứu Huyền Thoại",
+    "weaponLabel": "Bàn Cờ Kết Giới & Khiên Quang",
+    "accentHex": "#fbbf24",
+    "palette": {
+      "core": "#1b1407",
+      "outline": "#fbbf24",
+      "glow": "#d97706",
+      "slashOuter": "#92400e",
+      "slashMid": "#fcd34d",
+      "slashCore": "#fef9c3",
+      "eye": "#fef08a",
+      "aura": "#f59e0b",
+      "bladeEdge": "#fde68a",
+      "bladeHilt": "#451a03"
+    },
+    "baseStats": {
+      "hp": 240,
+      "atk": 25,
+      "armor": 26,
+      "magicArmor": 28,
+      "speed": 236,
+      "dodgePct": 18,
+      "blockPct": 44,
+      "guardHp": 195
+    },
+    "skills": [
+      {
+        "name": "Trận Pháp Hộ Thể",
+        "tag": "Hỗ Trợ",
+        "description": "Khai triển xung kết giới hồi giáp thế và hồi 10% HP cho đồng minh xung quanh, đồng thời đẩy lùi người chơi áp sát."
+      },
+      {
+        "name": "Tia Quang Phá Nhịp",
+        "tag": "Tầm Xa",
+        "description": "Bắn chùm tia chiến thuật chặn đường lùi của người chơi khi đồng minh đang áp sát."
+      }
+    ],
+    "counterTip": "Dùng đòn phá khiên mạnh (như pháo tăng Q của MS-Capetank) để triệt hạ Quân Sư trước khi hắn hồi giáp cho cả đội hình.",
+    "lore": "Chỉ huy hậu tuyến của quân đoàn nhật thực, chuyên điều phối lá chắn năng lượng giữ đội hình bất bại."
+  },
+  "mirage_weaver": {
+    "id": "mirage_weaver",
+    "code": "E-19",
+    "name": "Mirage Weaver",
+    "titleVi": "Ảo Ảnh Pháp Sư",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ Chiến Thuật",
+    "threatStars": 5,
+    "firstSeenHint": "Map 8+ · Act III · Giải Cứu Huyền Thoại",
+    "weaponLabel": "Gương Thất Sắc & Trượng Lăng Kính",
+    "accentHex": "#e879f9",
+    "palette": {
+      "core": "#16071f",
+      "outline": "#e879f9",
+      "glow": "#a855f7",
+      "slashOuter": "#6b21a8",
+      "slashMid": "#f0abfc",
+      "slashCore": "#fdf4ff",
+      "eye": "#67e8f9",
+      "aura": "#c084fc",
+      "bladeEdge": "#f5d0fe",
+      "bladeHilt": "#3b0764"
+    },
+    "baseStats": {
+      "hp": 215,
+      "atk": 30,
+      "armor": 12,
+      "magicArmor": 30,
+      "speed": 258,
+      "dodgePct": 34,
+      "blockPct": 18,
+      "guardHp": 130
+    },
+    "skills": [
+      {
+        "name": "Lưới Laser Giao Thoa",
+        "tag": "Địa Hình",
+        "description": "Dựng đồng thời tia laser tầm thấp và trụ quang học buộc người chơi phải nhảy chuẩn xác hoặc dùng [Shift] xuyên khe."
+      },
+      {
+        "name": "Đảo Ảnh Hoán Vị",
+        "tag": "Khống Chế",
+        "description": "Dịch chuyển ngược hướng khi bị dồn góc và để lại hố trọng lực ảo ảnh."
+      }
+    ],
+    "counterTip": "Lên bệ cao né tia quét sàn và tận dụng giáp vật lý mỏng của hắn để dứt điểm nhanh.",
+    "lore": "Bậc thầy dệt quang phổ của Tinh Đài, biến chiến trường thành mê cung tia sáng tử thần."
+  },
+  "rift_stalker": {
+    "id": "rift_stalker",
+    "code": "E-20",
+    "name": "Rift Stalker",
+    "titleVi": "Ma Ưng Kẽ Nứt",
+    "category": "advanced",
+    "categoryLabelVi": "Tinh Nhuệ Chiến Thuật",
+    "threatStars": 5,
+    "firstSeenHint": "Map 8+ · Act III · Giải Cứu Huyền Thoại",
+    "weaponLabel": "Cánh Kẽ Nứt & Lông Kiếm Hư Không",
+    "accentHex": "#f43f5e",
+    "palette": {
+      "core": "#120612",
+      "outline": "#f43f5e",
+      "glow": "#be123c",
+      "slashOuter": "#881337",
+      "slashMid": "#fb7185",
+      "slashCore": "#ffe4e6",
+      "eye": "#fde047",
+      "aura": "#e11d48",
+      "bladeEdge": "#fecdd3",
+      "bladeHilt": "#4c0519"
+    },
+    "baseStats": {
+      "hp": 225,
+      "atk": 31,
+      "armor": 15,
+      "magicArmor": 22,
+      "speed": 336,
+      "dodgePct": 30,
+      "blockPct": 14,
+      "guardHp": 125
+    },
+    "skills": [
+      {
+        "name": "Mưa Lông Kiếm Trên Không",
+        "tag": "Tầm Xa",
+        "description": "Bay đảo cánh ném loạt 3 lông kiếm hư không phủ góc chéo trước khi lao kích."
+      },
+      {
+        "name": "Kẽ Nứt Trục Hạ",
+        "tag": "Cận Chiến",
+        "description": "Khóa mục tiêu bằng tia ngắm đỏ siêu tốc rồi bổ xiên toàn lực, miễn rơi vực."
+      }
+    ],
+    "counterTip": "Né loạt lông kiếm bằng bước ngang trước, giữ [Shift] cho cú lao xiên sau khi tia khóa đổi sang đỏ gắt.",
+    "lore": "Loài săn mồi đỉnh cao bay xuyên qua các kẽ nứt thời không, phối hợp với Daritod khóa chặt bầu trời."
   }
 }

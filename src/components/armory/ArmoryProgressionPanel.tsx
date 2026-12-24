@@ -7,7 +7,7 @@ import {
   Swords,
 } from 'lucide-react';
 import { HERO_ROLE_FILTERS } from '../../game/classes';
-import { HERO_TIER_META, HERO_TIER_ORDER } from '../../game/features/heroTierSystem';
+import { HERO_TIER_META, HERO_TIER_ORDER, getHeroFrameClass } from '../../game/features/heroTierSystem';
 import {
   HeroProgressionProfile,
   MAX_HERO_LEVEL,
@@ -98,14 +98,21 @@ export function ArmoryHeroRoster({
         {filteredHeroes.map((hero) => {
           const selected = hero.id === characterId;
           const owned = ownedHeroIds.has(hero.id);
+          const mythicFrame = getHeroFrameClass(hero.tier);
           return (
             <button
               key={hero.id}
               type="button"
-              className={`arm-hero-tile ${selected ? 'selected' : ''}`}
+              className={`arm-hero-tile ${selected ? 'selected' : ''} ${mythicFrame}`}
               aria-pressed={selected}
               disabled={!owned}
-              title={owned ? hero.titleVi : hero.titleVi + ' · Chưa sở hữu'}
+              title={
+                owned
+                  ? hero.titleVi
+                  : hero.rescueOnly
+                  ? `${hero.titleVi} · Chỉ mở khóa qua Giải Cứu Huyền Thoại (Không Gacha / Không Bán)`
+                  : hero.titleVi + ' · Chưa sở hữu'
+              }
               style={{ ['--tint' as string]: hero.accentHex }}
               onClick={() => onSelectHero(hero.id)}
             >

@@ -395,6 +395,11 @@ export function movRt_tryDodge(eng: StickmanGameEngine) : void {
 
   if (eng.isPlayerTimeFrozen()) return;
   const p = eng.player;
+  if (eng.characterId === 'mscapetank' && eng.mscapetank.isTankModeActive()) {
+    eng.vfx.spawnDust(p.x, p.y, 0, 3);
+    eng.vfx.spawnFloatingText(p.x, p.y - 118, 'XE TĂNG KHÔNG THỂ NÉ [SHIFT]!', 0xf59e0b, 14);
+    return;
+  }
   if (p.state === 'kazetsuStormSlash' || (eng.mode === 'pvp_local' && p.state === 'impaled')) return;
   // If Ronin is currently hovering in Q (7s Manual Aim) -> pressing Q again ALSO launches 15 swords straight at cursor!
   if (eng.characterId === 'ronin' && eng.roninAimingQTimer > 0 && !eng.roninQSwordsFired) {

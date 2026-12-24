@@ -48,7 +48,11 @@ const CLASSIC_VORTEX_POOLS: Readonly<Record<ArenaThemeId, EnemyArchetype[]>> = {
 const EXPANSION_VORTEX_POOLS: Readonly<Record<ExpansionMapNumber, EnemyArchetype[]>> = {
   6: ['frost_hunter', 'trap_setter', 'slag_guard'],
   7: ['armor_breaker', 'mutant_cocoon', 'pressure_sniper'],
-  8: ['pressure_sniper', 'mutant_cocoon', 'armor_breaker'],
+  8: ['pressure_sniper', 'mutant_cocoon', 'armor_breaker', 'void_lancer'],
+  9: ['void_lancer', 'aegis_tactician', 'armor_breaker'],
+  10: ['rift_stalker', 'mirage_weaver', 'pressure_sniper'],
+  11: ['void_lancer', 'mirage_weaver', 'aegis_tactician'],
+  12: ['rift_stalker', 'void_lancer', 'aegis_tactician', 'mirage_weaver'],
 };
 
 function pickSafeVortexX(

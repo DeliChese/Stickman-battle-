@@ -10,6 +10,8 @@ import { ARENA_CENTER_X, Fighter } from '../engineTypes';
 import { evaluateTargetPose, applyOrganicMotion, lerpPose, computeSkeleton } from '../rig';
 import { sound } from '../audio';
 import { COOP_COMBAT_CONFIG } from './coopCombatSync';
+import { isExpansionMapId } from '../../config/balanceRules';
+import { resolveRescueRunAndPersist } from './rescueRuntime';
 
 export function coopRt_startCoopLanSession(eng: StickmanGameEngine, payload: CoopLaunchPayload, myClientId: string, client: CoopLanClient) : void {
 
@@ -27,7 +29,7 @@ export function coopRt_startCoopLanSession(eng: StickmanGameEngine, payload: Coo
     if (mode === 'campaign') {
       eng.startCampaignStage(mapId as ArenaThemeId, Math.max(1, Math.min(15, stage)), payload.seed, difficulty);
     } else if (mode === 'expansion') {
-      const expId = (mapId === 'map6' || mapId === 'map7' || mapId === 'map8' ? mapId : 'map6') as ExpansionMapId;
+      const expId = (isExpansionMapId(mapId) ? mapId : 'map6') as ExpansionMapId;
       eng.startCampaignStage(expId, Math.max(1, Math.min(20, stage)), payload.seed, difficulty);
     } else if (mode === 'expedition') {
       eng.mode = 'expedition';
@@ -155,6 +157,13 @@ export function coopRt_handleCoopOrSoloPlayerDeath(eng: StickmanGameEngine) : vo
   }
   if (rescueParty(eng)) return;
   eng.player.state = 'death';
+  if (eng.mode === 'rescue') {
+    resolveRescueRunAndPersist(eng, false);
+    eng.slowMoTimer = 0.45;
+    sound.stopAllSkillAudio(0.12);
+    eng.syncBgmScene();
+    return;
+  }
   eng.phase = 'gameover';
   eng.slowMoTimer = 0.45;
   sound.stopAllSkillAudio(0.12);

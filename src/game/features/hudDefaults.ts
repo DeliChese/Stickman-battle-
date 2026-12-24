@@ -17,6 +17,8 @@ import { createDefaultExpansionProgress } from '../../config/balanceRules';
 import { STARTER_CIRCUIT_CORES, STARTER_CRIMSON_RUBIES } from './heroCircuitGrid';
 import { createDefaultStoryProgress } from './storyProgress';
 import { createDefaultEliteProgress } from './eliteBattle';
+import { createDefaultCelestialGateState } from './celestialGate';
+import { createDefaultRescueProgress } from './rescueMode';
 
 export const INITIAL_HUD: HudSnapshot = {
   minimap: { visible: true, left: 0, right: 5000, top: 0, bottom: 850,
@@ -197,6 +199,12 @@ export const INITIAL_HUD: HudSnapshot = {
   language: 'vi',
   storyProgress: createDefaultStoryProgress(),
   eliteProgress: createDefaultEliteProgress(),
+  celestialGate: createDefaultCelestialGateState(),
+  recentCelestialStoneDrop: null,
+  rescueProgress: createDefaultRescueProgress(),
+  activeRescueMission: null,
+  rescueVictory: null,
+  earnedCrossModeSeals: [],
   matchSummary: null,
   fps: INITIAL_FRAME_STATS.fps,
   frameStats: INITIAL_FRAME_STATS,

@@ -1,10 +1,10 @@
-# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 30 Nhân Vật (Hero Roster Reference)
+# STICKMAN BATTLE — Bảng Tra Cứu Toàn Bộ 34 Nhân Vật (Hero Roster Reference)
 
-> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (31+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 68 Trang Bị / 15 Ngọc / 4 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
+> Nguồn dữ liệu thực tế đồng bộ từ hệ thống JSON chia nhóm (`src/data/heroes/*.json`, nạp qua `src/data/dataRegistry.ts` → `src/game/classes.ts`) và hồ sơ tiến cấp (`src/game/features/heroProgression.ts`, `src/game/features/heroTierSystem.ts`). Dùng làm bảng tra cứu nhanh khi cân bằng DPS, thiết kế trang bị/ngọc, viết AI Duelist hoặc thiết kế tướng mới (35+). Xem thêm bảng chi tiết tiến cấp Lv.1→Lv.5, xác suất Gacha và toàn bộ 68 Trang Bị / 15 Ngọc / 4 Thẻ Cầu Vồng tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](../HERO_AND_GEAR_FULL_REFERENCE.md).
 
 ---
 
-## 1. Bảng Tổng Hợp Chỉ Số Gốc (30 Tướng)
+## 1. Bảng Tổng Hợp Chỉ Số Gốc (34 Tướng)
 
 > **Lưu ý hồi chiêu:** Cột `CD E / Q (s)` ghi giá trị gốc (`baseCdE / baseCdQ`) trong JSON. Một số tướng có `cooldownMult < 1` (ví dụ `tfuneon` `cooldownMult = 0.90` → thực tế trước đồ là `5.94 / 12.96s`; `gnyx`/`mujinkafu` `0.95`; `alkone`/`denrai`/`chind`/`veldris` `0.96`; `huyiyang` `0.98`).
 
@@ -40,6 +40,10 @@
 | 28 | `mscapetank` | **MS-CAPETANK** | Cơ Giáp Biến Hình Hộ Vệ | Trợ Thủ · SS (`0.35×` Gacha) | 5★ | 285 | 31 | Vật lý | 26 / 22 | 392 | 0.98x | 6.8 / 14.5 | `aegis_cape` |
 | 29 | `pilera` | **PILERA** | Thánh Trụ Hộ Sinh | Trợ Thủ · A (`0.38×` Gacha · Thưởng Map 6–8) | 3★ | 235 | 26 | Phép | 12 / 16 | 350 | 1.02x | 7.0 / 13.0 | `pylon_staff` |
 | 30 | `lortencha` | **LORTENCHA** | Quân Sư Đèn Hồn | Trợ Thủ · A (`0.40×` Gacha) | 4★ | 218 | 27 | Phép | 9 / 15 | 372 | 1.08x | 6.2 / 12.5 | `soul_lantern` |
+| 31 | `ruanguang` | **RUANGUANG** | Liệt Nhật Chiến Kích | Đấu Sĩ · SSS Max (Giải Cứu · 0% Gacha) | 6★ | 340 | 42 | Vật lý | 30 / 26 | 395 | 1.14x | 5.6 / 10.5 | `solar_halberd` |
+| 32 | `onukatome` | **ONU-KATOME** | Nguyệt Cung Nhật Thực | Xạ Thủ · SSS (Giải Cứu · 0% Gacha) | 6★ | 268 | 39 | Vật lý | 18 / 20 | 410 | 1.12x | 5.8 / 11.2 | `eclipse_longbow` |
+| 33 | `shurunji` | **SHURUNJI** | Hư Không Song Đao | Sát Thủ · SSS Max (Giải Cứu · 0% Gacha) | 7★ | 285 | 44 | Vật lý | 20 / 22 | 465 | 1.24x | 5.2 / 10.0 | `phantom_twinblade` |
+| 34 | `mogolle` | **MOGOLLE** | Tinh Điển Hư Ảnh | Pháp Sư · SSS (Giải Cứu · 0% Gacha) | 6★ | 260 | 40 | Phép | 16 / 30 | 385 | 1.10x | 6.4 / 12.0 | `astral_codex` |
 
 ---
 

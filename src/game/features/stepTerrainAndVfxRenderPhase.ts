@@ -9,6 +9,8 @@ import { compareStyleGrades } from './styleAndFinisher';
 import { BOSS_PHASE_CALLOUT_KEYS, ENEMY_DREAD_CALLOUT_KEYS } from './storyCatalog';
 import { ELITE_CONTRACT_BY_ID } from './eliteBattle';
 import { resolveEliteBattleVictory } from './eliteBattleRuntime';
+import { rollCelestialStoneDrop } from './celestialGate';
+import { advanceOrResolveRescueBattle } from './rescueRuntime';
 import { rollBossGearDrop } from './rewardSystem';
 import { HARDCORE_RULES } from '../../config/balanceRules';
 import { ARENA_CENTER_X, CHIND_E_RANGE_PX } from '../engineTypes';
@@ -102,6 +104,10 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
         {
           onDamagePlayer: (dmg, launchVy, label, color) => {
             if (!eng.player || eng.player.state === 'death' || eng.player.invincibleTimer > 0) return;
+            if ((eng.player.immortalTimer ?? 0) > 0 || eng.teamSupportBuffs.immortalTimer > 0) {
+              eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 118, 'BẤT TỬ!', 0xfef08a, 17);
+              return;
+            }
             const adj = eng.absorbPlayerDamageWithShield(Math.max(1, Math.round(dmg * eng.mapPhysics.getPlayerIncomingDamageMult())));
             eng.subtractFighterHp(eng.player, adj);
             eng.player.flashTimer = 0.14;
@@ -317,7 +323,13 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
     if (!eng.paused && !eng.eliteVictory && eng.mode === 'elite_battle') {
       eng.eliteRunTimer += dt;
     }
-    if (!eng.paused && !eng.campaignVictory && !eng.expansionVictory && !eng.eliteVictory) {
+    if (!eng.paused && !eng.rescueVictory && eng.mode === 'rescue' && eng.activeRescueRun) {
+      eng.activeRescueRun.elapsedSeconds += dt;
+      if (eng.combo > eng.activeRescueRun.maxCombo) {
+        eng.activeRescueRun.maxCombo = eng.combo;
+      }
+    }
+    if (!eng.paused && !eng.campaignVictory && !eng.expansionVictory && !eng.eliteVictory && !eng.rescueVictory) {
       for (const e of eng.enemies) {
         if (e.killed || e.state === 'death' || e.phaseCalloutTriggered) continue;
         if (!e.isBoss && !e.isEliteCommander) continue;
@@ -376,6 +388,11 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
 
         if (eng.mode === 'elite_battle') {
           resolveEliteBattleVictory(eng);
+          return;
+        }
+
+        if (eng.mode === 'rescue') {
+          advanceOrResolveRescueBattle(eng);
           return;
         }
 
@@ -438,6 +455,16 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           if (compareStyleGrades(eng.styleFinisher.peakGrade, eng.highestStyleRank) > 0) {
             eng.highestStyleRank = eng.styleFinisher.peakGrade;
           }
+          const stoneRoll = rollCelestialStoneDrop(
+            eng.campaignMapId,
+            eng.campaignStage,
+            eng.runDifficulty,
+            eng.celestialGate
+          );
+          if (stoneRoll.drop) {
+            eng.celestialGate = stoneRoll.nextState;
+            eng.recentCelestialStoneDrop = stoneRoll.drop;
+          }
           eng.campaignVictory = {
             difficulty: eng.runDifficulty,
             mapId: eng.campaignMapId,
@@ -449,6 +476,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
             isFirstClear: rec.isFirstClear,
             gearDrop: bossGearDrop,
             materialDrop: campDrop,
+            celestialStoneDrop: stoneRoll.drop,
           };
           eng.paused = true;
           const campCoopEmeralds = eng.tryAwardCoopEmeraldDrop(

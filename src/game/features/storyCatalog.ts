@@ -49,6 +49,11 @@ export const HERO_FACTION_BY_ID: Record<CharacterId, HeroFactionId> = {
   // Trợ Thủ Thánh Quang & Đèn Hồn
   pilera: 'arcane_spire',
   lortencha: 'arcane_spire',
+  // Tứ Đại Huyền Thoại Giải Cứu (SSS / SSS Max)
+  ruanguang: 'sword_order',
+  onukatome: 'vanguard_mech',
+  shurunji: 'shadow_syndicate',
+  mogolle: 'arcane_spire',
 };
 
 export type StorySpeakerKind = 'hero' | 'narrator' | 'boss' | 'elite' | 'eclipse';
@@ -370,6 +375,7 @@ export const BOSS_PHASE_CALLOUT_KEYS: Record<string, string> = Object.freeze({
   boss_raiden: 'story.callout.boss_raiden',
   boss_ignis: 'story.callout.boss_ignis',
   boss_eclipse: 'story.callout.boss_eclipse',
+  boss_daritod: 'story.callout.boss_daritod',
   crimson_vanguard: 'story.callout.crimson_vanguard',
   sakura_phantom: 'story.callout.sakura_phantom',
   storm_arbiter: 'story.callout.storm_arbiter',

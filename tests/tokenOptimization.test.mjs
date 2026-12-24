@@ -32,7 +32,7 @@ test('AGENTS.md stays ultra-lean (<=2.8 KB) while preserving 4-Scale workflow, p
   const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
   const bytes = Buffer.byteLength(agents, 'utf8');
   assert.ok(bytes <= 2800, `AGENTS.md grew too large (${bytes} bytes > 2800 bytes v0.2.0 budget)`);
-  for (const token of ['Micro', 'Small', 'Medium', 'Large', '30 heroes', '21', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
+  for (const token of ['Micro', 'Small', 'Medium', 'Large', '34 heroes', '26', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
     assert.ok(agents.includes(token), `AGENTS.md must retain "${token}"`);
   }
 });

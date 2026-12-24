@@ -22,12 +22,12 @@ export const MSCAPETANK_CONFIG = Object.freeze({
   pistol3DamageScale: 1.24,
   pistolLife: 0.48,
 
-  // Siege Tank Mode [Q] — Grounded, +60% vision, 360° open-hatch turret, parabolic cannon
-  tankDurationBase: 14.0,
-  tankDurationLv5: 16.0,
-  tankCooldownBase: 15.0,
-  tankCooldownExploded: 24.0,
-  tankEarlyEjectCdFactor: 0.45,
+  // Siege Tank Mode [Q] — Grounded, +60% vision, 360° open-hatch turret, direct-fire cannon
+  tankDurationBase: 10.0,
+  tankDurationLv5: 10.0,
+  tankCooldownBase: 11.0,
+  tankCooldownExploded: 15.0,
+  tankEarlyEjectCdFactor: 1.0,
   tankMinArmorToDeployPct: 0.25, // need >=25% armor to deploy Q cleanly
   tankArmorRegenPerSecPct: 0.085, // ~8.5%/sec in normal mode
   tankArmorRegenDelayAfterHit: 1.4,
@@ -58,7 +58,9 @@ export const MSCAPETANK_CONFIG = Object.freeze({
   cannonMaxRangePx: 1080,
   cannonLife: 0.82,
   cannonSplashRadiusPx: 162,
-  cannonDamageScale: 2.35,
+  cannonDamageScale: 2.82, // +20% direct-fire damage (was 2.35)
+  cannonPostureMultBase: 2.15, // Enhanced shield & guard break per shot
+  cannonPostureMultLv3: 2.65,
   cannonReloadBase: 0.95,
   cannonBarrelLength: 128,
   turretPivotOffsetY: 62, // matches low-profile hull top + turret ring
@@ -682,7 +684,7 @@ export class MsCapetankController {
     reason: 'manual' | 'expired' | 'exploded',
     cooldownMult = 1
   ): boolean {
-    if (!this.isTankModeActive() && reason !== 'exploded') return false;
+    if (!this.isTankModeActive() && reason === 'manual') return false;
 
     const armorRatio = this.getArmorRatio();
     this.tankModeTimer = 0;
@@ -716,14 +718,13 @@ export class MsCapetankController {
       cb.addShake(24);
       cb.playExplosionSfx?.();
     } else if (reason === 'manual') {
-      // Clean [R] eject preserves current armor and refunds part of cooldown based on remaining integrity
-      const factor = MSCAPETANK_CONFIG.tankEarlyEjectCdFactor + (1 - MSCAPETANK_CONFIG.tankEarlyEjectCdFactor) * (1 - armorRatio);
-      const cd = MSCAPETANK_CONFIG.tankCooldownBase * factor * cooldownMult;
+      // [R] eject preserves remaining armor; fixed 11s post-tank cooldown starts after tank disappears
+      const cd = MSCAPETANK_CONFIG.tankCooldownBase * cooldownMult;
       this.tankCooldown = cd;
       this.tankMaxCooldown = cd;
       this.tankArmorRegenDelay = 1.0;
       cb.spawnAuraRing(cb.ownerX, cb.ownerY - 56, 0x38bdf8, 120);
-      cb.spawnFloatingText(cb.ownerX, cb.ownerY - 122, `R: THOÁT XE (${Math.round(armorRatio * 100)}% GIÁP)`, 0x7dd3fc, 16);
+      cb.spawnFloatingText(cb.ownerX, cb.ownerY - 122, `R: THOÁT XE (HỒI ${cd.toFixed(0)}s)`, 0x7dd3fc, 16);
       cb.playEjectSfx?.();
     } else {
       const cd = MSCAPETANK_CONFIG.tankCooldownBase * cooldownMult;
@@ -962,7 +963,7 @@ export class MsCapetankController {
     }
 
     // Update Straight-Line High-Velocity Explosive Siege Shells (zero gravity drop!)
-    const lv3Posture = cb.heroLevel >= 3 ? 1.62 : 1.35;
+    const lv3Posture = cb.heroLevel >= 3 ? MSCAPETANK_CONFIG.cannonPostureMultLv3 : MSCAPETANK_CONFIG.cannonPostureMultBase;
     const lv5DmgMult = cb.heroLevel >= 5 ? 1.22 : 1;
     const splashR = MSCAPETANK_CONFIG.cannonSplashRadiusPx * (cb.heroLevel >= 3 ? 1.18 : 1);
 

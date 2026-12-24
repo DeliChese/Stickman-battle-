@@ -40,6 +40,8 @@ const CASTER_ARCHETYPES = new Set([
   'cryomancer',
   'chrono_warden',
   'necro_summoner',
+  'aegis_tactician',
+  'mirage_weaver',
 ]);
 
 const BOSS_ARCHETYPES = new Set([
@@ -48,6 +50,7 @@ const BOSS_ARCHETYPES = new Set([
   'boss_raiden',
   'boss_ignis',
   'boss_eclipse',
+  'boss_daritod',
 ]);
 
 /**
@@ -142,9 +145,29 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
         (text, color) => ctx.spawnFloatingText(e.x, e.y - 118, text, color, 17)
       );
       if (fired) {
-        ctx.beginAttack(e, ENEMY_ATTACKS.enemyCastSpell);
+        ctx.beginAttack(
+          e,
+          e.archetype === 'mirage_weaver'
+            ? ENEMY_ATTACKS.enemyMirageCross
+            : e.archetype === 'aegis_tactician' && distX < 180
+            ? ENEMY_ATTACKS.enemyAegisPulse
+            : ENEMY_ATTACKS.enemyCastSpell
+        );
+        if (e.archetype === 'mirage_weaver' && distX < 210) {
+          const retreatDir: 1 | -1 = e.x >= player.x ? 1 : -1;
+          const rawX = Math.max(arenaLeft + 80, Math.min(arenaRight - 80, e.x + retreatDir * 235));
+          const safe = ctx.resolveSafeBlinkPos ? ctx.resolveSafeBlinkPos(rawX, e.y) : { x: rawX, y: e.y };
+          ctx.spawnBlinkBeam(e.x, e.y - 48, safe.x, safe.y - 48, 0xe879f9, 0xfdf4ff);
+          e.x = safe.x;
+          e.y = safe.y;
+          e.facing = player.x >= e.x ? 1 : -1;
+        }
         const cdBase =
-          e.archetype === 'necro_summoner'
+          e.archetype === 'aegis_tactician'
+            ? 2.7
+            : e.archetype === 'mirage_weaver'
+            ? 2.45
+            : e.archetype === 'necro_summoner'
             ? 2.8
             : e.archetype === 'chrono_warden'
             ? 2.65
@@ -156,7 +179,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       }
     }
     // Smart kiting when player closes in (never steps backward off a floating rock cliff!)
-    const kiteDist = e.archetype === 'cryomancer' ? 165 : 225;
+    const kiteDist = e.archetype === 'cryomancer' ? 165 : e.archetype === 'aegis_tactician' ? 190 : 225;
     if (distX < kiteDist) {
       const away: 1 | -1 = e.x >= player.x ? 1 : -1;
       e.facing = (away * -1) as 1 | -1;
@@ -175,6 +198,14 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
 
   // 2. MELEE SPECIALIST ENEMIES (Striker, Shieldbearer, Assassin, Berserker)
   if (!isBoss && e.specialCooldown <= 0) {
+    if (e.archetype === 'void_lancer' && !e.pendingEnemyAttack && distX >= 110 && distX <= 365) {
+      e.facing = player.x >= e.x ? 1 : -1;
+      ctx.spawnAuraRing(e.x + e.facing * 24, e.y - 48, 0x60a5fa, 70);
+      ctx.spawnFloatingText(e.x, e.y - 114, '✦ THUẤN THƯƠNG XUYÊN TRẬN!', 0x93c5fd, 16);
+      ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemyVoidLancerThrust, 'parryable', 0.44, 1);
+      e.specialCooldown = Math.max(2.0, 2.9 - wave * 0.05);
+      return true;
+    }
     if (e.archetype === 'armor_breaker' && !e.pendingEnemyAttack && distX <= 195) {
       e.facing = player.x >= e.x ? 1 : -1;
       ctx.spawnAuraRing(e.x + e.facing * 20, e.y - 46, 0xf43f5e, 74);
@@ -398,7 +429,15 @@ export function selectEnemyMeleeAttack(
   let forceUnblockable = false;
   let comboFollowup = 0;
 
-  if (e.archetype === 'slag_guard') {
+  if (e.archetype === 'void_lancer') {
+    const thrust = roll < 0.62;
+    spec = thrust ? ENEMY_ATTACKS.enemyVoidLancerThrust : ENEMY_ATTACKS.attack1;
+    comboFollowup = thrust ? 2 : 1;
+  } else if (e.archetype === 'aegis_tactician') {
+    spec = roll < 0.65 ? ENEMY_ATTACKS.enemyAegisPulse : ENEMY_ATTACKS.attack1;
+    forceUnblockable = spec === ENEMY_ATTACKS.enemyAegisPulse;
+    comboFollowup = 0;
+  } else if (e.archetype === 'slag_guard') {
     const heavy = roll < 0.58 + heavyBias;
     spec = heavy ? ENEMY_ATTACKS.enemySlagSweep : ENEMY_ATTACKS.attack1;
     forceUnblockable = heavy;

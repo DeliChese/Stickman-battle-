@@ -4,28 +4,34 @@
 
 ## 1. Roster Tier Distribution & Economy
 
-- **Total Playable Heroes:** 30 (3 SS · 6 S+ · 6 S · 6 A+ · 6 A · 3 B — Option A anti-inflation rebalance + 3 Support heroes)
-- **Acquisition Split:** 11 Non-Shop (3 SS + 6 S+ + 2 Tier A Supports: Pilera & Lortencha) · 19 Direct-Buy (S, A+, 4 A, B)
+- **Total Playable Heroes:** 34 (2 SSS Max · 2 SSS · 4 SS · 6 S+ · 6 S · 5 A+ · 6 A · 3 B — including 4 Rescue-Exclusive Legendary Heroes with 0% Gacha & Not For Sale)
+- **Acquisition Split:** 4 Rescue-Exclusive (`SSS`/`SSS Max`) · 12 Gacha-Only · 18 Direct-Buy (S, A+, 4 A, B)
 - **Hero Gacha Cost:** 220 Xu Vàng / 1 roll · 1980 Xu Vàng / 10 rolls · Shards per unlock/upgrade: 40
 - **Pity Thresholds:** Guaranteed ≥ S Hero at 25 rolls · Guaranteed ≥ S+ Hero at 70 rolls
-- **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 30 heroes share the 80-node radial tree (`68` core nodes + `12` PvE tactical nodes including 3 `support_oath` Support nodes `s_1`/`s_2a`/`s_2b`) and keep three independent presets each (`24` core + `5` tactical = `29` pts max). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Xu Vàng**. Strictly gated to **Map 5+, Maps 6–8, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Xu Vàng refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
+- **Universal Specialization Grid (`heroCircuitGrid.ts`):** All 34 heroes share the 80-node radial tree (`68` core nodes + `12` PvE tactical nodes including 3 `support_oath` Support nodes `s_1`/`s_2a`/`s_2b`) and keep three independent presets each (`24` core + `5` tactical = `29` pts max). Requires combining **Thạch Anh Hư Không (`circuitCores`, starter `0`)** + **Hồng Ngọc Chiến Trận (`crimsonRubies`, starter `0`)** + **Xu Vàng**. Strictly gated to **Map 5+, Maps 6–12, or Hardcore mode** (plus Expedition Act 2–3, Boss Rush, Survival Wave 6+; Map 1–4 Normal drops `0`). Xu Vàng refining (`720 + 180×n`, capped `3,600`) mints Thạch Anh only. Reconfiguring owned nodes is free outside fights. Existing v2 unlocks merge into the library without duplicate refunds.
 
 | Tier | Count | Direct Buy | Cinematic Slot | Lv.5 Power Target | Lv.1→Lv.5 Emeralds | Full Hero Gacha % | Shards (1–5) Gacha % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SS** | 3 | Gacha-Only | Yes | 1005 | 1,790 (180/320/510/780) | 0.30% | 1.80% |
+| **SSS Max** | 2 | Rescue-Only (Not For Sale) | Yes | 1245 | 2,840 (300/520/820/1200) | 0.00% | 0.00% |
+| **SSS** | 2 | Rescue-Only (Not For Sale) | Yes | 1140 | 2,300 (240/420/660/980) | 0.00% | 0.00% |
+| **SS** | 4 | Gacha-Only | Yes | 1005 | 1,790 (180/320/510/780) | 0.30% | 1.80% |
 | **S+** | 6 | Gacha-Only | Yes | 980 | 1,336 (136/240/380/580) | 0.80% | 4.00% |
 | **S** | 6 | 12,750 Xu Vàng | No | 955 | 986 (100/176/280/430) | 2.10% | 9.00% |
-| **A+** | 6 | 7,200 Xu Vàng | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
+| **A+** | 5 | 7,200 Xu Vàng | No | 930 | 680 (54/112/204/310) | 2.75% | 11.50% |
 | **A** | 6 | 3,900 Xu Vàng (4) / Gacha+Map6-8 (2) | No | 905 | 487 (35/74/148/230) | 3.45% | 14.20% |
 | **B** | 3 | 1,800 Xu Vàng | No | 880 | 340 (24/52/104/160) | 6.60% | 23.50% |
 
 - **General Hero Gacha Breakdown (100.00% Total):** Full Hero **16.00%** · Shards (1–5) **64.00%** · Emeralds **20.00%** (+3: 11%, +6: 5.5%, +12: 2.5%, +25: 0.8%, +50: 0.2%).
 - **Anti-Inflation Stat Hard Caps (`gearEngine.ts`):** `critRate ≤ 80%` · `critDamage ≤ 280%` · `attackSpeedMult ≤ 1.65×` · `cdrPct ≤ 40%` · `lifestealPct ≤ 25%` · `armorPen / magicPen ≤ 50%`.
 
-## 2. All 30 Playable Heroes — Stats, Ratings, Gacha & Lv.5 Power
+## 2. All 34 Playable Heroes — Stats, Ratings, Gacha & Lv.5 Power
 
 | Hero | ID | Tier | Role | Diff ★ | Label | Power/Mob | HP | ATK | ARM/MR | SPD | DmgMult | Lv.1→Lv.5 Power | Full Pull % | Shard Pull % | Direct Buy |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **RUANGUANG** | `ruanguang` | **SSS Max** | fighter | 6★ | Huyền Thoại | 9/8 | 340 | 42 | 30/26 | 395 | 1.38 | 742→1244 | 0.0000% | 0.0000% | Rescue-Only |
+| **SHURUNJI** | `shurunji` | **SSS Max** | assassin | 7★ | Huyền Thoại | 9/9 | 285 | 44 | 20/22 | 465 | 1.40 | 744→1246 | 0.0000% | 0.0000% | Rescue-Only |
+| **ONU-KATOME** | `onukatome` | **SSS** | marksman | 6★ | Huyền Thoại | 9/8 | 268 | 39 | 18/20 | 410 | 1.28 | 667→1139 | 0.0000% | 0.0000% | Rescue-Only |
+| **MOGOLLE** | `mogolle` | **SSS** | mage | 6★ | Huyền Thoại | 9/7 | 260 | 40 | 16/30 | 385 | 1.28 | 668→1140 | 0.0000% | 0.0000% | Rescue-Only |
 | **CHIND** | `chind` | **SS** | assassin | 7★ | Cực Hạn | 9/8 | 225 | 36 | 0/10 | 446 | 1.32 | 570→1017 | 0.1000% | 0.6000% | Gacha |
 | **MUJINKAFU** | `mujinkafu` | **SS** | assassin | 7★ | Cực Hạn | 9/9 | 190 | 24 | 0/6 | 420 | 1 | 566→1003 | 0.1000% | 0.6000% | Gacha |
 | **ZHIMING** | `zhiming` | **SS** | mage | 7★ | Cực Hạn | 9/6 | 210 | 29 | 6/16 | 382 | 1.06 | 565→1011 | 0.1000% | 0.6000% | Gacha |

@@ -121,6 +121,12 @@ export function cmbDef_applyEnemyPostureDamage(eng: StickmanGameEngine, target: 
 
 export function cmbDef_checkPlayerDefenseNegation(eng: StickmanGameEngine, attacker: Fighter, target: Fighter, undodgeable = false) : boolean {
 
+  if ((target.immortalTimer ?? 0) > 0 || (target.isPlayer && eng.teamSupportBuffs.immortalTimer > 0)) {
+    attacker.hitTargets.add(target.id);
+    eng.vfx.spawnAuraRing(target.x, target.y - 48, 0xfef08a, 78);
+    eng.vfx.spawnFloatingText(target.x, target.y - 118, 'BẤT TỬ!', 0xfef08a, 18);
+    return true;
+  }
   if (eng.isDenraiStealthed(target)) return true;
   if (!undodgeable && target.invincibleTimer > 0) {
     if (target.state === 'dodge' && !attacker.perfectDodgedThisAttack) {

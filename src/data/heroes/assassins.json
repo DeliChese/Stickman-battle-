@@ -371,5 +371,75 @@
       "dodgeSpeedMult": 1.24,
       "energyGainMult": 1.08
     }
+  },
+  "shurunji": {
+    "id": "shurunji",
+    "name": "SHURUNJI",
+    "titleVi": "Huyết Ảnh Đoạn Không",
+    "tier": "SSS Max",
+    "hasRevealCinematic": true,
+    "directBuyDisabled": true,
+    "rescueOnly": true,
+    "gachaWeight": 0,
+    "summonQuote": "Trước khi bóng của ngươi kịp đổ xuống, không gian quanh đây đã bị cắt đôi.",
+    "role": "assassin",
+    "roleLabelVi": "Sát Thủ",
+    "archetype": "Song Nhận Hư Ảnh · Đoạn Không Trảm",
+    "weaponStyle": "phantom_twinblade",
+    "weaponName": "Song Nhận Hư Vô Huyết",
+    "playable": true,
+    "difficultyStars": 7,
+    "difficultyLabel": "Huyền Thoại",
+    "ratings": {
+      "power": 9,
+      "mobility": 9
+    },
+    "description": "Đỉnh cao Sát Thủ bậc SSS Max chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức sát thương kết liễu, tốc độ và khả năng tốc biến cắt không gian vượt xa bậc SS ở cả PvE lẫn PvP.",
+    "skills": {
+      "passive": "Ấn Đoạn Không — +25% Xuyên Giáp, 28% ST chuẩn; mục tiêu dưới 45% HP chịu thêm +25% ST kết liễu.",
+      "basic": "Song Nhận Huyết Vũ — Liên hoàn song đao cực nhanh, tự động áp sát sau lưng mục tiêu tầm gần.",
+      "skillE": "Tốc Biến Liên Trảm (4.8s) — Biến mất thành vệt ảnh đỏ xuyên qua tối đa 4 mục tiêu, chém 3 nhát chí mạng và để lại Ấn Đoạn Không.",
+      "skillQ": "Tuyệt Sát Cắt Không Gian (100 NL · 11.5s) — Khóa toàn vùng trong vết cắt không gian đỏ-đen, tung 7 nhát chém siêu tốc miễn sát thương và kích nổ vết nứt phá Giáp Thế."
+    },
+    "accentHex": "#f43f5e",
+    "palette": {
+      "core": "#09030a",
+      "coreShadow": "#040106",
+      "coreHighlight": "#2d0618",
+      "outline": "#fb7185",
+      "glow": "#f43f5e",
+      "slashOuter": "#9f1239",
+      "slashMid": "#f43f5e",
+      "slashCore": "#fff1f2",
+      "eye": "#ffe4e6",
+      "aura": "#f43f5e",
+      "bladeEdge": "#ffe4e6",
+      "bladeHilt": "#4c0519",
+      "scarfPrimary": "#be123c",
+      "scarfTrim": "#fda4af"
+    },
+    "stats": {
+      "maxHp": 285,
+      "baseAtk": 44,
+      "damageType": "physical",
+      "critRate": 0.38,
+      "critDamage": 2.15,
+      "armor": 20,
+      "magicArmor": 22,
+      "moveSpeed": 465,
+      "baseCdE": 4.8,
+      "baseCdQ": 11.5,
+      "damageMult": 1.44,
+      "attackSpeedMult": 1.28,
+      "reachMult": 1.18,
+      "cooldownMult": 0.88,
+      "bladeLengthMult": 1.16,
+      "bladeCurvature": 5.5,
+      "vfxScale": 1.36,
+      "dodgeSpeedMult": 1.38,
+      "energyGainMult": 1.24,
+      "armorPenPct": 0.25,
+      "trueDamageChance": 0.28
+    }
   }
 }

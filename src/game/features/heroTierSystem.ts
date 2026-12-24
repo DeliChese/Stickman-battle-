@@ -30,15 +30,53 @@ export interface HeroTierMeta {
   hasCinematicSlot: boolean;
 }
 
-export const HERO_TIER_ORDER: HeroTier[] = ['SS', 'S+', 'S', 'A+', 'A', 'B'];
+export const HERO_TIER_ORDER: HeroTier[] = ['SSS Max', 'SSS', 'SS', 'S+', 'S', 'A+', 'A', 'B'];
+
+export function isLegendaryRescueTier(tier: HeroTier): boolean {
+  return tier === 'SSS' || tier === 'SSS Max';
+}
+
+export function getHeroFrameClass(tier: HeroTier): string {
+  if (tier === 'SSS Max') return 'hero-frame-sss-max';
+  if (tier === 'SSS') return 'hero-frame-sss';
+  return '';
+}
 
 /**
- * General Hero Gacha total = 100.0% (calibrated for 3 SS · 5 S+ · 6 S · 6 A+ · 4 A · 3 B):
+ * General Hero Gacha total = 100.0% (calibrated for B -> SS; SSS & SSS Max are strictly 0% Rescue-Only):
  * - Full Heroes: 16.0% (0.30 + 0.80 + 2.10 + 2.75 + 3.45 + 6.60)
  * - Hero Shards (1-5): 64.0% (1.80 + 4.00 + 9.00 + 11.50 + 14.20 + 23.50)
  * - Emeralds: 20.0% (11.0 + 5.5 + 2.5 + 0.8 + 0.2)
  */
 export const HERO_TIER_META: Record<HeroTier, HeroTierMeta> = {
+  'SSS Max': {
+    tier: 'SSS Max',
+    rankOrder: 9,
+    color: '#fbbf24',
+    secondaryColor: '#f43f5e',
+    glow: 'rgba(251, 191, 36, 0.78)',
+    bgGradient: 'linear-gradient(135deg, #1c0904 0%, #991b1b 38%, #d97706 72%, #fef08a 100%)',
+    borderColor: '#fde047',
+    fullHeroDropRatePct: 0,
+    shardDropRatePct: 0,
+    shardQtyWeights: [100, 0, 0, 0, 0],
+    overflowSouls: 1500,
+    hasCinematicSlot: true,
+  },
+  SSS: {
+    tier: 'SSS',
+    rankOrder: 8,
+    color: '#c084fc',
+    secondaryColor: '#38bdf8',
+    glow: 'rgba(192, 132, 252, 0.72)',
+    bgGradient: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 45%, #0284c7 82%, #fef08a 100%)',
+    borderColor: '#e9d5ff',
+    fullHeroDropRatePct: 0,
+    shardDropRatePct: 0,
+    shardQtyWeights: [100, 0, 0, 0, 0],
+    overflowSouls: 1000,
+    hasCinematicSlot: true,
+  },
   SS: {
     tier: 'SS',
     rankOrder: 7,
@@ -196,17 +234,17 @@ export const HERO_DIRECT_BUY_PRICES: Partial<Record<HeroTier, number>> = {
 };
 
 export function isHeroDirectBuyAllowed(
-  hero: Pick<CharacterDefinition, 'tier' | 'directBuyDisabled'> | null | undefined
+  hero: Pick<CharacterDefinition, 'tier' | 'directBuyDisabled' | 'rescueOnly'> | null | undefined
 ): boolean {
-  if (!hero || hero.directBuyDisabled) return false;
+  if (!hero || hero.directBuyDisabled || hero.rescueOnly || isLegendaryRescueTier(hero.tier)) return false;
   return HERO_DIRECT_BUY_PRICES[hero.tier] !== undefined;
 }
 
 export function getHeroDirectBuyPrice(
   tier: HeroTier,
-  hero?: Pick<CharacterDefinition, 'directBuyDisabled'> | null
+  hero?: Pick<CharacterDefinition, 'directBuyDisabled' | 'rescueOnly'> | null
 ): number | null {
-  if (hero?.directBuyDisabled) return null;
+  if (hero?.directBuyDisabled || hero?.rescueOnly || isLegendaryRescueTier(tier)) return null;
   return HERO_DIRECT_BUY_PRICES[tier] ?? null;
 }
 
@@ -250,12 +288,21 @@ export interface EmeraldGachaPullResult {
   pityTriggered: boolean;
 }
 
+export function isHeroGachaEligible(hero: CharacterDefinition): boolean {
+  if (!hero.playable) return false;
+  if (hero.rescueOnly || isLegendaryRescueTier(hero.tier)) return false;
+  if (typeof hero.gachaWeight === 'number' && hero.gachaWeight <= 0) return false;
+  return true;
+}
+
 function pickWeightedTierBy(
   playable: CharacterDefinition[],
   allowedTiers: HeroTier[],
   selector: (meta: HeroTierMeta) => number
 ): HeroTier {
-  const validTiers = allowedTiers.filter((t) => playable.some((h) => h.tier === t));
+  const validTiers = allowedTiers.filter(
+    (t) => selector(HERO_TIER_META[t]) > 0 && playable.some((h) => h.tier === t && isHeroGachaEligible(h))
+  );
   if (validTiers.length === 0) return 'B';
 
   const totalWeight = validTiers.reduce((acc, t) => acc + selector(HERO_TIER_META[t]), 0);
@@ -268,6 +315,7 @@ function pickWeightedTierBy(
 }
 
 function getHeroGachaWeight(hero: CharacterDefinition): number {
+  if (!isHeroGachaEligible(hero)) return 0;
   const raw = hero.gachaWeight;
   return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 1;
 }
@@ -276,14 +324,16 @@ export function pickWeightedHeroFromBucket(
   bucket: CharacterDefinition[],
   rng: () => number = Math.random
 ): CharacterDefinition {
-  const totalWeight = bucket.reduce((sum, h) => sum + getHeroGachaWeight(h), 0);
-  if (totalWeight <= 0) return bucket[0];
+  const eligible = bucket.filter(isHeroGachaEligible);
+  const pool = eligible.length > 0 ? eligible : bucket;
+  const totalWeight = pool.reduce((sum, h) => sum + getHeroGachaWeight(h), 0);
+  if (totalWeight <= 0) return pool[0];
   let r = rng() * totalWeight;
-  for (const hero of bucket) {
+  for (const hero of pool) {
     r -= getHeroGachaWeight(hero);
     if (r <= 0) return hero;
   }
-  return bucket[bucket.length - 1];
+  return pool[pool.length - 1];
 }
 
 export function getHeroEffectivePullRatePct(
@@ -291,7 +341,7 @@ export function getHeroEffectivePullRatePct(
   heroId: CharacterId,
   kind: 'hero' | 'shards' = 'hero'
 ): number {
-  const playable = roster.filter((h) => h.playable);
+  const playable = roster.filter(isHeroGachaEligible);
   const target = playable.find((h) => h.id === heroId);
   if (!target) return 0;
   const bucket = playable.filter((h) => h.tier === target.tier);
@@ -385,7 +435,7 @@ export function rollHeroRecruitBatch(
   totalEmeraldsGained: number;
   totalSoulsOverflow: number;
 } {
-  const playable = roster.filter((h) => h.playable);
+  const playable = roster.filter(isHeroGachaEligible);
   const nextLevels: Partial<Record<CharacterId, number>> = { ...heroLevels };
   const nextCopies: Partial<Record<CharacterId, number>> = { ...heroCopies };
   const nextShards: Partial<Record<CharacterId, number>> = { ...heroShards };

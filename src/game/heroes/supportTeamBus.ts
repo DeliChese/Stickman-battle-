@@ -30,6 +30,7 @@ export interface TeamSupportBuffState {
   guardianSourceX: number;
   guardianSourceY: number;
   cleanseFlashTimer: number;
+  immortalTimer: number;
 }
 
 export function createTeamSupportBuffState(): TeamSupportBuffState {
@@ -45,6 +46,7 @@ export function createTeamSupportBuffState(): TeamSupportBuffState {
     guardianSourceX: 0,
     guardianSourceY: 0,
     cleanseFlashTimer: 0,
+    immortalTimer: 0,
   };
 }
 
@@ -71,6 +73,9 @@ export function stepTeamSupportBuffState(state: TeamSupportBuffState, dt: number
   }
   if (state.cleanseFlashTimer > 0) {
     state.cleanseFlashTimer = Math.max(0, state.cleanseFlashTimer - dt);
+  }
+  if (state.immortalTimer > 0) {
+    state.immortalTimer = Math.max(0, state.immortalTimer - dt);
   }
 }
 

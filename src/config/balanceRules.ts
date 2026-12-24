@@ -44,21 +44,37 @@ export const BALANCE_RULES = Object.freeze({
     6: Object.freeze({ min: 1500, max: 3000 }),
     7: Object.freeze({ min: 2500, max: 5000 }),
     8: Object.freeze({ min: 4000, max: 8000 }),
+    9: Object.freeze({ min: 5500, max: 10500 }),
+    10: Object.freeze({ min: 7000, max: 13000 }),
+    11: Object.freeze({ min: 9000, max: 16500 }),
+    12: Object.freeze({ min: 11500, max: 21000 }),
   }),
   hardcoreMilestoneShards: Object.freeze<Record<ExpansionMapNumber, HardcoreMilestoneShardDrop>>({
     6: Object.freeze({ min: 5, max: 8 }),
     7: Object.freeze({ min: 8, max: 12 }),
     8: Object.freeze({ min: 12, max: 16 }),
+    9: Object.freeze({ min: 14, max: 18 }),
+    10: Object.freeze({ min: 16, max: 20 }),
+    11: Object.freeze({ min: 18, max: 24 }),
+    12: Object.freeze({ min: 20, max: 28 }),
   }),
   hardcoreMilestoneEmeralds: Object.freeze<Record<ExpansionMapNumber, RewardRange>>({
     6: Object.freeze({ min: 50, max: 80 }),
     7: Object.freeze({ min: 80, max: 120 }),
     8: Object.freeze({ min: 120, max: 180 }),
+    9: Object.freeze({ min: 150, max: 220 }),
+    10: Object.freeze({ min: 180, max: 260 }),
+    11: Object.freeze({ min: 210, max: 300 }),
+    12: Object.freeze({ min: 250, max: 360 }),
   }),
   hardcoreMilestoneFullHeroSubWeights: Object.freeze<Record<ExpansionMapNumber, FullHeroSubWeights>>({
     6: Object.freeze({ A: 0.06, S: 0.015, 'S+': 0.005 }),
     7: Object.freeze({ A: 0.055, S: 0.018, 'S+': 0.007 }),
     8: Object.freeze({ A: 0.05, S: 0.02, 'S+': 0.01 }),
+    9: Object.freeze({ A: 0.045, S: 0.022, 'S+': 0.013 }),
+    10: Object.freeze({ A: 0.04, S: 0.025, 'S+': 0.015 }),
+    11: Object.freeze({ A: 0.036, S: 0.027, 'S+': 0.017 }),
+    12: Object.freeze({ A: 0.032, S: 0.028, 'S+': 0.02 }),
   }),
   duplicateHeroConversion: Object.freeze<Record<DuplicateHeroTier, DuplicateHeroConversion>>({
     A: Object.freeze({ shards: 15, souls: 500 }),
@@ -123,6 +139,10 @@ export const EXPANSION_STAGE_SCALING = Object.freeze({
     6: 2.25,
     7: 2.80,
     8: 3.50,
+    9: 4.25,
+    10: 5.05,
+    11: 5.95,
+    12: 7.00,
   }),
   promptBaselineReference: Object.freeze({
     hpPerStage: 0.09,
@@ -132,6 +152,10 @@ export const EXPANSION_STAGE_SCALING = Object.freeze({
       6: 1.25,
       7: 1.75,
       8: 2.50,
+      9: 3.15,
+      10: 3.85,
+      11: 4.65,
+      12: 5.50,
     }),
   }),
 });
@@ -438,16 +462,255 @@ export const EXPANSION_MAP_CONFIGS: readonly ExpansionMapConfig[] = Object.freez
     signatureTerrainSummary: 'Đài cổ ngữ cộng hưởng năng lượng · Cặp Cột Sét bắn tia ngang mỗi 14s đẩy lùi & ngắt chiêu',
     explosivePropSummary: 'Lõi Tinh Vân nổ hút nhẹ & +25 NL Q',
   }),
+  Object.freeze({
+    id: 'map9',
+    mapNumber: 9,
+    name: 'THÀNH QUÁCH LIỆT NHẬT',
+    subtitle: 'Pháo đài nhật thực sau Cổng 8 Đá',
+    difficultyLabel: 'Map 9 · Hồi III · Liệt Nhật',
+    accentHex: '#f59e0b',
+    stageCount: 20,
+    worldWidth: 8000,
+    worldWidthMeters: 160,
+    aiPacing: 'TACTICAL_SLOW',
+    maxSimultaneousAttackers: 2,
+    isExpansionMap: true,
+    combatEnabled: true,
+    requiresPreviousMapCleared: 'map8',
+    requiresCelestialGate: true,
+    normalDebuffs: Object.freeze({
+      atkDelta: -0.10,
+      defDelta: -0.10,
+      cooldownDelta: 0,
+      healLifestealDelta: -0.10,
+    }),
+    hardcoreExtraDebuffs: Object.freeze({
+      atkDelta: -0.10,
+      defDelta: 0,
+      cooldownDelta: 0.15,
+      healLifestealDelta: 0,
+    }),
+    hardcoreMilestoneShardDrop: HARDCORE_MILESTONE_SHARD_DROPS[9],
+    hazards: Object.freeze([
+      Object.freeze({
+        id: 'map9_solar_pillars',
+        type: 'COLLAPSING_PILLAR' as const,
+        labelVi: 'Trụ Nhật Thực Cổ',
+        alertLabelVi: 'Trụ Nhật Thực sắp đổ sập!',
+        intervalSec: 14,
+        telegraphSec: 1.35,
+        destructibility: 'BOTH' as const,
+        hitMask: ['player', 'enemy'] as const,
+        baseHp: 260,
+        radius: 205,
+        placements: Object.freeze([
+          Object.freeze({ x: 1420 }),
+          Object.freeze({ x: 3260 }),
+          Object.freeze({ x: 5180 }),
+        ]),
+      }),
+    ]),
+    hazardSummary: 'Trụ Nhật Thực sập (14s / phá đế) · Đội hình Thương Kỵ & Quân Sư Kết Giới bọc cánh',
+    terrainSummary: '160m (8000px) · Tường thành liệt nhật hậu Cổng Thiên Thể',
+    tierSummary: 'Hồi III · Nhật Thực Vực Sâu',
+    pillarEffectSummary: 'Trụ cổ vỡ tạo sóng xung kích ngắt chiêu quân địch',
+    jumpPadSummary: 'Đài Nhảy Nhật Quang vọt qua tuyến chặn',
+    signatureTerrainTitle: 'THÀNH QUÁCH LIỆT NHẬT',
+    signatureTerrainSummary: 'Yêu cầu mở Cổng 8 Đá Thiên Thể · Sát thương thiêu đốt kết hợp trụ sập chiến thuật',
+    explosivePropSummary: 'Hạch Nhật Thực nổ 240px & giảm giáp 20%',
+  }),
+  Object.freeze({
+    id: 'map10',
+    mapNumber: 10,
+    name: 'VỰC GIÓ SƯƠNG BẠC',
+    subtitle: 'Hẻm núi ảo ảnh và bão tuyết bạc',
+    difficultyLabel: 'Map 10 · Hồi III · Sương Bạc',
+    accentHex: '#67e8f9',
+    stageCount: 20,
+    worldWidth: 8200,
+    worldWidthMeters: 164,
+    aiPacing: 'TACTICAL_SLOW',
+    maxSimultaneousAttackers: 2,
+    isExpansionMap: true,
+    combatEnabled: true,
+    requiresPreviousMapCleared: 'map9',
+    requiresCelestialGate: true,
+    normalDebuffs: Object.freeze({
+      atkDelta: -0.15,
+      defDelta: 0,
+      cooldownDelta: 0.15,
+      healLifestealDelta: 0,
+    }),
+    hardcoreExtraDebuffs: Object.freeze({
+      atkDelta: 0,
+      defDelta: -0.15,
+      cooldownDelta: 0,
+      healLifestealDelta: -0.15,
+    }),
+    hardcoreMilestoneShardDrop: HARDCORE_MILESTONE_SHARD_DROPS[10],
+    hazards: Object.freeze([
+      Object.freeze({
+        id: 'map10_frost_tanks',
+        type: 'TOXIC_TANK' as const,
+        labelVi: 'Bể Sương Hàn Tím',
+        alertLabelVi: 'Sương Hàn Tím sắp tràn ra!',
+        intervalSec: 14,
+        telegraphSec: 1.3,
+        destructibility: 'BOTH' as const,
+        hitMask: ['player', 'enemy'] as const,
+        hitsToTrigger: 3,
+        durationSec: 5.5,
+        radius: 190,
+        placements: Object.freeze([
+          Object.freeze({ x: 1480 }),
+          Object.freeze({ x: 3420 }),
+          Object.freeze({ x: 5420 }),
+        ]),
+      }),
+    ]),
+    hazardSummary: 'Bể Sương Hàn Tím (14s / 3 đòn) · Ảo Ảnh Pháp Sư & Ma Ưng Kẽ Nứt công kích từ trên cao',
+    terrainSummary: '164m (8200px) · Hẻm núi băng bạc đa tầng tầm nhìn thấp',
+    tierSummary: 'Hồi III · Vực Sương Bạc',
+    pillarEffectSummary: 'Bể sương vỡ làm suy yếu giáp cả hai phe',
+    jumpPadSummary: 'Gió Bạc bốc thẳng lên tầng không trung',
+    signatureTerrainTitle: 'VỰC GIÓ SƯƠNG BẠC',
+    signatureTerrainSummary: 'Chiến trường săn không chiến của Ma Ưng Kẽ Nứt & Ảo Ảnh Pháp Sư',
+    explosivePropSummary: 'Tinh Thạch Sương Bạc nổ đóng băng cục bộ',
+  }),
+  Object.freeze({
+    id: 'map11',
+    mapNumber: 11,
+    name: 'CẤM ĐỊA BÓNG KHUYẾT',
+    subtitle: 'Ngục giam cổ ngữ của bóng đêm khuyết',
+    difficultyLabel: 'Map 11 · Hồi III · Bóng Khuyết',
+    accentHex: '#e11d48',
+    stageCount: 20,
+    worldWidth: 8400,
+    worldWidthMeters: 168,
+    aiPacing: 'TACTICAL_SLOW',
+    maxSimultaneousAttackers: 2,
+    isExpansionMap: true,
+    combatEnabled: true,
+    requiresPreviousMapCleared: 'map10',
+    requiresCelestialGate: true,
+    normalDebuffs: Object.freeze({
+      atkDelta: -0.10,
+      defDelta: -0.15,
+      cooldownDelta: 0.10,
+      healLifestealDelta: -0.10,
+    }),
+    hardcoreExtraDebuffs: Object.freeze({
+      atkDelta: -0.10,
+      defDelta: -0.10,
+      cooldownDelta: 0.10,
+      healLifestealDelta: -0.10,
+    }),
+    hardcoreMilestoneShardDrop: HARDCORE_MILESTONE_SHARD_DROPS[11],
+    hazards: Object.freeze([
+      Object.freeze({
+        id: 'map11_crimson_pylons',
+        type: 'LIGHTNING_PYLON' as const,
+        labelVi: 'Cột Huyết Lôi',
+        alertLabelVi: 'Huyết Lôi sắp cắt ngang sàn!',
+        intervalSec: 13,
+        telegraphSec: 1.25,
+        destructibility: 'PERIODIC' as const,
+        hitMask: ['player', 'enemy'] as const,
+        radius: 60,
+        placements: Object.freeze([
+          Object.freeze({ x: 1100, endX: 2300, heightOffset: 62 }),
+          Object.freeze({ x: 3100, endX: 4350, heightOffset: 66 }),
+          Object.freeze({ x: 5200, endX: 6450, heightOffset: 62 }),
+        ]),
+      }),
+    ]),
+    hazardSummary: 'Cột Huyết Lôi quét ngang mỗi 13s · Liên quân Tinh Anh +20 Smart AI',
+    terrainSummary: '168m (8400px) · Hành lang ngục tối dẫn vào nơi giam cầm Huyền Thoại',
+    tierSummary: 'Hồi III · Ngục Bóng Khuyết',
+    pillarEffectSummary: 'Cột sét cắt ngang cả đồng minh lẫn địch khi sơ hở',
+    jumpPadSummary: 'Cổng Hư Bóng dịch chuyển nhanh qua tia sét',
+    signatureTerrainTitle: 'CẤM ĐỊA BÓNG KHUYẾT',
+    signatureTerrainSummary: 'Ngưỡng cuối trước Tinh Đài — kẻ địch phối hợp bọc hậu và bảo kê khiên liên tục',
+    explosivePropSummary: 'Huyết Ấn Nổ gây sát thương chuẩn diện rộng',
+  }),
+  Object.freeze({
+    id: 'map12',
+    mapNumber: 12,
+    name: 'TINH ĐÀI HƯ ẢNH',
+    subtitle: 'Tận cùng bầu trời nhật thực — Đỉnh cao 12 Bản Đồ',
+    difficultyLabel: 'Map 12 · Hồi III · Tận Thế',
+    accentHex: '#f8fafc',
+    stageCount: 20,
+    worldWidth: 8800,
+    worldWidthMeters: 176,
+    aiPacing: 'TACTICAL_SLOW',
+    maxSimultaneousAttackers: 2,
+    isExpansionMap: true,
+    combatEnabled: true,
+    requiresPreviousMapCleared: 'map11',
+    requiresCelestialGate: true,
+    normalDebuffs: Object.freeze({
+      atkDelta: -0.15,
+      defDelta: -0.15,
+      cooldownDelta: 0.15,
+      healLifestealDelta: -0.15,
+    }),
+    hardcoreExtraDebuffs: Object.freeze({
+      atkDelta: -0.15,
+      defDelta: -0.15,
+      cooldownDelta: 0.15,
+      healLifestealDelta: -0.15,
+    }),
+    hardcoreMilestoneShardDrop: HARDCORE_MILESTONE_SHARD_DROPS[12],
+    hazards: Object.freeze([
+      Object.freeze({
+        id: 'map12_astral_pylons',
+        type: 'LIGHTNING_PYLON' as const,
+        labelVi: 'Cột Tinh Điện Vô Sắc',
+        alertLabelVi: 'Tinh Điện Vô Sắc sắp phóng!',
+        intervalSec: 12.5,
+        telegraphSec: 1.2,
+        destructibility: 'PERIODIC' as const,
+        hitMask: ['player', 'enemy'] as const,
+        radius: 62,
+        placements: Object.freeze([
+          Object.freeze({ x: 1120, endX: 2420, heightOffset: 64 }),
+          Object.freeze({ x: 3320, endX: 4680, heightOffset: 68 }),
+          Object.freeze({ x: 5620, endX: 7020, heightOffset: 64 }),
+        ]),
+      }),
+    ]),
+    hazardSummary: 'Tinh Điện Vô Sắc 12.5s · Toàn bộ tinh binh +20 Smart AI & Huyễn Thân Daritod',
+    terrainSummary: '176m (8800px) · Tinh đài vô cực giữa khoảng không nhật thực',
+    tierSummary: 'Hồi III · Đỉnh Tận Thế (Map 12)',
+    pillarEffectSummary: 'Sóng tinh điện phá nhịp tụ lực của kẻ địch',
+    jumpPadSummary: 'Tinh Mạch phóng cao vượt đòn quét sàn',
+    signatureTerrainTitle: 'TINH ĐÀI HƯ ẢNH',
+    signatureTerrainSummary: 'Ải thử thách tối thượng của Chiến Dịch 12 Bản Đồ, mở khóa dấu ấn giải cứu SSS Max',
+    explosivePropSummary: 'Lõi Tinh Cầu nổ diện rộng & hồi 30 NL Q',
+  }),
 ]);
 
 export const EXPANSION_MAP_BY_ID: Record<ExpansionMapId, ExpansionMapConfig> = {
   map6: EXPANSION_MAP_CONFIGS[0],
   map7: EXPANSION_MAP_CONFIGS[1],
   map8: EXPANSION_MAP_CONFIGS[2],
+  map9: EXPANSION_MAP_CONFIGS[3],
+  map10: EXPANSION_MAP_CONFIGS[4],
+  map11: EXPANSION_MAP_CONFIGS[5],
+  map12: EXPANSION_MAP_CONFIGS[6],
 };
 
 export function isExpansionMapId(id: string): id is ExpansionMapId {
-  return id === 'map6' || id === 'map7' || id === 'map8';
+  return (
+    id === 'map6' ||
+    id === 'map7' ||
+    id === 'map8' ||
+    id === 'map9' ||
+    id === 'map10' ||
+    id === 'map11' ||
+    id === 'map12'
+  );
 }
 
 export function getExpansionStageKey(
@@ -466,6 +729,14 @@ export function createDefaultExpansionProgress(): ExpansionProgressState {
     map7_hardcore_stage: 0,
     map8_normal_stage: 0,
     map8_hardcore_stage: 0,
+    map9_normal_stage: 0,
+    map9_hardcore_stage: 0,
+    map10_normal_stage: 0,
+    map10_hardcore_stage: 0,
+    map11_normal_stage: 0,
+    map11_hardcore_stage: 0,
+    map12_normal_stage: 0,
+    map12_hardcore_stage: 0,
     selectedDifficultyMode: 'NORMAL',
   };
 }
@@ -488,6 +759,14 @@ export function sanitizeExpansionProgress(
     map7_hardcore_stage: clampExpansionStage(raw.map7_hardcore_stage),
     map8_normal_stage: clampExpansionStage(raw.map8_normal_stage),
     map8_hardcore_stage: clampExpansionStage(raw.map8_hardcore_stage),
+    map9_normal_stage: clampExpansionStage(raw.map9_normal_stage),
+    map9_hardcore_stage: clampExpansionStage(raw.map9_hardcore_stage),
+    map10_normal_stage: clampExpansionStage(raw.map10_normal_stage),
+    map10_hardcore_stage: clampExpansionStage(raw.map10_hardcore_stage),
+    map11_normal_stage: clampExpansionStage(raw.map11_normal_stage),
+    map11_hardcore_stage: clampExpansionStage(raw.map11_hardcore_stage),
+    map12_normal_stage: clampExpansionStage(raw.map12_normal_stage),
+    map12_hardcore_stage: clampExpansionStage(raw.map12_hardcore_stage),
     selectedDifficultyMode: raw.selectedDifficultyMode === 'HARDCORE' ? 'HARDCORE' : 'NORMAL',
   };
 }
@@ -501,34 +780,63 @@ export function getExpansionClearedStage(
 }
 
 /**
- * Unified sequential unlock check matching Maps 1–5:
+ * Unified sequential unlock check matching Maps 1–12:
  *   Map 6 requires Map 5 (astral_void_spire) Stage 15 cleared.
  *   Maps 7–8 require Stage 20 of the previous map in Normal.
+ *   Maps 9–12 require the 8 Celestial Eclipse Stones Gate opened (`celestialGateOpened === true`)
+ *   AND Stage 20 of the previous map cleared.
  */
 export function isExpansionMapUnlocked(
   campaignProgress: CampaignProgressData,
   expansionProgress: ExpansionProgressState,
-  mapId: ExpansionMapId
+  mapId: ExpansionMapId,
+  celestialGateOpened = false
 ): boolean {
+  const cfg = EXPANSION_MAP_BY_ID[mapId];
+  if (cfg?.requiresCelestialGate && !celestialGateOpened) {
+    return false;
+  }
   if (mapId === 'map6') {
     return (campaignProgress.clearedStages.astral_void_spire ?? 0) >= 15;
   }
-  const prevId: ExpansionMapId = mapId === 'map7' ? 'map6' : 'map7';
+  const prevMapById: Record<Exclude<ExpansionMapId, 'map6'>, ExpansionMapId> = {
+    map7: 'map6',
+    map8: 'map7',
+    map9: 'map8',
+    map10: 'map9',
+    map11: 'map10',
+    map12: 'map11',
+  };
+  const prevId = prevMapById[mapId];
   const prevNormal = expansionProgress[getExpansionStageKey(prevId, 'NORMAL')] ?? 0;
   return prevNormal >= EXPANSION_STAGE_SCALING.stagesPerMap;
 }
 
 export function isExpansionStageUnlocked(
-  campaign: CampaignProgressData, expansion: ExpansionProgressState, mapId: ExpansionMapId, stage: number,
+  campaign: CampaignProgressData,
+  expansion: ExpansionProgressState,
+  mapId: ExpansionMapId,
+  stage: number,
+  celestialGateOpened = false
 ): boolean {
-  return isExpansionMapUnlocked(campaign, expansion, mapId) && Number.isInteger(stage) && stage >= 1 &&
+  return (
+    isExpansionMapUnlocked(campaign, expansion, mapId, celestialGateOpened) &&
+    Number.isInteger(stage) &&
+    stage >= 1 &&
     stage <= EXPANSION_MAP_BY_ID[mapId].stageCount &&
-    stage <= getExpansionClearedStage(expansion, mapId, 'NORMAL') + 1;
+    stage <= getExpansionClearedStage(expansion, mapId, 'NORMAL') + 1
+  );
 }
 
 export function getExpansionUnlockRequirementLabel(mapId: ExpansionMapId): string {
-  if (mapId === 'map6') return 'Vượt Stage 15 THÁP HƯ KHÔNG';
-  if (mapId === 'map7') return 'Vượt Stage 20 PHÁO ĐÀI BĂNG GIÁ';
-  return 'Vượt Stage 20 THUNG LŨNG HỦY DIỆT';
+  switch (mapId) {
+    case 'map6': return 'Vượt Stage 15 THÁP HƯ KHÔNG';
+    case 'map7': return 'Vượt Stage 20 PHÁO ĐÀI BĂNG GIÁ';
+    case 'map8': return 'Vượt Stage 20 THUNG LŨNG HỦY DIỆT';
+    case 'map9': return 'Mở Cổng 8 Đá Thiên Thể & vượt Stage 20 ĐIỆN THỜ HƯ VÔ';
+    case 'map10': return 'Vượt Stage 20 THÀNH QUÁCH LIỆT NHẬT';
+    case 'map11': return 'Vượt Stage 20 VỰC GIÓ SƯƠNG BẠC';
+    case 'map12': return 'Vượt Stage 20 CẤM ĐỊA BÓNG KHUYẾT';
+  }
 }
 

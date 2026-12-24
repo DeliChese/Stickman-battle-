@@ -51,7 +51,7 @@ export interface HazardTelegraph {
 }
 
 export interface BossProfile {
-  archetype: 'boss_kurogane' | 'boss_vexa' | 'boss_raiden' | 'boss_ignis' | 'boss_eclipse';
+  archetype: 'boss_kurogane' | 'boss_vexa' | 'boss_raiden' | 'boss_ignis' | 'boss_eclipse' | 'boss_daritod';
   name: string;
   subtitle: string;
   palette: FighterPalette;
@@ -163,6 +163,31 @@ export const ECLIPSE_BOSS_PROFILE: BossProfile = {
   magicArmor: 24,
   dodgeChance: 0.34,
   blockChance: 0.44,
+};
+
+export const DARITOD_BOSS_PROFILE: BossProfile = {
+  archetype: 'boss_daritod',
+  name: 'DARITOD — VÔ SẮC CHÚA TỂ HƯ VÔ',
+  subtitle: 'Hư Không Phi Hành · Liên Kích 5 Nhịp · Ulti 1 Hắc Nhật · Ulti 2 Vô Sắc Diệt Giới',
+  palette: {
+    core: 0x000000,
+    coreShadow: 0x000000,
+    coreHighlight: 0x000000,
+    outline: 0xf8fafc,
+    glow: 0x000000,
+    slashOuter: 0x000000,
+    slashMid: 0xf8fafc,
+    slashCore: 0xffffff,
+    eye: 0xffffff,
+    aura: 0x000000,
+    bladeEdge: 0xf8fafc,
+    bladeHilt: 0x000000,
+  },
+  hpMult: 1.95,
+  armor: 36,
+  magicArmor: 36,
+  dodgeChance: 0.34,
+  blockChance: 0.58,
 };
 
 export const SHIELD_ENEMY_PALETTE: FighterPalette = {
@@ -533,7 +558,7 @@ export class EnemyHazardsManager {
   }
 
   public getBossProfileForWave(wave: number, bossRushIndex: number, isBossRush: boolean): BossProfile {
-    const allBosses: BossProfile[] = [...BOSS_PROFILES, ECLIPSE_BOSS_PROFILE];
+    const allBosses: BossProfile[] = [...BOSS_PROFILES, ECLIPSE_BOSS_PROFILE, DARITOD_BOSS_PROFILE];
     const idx = isBossRush ? bossRushIndex : Math.max(0, Math.floor(wave / 3) - 1);
     return allBosses[idx % allBosses.length];
   }
@@ -772,6 +797,95 @@ export class EnemyHazardsManager {
           this.spawnHomingWraith(ex, ey - 72, playerX, playerY - 48, Math.round(baseDmg * 1.15), 0xfacc15);
         }
         announce('ECLIPSE SOVEREIGN: TINH TÚ TRỪNG PHẠT!', 0xc084fc);
+      }
+      return true;
+    }
+
+    if (archetype === 'aegis_tactician') {
+      // Tactical Barrier Command: ground support sigil + 2 tactical light bolts cutting off escape!
+      this.spawnCursedSigil(ex, groundY, Math.round(baseDmg * 1.15), 0.78);
+      for (const offset of [-38, 38]) {
+        this.spawnRangerOrb(
+          ex + eFacing * 24,
+          ey - 54,
+          playerX + offset * 1.8,
+          playerY - 46 + offset * 0.4,
+          Math.round(baseDmg * 1.05),
+          0xfbbf24,
+          620
+        );
+      }
+      announce('QUÂN SƯ: TRẬN PHÁP HỘ THỂ!', 0xfbbf24);
+      return true;
+    }
+
+    if (archetype === 'mirage_weaver') {
+      const roll = Math.random();
+      if (roll < 0.56) {
+        this.spawnSweepLaser(ex + eFacing * 20, groundY - 44, eFacing, Math.round(baseDmg * 1.38), 0xe879f9);
+        this.spawnPillarHazard(playerX + eFacing * 115, groundY, Math.round(baseDmg * 1.25), 'lightning', 0.84);
+        announce('ẢO ẢNH SƯ: LƯỚI LASER GIAO THOA!', 0xf0abfc);
+      } else {
+        this.spawnGravityWell(playerX, groundY, Math.round(baseDmg * 1.3), 0.9);
+        this.spawnVoidWave(ex, ey - 24, eFacing, Math.round(baseDmg * 1.18));
+        announce('ẢO ẢNH SƯ: KÍNH ẢNH TRỌNG LỰC!', 0xe879f9);
+      }
+      return true;
+    }
+
+    if (archetype === 'rift_stalker') {
+      // 3-feather aerial void spread before swooping!
+      for (let i = -1; i <= 1; i++) {
+        this.spawnRangerOrb(
+          ex + eFacing * 22,
+          ey - 44,
+          playerX + i * 75,
+          playerY - 46 + i * 28,
+          Math.round(baseDmg * 1.05),
+          0xf43f5e,
+          660
+        );
+      }
+      announce('MA ƯNG: MƯA LÔNG KIẾM!', 0xfb7185);
+      return true;
+    }
+
+    if (archetype === 'boss_daritod') {
+      const roll = Math.random();
+      if (phase2 && roll < 0.36) {
+        // ULTI 2 — VÔ SẮC DIỆT GIỚI: Gravity Well + Dual-Elevation Sweep Lasers + Aerial Thunder!
+        this.spawnGravityWell(playerX, groundY, Math.round(baseDmg * 1.75), 0.92);
+        this.spawnSweepLaser(ex + eFacing * 20, groundY - 44, eFacing, Math.round(baseDmg * 1.85), 0xef4444);
+        this.spawnAerialLightningArc(playerX, Math.max(110, groundY - 145), Math.round(baseDmg * 1.65), 0.92);
+        for (let i = -1; i <= 1; i++) {
+          this.spawnPillarHazard(playerX + i * 140, groundY, Math.round(baseDmg * 1.55), 'lightning', 0.84 + Math.abs(i) * 0.14, true);
+        }
+        announce('⚠ DARITOD ULTI 2 — VÔ SẮC DIỆT GIỚI!', 0xef4444);
+      } else if (roll < 0.68) {
+        // ULTI 1 — HẮC NHẬT TRẢM VỰC: Twin opposing shockwaves + 3 staggered void slashes + lightning!
+        this.spawnGroundShockwave(ex, groundY, eFacing, Math.round(baseDmg * 1.6), 0xf8fafc, 590);
+        this.spawnGroundShockwave(ex, groundY, (eFacing * -1) as 1 | -1, Math.round(baseDmg * 1.6), 0xf8fafc, 590);
+        this.spawnVoidWave(ex, ey - 18, eFacing, Math.round(baseDmg * 1.45));
+        this.spawnPillarHazard(playerX, groundY, Math.round(baseDmg * 1.55), 'lightning', 0.78, phase2);
+        this.spawnPillarHazard(playerX + eFacing * 155, groundY, Math.round(baseDmg * 1.5), 'pillar', 0.92, phase2);
+        announce('⚠ DARITOD ULTI 1 — HẮC NHẬT TRẢM VỰC!', 0xfacc15);
+      } else {
+        // Ranged Pitch-Black Blade Volley from mid-air (3 high-speed void orbs + homing void wraith)
+        const count = phase2 ? 5 : 3;
+        for (let i = 0; i < count; i++) {
+          const offset = (i - (count - 1) * 0.5) * 42;
+          this.spawnRangerOrb(
+            ex + eFacing * 26,
+            ey - 48 + offset * 0.25,
+            playerX,
+            playerY - 48 + offset,
+            Math.round(baseDmg * 1.25),
+            0xf8fafc,
+            690
+          );
+        }
+        this.spawnHomingWraith(ex, ey - 68, playerX, playerY - 48, Math.round(baseDmg * 1.3), 0xef4444);
+        announce('DARITOD: HẮC KIẾM XUYÊN KHÔNG!', 0xf8fafc);
       }
       return true;
     }

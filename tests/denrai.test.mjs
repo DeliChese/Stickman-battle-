@@ -281,9 +281,12 @@ test('High Noon sight converges on the first shot and clears on interruption', (
   assert.deepEqual(sightings.at(-1), []);
 });
 
-test('Denrai draw variants preserve both simulation skeletons and the other 29 palettes', () => {
-  assert.deepEqual(CHARACTER_LIST.filter(c => c.palette.coreHighlight !== undefined).map(c => c.id), ['denrai']);
-  assert.equal(CHARACTER_LIST.length, 30);
+test('Denrai draw variants preserve both simulation skeletons and the other palettes', () => {
+  assert.deepEqual(
+    CHARACTER_LIST.filter(c => c.palette.coreHighlight !== undefined).map(c => c.id),
+    ['ruanguang', 'shurunji', 'onukatome', 'mogolle', 'denrai']
+  );
+  assert.equal(CHARACTER_LIST.length, 34);
   for (const facing of [1, -1]) {
     const pose = evaluateTargetPose('idle', 0, 1, 0, 0, 'denrai', false, false);
     const base = computeSkeleton(200,300,facing,pose,1);

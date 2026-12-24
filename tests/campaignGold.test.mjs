@@ -26,20 +26,22 @@ function fixture(t) {
   return game;
 }
 
-test('one campaign has 135 stages and eight sequential maps, with separate Hardcore clears', () => {
+test('one campaign has 215 stages and twelve sequential maps, with separate Hardcore clears', () => {
   const save = createDefaultSave();
   save.campaignProgress = sanitizeCampaignProgress({ clearedStages: { crimson_moon: 15 } });
   save.expansionProgress.map6_normal_stage = 20;
   save.expansionProgress.map7_normal_stage = 3;
   save.expansionProgress.map6_hardcore_stage = 7;
   save.campaignProgress.hardcoreBestStyleByStage['crimson_moon:1'] = 'A';
-  assert.deepEqual(getCampaignStageCounts(save.campaignProgress, save.expansionProgress, 'NORMAL'), { cleared: 38, total: 135 });
-  assert.deepEqual(getCampaignStageCounts(save.campaignProgress, save.expansionProgress, 'HARDCORE'), { cleared: 8, total: 135 });
-  assert.equal(CAMPAIGN_WORLD_MAP_ORDER.length, 8);
+  assert.deepEqual(getCampaignStageCounts(save.campaignProgress, save.expansionProgress, 'NORMAL'), { cleared: 38, total: 215 });
+  assert.deepEqual(getCampaignStageCounts(save.campaignProgress, save.expansionProgress, 'HARDCORE'), { cleared: 8, total: 215 });
+  assert.equal(CAMPAIGN_WORLD_MAP_ORDER.length, 12);
   assert.equal(getNextCampaignMapId('astral_void_spire'), 'map6');
   assert.equal(getNextCampaignMapId('map6'), 'map7');
   assert.equal(getNextCampaignMapId('map7'), 'map8');
-  assert.equal(getNextCampaignMapId('map8'), null);
+  assert.equal(getNextCampaignMapId('map8'), 'map9');
+  assert.equal(getNextCampaignMapId('map11'), 'map12');
+  assert.equal(getNextCampaignMapId('map12'), null);
 });
 
 test('locked or invalid expansion starts leave the current match untouched', (t) => {
@@ -186,7 +188,7 @@ test('old v2 saves retain balances, builds and expansion records without grantin
   }
 });
 
-test('campaign and currency rendering expose 135 stages, eight maps and a labeled gold coin', () => {
+test('campaign and currency rendering expose 215 stages, twelve maps and a labeled gold coin', () => {
   const gold = renderToStaticMarkup(createElement(GoldAmount, null, '3.150'));
   assert.match(gold, /<svg[^>]*aria-label="Xu Vàng"/);
   assert.match(gold, /3\.150/);
@@ -194,8 +196,8 @@ test('campaign and currency rendering expose 135 stages, eight maps and a labele
     hud: INITIAL_HUD, onBack() {}, onSelectArena() {}, onStartCampaignStage() {},
     onStartArenaMode() {}, onSetDifficultyMode() {},
   }));
-  assert.match(markup, /0\/135 ải/);
-  assert.match(markup, /1\/8 bản đồ/);
+  assert.match(markup, /0\/215 ải/);
+  assert.match(markup, /1\/12 bản đồ/);
   assert.match(markup, /PHÁO ĐÀI BĂNG GIÁ/);
 });
 
@@ -210,7 +212,7 @@ test('battle-mode card uses actual late-map progress and the selected difficulty
   const render = () => renderToStaticMarkup(createElement(BattleHubOverlay, {
     hud, onNavigate() {}, onLaunchMode() {}, onOpenPvpModal() {},
   }));
-  assert.match(render(), /99\/135 Ải · Thường/);
+  assert.match(render(), /99\/215 Ải · Thường/);
   hud.selectedDifficultyMode = 'HARDCORE';
-  assert.match(render(), /3\/135 Ải · Hardcore/);
+  assert.match(render(), /3\/215 Ải · Hardcore/);
 });

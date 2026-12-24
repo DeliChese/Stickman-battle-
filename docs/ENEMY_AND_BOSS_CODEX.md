@@ -1,12 +1,12 @@
 # STICKMAN BATTLE — Bách Khoa Kẻ Địch & Boss (Enemy & Boss Codex)
 
-> Nguồn chân lý về toàn bộ **16 chủng kẻ địch (`4` Quái Thường + `12` Tinh Nhuệ)** và **5 Boss độc quyền** (tổng **21 thực thể** trong Sổ Tay Kẻ Địch). Dữ liệu đồng bộ trực tiếp với `src/data/enemies/*.json`, `src/game/features/bestiaryCatalog.ts`, `src/game/attacks/enemyAttacks.ts`, `src/game/rig/enemyPoses.ts`, `src/game/render/enemyVisuals.ts`, `src/game/features/enemiesAndBosses.ts`, `src/game/features/enemyAiController.ts` và `src/game/features/enemyTraits.ts`.
+> Nguồn chân lý về toàn bộ **20 chủng kẻ địch (`4` Quái Thường + `16` Tinh Nhuệ)** và **6 Boss độc quyền** (tổng **26 thực thể** trong Sổ Tay Kẻ Địch). Dữ liệu đồng bộ trực tiếp với `src/data/enemies/*.json`, `src/game/features/bestiaryCatalog.ts`, `src/game/attacks/enemyAttacks.ts`, `src/game/rig/enemyPoses.ts`, `src/game/render/enemyVisuals.ts`, `src/game/features/enemiesAndBosses.ts`, `src/game/features/enemyAiController.ts` và `src/game/features/enemyTraits.ts`.
 
-Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ số cuối đã chụp, không nhân hệ số PvE lần nữa. `restoreSummonedMinion` nối lại chủ sở hữu sau khi actor nhận ID mới, nên hạ Summoner vẫn dọn hết tay sai. Thử lại không nhân thưởng hạ quái hoặc số lần hạ trong Bestiary; quái giữ chìa có biểu tượng vàng và luôn thả chìa khi chết. Không thêm chủng mới và giữ nguyên miễn khống chế cứng của Boss.
+Checkpoint Map 6–12 chơi đơn khôi phục quái còn sống bằng chỉ số cuối đã chụp, không nhân hệ số PvE lần nữa. `restoreSummonedMinion` nối lại chủ sở hữu sau khi actor nhận ID mới, nên hạ Summoner vẫn dọn hết tay sai. Thử lại không nhân thưởng hạ quái hoặc số lần hạ trong Bestiary; quái giữ chìa có biểu tượng vàng và luôn thả chìa khi chết. Giữ nguyên miễn khống chế cứng của Boss.
 
 ---
 
-## 1. Bảng Chỉ Số Gốc & Phân Loại (21 Thực Thể)
+## 1. Bảng Chỉ Số Gốc & Phân Loại (26 Thực Thể)
 
 | Mã | Archetype | Tên Hiển Thị | Phân Loại | Sao Nguy Hiểm | HP Gốc | ATK Gốc | Giáp / GP | Speed | Né / Đỡ | Guard HP | Xuất Hiện Lần Đầu (`firstSeenHint`) |
 | :-: | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
@@ -26,11 +26,16 @@ Checkpoint Map 6–8 chơi đơn khôi phục quái còn sống bằng chỉ s�
 | `E-14` | `frost_hunter` | Thợ Săn Băng | Tinh Nhuệ | 4★ | 185 | 20 | 12 / 20 | 278 | 26% / 18% | 110 | Map 2 · Ải 9 & 12 · Map 6 |
 | `E-15` | `trap_setter` | Kẻ Gài Bẫy | Tinh Nhuệ | 3★ | 176 | 19 | 13 / 16 | 244 | 22% / 20% | 115 | Map 2 · Ải 8 & 13 · Map 6–7 |
 | `E-16` | `mutant_cocoon` | Kén Dị Thể | Tinh Nhuệ | 4★ | 265 | 27 | 34 / 26 | 168 | 8% / 38% | 120 | Map 4 · Ải 9 & 13 · Map 7–8 |
+| `E-17` | `void_lancer` | Kỵ Thương Hư Vô | Tinh Nhuệ | 4★ | 255 | 32 | 22 / 18 | 292 | 28% / 30% | 165 | Map 8–12 · Giải Cứu Huyền Thoại |
+| `E-18` | `aegis_tactician` | Quân Sư Kết Giới | Tinh Nhuệ | 4★ | 240 | 25 | 26 / 28 | 236 | 20% / 58% | 195 | Map 8–12 · Giải Cứu Huyền Thoại |
+| `E-19` | `mirage_weaver` | Ảo Ảnh Pháp Sư | Tinh Nhuệ | 4★ | 215 | 30 | 12 / 30 | 258 | 36% / 22% | 130 | Map 8–12 · Giải Cứu Huyền Thoại |
+| `E-20` | `rift_stalker` | Dị Dực Săn Không | Tinh Nhuệ | 4★ | 225 | 31 | 15 / 22 | 336 | 34% / 18% | 125 | Map 8–12 · Giải Cứu Huyền Thoại |
 | `B-01` | `boss_kurogane` | **SHOGUN KUROGANE** | Boss | 4★ | 560 | 26 | 22 / 10 | 275 | 14% / 48% | 180 | Map 1 Stage 15 · Survival Wave 3 · Boss Rush 1 |
 | `B-02` | `boss_vexa` | **VEXA** | Boss | 4★ | 520 | 25 | 8 / 24 | 280 | 28% / 25% | 155 | Map 2 Stage 15 · Survival Wave 6 · Boss Rush 2 |
 | `B-03` | `boss_raiden` | **RAIDEN-X** | Boss | 5★ | 580 | 27 | 14 / 18 | 305 | 36% / 34% | 170 | Map 3 Stage 15 · Survival Wave 9 · Boss Rush 3 |
 | `B-04` | `boss_ignis` | **IGNIS TITAN** | Boss | 5★ | 680 | 31 | 26 / 14 | 242 | 12% / 50% | 210 | Map 4 Stage 15 · Survival Wave 12 · Boss Rush 4 |
 | `B-05` | `boss_eclipse` | **ECLIPSE SOVEREIGN** | Boss Tối Thượng | 5★ | 760 | 32 | 22 / 24 | 300 | 34% / 44% | 220 | Map 5 Stage 15 · Đột Kích Chương III · Boss Rush 5 |
+| `B-06` | `boss_daritod` | **DARITOD** | Boss Tối Thượng Đen Tuyệt Đối | 5★ | 1480 | 44 | 36 / 36 | 340 | 42% / 68% | 460 | Map 8 Stage 20 · Giải Cứu Huyền Thoại |
 
 > **Cân bằng PvE toàn cục (`src/game/features/pveBalance.ts`):** Khi vào trận PvE (Campaign, Survival, Boss Rush, Expedition — không áp lên Dummy/Duelist), quái và Boss nhận thêm hệ số `×1.25 HP`, `×1.38 ST`, `×1.12 tốc chạy/bay`, `×1.265 tốc đánh/nhịp đặc chiêu`, `+5% né`, `25% kháng CC` và phản ứng đỡ/né `×1.30`. Riêng Stage Campaign giảm `60%` tỷ lệ khựng (`stageFlinchScale = 0.4`), tăng `20%` nhịp hồi đòn thường và `+10%` thưởng Souls.
 

@@ -62,11 +62,15 @@ export type CharacterId =
   | 'takiiro'
   | 'pilera'
   | 'mscapetank'
-  | 'lortencha';
+  | 'lortencha'
+  | 'ruanguang'
+  | 'onukatome'
+  | 'shurunji'
+  | 'mogolle';
 
 export type HeroRole = 'fighter' | 'assassin' | 'marksman' | 'mage' | 'summoner' | 'hybrid' | 'support';
 
-export type HeroTier = 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B';
+export type HeroTier = 'SSS Max' | 'SSS' | 'SS' | 'S+' | 'S' | 'A+' | 'A' | 'B';
 
 export interface HeroGachaPityState {
   pullsSinceS: number;
@@ -86,6 +90,7 @@ export type GameMode =
   | 'campaign'
   | 'expedition'
   | 'elite_battle'
+  | 'rescue'
   | 'survival'
   | 'boss_rush'
   | 'duel'
@@ -202,6 +207,7 @@ export interface CampaignVictorySummary {
   isFirstClear: boolean;
   gearDrop?: NormalStageGearDrop | null;
   materialDrop?: { cores: number; rubies: number };
+  celestialStoneDrop?: import('./features/celestialGate').CelestialStoneDropEvent | null;
 }
 
 export type EnemyArchetype =
@@ -226,7 +232,12 @@ export type EnemyArchetype =
   | 'boss_vexa'
   | 'boss_raiden'
   | 'boss_ignis'
-  | 'boss_eclipse';
+  | 'boss_eclipse'
+  | 'void_lancer'
+  | 'aegis_tactician'
+  | 'mirage_weaver'
+  | 'rift_stalker'
+  | 'boss_daritod';
 
 export type RelicId =
   | 'blood_sigil'
@@ -282,6 +293,10 @@ export type WeaponStyle =
   | 'pylon_staff'
   | 'aegis_cape'
   | 'soul_lantern'
+  | 'solar_halberd'
+  | 'eclipse_longbow'
+  | 'phantom_twinblade'
+  | 'astral_codex'
   | 'tbd';
 
 export type DodgeStyle = 'roll' | 'slide' | 'hop' | 'vault' | 'matrix';
@@ -572,6 +587,16 @@ export type FighterState =
   | 'bossMagmaSlam'
   | 'bossCastChannel'
   | 'bossSpinCleave'
+  | 'enemyVoidLancerThrust'
+  | 'enemyAegisPulse'
+  | 'enemyMirageCross'
+  | 'enemyRiftDive'
+  | 'daritodCombo1'
+  | 'daritodCombo2'
+  | 'daritodCombo3'
+  | 'daritodRangedVolley'
+  | 'daritodUlti1'
+  | 'daritodUlti2'
   // Common reactions
   | 'hit'
   | 'knockback'
@@ -657,6 +682,8 @@ export interface CharacterDefinition {
   gachaWeight?: number;
   /** When true, hero cannot be purchased directly with Gold/Souls in Shop. */
   directBuyDisabled?: boolean;
+  /** When true, hero is strictly Rescue-Mode exclusive (0% Gacha, not for sale). */
+  rescueOnly?: boolean;
   /** Localized unlock/drop hint shown in Shop & Armory when direct buy is disabled. */
   unlockHintVi?: string;
   summonQuote: string;
@@ -973,6 +1000,28 @@ export interface HudSnapshot {
   language: Locale;
   storyProgress: StoryProgressData;
   eliteProgress: EliteProgressData;
+  celestialGate: import('./features/celestialGate').CelestialGateState;
+  recentCelestialStoneDrop: import('./features/celestialGate').CelestialStoneDropEvent | null;
+  rescueProgress: import('./features/rescueMode').RescueProgressState;
+  activeRescueMission: {
+    heroId: import('./features/rescueMode').LegendaryHeroId;
+    targetHeroName: string;
+    tier: 'SSS' | 'SSS Max';
+    callToTeamSummaryVi: string;
+    callToTeamSummaryEn: string;
+    waveIndex: number;
+    totalWaves: number;
+    elapsedSeconds: number;
+    maxTimeSec: number;
+    maxCombo: number;
+    minMaxCombo: number;
+    perfectCount: number;
+    minPerfectCount: number;
+    bossBreakCount: number;
+    minBossBreaks: number;
+  } | null;
+  rescueVictory: import('./features/rescueMode').RescueRunSummary | null;
+  earnedCrossModeSeals: import('./features/rescueMode').CrossModeSealId[];
   matchSummary?: import('./features/matchSummary').MatchSummarySnapshot | null;
   fps: number;
   frameStats: FrameStats;

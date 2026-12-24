@@ -172,6 +172,10 @@ export function duelOpp_updateDuelOpponent(eng: StickmanGameEngine, dt: number, 
           pilera: { light: PLAYER_ATTACKS.pileraCast1, heavy: PLAYER_ATTACKS.pileraCast3 },
           mscapetank: { light: PLAYER_ATTACKS.mscapetankHit1, heavy: PLAYER_ATTACKS.mscapetankHit3 },
           lortencha: { light: PLAYER_ATTACKS.lortenchaSwing1, heavy: PLAYER_ATTACKS.lortenchaSwing3 },
+          ruanguang: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack4 },
+          onukatome: { light: PLAYER_ATTACKS.veldrisShoot, heavy: PLAYER_ATTACKS.veldrisPierceShot },
+          shurunji: { light: PLAYER_ATTACKS.alkoneAttack1, heavy: PLAYER_ATTACKS.alkoneAttack4 },
+          mogolle: { light: PLAYER_ATTACKS.attack1, heavy: PLAYER_ATTACKS.attack3 },
         };
         const picked = heroSpecMap[rival.stance];
         const visualSpec = kenseiBasic ? PLAYER_ATTACKS[kenseiBasic] : heavy ? picked.heavy : picked.light;

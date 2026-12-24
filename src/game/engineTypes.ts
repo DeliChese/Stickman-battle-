@@ -228,6 +228,7 @@ export interface Fighter {
   hp: number;
   maxHp: number;
   revivalBlocked?: boolean;
+  immortalTimer?: number;
   armor: number;
   magicArmor: number;
   guardHp: number;

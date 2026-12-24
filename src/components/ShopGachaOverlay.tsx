@@ -34,6 +34,7 @@ import {
   HERO_S_PITY_THRESHOLD,
   HERO_TIER_META,
   HERO_TIER_ORDER,
+  isLegendaryRescueTier,
   HERO_TOP_PITY_THRESHOLD,
   HeroRecruitPullResult,
   SHARDS_PER_HERO,
@@ -109,7 +110,7 @@ interface ShopGachaOverlayProps {
 type ShopTab = 'heroes' | 'shards' | 'emerald' | 'gacha' | 'fixed' | 'rotation';
 
 const SHOP_HEROES = CHARACTER_LIST
-  .filter((hero) => hero.playable)
+  .filter((hero) => hero.playable && !hero.rescueOnly && !isLegendaryRescueTier(hero.tier))
   .sort((a, b) =>
     HERO_TIER_META[b.tier].rankOrder - HERO_TIER_META[a.tier].rankOrder ||
     b.difficultyStars - a.difficultyStars
@@ -384,7 +385,7 @@ export function ShopGachaOverlay({
 
                 {/* Formal Tier Percentage Table: Full Hero % + Shard % */}
                 <div className="hero-rate-strip font-display" style={{ marginTop: 8 }}>
-                  {HERO_TIER_ORDER.map((t) => {
+                  {HERO_TIER_ORDER.filter((t) => !isLegendaryRescueTier(t)).map((t) => {
                     const meta = HERO_TIER_META[t];
                     return (
                       <div
@@ -406,7 +407,7 @@ export function ShopGachaOverlay({
                 <div className="gacha-emerald-inline font-display">
                   <span style={{ color: '#34d399', fontWeight: 700 }}>◆ Ngọc Lục Bảo (20%):</span>{' '}
                   {GENERAL_GACHA_EMERALD_DROPS.map((d) => `${d.amount}◆ (${d.ratePct}%)`).join(' · ')}
-                  <span style={{ color: '#94a3b8' }}> · Mảnh rơi 1–5 (nhiều mảnh tỷ lệ càng thấp)</span>
+                  <span style={{ color: '#fde047' }}> · Tướng SSS / SSS Max (0% Gacha, Không Bán) chỉ thu phục ở chế độ Giải Cứu Huyền Thoại</span>
                 </div>
 
                 {/* >= S Full Hero Pity */}

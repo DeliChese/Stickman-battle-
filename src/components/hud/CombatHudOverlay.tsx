@@ -24,6 +24,7 @@ import { CHARACTER_DEFINITIONS } from '../../game/classes';
 import { EXPANSION_MAP_BY_ID } from '../../config/balanceRules';
 import type { StickmanGameEngine } from '../../game/engine';
 import { STAGES_PER_MAP } from '../../game/features/campaignMode';
+import { getHeroFrameClass } from '../../game/features/heroTierSystem';
 import { useI18n } from '../../i18n/I18nProvider';
 import { PVP_SLOT_COLORS, type PvpTransportKind } from '../../game/features/localPvpTypes';
 import { RELIC_CATALOG } from '../../game/features/relicsAndSave';
@@ -105,7 +106,7 @@ export function CombatHudOverlay({
       <div className="hud-top">
         <div className="vitals-column">
           <div
-            className="vitals-panel"
+            className={`vitals-panel ${getHeroFrameClass(activeChar.tier)}`}
             style={{
               borderLeftColor: activeChar.accentHex,
               pointerEvents: 'auto',
@@ -131,6 +132,8 @@ export function CombatHudOverlay({
                   ? hud.activeExpansionStage
                     ? `MAP ${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].mapNumber} · ẢI ${hud.activeExpansionStage.stage}/${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].stageCount}`
                     : `ẢI ${hud.campaignStage}/${STAGES_PER_MAP}`
+                  : hud.mode === 'rescue' && hud.activeRescueMission
+                  ? `GIẢI CỨU · ĐỢT ${hud.activeRescueMission.waveIndex}/${hud.activeRescueMission.totalWaves}`
                   : hud.mode === 'boss_rush'
                   ? `BOSS ${hud.wave}`
                   : `W${hud.wave} • KO ${hud.defeated}`}
@@ -819,6 +822,41 @@ export function CombatHudOverlay({
           </div>
         )}
         <div className="hud-alerts">
+          {hud.activeRescueMission && (
+            <div
+              className="map-debuff-hud-strip font-display"
+              role="status"
+              aria-label="Tiến độ thử thách Giải Cứu Huyền Thoại"
+              style={{
+                borderColor: hud.activeRescueMission.tier === 'SSS Max'
+                  ? 'rgba(245, 158, 11, 0.7)'
+                  : 'rgba(192, 132, 252, 0.7)',
+              }}
+            >
+              <span className="map-debuff-chip journey-goal">
+                {hud.activeRescueMission.targetHeroName} [{hud.activeRescueMission.tier}] · Đợt {hud.activeRescueMission.waveIndex + 1}/{hud.activeRescueMission.totalWaves}
+              </span>
+              <span className="map-debuff-chip">
+                {hud.activeRescueMission.elapsedSeconds.toFixed(0)}s
+                {hud.activeRescueMission.maxTimeSec > 0 ? ` / ${hud.activeRescueMission.maxTimeSec}s` : ''}
+              </span>
+              {hud.activeRescueMission.minMaxCombo > 0 && (
+                <span className="map-debuff-chip">
+                  Combo {hud.activeRescueMission.maxCombo}/{hud.activeRescueMission.minMaxCombo}
+                </span>
+              )}
+              {hud.activeRescueMission.minPerfectCount > 0 && (
+                <span className="map-debuff-chip">
+                  Perfect {hud.activeRescueMission.perfectCount}/{hud.activeRescueMission.minPerfectCount}
+                </span>
+              )}
+              {hud.activeRescueMission.minBossBreaks > 0 && (
+                <span className="map-debuff-chip">
+                  Break {hud.activeRescueMission.bossBreakCount}/{hud.activeRescueMission.minBossBreaks}
+                </span>
+              )}
+            </div>
+          )}
           {hud.campaignJourney && (
             <div className="map-debuff-hud-strip font-display" role="status" aria-label="Cửa khóa và checkpoint">
               <span className="map-debuff-chip journey-goal">

@@ -64,10 +64,10 @@ test('merged FULL_VI_DICT and FULL_EN_DICT have 100% key parity, non-empty value
 test('tx() is lossless identity in vi and removes 100% of Vietnamese diacritics in en across all game catalogs', () => {
   const sampleStrings = [];
 
-  assert.equal(CHARACTER_LIST.length, 30);
+  assert.equal(CHARACTER_LIST.length, 34);
   for (const hero of CHARACTER_LIST) collectDisplayStrings(hero, sampleStrings);
 
-  assert.equal(BESTIARY_LIST.length, 21);
+  assert.equal(BESTIARY_LIST.length, 26);
   for (const entry of BESTIARY_LIST) collectDisplayStrings(entry, sampleStrings);
 
   for (const boss of BOSS_PROFILES) collectDisplayStrings(boss, sampleStrings);

@@ -181,9 +181,9 @@ test('collectPvpLiveFxSnapshot serializes domain slows and hero FX without mutat
   assert.equal(petalCount, 20);
 });
 
-test('rig.ts modular dispatcher produces valid finite poses and skeletons across all 30 hero stances', () => {
+test('rig.ts modular dispatcher produces valid finite poses and skeletons across all 34 hero stances', () => {
   const playable = CHARACTER_LIST.filter((c) => c.playable);
-  assert.equal(playable.length, 30);
+  assert.equal(playable.length, 34);
   for (const hero of playable) {
     for (const state of ['idle', 'walk', 'attack1', 'hit', 'death']) {
       const pose = evaluateTargetPose(state, 0.25, 0.5, 1.2, 0, hero.id);
@@ -231,14 +231,14 @@ test('rig.ts modular dispatcher produces valid finite poses and skeletons across
   }
 });
 
-test('audio.ts modular hero SFX facade dispatches cleanly for all 30 heroes in headless Node', (t) => {
+test('audio.ts modular hero SFX facade dispatches cleanly for all 34 heroes in headless Node', (t) => {
   const prevMuted = sound.muted;
   sound.muted = true;
   t.after(() => {
     sound.muted = prevMuted;
   });
   const playable = CHARACTER_LIST.filter((c) => c.playable);
-  assert.equal(playable.length, 30);
+  assert.equal(playable.length, 34);
   assert.doesNotThrow(() => {
     for (const hero of playable) {
       sound.playHeroBasicAttack(hero.id, false, 1);

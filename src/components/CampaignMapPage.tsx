@@ -45,6 +45,10 @@ const EXPANSION_MAP_IMAGES: Record<ExpansionMapId, string> = {
   map6: map6FrostFortressBg,
   map7: map7AshValleyBg,
   map8: map8VoidSanctumBg,
+  map9: map7AshValleyBg,
+  map10: map6FrostFortressBg,
+  map11: map8VoidSanctumBg,
+  map12: map8VoidSanctumBg,
 };
 import {
   CAMPAIGN_MAP_ORDER,
@@ -72,6 +76,7 @@ interface CampaignMapPageProps {
   onStartArenaMode: (mode: Extract<GameMode, 'survival' | 'boss_rush'>, mapId: ArenaThemeId) => void;
   onSetDifficultyMode: (mode: DifficultyMode) => void;
   onOpenChronicle?: () => void;
+  onOpenCelestialGate?: () => void;
 }
 
 type MapPlayTab = 'campaign' | 'survival' | 'boss_rush';
@@ -102,6 +107,7 @@ export function CampaignMapPage({
   onStartArenaMode,
   onSetDifficultyMode,
   onOpenChronicle,
+  onOpenCelestialGate,
 }: CampaignMapPageProps) {
   const { t } = useI18n();
   const [selectedMapId, setSelectedMapId] = useState<ArenaThemeId>(() => {
@@ -145,7 +151,12 @@ export function CampaignMapPage({
     ? getExpansionClearedStage(hud.expansionProgress, activeExpansion.id, difficultyMode)
     : 0;
   const activeExpansionUnlocked = activeExpansion
-    ? isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, activeExpansion.id)
+    ? isExpansionMapUnlocked(
+        hud.campaignProgress,
+        hud.expansionProgress,
+        activeExpansion.id,
+        hud.celestialGate.gateOpened
+      )
     : false;
 
   const selectedArena: ArenaThemeMeta = useMemo(
@@ -393,15 +404,48 @@ export function CampaignMapPage({
 
             {EXPANSION_MAP_CONFIGS.map((exp) => {
               const selected = activeExpansion?.id === exp.id;
-              const unlocked = isExpansionMapUnlocked(hud.campaignProgress, hud.expansionProgress, exp.id);
+              const unlocked = isExpansionMapUnlocked(
+                hud.campaignProgress,
+                hud.expansionProgress,
+                exp.id,
+                hud.celestialGate.gateOpened
+              );
               const expCleared = getExpansionClearedStage(hud.expansionProgress, exp.id, difficultyMode);
               const completed = expCleared >= exp.stageCount;
               const reqLabel = getExpansionUnlockRequirementLabel(exp.id).replace('Stage', 'ải');
               const thumbImage = EXPANSION_MAP_IMAGES[exp.id];
+              const isGateDivider = exp.id === 'map9';
 
               return (
+                <div key={exp.id}>
+                  {isGateDivider && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCelestialGate?.()}
+                      className={`mb-2 w-full rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                        hud.celestialGate.gateOpened
+                          ? 'border-emerald-400/50 bg-emerald-500/12 hover:bg-emerald-500/20'
+                          : 'border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-fuchsia-500/15 to-amber-500/15 hover:brightness-115'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
+                          {hud.celestialGate.gateOpened
+                            ? '✦ CỔNG 8 ĐÁ THIÊN THỂ ĐÃ MỞ'
+                            : '◉ CỔNG CHẶN 8 ĐÁ THIÊN THỂ'}
+                        </span>
+                        <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-black text-white tabular-nums">
+                          {hud.celestialGate.socketedStones.length}/8
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] font-semibold text-slate-200/90">
+                        {hud.celestialGate.gateOpened
+                          ? 'Hồi III (Map 9–12) đã khai mở — Nhấn để xem vòng cổng'
+                          : `Đang sở hữu ${hud.celestialGate.ownedStones.length}/8 viên (15% ải Boss cuối HC Map 1–8) · Nhấn để lắp đá`}
+                      </div>
+                    </button>
+                  )}
                 <button
-                  key={exp.id}
                   aria-pressed={selected}
                   type="button"
                   className={`cmp-map-item ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`}
@@ -424,7 +468,9 @@ export function CampaignMapPage({
                       backgroundImage: `linear-gradient(135deg, rgba(6,8,18,0.2), rgba(6,8,18,0.75)), url(${thumbImage})`,
                     }}
                   >
-                    <span className="cmp-map-index font-display">0{exp.mapNumber}</span>
+                    <span className="cmp-map-index font-display">
+                      {exp.mapNumber < 10 ? `0${exp.mapNumber}` : exp.mapNumber}
+                    </span>
                     {!unlocked ? (
                       <span className="cmp-map-lock-icon" aria-label="Bản đồ đang khóa">
                         <Lock size={15} />
@@ -464,6 +510,7 @@ export function CampaignMapPage({
                     )}
                   </div>
                 </button>
+                </div>
               );
             })}
           </aside>
@@ -595,7 +642,11 @@ export function CampaignMapPage({
                   <div className="cmp-exp-stage-grid">
                     {Array.from({ length: activeExpansion.stageCount }, (_, i) => i + 1).map((stageNum) => {
                       const unlocked = isExpansionStageUnlocked(
-                        hud.campaignProgress, hud.expansionProgress, activeExpansion.id, stageNum,
+                        hud.campaignProgress,
+                        hud.expansionProgress,
+                        activeExpansion.id,
+                        stageNum,
+                        hud.celestialGate.gateOpened
                       );
                       const cleared = unlocked && activeExpansionCleared >= stageNum;
                       const active = selectedExpansionStage === stageNum;
@@ -660,7 +711,15 @@ export function CampaignMapPage({
                       <button
                         type="button"
                         className="cmp-launch-btn font-display"
-                        disabled={!isExpansionStageUnlocked(hud.campaignProgress, hud.expansionProgress, activeExpansion.id, selectedExpansionStage)}
+                        disabled={
+                          !isExpansionStageUnlocked(
+                            hud.campaignProgress,
+                            hud.expansionProgress,
+                            activeExpansion.id,
+                            selectedExpansionStage,
+                            hud.celestialGate.gateOpened
+                          )
+                        }
                         onClick={() => onStartCampaignStage(activeExpansion.id, selectedExpansionStage, parsedCustomSeed ?? undefined)}
                       >
                         <Play size={16} /> VÀO ẢI {selectedExpansionStage}
