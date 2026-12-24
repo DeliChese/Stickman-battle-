@@ -1,6 +1,5 @@
-# Stickman Battle — Cline Rules (Thin Bridge)
-- Follow canonical rules, mandatory 3-point pushback, and Adaptive 3-Lane workflow in `AGENTS.md`.
-- Check `docs/AI_CODE_INDEX.md` and `SYSTEM_MAP_FOR_AI.md` BEFORE reading large files (`src/game/engine.ts`, `src/App.tsx`).
-- Load `.agents/skills/<name>/SKILL.md` lazily (max 1-2 skills for Lane 2; 0 skills for Lane 1).
-- Prefer `npm run test:quiet` or `npm run test:fast -- <file>` over raw verbose TAP output.
-- After editing hero/enemy base stats, run `npm run docs:sync-tables` instead of hand-editing markdown tables.
+# Stickman Battle — Cline Bridge
+- Canonical rules, pushback, and 4-Scale workflow (Micro/Small/Medium/Large): `AGENTS.md`.
+- Jump directly via `docs/AI_CODE_INDEX.md` & `SYSTEM_MAP_FOR_AI.md`; never read full `src/game/engine.ts`.
+- Load `.agents/skills/<name>/SKILL.md` lazily (0 for Micro, ≤2 for Medium).
+- Use `npm run test:changed`, `test:quiet`, `verify:fast`, `docs:sync-tables`, and `check:docs`.

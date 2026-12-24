@@ -1,65 +1,38 @@
-# Bản đồ mã nguồn Stickman Battle
+# Stickman Battle — System Map for AI (v0.2.0)
 
-Tra dòng liên quan khi chưa biết điểm bắt đầu. [`AGENTS.md`](AGENTS.md) chứa quy ước làm việc theo mô hình công ty game, quy tắc phản biện và cổng đồng bộ tài liệu bắt buộc. Mã nguồn, dữ liệu và test cho biết game đang chạy thế nào; GDD và `docs/` ghi thiết kế và đặc tả đồng bộ với code.
+> Compact architectural router. Pair with [`docs/AI_CODE_INDEX.md`](docs/AI_CODE_INDEX.md) for hot line numbers and [`AGENTS.md`](AGENTS.md) for 4-Scale rules.
+> **Live Truth:** **30 heroes** · **21 Bestiary** · **8 maps / 135 stages** (`5×15` classic + Map 6–8, 20/map) · **3×10** Expedition · **68 gears / 15 runes / 4 Rainbow Cards** · Full `vi`/`en` i18n · `+20 Smart AI`.
 
-## Điểm vào theo công việc
+## 1. Domain Entry Points (Jump Directly Here)
 
-| Công việc | Tìm trước | Lần tiếp khi cần |
+| Domain | Primary Files |
+|---|---|
+| **App Shell & Modals** | `src/App.tsx`, `src/hooks/useGameEngineShell.ts`, `src/components/*` (`CombatHudOverlay`, `ArmoryOverlay`, `BestiaryOverlay`, `CampaignSelectModal`, `ExpeditionOverlay`, `PvpLocalModal`, `CoopLanModal`, `MailboxModal`, `AccountModal`, `AdminPanel`) |
+| **Localization (`vi`/`en`)** | `src/i18n/{i18n.ts, I18nProvider.tsx, catalogLocalizer.ts, types.ts}`, `src/i18n/locales/{vi.ts, en.ts, uiExtraVi.ts, uiExtraEn.ts}` |
+| **Engine Core (Thin)** | `src/game/engine.ts` (orchestrator only), `src/game/types.ts`, `src/game/classes.ts`, `src/game/features/enemiesAndBosses.ts` |
+| **Step Loop (4 Phases)** | `src/game/features/{stepTimeAndWorldPhase, stepHeroControllersPhase, stepTerrainAndVfxRenderPhase, stepPostSimAndPvpSyncPhase}.ts` |
+| **Combat & Physics** | `src/game/features/{combatHitExecutor, combatDefenseAndDirectDamage, combatFeel, fighterPhysicsRuntime, playerCommandDispatch, playerMovementAndAttackStart, styleAndFinisher, revivalRules}.ts` |
+| **Enemy AI (+20 Smart)** | `src/game/features/{enemySmartAi, enemyAiRuntime, enemyAiController, squadAiDirector, flyingEnemyAi, enemyTraits, pveBalance}.ts` |
+| **30 Hero Kits & Actions** | `src/data/heroes/*.json`, `src/data/meta.json`, `src/data/attacks/*.json`, `src/game/heroes/<id>.ts`, `src/game/heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}.ts` |
+| **Modes, Maps & Hazards** | `src/config/balanceRules.ts`, `src/game/features/{campaignMode, campaignJourney, expansionAndExpeditionRuntime, expeditionMode, eliteBattle, waveSpawner, stageTerrain, naturalHazards, voidTowerHazard}.ts` |
+| **Progression, Armory & Save** | `src/game/features/{heroTierSystem, heroProgression, heroCircuitGrid, gearCatalog, gearEngine, relicsAndSave, rewardSystem, soloParty, storyCatalog, storyProgress}.ts` |
+| **HUD, Telemetry & Minimap** | `src/game/features/{engineHudEmitter, hudDefaults, heroSkillHints, heroStatusPills, minimap, trainingTelemetry, matchSummary, frameTiming}.ts` |
+| **Render, Rig, VFX & Audio** | `src/game/{rig.ts, arena.ts, vfx.ts, audio.ts}`, `src/game/rig/*`, `src/game/render/*`, `src/game/audio/*`, `src/styles/01..09*.css` |
+| **PvP / Co-op / LAN Server** | `src/game/features/{localPvpSessionRuntime, localPvpHitAndVisuals, localPvpRewards, localPvpVfx, pvpHeroBridge, coopLanRuntime, duelAi, duelOpponentUpdater}.ts`, `server/{localPvpPlugin, coopLanPlugin, playerAccountsPlugin}.mjs` |
+
+## 2. Automation & Quality Tooling (`scripts/`)
+
+| Command | Script | Purpose |
 |---|---|---|
-| Chỉ số, màu, mô tả, thứ tự **27 tướng** | `src/data/heroes/` theo ID, `src/data/heroes/meta.json` | `src/data/dataRegistry.ts` → `src/game/classes.ts` |
-| Sát thương, tầm, timing của đòn | Tìm ID/state trong `src/data/attacks/` và `src/game/heroes/` | `src/game/attacks.ts` để kiểm tra phần ghép bảng và ghi đè |
-| Hành vi kỹ năng riêng | `src/game/heroes/<id>.ts` (`sonLam.ts`, `kenseiQ.ts`, `futugoBalance.ts`, `sharedSkills.ts`) | Nơi gọi controller trong `src/game/engine.ts` |
-| HUD, Minimap và nút kỹ năng | `heroHudRegistry.ts` (`HudMetaSliceCache` + 27 adapter lazy), `heroStatusPills.ts`, `heroSkillHints.ts`, `minimap.ts`, `matchSummary.ts`, `trainingTelemetry.ts` trong `src/game/features/` | `HudSnapshot` (`metaRevision`), `hudDefaults.ts`, `TrainingTelemetryCard.tsx`, `src/components/Minimap.tsx`, `NewHeroStatusPills.tsx`, `PostMatchSummaryChart.tsx` |
-| Helper thuần, Combat Resolver, Economy Service, Camera & Pipeline | `combatDamageResolver.ts`, `progressionEconomyService.ts`, `legacyHeroReset.ts`, `simulationPipeline.ts`, `cameraAndFlash.ts`, `engineCombatMath.ts`, `pvpFxSnapshot.ts` trong `src/game/features/` | `eslint.config.js` (`npm run lint`), `tests/architectureRefactor.test.mjs`, `tests/tokenOptimization.test.mjs`, `tests/engineExtractedModules.test.mjs` |
-| **21 Quái/Boss**, Traits và Bestiary | `src/data/enemies/`, `src/data/attacks/enemyAttacks.json` | `enemyAiController.ts`, `flyingEnemyAi.ts`, `enemiesAndBosses.ts`, `enemyTraits.ts`, `newEnemyMechanics.ts`, `spawnVortex.ts`, `bestiaryCatalog.ts` |
-| Spawn, Campaign (8 map / 135 ải: `5×15` + Map 6–8), Đột Kích (`3×10` Roguelite) | `campaignMode.ts` (`getCampaignStageCounts`, `getNextCampaignMapId`), `expeditionMode.ts`, `expeditionMutations.ts`, `waveSpawner.ts`, `src/config/balanceRules.ts` | `src/types/mapExpansion.ts`, `CampaignMapPage.tsx`, `ExpeditionOverlay.tsx`, `engine.startCampaignStage` (cả 8 map), `matchLifecycleRuntime.ts` |
-| Đội hình chơi đơn, preset 4 bộ, phím 1/2, quyền sở hữu chiêu | `soloParty.ts`, `partyPresets.ts`, `matchLifecycleRuntime.ts` | `PartyPresetOverlay.tsx`, `ArmoryOverlay.tsx`, `CombatHudOverlay.tsx`, `tests/soloParty.test.mjs` |
-| Ba cảnh Map 6–8 | `src/game/render/expansionBackdrop.ts`, `arenaParallax.ts` | `terrainGenerator.ts`, `expansionAndExpeditionRuntime.ts` |
-| Seed, chìa/cửa khóa, checkpoint Chiến Dịch chơi đơn Map 6–8 (trong lượt) | `campaignJourney.ts`, `campaignJourneyRuntime.ts` | `triggerZoneSpawner.ts`, `fighterPhysicsRuntime.ts`, `combatHitExecutor.ts`, `enemyTraits.ts`, `HudSnapshot.campaignJourney`, `tests/campaignJourney.test.mjs` |
-| Cân bằng PvE, Cổng vào màn, AI Phối hợp/Tinh Anh, Vật lý & Địa hình Map 1–8, Thiên tai | `pveBalance.ts`, `stageEntryPortal.ts`, `squadAiDirector.ts`, `mapPhysics.ts`, `arenaEnvironment.ts`, `naturalHazards.ts`, `voidTowerHazard.ts`, `voidFloatingRocks.ts`, `revivalRules.ts` | `stageTerrain.ts`, `terrainGenerator.ts`, `hazardManager.ts`, `arena.ts` |
-| Combat Feel, Style Rank, Hurtboxes, nhịp kiếm Ronin | `combatFeel.ts`, `rig/roninPoses.ts`, `combatResolve.ts`, `hurtboxes.ts`, `styleAndFinisher.ts` | `StyleRankHud.tsx`, `engine.ts` |
-| Trang bị (68), Ngọc (15), Cầu Vồng (4), Bán đồ Kho, Chuyên môn 4 nhánh 77 nút riêng từng tướng (24 + 5 điểm, 16 đích Bậc 4, 3 bộ, Cố Vấn 1K Xu), Gacha, Save | `progressionEconomyService.ts`, `gearCatalog.ts`, `gearExpansion.ts`, `gearEngine.ts`, `gearOnHitControl.ts`, `heroCircuitGrid.ts`, `heroCircuitAdvisor.ts`, `heroTierSystem.ts`, `heroProgression.ts`, `relicsAndSave.ts` | `rewardSystem.ts`, `ShopGachaOverlay.tsx`, `ArmoryOverlay.tsx`, `CircuitGridPanel.tsx`, `circuitGrid.css`, `RainbowGearCollection.tsx` |
-| Sảnh, chọn tướng, chọn chế độ và bản đồ, cửa hàng | `src/App.tsx`, `src/components/LobbyStageView.tsx`, `src/components/frontEnd.css`, `BattleMark.tsx`, `BattleHubOverlay.tsx`, `CampaignMapPage.tsx` | `ArmoryOverlay.tsx`, `ShopGachaOverlay.tsx`, `useHeroPortraits.ts`, `cameraAndFlash.ts`, `tests/lobbyPresentation.test.mjs` |
-| Xu Vàng (trình bày tiền tệ, số dư save/LAN vẫn là `souls`, tỷ lệ 1:1) | `src/components/GoldAmount.tsx`, `src/styles/01-base-and-lobby.css` | `relicsAndSave.ts`, `progressionEconomyService.ts`, `tests/campaignGold.test.mjs`, `tests/playerAccounts.test.mjs` |
-| Giao diện Desktop Web, CSS theo miền & Điều khiển | `src/styles/*.css` (nhập theo thứ tự từ `src/index.css`), `src/components/` | `docs/AI_CODE_INDEX.md`, `src/App.tsx`, `src/hooks/useGsapOverlayEntrance.ts` |
-| Rig, VFX, audio, Spine | `src/game/rig/` (`signaturePose.ts`), `src/game/render/` (`signatureHeroVisuals.ts`), `src/game/vfx.ts`, `src/game/audio.ts` | `rig.ts`, `fighterRenderer.ts`, `heroRenderOptions.ts`, `src/data/spineManifest.json`, `public/audio/README.md` |
-| Hiệu năng, Tài khoản LAN, Co-op LAN Combat & Router và PvP LAN | `frameTiming.ts`, `playerAccounts.ts`, `coopLanTypes.ts`, `coopLanClient.ts`, `coopCombatSync.ts`, `localPvpClient.ts`, `localPvpSync.ts`, `localPvpRewards.ts` | `CoopLanLobbyModal.tsx`, `pvpHeroBridge.ts`, `localPvpVfx.ts`, `server/pvpRelayPlugin.mjs`, `server/playerAccountsPlugin.mjs` |
-| Kiểm thử gọn, Đồng bộ bảng & Chỉ mục AI | `scripts/runTestsQuiet.mjs`, `scripts/syncDocTables.mjs`, `scripts/generateAiIndex.mjs`, `scripts/checkDocsSync.mjs` | `docs/AI_CODE_INDEX.md`, `tests/tokenOptimization.test.mjs`, `tests/docsSync.test.mjs` |
-| Cốt truyện kiệm lời, Biên Niên Sử & Elite Battle | `storyCatalog.ts`, `storyProgress.ts`, `eliteBattle.ts`, `eliteBattleRuntime.ts`, `audio/storyEliteSfx.ts` | `StoryDialogueOverlay.tsx`, `StoryChronicleModal.tsx`, `EliteBattleOverlay.tsx`, `tests/storyEliteAndI18n.test.mjs` |
-| Đa ngôn ngữ (`vi` / `en`) | `src/i18n/i18n.ts`, `src/i18n/I18nProvider.tsx`, `src/i18n/locales/vi.ts`, `src/i18n/locales/en.ts` | `LobbyStageView.tsx`, `LobbyDialogs.tsx`, `BattleHubOverlay.tsx` |
+| `npm run verify:fast` | `scripts/verifyGate.mjs fast` | Typecheck + changed tests + quiet build (Micro/Small/Medium gate) |
+| `npm run verify:full` | `scripts/verifyGate.mjs full` | Typecheck + lint + full quiet tests + quiet build (Large gate) |
+| `npm run docs:sync-tables` | `scripts/syncDocTables.mjs` | Auto-sync hero/Bestiary stat tables from runtime JSON |
+| `npm run ai:index` | `scripts/generateAiIndex.mjs` | Regenerate `docs/AI_CODE_INDEX.md` hot line coordinates |
+| `npm run check:docs` | `scripts/checkDocsSync.mjs` | Verify 100+ live runtime-vs-docs invariants & skill index |
+| `npm run bench:workflow` | `scripts/benchmarkWorkflow.mjs` | Benchmark v0.1.0 vs v0.2.0 docs tokens, i18n, AI & CLI efficiency |
 
-## Tài liệu theo chủ đề
+## 3. Creative & Reference Docs (Vietnamese Preserved)
 
-- Quy ước Studio, phản biện & Definition of Done → [`AGENTS.md`](AGENTS.md) · [`SKILL.md`](SKILL.md)
-- Thiết kế tổng thể, bộ kỹ năng, luật chơi → [`GAME_DESIGN_DOC.md`](GAME_DESIGN_DOC.md)
-- Bảng đầy đủ 27 tướng, Lv.1→Lv.5, Gacha & 68 Đồ / 15 Ngọc / 4 Cầu Vồng → [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md)
-- Chỉ số 27 tướng & cơ chế riêng → [`docs/HERO_ROSTER_REFERENCE.md`](docs/HERO_ROSTER_REFERENCE.md)
-- 21 Quái/Boss, Bestiary & 12 Traits → [`docs/ENEMY_AND_BOSS_CODEX.md`](docs/ENEMY_AND_BOSS_CODEX.md)
-- Kiến trúc, combat, địa hình, tiến trình, LAN & save → [`docs/GAME_ARCHITECTURE_SPEC.md`](docs/GAME_ARCHITECTURE_SPEC.md)
-- Thế giới quan, phe phái, tiểu sử → [`docs/LORE_AND_WORLD.md`](docs/LORE_AND_WORLD.md)
-- Định hướng đồ họa → [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md)
-- Lịch sử delta cân bằng 2026-12 → [`docs/BALANCE_UPDATE_2026-12.md`](docs/BALANCE_UPDATE_2026-12.md)
-
-### Kế hoạch chưa triển khai
-
-- Hành trình truy tìm bảo vật, giải cứu, đồng hành và kết giao → [`docs/ADVENTURE_AND_ALLIANCE_PLAN.md`](docs/ADVENTURE_AND_ALLIANCE_PLAN.md). Đây là kế hoạch thiết kế và nghiệm thu; không mô tả tính năng đang chạy.
-
-## Tìm theo từ khóa
-
-```powershell
-rg -n -i -m 5 'takiiro' src/data/heroes src/game/heroes
-rg -n -m 5 'virtualSkillR' src/App.tsx src/components src/game/engine.ts
-rg -n -C 3 -m 2 'attackSpeedMult' src/game/engine.ts
-rg -n '^#{2,4} .*KENSEI' GAME_DESIGN_DOC.md
-```
-
-## Lệnh kiểm chứng & tiết kiệm token
-
-```bash
-npm run test:fast -- tests/takiiro.test.mjs  # Làn 1: chạy nhanh đúng bài test liên quan (log < 0.5 KB)
-npm run test:quiet                           # Làn 2/3: chạy toàn bộ unit test với log gọn 1 dòng khi xanh
-npm run docs:sync-tables                     # Tự động đồng bộ bảng chỉ số Tướng & Quái từ runtime
-npm run ai:index                             # Làm mới tọa độ vùng mã nóng (docs/AI_CODE_INDEX.md)
-npm run check:docs                           # Phát hiện lệch giữa code runtime và toàn bộ tài liệu
-npm run build                                # Kiểm tra TypeScript (tsc -b) và đóng gói Vite
-```
+- **Design & Lore (Vietnamese):** `GAME_DESIGN_DOC.md`, `docs/LORE_AND_WORLD.md`, `docs/ART_DIRECTION.md`
+- **Auto-Synced Reference Tables:** `docs/HERO_ROSTER_REFERENCE.md`, `HERO_AND_GEAR_FULL_REFERENCE.md`, `docs/ENEMY_AND_BOSS_CODEX.md`, `docs/GAME_ARCHITECTURE_SPEC.md`
+- **Workflow Evaluation Report:** `docs/WORKFLOW_BENCHMARK_V0_2.md`

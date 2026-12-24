@@ -1,5 +1,5 @@
-# Stickman Battle — Gemini CLI Bridge
-- Canonical rules, invariants, and flexible 3-Lane workflow: read `AGENTS.md`.
-- Fast codebase navigation & hot-file line index: `SYSTEM_MAP_FOR_AI.md` and `docs/AI_CODE_INDEX.md`.
-- Load `.agents/skills/<name>/SKILL.md` on demand per `SKILL.md` (skip for Lane 1 local fixes).
-- Token-saving CLI gates: `npm run verify:fast`, `npm run verify:full`, `npm run test:changed`, `npm run test:fast -- <file>`, `npm run test:quiet`, `npm run typecheck:quiet`, `npm run lint:quiet`, `npm run build:quiet`, `npm run docs:sync-tables`, `npm run check:docs`, `npm run ai:index`.
+# Stickman Battle — Gemini Bridge
+- Canonical rules, 4-Scale workflow (Micro/Small/Medium/Large), pushback, and invariants: `AGENTS.md`.
+- Jump to exact files/lines before reading large modules: `docs/AI_CODE_INDEX.md` and `SYSTEM_MAP_FOR_AI.md`.
+- Load `.agents/skills/<name>/SKILL.md` lazily via `SKILL.md` (0 skills for Micro, ≤2 for Medium).
+- Low-token gates: `npm run verify:fast`, `verify:full`, `test:changed`, `test:quiet`, `build:quiet`, `docs:sync-tables`, `check:docs`, `ai:index`, `bench:workflow`.

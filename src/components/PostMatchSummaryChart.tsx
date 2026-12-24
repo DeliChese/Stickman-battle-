@@ -16,13 +16,15 @@ import {
   type MatchSummarySnapshot,
   type SkillDamageBreakdownItem,
 } from '../game/features/matchSummary';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface PostMatchSummaryChartProps {
   summary?: MatchSummarySnapshot | null;
   heroName?: string;
 }
 
-const fmt = (val: number): string => Math.round(val).toLocaleString('vi-VN');
+const fmt = (val: number, locale: 'vi' | 'en' = 'vi'): string =>
+  Math.round(val).toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN');
 
 const fmtCompact = (val: number): string => {
   if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
@@ -37,29 +39,31 @@ interface SkillTooltipProps {
 }
 
 const SkillDpsTooltip: React.FC<SkillTooltipProps> = ({ active, payload }) => {
+  const { locale, tx } = useI18n();
   if (!active || !payload?.length || !payload[0]?.payload) return null;
   const item = payload[0].payload;
+  const isEn = locale === 'en';
   return (
     <div className="pm-tooltip">
       <div className="pm-tooltip-title">
         <span className="pm-swatch" style={{ background: item.color }} />
-        <span>{item.label}</span>
+        <span>{tx(item.label)}</span>
       </div>
       <div className="pm-tooltip-row">
-        <span>DPS kỹ năng</span>
-        <strong>{fmt(item.dps)}/s</strong>
+        <span>{isEn ? 'Skill DPS' : 'DPS kỹ năng'}</span>
+        <strong>{fmt(item.dps, locale)}/s</strong>
       </div>
       <div className="pm-tooltip-row">
-        <span>Tổng sát thương</span>
-        <strong>{fmt(item.damage)}</strong>
+        <span>{isEn ? 'Total Damage' : 'Tổng sát thương'}</span>
+        <strong>{fmt(item.damage, locale)}</strong>
       </div>
       <div className="pm-tooltip-row">
-        <span>Tỉ trọng</span>
+        <span>{isEn ? 'Share' : 'Tỉ trọng'}</span>
         <strong>{item.sharePct.toFixed(1)}%</strong>
       </div>
       <div className="pm-tooltip-row">
-        <span>Số lần trúng</span>
-        <strong>{fmt(item.hits)}</strong>
+        <span>{isEn ? 'Hits' : 'Số lần trúng'}</span>
+        <strong>{fmt(item.hits, locale)}</strong>
       </div>
     </div>
   );
@@ -77,17 +81,19 @@ interface TimelineTooltipProps {
 }
 
 const TimelineTooltip: React.FC<TimelineTooltipProps> = ({ active, label, payload }) => {
+  const { locale, tx } = useI18n();
   if (!active || !payload?.length) return null;
+  const isEn = locale === 'en';
   return (
     <div className="pm-tooltip">
-      <div className="pm-tooltip-title">Mốc thời gian {label}</div>
+      <div className="pm-tooltip-title">{isEn ? `Timestamp ${label}` : `Mốc thời gian ${label}`}</div>
       {payload.map((entry) => (
         <div key={String(entry.dataKey)} className="pm-tooltip-row">
           <span className="pm-tooltip-key">
             <span className="pm-swatch" style={{ background: entry.color ?? '#94a3b8' }} />
-            {entry.name}
+            {tx(String(entry.name ?? ''))}
           </span>
-          <strong>{fmt(Number(entry.value ?? 0))}</strong>
+          <strong>{fmt(Number(entry.value ?? 0), locale)}</strong>
         </div>
       ))}
     </div>
@@ -98,63 +104,86 @@ export const PostMatchSummaryChart: React.FC<PostMatchSummaryChartProps> = ({
   summary,
   heroName,
 }) => {
+  const { locale, tx } = useI18n();
   if (!summary) return null;
 
+  const isEn = locale === 'en';
   const hasData = summary.totalDamageDealt > 0 || summary.healingReceived > 0;
   const activeSkills = summary.skillBreakdown.filter((item) => item.damage > 0);
-  const chartSkills = activeSkills.length > 0 ? activeSkills : summary.skillBreakdown.slice(0, 3);
+  const chartSkills = (activeSkills.length > 0 ? activeSkills : summary.skillBreakdown.slice(0, 3)).map((item) => ({
+    ...item,
+    label: tx(item.label),
+  }));
   const topSkill = activeSkills[0] ?? null;
 
   return (
     <section
       className="pm-summary"
-      aria-label="Thống kê sát thương, DPS theo kỹ năng và hồi phục sau trận"
+      aria-label={
+        isEn
+          ? 'Post-match damage, skill DPS, and healing statistics'
+          : 'Thống kê sát thương, DPS theo kỹ năng và hồi phục sau trận'
+      }
     >
       <div className="pm-summary-head">
         <div>
           <h3 className="pm-summary-title font-display">
-            THỐNG KÊ CHIẾN ĐẤU
+            {isEn ? 'COMBAT STATISTICS' : 'THỐNG KÊ CHIẾN ĐẤU'}
             {summary.partyDamage ? (
               <span className="pm-summary-hero">
-                {summary.partyDamage.map(member => ` · ${member.name} ${fmt(member.damage)}`)}
+                {summary.partyDamage.map((member) => ` · ${member.name} ${fmt(member.damage, locale)}`)}
               </span>
-            ) : heroName ? <span className="pm-summary-hero"> · {heroName.toUpperCase()}</span> : null}
+            ) : heroName ? (
+              <span className="pm-summary-hero"> · {heroName.toUpperCase()}</span>
+            ) : null}
           </h3>
         </div>
         <div className="pm-summary-meta">
-          {topSkill ? `Nguồn chính: ${topSkill.label} (${topSkill.sharePct.toFixed(0)}%)` : 'Chưa phát sinh sát thương'}
+          {topSkill
+            ? isEn
+              ? `Top source: ${tx(topSkill.label)} (${topSkill.sharePct.toFixed(0)}%)`
+              : `Nguồn chính: ${topSkill.label} (${topSkill.sharePct.toFixed(0)}%)`
+            : isEn
+            ? 'No damage recorded'
+            : 'Chưa phát sinh sát thương'}
         </div>
       </div>
 
       <div className="pm-kpi-strip">
         <div className="pm-kpi">
-          <span className="pm-kpi-label">Tổng sát thương</span>
-          <strong className="pm-kpi-value pm-kpi-amber">{fmt(summary.totalDamageDealt)}</strong>
+          <span className="pm-kpi-label">{isEn ? 'Total Damage' : 'Tổng sát thương'}</span>
+          <strong className="pm-kpi-value pm-kpi-amber">{fmt(summary.totalDamageDealt, locale)}</strong>
         </div>
         <div className="pm-kpi">
-          <span className="pm-kpi-label">DPS trung bình</span>
-          <strong className="pm-kpi-value pm-kpi-sky">{fmt(summary.overallDps)}/s</strong>
+          <span className="pm-kpi-label">{isEn ? 'Average DPS' : 'DPS trung bình'}</span>
+          <strong className="pm-kpi-value pm-kpi-sky">{fmt(summary.overallDps, locale)}/s</strong>
         </div>
         <div className="pm-kpi">
-          <span className="pm-kpi-label">Hồi phục nhận</span>
-          <strong className="pm-kpi-value pm-kpi-emerald">{fmt(summary.healingReceived)}</strong>
+          <span className="pm-kpi-label">{isEn ? 'Healing Received' : 'Hồi phục nhận'}</span>
+          <strong className="pm-kpi-value pm-kpi-emerald">{fmt(summary.healingReceived, locale)}</strong>
         </div>
         <div className="pm-kpi">
-          <span className="pm-kpi-label">Thời lượng</span>
+          <span className="pm-kpi-label">{isEn ? 'Duration' : 'Thời lượng'}</span>
           <strong className="pm-kpi-value">{formatMatchDuration(summary.durationSec)}</strong>
         </div>
       </div>
 
       {!hasData ? (
         <div className="pm-empty">
-          Trận đấu kết thúc trước khi ghi nhận sát thương hoặc hồi phục.
+          {isEn
+            ? 'The match ended before any damage or healing was recorded.'
+            : 'Trận đấu kết thúc trước khi ghi nhận sát thương hoặc hồi phục.'}
         </div>
       ) : (
         <div className="pm-charts-grid">
           <div className="pm-chart-panel">
             <div className="pm-chart-head">
-              <span className="pm-chart-title">DPS theo kỹ năng</span>
-              <span className="pm-chart-sub">Đỉnh 1 đòn: {fmt(summary.peakBurstDamage)}</span>
+              <span className="pm-chart-title">{isEn ? 'DPS by Skill' : 'DPS theo kỹ năng'}</span>
+              <span className="pm-chart-sub">
+                {isEn
+                  ? `Peak single hit: ${fmt(summary.peakBurstDamage, locale)}`
+                  : `Đỉnh 1 đòn: ${fmt(summary.peakBurstDamage, locale)}`}
+              </span>
             </div>
             <div className="pm-chart-box">
               <ResponsiveContainer width="100%" height={156}>
@@ -200,7 +229,7 @@ export const PostMatchSummaryChart: React.FC<PostMatchSummaryChartProps> = ({
                   <span className="pm-swatch" style={{ background: entry.color }} />
                   <span className="pm-legend-label">{entry.label}</span>
                   <span className="pm-legend-val">
-                    {fmt(entry.dps)}/s · {entry.sharePct.toFixed(0)}%
+                    {fmt(entry.dps, locale)}/s · {entry.sharePct.toFixed(0)}%
                   </span>
                 </div>
               ))}
@@ -209,8 +238,10 @@ export const PostMatchSummaryChart: React.FC<PostMatchSummaryChartProps> = ({
 
           <div className="pm-chart-panel pm-chart-panel--divider">
             <div className="pm-chart-head">
-              <span className="pm-chart-title">Diễn biến sát thương & hồi phục</span>
-              <span className="pm-chart-sub">Tích lũy theo thời gian</span>
+              <span className="pm-chart-title">
+                {isEn ? 'Damage & Healing Timeline' : 'Diễn biến sát thương & hồi phục'}
+              </span>
+              <span className="pm-chart-sub">{isEn ? 'Cumulative over time' : 'Tích lũy theo thời gian'}</span>
             </div>
             <div className="pm-chart-box">
               <ResponsiveContainer width="100%" height={156}>
@@ -249,7 +280,7 @@ export const PostMatchSummaryChart: React.FC<PostMatchSummaryChartProps> = ({
                   <Area
                     type="monotone"
                     dataKey="damageTotal"
-                    name="Tổng sát thương"
+                    name={isEn ? 'Total Damage' : 'Tổng sát thương'}
                     stroke="#f59e0b"
                     strokeWidth={2}
                     fill="url(#pmDamageGrad)"
@@ -258,7 +289,7 @@ export const PostMatchSummaryChart: React.FC<PostMatchSummaryChartProps> = ({
                   <Area
                     type="monotone"
                     dataKey="healingTotal"
-                    name="Hồi phục nhận"
+                    name={isEn ? 'Healing Received' : 'Hồi phục nhận'}
                     stroke="#34d399"
                     strokeWidth={2}
                     fill="url(#pmHealGrad)"
@@ -270,19 +301,19 @@ export const PostMatchSummaryChart: React.FC<PostMatchSummaryChartProps> = ({
             <div className="pm-area-legend">
               <span className="pm-legend-item">
                 <span className="pm-swatch" style={{ background: '#f59e0b' }} />
-                <span className="pm-legend-label">Sát thương gây ra</span>
-                <span className="pm-legend-val">{fmt(summary.totalDamageDealt)}</span>
+                <span className="pm-legend-label">{isEn ? 'Damage Dealt' : 'Sát thương gây ra'}</span>
+                <span className="pm-legend-val">{fmt(summary.totalDamageDealt, locale)}</span>
               </span>
               <span className="pm-legend-item">
                 <span className="pm-swatch" style={{ background: '#34d399' }} />
-                <span className="pm-legend-label">Hồi phục nhận</span>
-                <span className="pm-legend-val">{fmt(summary.healingReceived)}</span>
+                <span className="pm-legend-label">{isEn ? 'Healing Received' : 'Hồi phục nhận'}</span>
+                <span className="pm-legend-val">{fmt(summary.healingReceived, locale)}</span>
               </span>
               {summary.damageTaken > 0 ? (
                 <span className="pm-legend-item">
                   <span className="pm-swatch" style={{ background: '#94a3b8' }} />
-                  <span className="pm-legend-label">Sát thương chịu</span>
-                  <span className="pm-legend-val">{fmt(summary.damageTaken)}</span>
+                  <span className="pm-legend-label">{isEn ? 'Damage Taken' : 'Sát thương chịu'}</span>
+                  <span className="pm-legend-val">{fmt(summary.damageTaken, locale)}</span>
                 </span>
               ) : null}
             </div>

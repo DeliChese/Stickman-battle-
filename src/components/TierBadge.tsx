@@ -1,5 +1,6 @@
 import { HERO_TIER_META } from '../game/features/heroTierSystem';
 import { HeroTier } from '../game/types';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface TierBadgeProps {
   tier: HeroTier;
@@ -12,6 +13,7 @@ export function TierBadge({
   size = 'sm',
   className = '',
 }: TierBadgeProps) {
+  const { tr } = useI18n();
   const meta = HERO_TIER_META[tier];
   const isTop = tier === 'SS' || tier === 'S+';
 
@@ -25,7 +27,7 @@ export function TierBadge({
         borderColor: meta.borderColor,
         boxShadow: isTop ? `0 0 14px ${meta.glow}` : `0 0 8px ${meta.glow}`,
       }}
-      title={`Hạng ${meta.tier}`}
+      title={tr(`Hạng ${meta.tier}`, `Rank ${meta.tier}`)}
     >
       <span className="tier-badge-code">{meta.tier}</span>
     </span>

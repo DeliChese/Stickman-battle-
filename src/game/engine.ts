@@ -96,6 +96,7 @@ import {
   CHARACTER_DEFINITIONS,
   CHARACTER_LIST,
 } from './classes';
+import { tx } from '../i18n/i18n';
 import { EMPTY_LOADOUT, STARTER_SOULS, createStarterInventory } from './features/gearCatalog';
 import { ComputedPlayerStats, DEFAULT_GACHA_PITY, computeHeroStatsWithLoadout, generateShopRotation, sanitizeLoadoutForInventory } from './features/gearEngine';
 import {
@@ -2673,7 +2674,7 @@ export class StickmanGameEngine {
   /** @internal */ spawnModeWave(waveNum: number) : void { spawnRt_spawnModeWave(this, waveNum); }
 
   /** @internal */ pushEvent(type: NonNullable<HudSnapshot['lastEvent']>['type'], label: string): void {
-    this.lastEvent = { id: ++this.eventSeq, type, label };
+    this.lastEvent = { id: ++this.eventSeq, type, label: tx(label) };
     this.emitHud(true);
   }
 

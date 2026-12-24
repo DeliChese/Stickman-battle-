@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { t } from '../i18n/i18n';
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -43,10 +44,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
           }}
         >
           <h1 style={{ fontSize: 22, marginBottom: 10, color: '#fde68a' }}>
-            Không thể hiển thị trò chơi
+            {t('error.boundaryTitle')}
           </h1>
           <p style={{ fontSize: 14, lineHeight: 1.5, color: '#cbd5e1', marginBottom: 14 }}>
-            Đã xảy ra lỗi khi khởi chạy giao diện. Hãy tải lại trang để thử lại.
+            {t('error.boundaryDesc')}
           </p>
           <p
             style={{
@@ -76,7 +77,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
               cursor: 'pointer',
             }}
           >
-            Tải lại trang
+            {t('error.reload')}
           </button>
         </section>
       </main>

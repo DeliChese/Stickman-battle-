@@ -3,6 +3,7 @@ import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { FighterPalette, SkeletonJoints, Vec2 } from './types';
 import { RIG_DIMS } from './rig';
 import { publicUrl } from '../utils/publicUrl';
+import { tx } from '../i18n/i18n';
 
 let impactFlare: Promise<Texture | null> | undefined;
 let loadedFlare: Texture | null = null;
@@ -1579,7 +1580,7 @@ export class VfxManager {
 
   public spawnFloatingText(x: number, y: number, label: string, color = 0xffedd5, size = 22): void {
     const text = new Text({
-      text: label,
+      text: tx(label),
       style: {
         fontFamily: '"Chakra Petch", sans-serif',
         fontSize: size,

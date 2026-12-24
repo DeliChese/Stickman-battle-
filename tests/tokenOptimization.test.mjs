@@ -16,16 +16,16 @@ import {
 
 const ROOT = process.cwd();
 
-test('AGENTS.md stays lean (<3.5 KB) while preserving 3-Lane workflow, pushback policy, and core invariants', () => {
+test('AGENTS.md stays ultra-lean (<=2.8 KB) while preserving 4-Scale workflow, pushback policy, and core invariants', () => {
   const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
   const bytes = Buffer.byteLength(agents, 'utf8');
-  assert.ok(bytes <= 3500, `AGENTS.md grew too large (${bytes} bytes > 3500 bytes budget)`);
-  for (const token of ['Làn 1', 'Làn 2', 'Làn 3', '30 tướng', '21', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
+  assert.ok(bytes <= 2800, `AGENTS.md grew too large (${bytes} bytes > 2800 bytes v0.2.0 budget)`);
+  for (const token of ['Micro', 'Small', 'Medium', 'Large', '30 heroes', '21', '5×15', '3×10', '7s', 'stickman_battle_save_v1']) {
     assert.ok(agents.includes(token), `AGENTS.md must retain "${token}"`);
   }
 });
 
-test('Multi-IDE thin bridges and AI ignore files exist, stay compact, and point to AGENTS.md', () => {
+test('Multi-IDE thin bridges and AI ignore files exist, stay ultra-compact (<=600 B), and point to AGENTS.md', () => {
   const bridges = [
     '.github/copilot-instructions.md',
     '.clinerules',
@@ -37,7 +37,7 @@ test('Multi-IDE thin bridges and AI ignore files exist, stay compact, and point 
     assert.ok(fs.existsSync(full), `Missing IDE bridge: ${rel}`);
     const content = fs.readFileSync(full, 'utf8');
     const bytes = Buffer.byteLength(content, 'utf8');
-    assert.ok(bytes <= 1200, `IDE bridge ${rel} should stay thin (${bytes} bytes > 1200)`);
+    assert.ok(bytes <= 600, `IDE bridge ${rel} should stay thin (${bytes} bytes > 600)`);
     assert.ok(content.includes('AGENTS.md'), `IDE bridge ${rel} must reference AGENTS.md`);
   }
 
@@ -75,17 +75,17 @@ test('syncDocTables dry-run reports zero drift against live runtime hero & besti
   );
 });
 
-test('docs/AI_CODE_INDEX.md stays compact (<4 KB) and matches live index generator', () => {
+test('docs/AI_CODE_INDEX.md stays compact (<=3.5 KB) and matches live index generator', () => {
   const indexPath = path.join(ROOT, 'docs/AI_CODE_INDEX.md');
   assert.ok(fs.existsSync(indexPath), 'docs/AI_CODE_INDEX.md must exist');
   const onDisk = fs.readFileSync(indexPath, 'utf8');
   const fresh = buildAiCodeIndex(ROOT);
-  assert.ok(Buffer.byteLength(onDisk, 'utf8') <= 4096, 'docs/AI_CODE_INDEX.md should stay under 4 KB');
-  assert.ok(onDisk.includes('Nhảy thẳng theo miền'), 'docs/AI_CODE_INDEX.md should include direct module jump map');
+  assert.ok(Buffer.byteLength(onDisk, 'utf8') <= 3584, 'docs/AI_CODE_INDEX.md should stay under 3.5 KB');
+  assert.ok(onDisk.includes('Direct Domain Jump Map'), 'docs/AI_CODE_INDEX.md should include direct module jump map');
   assert.equal(onDisk.replace(/\r\n/g, '\n'), fresh.replace(/\r\n/g, '\n'), 'docs/AI_CODE_INDEX.md is stale; run npm run ai:index');
 });
 
-test('package.json exposes quiet build, lint, typecheck, changed-test, and verify gates with incremental caches', () => {
+test('package.json exposes quiet build, lint, typecheck, changed-test, verify, and workflow benchmark gates', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['build:quiet'], 'node scripts/runQuietCommand.mjs build');
   assert.equal(pkg.scripts['lint:quiet'], 'node scripts/runQuietCommand.mjs lint');
@@ -93,10 +93,12 @@ test('package.json exposes quiet build, lint, typecheck, changed-test, and verif
   assert.equal(pkg.scripts['test:changed'], 'node --import ./tests/registerTypeScript.mjs scripts/runTestsQuiet.mjs --changed');
   assert.equal(pkg.scripts['verify:fast'], 'node scripts/verifyGate.mjs fast');
   assert.equal(pkg.scripts['verify:full'], 'node scripts/verifyGate.mjs full');
+  assert.equal(pkg.scripts['bench:workflow'], 'node --import ./tests/registerTypeScript.mjs scripts/benchmarkWorkflow.mjs');
   assert.ok(pkg.scripts.lint.includes('--cache'), 'lint script should enable ESLint caching');
   assert.ok(fs.existsSync(path.join(ROOT, 'scripts/runQuietCommand.mjs')));
   assert.ok(fs.existsSync(path.join(ROOT, 'scripts/affectedTests.mjs')));
   assert.ok(fs.existsSync(path.join(ROOT, 'scripts/verifyGate.mjs')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/benchmarkWorkflow.mjs')));
 
   const tsconfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8'));
   assert.equal(tsconfig.compilerOptions.incremental, true);

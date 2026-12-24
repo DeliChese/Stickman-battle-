@@ -1,7 +1,7 @@
 {
   "name": "stickman-battle",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 47200",
@@ -25,6 +25,7 @@
     "verify:full": "node scripts/verifyGate.mjs full",
     "profile:bench": "node --import ./tests/registerTypeScript.mjs scripts/perfTokenProfiler.mjs",
     "profile:render": "node --import ./tests/registerTypeScript.mjs scripts/perfTokenProfiler.mjs --render-only",
+    "bench:workflow": "node --import ./tests/registerTypeScript.mjs scripts/benchmarkWorkflow.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 47200"
   },
   "dependencies": {

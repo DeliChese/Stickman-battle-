@@ -15,7 +15,7 @@ function extractEngineRegions(engineContent) {
     { re: /^\s*(?:private|\/\*\* @internal \*\/)\s+resetRun\(/, label: 'resetRun (match lifecycle reset)' },
     { re: /^\s*(?:private|\/\*\* @internal \*\/)\s+step\(/, label: 'step() fixed-timestep simulation loop' },
     { re: /^\s*(?:private|\/\*\* @internal \*\/)\s+applyHit\(/, label: 'applyHit() combat damage pipeline' },
-    { re: /^\s*(?:private|\/\*\* @internal \*\/)\s+emitHud\(/, label: 'emitHud() lazy 27-hero HUD snapshot' },
+    { re: /^\s*(?:private|\/\*\* @internal \*\/)\s+emitHud\(/, label: 'emitHud() lazy 30-hero HUD snapshot' },
   ];
 
   for (let i = 0; i < lines.length; i += 1) {
@@ -78,15 +78,14 @@ function listLargestSrcFiles(rootDir, topN = 8) {
 }
 
 const DIRECT_MODULE_MAP = [
-  { domain: 'HUD & Training', paths: 'engineHudEmitter, hudDefaults, trainingTelemetry, CombatHudOverlay, TrainingTelemetryCard' },
+  { domain: 'HUD & Training', paths: 'engineHudEmitter, hudDefaults, heroSkillHints, trainingTelemetry, CombatHudOverlay' },
+  { domain: 'i18n (vi/en)', paths: 'src/i18n/{i18n, I18nProvider, catalogLocalizer}, locales/{vi, en, uiExtra*}' },
   { domain: 'Shell & Armory', paths: 'useGameEngineShell, ArmoryOverlay, components/armory/*' },
-  { domain: 'Step Loop (4 pha)', paths: 'stepTimeAndWorldPhase, stepHeroControllersPhase, stepTerrainAndVfxRenderPhase, stepPostSimAndPvpSyncPhase' },
-  { domain: 'Combat & AI Quái', paths: 'combatHitExecutor, combatDefenseAndDirectDamage, enemyAiRuntime' },
-  { domain: 'PvP / Co-op / Duel', paths: 'localPvpSessionRuntime, localPvpHitAndVisuals, coopLanRuntime, duelAi, duelOpponentUpdater' },
-  { domain: 'Vòng đời & Map', paths: 'matchLifecycleRuntime, fighterSpawner, expansionAndExpeditionRuntime' },
-  { domain: 'Input / Physics / Frame', paths: 'playerCommandDispatch, playerMovementAndAttackStart, fighterPhysicsRuntime, fighterFrameRenderer' },
-  { domain: 'Chiêu tướng', paths: 'heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}' },
-  { domain: 'Audio & Rig', paths: 'src/game/audio.ts + audio/*, src/game/rig.ts + rig/*' },
+  { domain: 'Step Loop (4p)', paths: 'stepTimeAndWorldPhase, stepHeroControllersPhase, stepTerrainAndVfxRenderPhase, stepPostSimAndPvpSyncPhase' },
+  { domain: 'Combat & AI', paths: 'combatHitExecutor, combatDefenseAndDirectDamage, enemySmartAi, enemyAiRuntime, enemyAiController, squadAiDirector' },
+  { domain: 'PvP / Co-op', paths: 'localPvpSessionRuntime, localPvpHitAndVisuals, coopLanRuntime, duelAi' },
+  { domain: 'Modes & Input', paths: 'matchLifecycleRuntime, fighterSpawner, expansionAndExpeditionRuntime, playerCommandDispatch, fighterPhysicsRuntime' },
+  { domain: 'Heroes & Render', paths: 'heroes/actions/*, src/game/{audio.ts, rig.ts, vfx.ts}' },
 ];
 
 export function buildAiCodeIndex(rootDir = DEFAULT_ROOT) {
@@ -94,45 +93,30 @@ export function buildAiCodeIndex(rootDir = DEFAULT_ROOT) {
   const engineContent = fs.readFileSync(enginePath, 'utf8');
   const { totalLines, markers } = extractEngineRegions(engineContent);
   const styleModules = listStyleModules(rootDir);
-  const largestFiles = listLargestSrcFiles(rootDir, 6);
+  const largestFiles = listLargestSrcFiles(rootDir, 5);
 
   const out = [
-    '# AI Code Index — Tọa Độ Nhanh Vùng Mã Nóng',
+    '# AI Code Index (v0.2.0)',
     '',
-    '> Tự sinh bởi `npm run ai:index`. Nhảy thẳng vào file đích (mục 1) hoặc đúng dòng (mục 2).',
+    '> Auto-generated (`npm run ai:index`). Jump to §1 domain files or §2 `engine.ts` lines.',
     '',
-    '## 1. Nhảy thẳng theo miền (bỏ qua `engine.ts`)',
-    '',
-    '| Miền | Tệp đích (`src/game/features/*` trừ khi ghi rõ) |',
-    '| :--- | :--- |',
+    '## 1. Direct Domain Jump Map',
+    '| Domain | Target (`src/game/features/*` unless prefixed) |',
+    '|---|---|',
     ...DIRECT_MODULE_MAP.map((row) => `| ${row.domain} | \`${row.paths}\` |`),
     '',
-    `## 2. \`src/game/engine.ts\` (${totalLines} dòng — đọc theo khoảng dòng)`,
-    '',
-    '| Dòng | Vùng / Hàm mốc |',
-    '| ---: | :--- |',
-    ...markers.map((m) => `| L${m.line} | ${m.label} |`),
+    `## 2. \`src/game/engine.ts\` (${totalLines}L — read ranges only)`,
+    markers.map((m) => `L${m.line} ${m.label}`).join(' · '),
     '',
   ];
 
   if (styleModules.length > 0) {
-    out.push('## 3. CSS (`src/index.css` theo thứ tự)', '');
-    out.push('| Tệp | Dòng | Phạm vi |');
-    out.push('| :--- | ---: | :--- |');
-    for (const mod of styleModules) {
-      const shortSummary = mod.summary.length > 42 ? `${mod.summary.slice(0, 39)}...` : mod.summary;
-      out.push(`| \`${mod.file}\` | ${mod.lines} | ${shortSummary} |`);
-    }
-    out.push('');
+    out.push('## 3. CSS (`src/styles/` load order)');
+    out.push(styleModules.map((m) => `\`${m.file.replace('src/styles/', '')}\` (${m.lines}L)`).join(' · '), '');
   }
 
-  out.push('## 4. Top tệp lớn (tránh đọc nguyên file)', '');
-  out.push('| Tệp | Dòng | KB |');
-  out.push('| :--- | ---: | ---: |');
-  for (const f of largestFiles) {
-    out.push(`| \`${f.file}\` | ${f.lines} | ${f.kb} |`);
-  }
-  out.push('');
+  out.push('## 4. Largest Files (Skip Full Reads)');
+  out.push(largestFiles.map((f) => `\`${f.file}\` (${f.lines}L/${f.kb}KB)`).join(' · '), '');
 
   return out.join('\n');
 }

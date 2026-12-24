@@ -10,6 +10,13 @@ import { computeSquadTacticalDirective } from './squadAiDirector';
 import { ENEMY_ATTACKS } from '../attacks';
 import { tryRunEnemySpecialBehavior, hasEnemyAttackToken, selectEnemyMeleeAttack } from './enemyAiController';
 import { battleRandom } from './duelRandom';
+import {
+  assessPlayerOpening,
+  computeEnemySmartProfile,
+  computePincerFlankTargetX,
+  predictTargetXSmart,
+  shouldHoldSwingIntoCounter,
+} from './enemySmartAi';
 
 export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: number) : void {
 
@@ -51,6 +58,18 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
 
   // Dynamic Co-op / Solo AI target selection (zero stutter, balanced across both players in Co-op!)
   const aiTarget = eng.getEnemyAiTarget(e, dt);
+  const smartProfile = computeEnemySmartProfile({
+    mode: eng.mode,
+    mapId: eng.activeExpansionMap ? eng.activeExpansionMap.id : eng.campaignMapId,
+    stage: eng.activeExpansionMap ? eng.activeExpansionStage : eng.campaignStage,
+    wave: eng.wave,
+    isHardcore: eng.runDifficulty === 'HARDCORE' || eng.activeExpansionMode === 'HARDCORE',
+    isExpansion: Boolean(eng.activeExpansionMap),
+    eliteTier: eng.activeEliteContract?.tier ?? null,
+    isBoss: e.isBoss,
+    isPhase2: e.isBoss && e.hp <= e.maxHp * 0.5,
+    isDummy: e.isDummy,
+  });
 
   // Route flying enemies (`sky_stalker`) to dedicated 2D flight & dive-telegraph AI!
   if (isFlyingArchetype(e.archetype)) {
@@ -63,6 +82,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
       groundY: eng.arena.groundY,
       denraiStealthActive: aiTarget === eng.player && eng.characterId === 'denrai' && eng.denraiStealthTimer > 0,
       aetherStormActive: aiTarget === eng.player && eng.characterId === 'aether' && eng.aetherStormTimer > 0,
+      smartProfile,
       beginAttack: (fighter, spec) => eng.beginAttack(fighter, spec),
       spawnFloatingText: (x, y, text, color, size) =>
         eng.vfx.spawnFloatingText(x, y, text, color, size),
@@ -138,8 +158,9 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
       ? eng.tacticalAi.getDecision(e)
       : null;
   const playerHasMapDisadv = Boolean(eng.mapPhysics?.getHudAlert());
-  const squadDir = computeSquadTacticalDirective(e, eng.enemies, aiTarget, playerHasMapDisadv);
-  const punishOpening = aiTarget.staggerTimer > 0 || aiTarget.state === 'getup' || aiTarget.state === 'stunned';
+  const squadDir = computeSquadTacticalDirective(e, eng.enemies, aiTarget, playerHasMapDisadv, smartProfile.norm);
+  const playerOpening = assessPlayerOpening(aiTarget, eng.arena.groundY);
+  const punishOpening = playerOpening.isRecovering || playerOpening.isLowGuard;
   const baseSpeed =
     archSpeed *
     slowMult *
@@ -147,7 +168,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     (eng.arenaEnv?.getEnemyMoveSpeedMult(e.x, eng.isFighterGrounded(e), e.isBoss) ?? 1) *
     (eng.squadAi?.getEliteSpeedMult(e.id) ?? 1) *
     squadDir.flankBonusMult *
-    (punishOpening ? 1.15 : 1) *
+    (punishOpening ? 1.15 * smartProfile.punishAggressionMult * 0.96 : 1) *
     (isPveEnemy(e) ? PVE_BALANCE.moveSpeed : 1) *
     (tacticalDecision ? tacticalDecision.moveSpeedMult : 1);
   const enemyTornadoPull = eng.arenaEnv?.getTornadoPullForce(e.x, e.y, e.isBoss) ?? 0;
@@ -182,9 +203,9 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     return;
   }
 
-  // Escape visible terrain danger before committing to a spell or attack.
+  // Escape visible terrain danger earlier as tactical intelligence rises.
   const danger = eng.terrain.hazards.find((hazard) => !hazard.triggered && hazard.kind !== 'updraft' &&
-    Math.abs(hazard.x - e.x) < hazard.width + 70);
+    Math.abs(hazard.x - e.x) < hazard.width + smartProfile.hazardForesightRadius);
   if (danger) {
     const direction = safeEvadeDirection(e.x, danger.x, eng.arena.arenaLeft, eng.arena.arenaRight,
       (dir) => canWalkSafelyInDir(e, dir));
@@ -219,6 +240,8 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
       arenaRight: eng.arena.arenaRight,
       baseSpeed,
       hazards: eng.hazards,
+      smartProfile,
+      playerOpening,
       beginAttack: (fighter, spec) => eng.beginAttack(fighter, spec),
       queueTelegraphedAttack: (fighter, spec, kind, telegraphDuration, comboFollowup) =>
         eng.queueEnemyTelegraph(fighter, spec, kind, telegraphDuration, comboFollowup ?? 0),
@@ -324,7 +347,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     e.blockCooldown <= 0 &&
     e.guardHp > 20 &&
     aiTarget.facing === (aiTarget.x < e.x ? 1 : -1) &&
-    battleRandom() < dt * 3.8 * PVE_BALANCE.reactionRate * e.enemyBlockChance
+    battleRandom() < dt * 3.8 * PVE_BALANCE.reactionRate * smartProfile.reactionMult * e.enemyBlockChance
   ) {
     e.pendingEnemyAttack = null;
     e.telegraphTimer = 0;
@@ -338,9 +361,9 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
   if (
     aiTarget.currentAttack &&
     aiTarget.currentAttack.heavy &&
-    dist < 175 &&
+    dist < 185 &&
     e.enemyDodgeCooldown <= 0 &&
-    battleRandom() < dt * 2.2 * PVE_BALANCE.reactionRate * e.enemyDodgeChance
+    battleRandom() < dt * 2.2 * PVE_BALANCE.reactionRate * smartProfile.reactionMult * e.enemyDodgeChance
   ) {
     eng.triggerEnemyDodge(e, aiTarget);
     return;
@@ -349,7 +372,7 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
   if (e.pendingEnemyAttack) {
     e.vx *= 0.85;
     if (e.pendingEnemyAttack.state === 'enemySniperCritShot' && e.telegraphTimer > 0.3) {
-      e.sniperAimX = aiTarget.x;
+      e.sniperAimX = predictTargetXSmart(aiTarget.x, aiTarget.vx, eng.arena.arenaLeft, eng.arena.arenaRight, smartProfile);
       e.sniperAimY = aiTarget.y - 48;
       e.facing = aiTarget.x >= e.x ? 1 : -1;
     }
@@ -364,7 +387,10 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     return;
   }
 
-  e.aiCooldown -= (dt * (eng.isStageEnemy(e) ? PVE_BALANCE.stageRecoveryRate : 1) + (punishOpening ? dt * 0.35 : 0)) * gearAttackSpeedMultiplier(e);
+  e.aiCooldown -=
+    (dt * (eng.isStageEnemy(e) ? PVE_BALANCE.stageRecoveryRate : 1) +
+      (punishOpening ? dt * 0.35 * smartProfile.punishAggressionMult : 0)) *
+    gearAttackSpeedMultiplier(e);
   e.aiStrafeTimer -= dt;
   if (e.aiStrafeTimer <= 0) {
     e.aiStrafeDir = battleRandom() < 0.5 ? 1 : -1;
@@ -447,6 +473,23 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
   let desiredMoveState: 'run' | 'walk' | 'idle';
   let wantCrossGapToPlayer = false;
 
+  // Smart Pincer Flanking / Escort Positioning for non-boss squads
+  const meleePeers = !e.isBoss
+    ? eng.enemies.filter((peer) => !peer.killed && peer.state !== 'death' && !peer.isBoss && !peer.isDummy)
+    : [];
+  const pincer = !e.isBoss && !tacticalDecision && smartProfile.flankDiscipline >= 0.25
+    ? computePincerFlankTargetX(
+        e.id,
+        e.x,
+        aiTarget.x,
+        meleePeers,
+        hasToken ? desiredRange : desiredRange + 85,
+        eng.arena.arenaLeft,
+        eng.arena.arenaRight,
+        smartProfile
+      )
+    : null;
+
   if (tacticalDecision && tacticalDecision.mode === 'STALK') {
     if (dist > tacticalDecision.desiredSpacing + 28) {
       desiredVx = e.facing * baseSpeed;
@@ -459,6 +502,16 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
       desiredVx = tacticalDecision.strafeDir * baseSpeed * 0.62;
       desiredMoveState = 'walk';
     }
+  } else if (squadDir.escortTargetX !== undefined && Math.abs(squadDir.escortTargetX - e.x) > 42 && !punishOpening) {
+    const escortDir: 1 | -1 = squadDir.escortTargetX >= e.x ? 1 : -1;
+    desiredVx = escortDir * speed * 0.92;
+    desiredMoveState = 'walk';
+    wantCrossGapToPlayer = escortDir === e.facing;
+  } else if (pincer?.isPincerAssigned && Math.abs(pincer.targetX - e.x) > 42 && dist < 440) {
+    const flankDir: 1 | -1 = pincer.targetX >= e.x ? 1 : -1;
+    desiredVx = flankDir * speed * (hasToken ? 0.98 : 0.82);
+    desiredMoveState = hasToken ? 'run' : 'walk';
+    wantCrossGapToPlayer = flankDir === e.facing;
   } else if (dist > effectiveRange + 26) {
     desiredVx = e.facing * speed * (hasToken ? 1 : 0.78);
     desiredMoveState = hasToken ? (tacticalDecision ? 'walk' : 'run') : 'walk';
@@ -512,13 +565,19 @@ export function eaiRt_updateEnemyAI(eng: StickmanGameEngine, e: Fighter, dt: num
     e.aiCooldown <= 0 &&
     eng.player.state !== 'death'
   ) {
-    const picked = selectEnemyMeleeAttack(e);
+    // Respect active player i-frame/dodge windows at higher smart levels instead of swinging blindly into air
+    if (shouldHoldSwingIntoCounter(playerOpening, smartProfile, battleRandom())) {
+      e.aiCooldown = 0.14;
+      return;
+    }
+    const picked = selectEnemyMeleeAttack(e, playerOpening, smartProfile);
     eng.queueEnemyTelegraph(e, picked.spec, picked.telegraphKind, picked.telegraph, picked.comboFollowup);
     if (tacticalDecision && !e.isBoss) {
       eng.tacticalAi.releaseTokenAfterAttack(e.id);
     }
     const isBossP2 = e.isBoss && e.hp <= e.maxHp * 0.5;
-    e.aiCooldown = (isBossP2 ? 0.26 : e.isBoss ? 0.36 : 0.46) + battleRandom() * 0.26;
+    const baseCd = isBossP2 ? 0.26 : e.isBoss ? 0.36 : 0.46;
+    e.aiCooldown = Math.max(0.18, baseCd / smartProfile.punishAggressionMult) + battleRandom() * 0.24;
     if (onGround) e.state = 'idle';
   }
 }

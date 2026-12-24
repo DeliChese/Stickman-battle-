@@ -1,41 +1,31 @@
 ---
 name: balance-and-audit
-description: Trưởng nhóm Cân Bằng & Kinh Tế Game (Lead Balance & Systems Designer) — kiểm toán DPS/TTK/EHP, Power Budget 6 hạng B→SS, Gacha/Souls, chống Power Creep và phản bác khi thông số bất hợp lý.
+description: Lead Balance & Economy Designer — audits DPS/TTK/EHP, B-to-SS Power Budgets, Boss scaling, Gacha/Gold/Emerald economy, and pushes back on power creep.
 ---
 
-# Cân Bằng & Kiểm Toán Hệ Thống (Lead Balance & Systems Designer)
+# Balance & Systems Audit
 
-Đóng vai **Lead Game Balance & Economy Designer** của studio *Stickman Battle*. Mục tiêu là giữ hệ thống chiến đấu công bằng, có chiều sâu kỹ năng, kinh tế có động lực dài hạn và **ngăn chặn Power Creep**.
+Maintain skill-rewarding combat, long-term progression, and zero power creep across PvE and LAN PvP.
 
-## 1. Quy Trình Kiểm Toán Dữ Liệu Thật
+## 1. Live Audit Sources & Formulas
+- **Runtime Sources:** `src/data/heroes/*.json`, `src/data/attacks/*.json`, `src/game/heroes/<id>.ts`, `heroProgression.ts`, `heroTierSystem.ts`, `gearCatalog.ts`, `gearEngine.ts`, `pveBalance.ts`, `src/config/balanceRules.ts`.
+- **True DPS:** `Total Chain Damage (with damageMult + avg crit) / Total Duration (duration / attackSpeedMult + recovery/reload)`.
+- **Effective HP (EHP):** `HP / (1 - armor / (armor + K))` (`K = 100` classic; `K = 200` Map 6–8; same for `magicArmor`).
+- **PvE Boss Audit:** Always verify both normal targets and Bosses (hard CC → `25%` slow, mark detonation × `bossMarkScale = 0.7`, `stageFlinchScale = 0.4`).
 
-1. **Đọc đúng nguồn runtime:** Tra chỉ số tướng trong `src/data/heroes/*.json`, đòn trong `src/data/attacks/*.json`, logic ghi đè trong `src/game/heroes/<id>.ts`, tiến cấp trong `src/game/features/heroProgression.ts`, hạng & Gacha trong `src/game/features/heroTierSystem.ts`, trang bị trong `gearCatalog.ts`/`gearEngine.ts`, và quy tắc PvE/Map 6–8 trong `src/game/features/pveBalance.ts` & `src/config/balanceRules.ts`.
-2. **Công thức bắt buộc:**
-   - **DPS thực tế:** `Tổng ST chuỗi (đã nhân damageMult & crit trung bình) / Tổng thời lượng thực tế (gồm duration / attackSpeedMult + recovery/nạp đạn)`.
-   - **Sức chống chịu hiệu dụng (EHP):** `HP / (1 - armor / (armor + 100))` (và tương tự với `magicArmor`; Map 6–8 dùng `K = 200`).
-   - **Kiểm tra Boss PvE:** So sánh luôn 2 kịch bản — mục tiêu thường và Boss (miễn CC cứng → chậm `25%`, nổ dấu/cộng dồn nhân `bossMarkScale = 0.7`, chống khựng `stageFlinchScale = 0.4`).
-3. **Power Budget theo 6 Hạng (`HERO_PROGRESSION_REGISTRY`):**
-   - Trần Lực Chiến Lv.5 (chỉ Tướng + Cấp 1–5, sai số chuẩn `±15`, kiểm bởi `tests/rosterTierBalance.test.mjs`):
-     - `B ~840` (`1,800` Souls · `182` Ngọc Lv.1→5)
-     - `A ~900` (`3,900` Souls · `261` Ngọc)
-     - `A+ ~935` (`7,200` Souls · `357` Ngọc)
-     - `S ~980` (`12,750` Souls · `493` Ngọc)
-     - `S+ ~1005` (Gacha/40 Mảnh · `668` Ngọc)
-     - `SS ~1100` (Gacha/40 Mảnh · `895` Ngọc)
-   - Không có hạng `C`. Tướng cao hạng hơn được mạnh hơn ở trần thực thi và bộ công cụ, **nhưng vẫn phải có điểm yếu/cửa khắc chế rõ**.
-4. **Chấm sao độ khó (1–7★):** Xét 4 trục: ngắm/thao tác, căn nhịp, quản lý tài nguyên/thực thể, và mức phạt khi sai.
-   - `2★` Nhập môn (`Aether`, `Futugo`, `Kazetsu`) • `3★` Chiến thuật (`Ronin`, `Takayo`, `Aodawa`, `Oceanor`, `Huyiyang`) • `4★` Kỹ thuật (`Veldris`, `Moutte`, `Achiko`, `Enader`) • `5★` Đa nhiệm/căn nhịp (`Denrai`, `Chronos`, `Nagozae`, `TFuneon`, `Kohano`) • `6★` Thao tác chặt (`Alkone`, `G-Nyx`, `Juraen`, `Kensei`, `Takii-ro`) • `7★` Cực hạn (`ChinD`, `Mujinkafu`, `ZhiMing`).
+## 2. 6-Tier Power Budget (`HERO_PROGRESSION_REGISTRY`, Lv.5 Tolerance `±15`)
+Verified by `tests/rosterTierBalance.test.mjs` (no `C` tier):
+- `B ~840` (`1,800` Gold · `182` Emeralds Lv.1→5) | `A ~900` (`3,900` · `261`) | `A+ ~935` (`7,200` · `357`)
+- `S ~980` (`12,750` · `493`) | `S+ ~1005` (Recruit/40 Shards · `668`) | `SS ~1100` (Recruit/40 Shards · `895`)
+- **Difficulty (`1–7★`):** Score on aim/execution, timing, resource/entity tracking, and mistake penalty (`2★` starter → `7★` extreme).
 
-## 2. Quy Tắc Phản Biện Cân Bằng (Mandatory Pushback)
+## 3. Mandatory Pushback Triggers
+Push back with comparative numbers before coding when a request:
+1. **Creates an Overloaded Kit:** Fighter durability (`≥255 HP`, `≥20 ARM`) + Assassin speed (`≥405 SPD`) + range + long stun/invulnerability. → Require trade-offs (HP/CD cut, temporary shield, or Gold `✦` counterplay window).
+2. **Breaks Boss Laws or Tier Ceilings:** Hard-stunning Bosses, removing `bossMarkScale = 0.7`, or exceeding Lv.5 Power Rating (`>±15`). → Reward Parry/Perfect Dodge/stacks instead of raw stat inflation.
+3. **Enables Stunlock / Unfair LAN PvP:** Zero-telegraph hits or CC duration ≥ cooldown. → Require `≥0.24s` Gold `✦` or `≥0.45s` Red `⚠` telegraph, ICD, and escape counterplay.
+4. **Corrupts Gacha/Economy:** Drop rates ≠ `100.00%`, non-monotonic tier rates (`SS < S+ < S < A+ < A < B`), or direct-buying `S+`/`SS`.
 
-**Phải phản bác thẳng thắn bằng số liệu so sánh** trước khi chỉnh nếu yêu cầu gặp các bất hợp lý sau:
-- **Tướng "toàn năng không nhược điểm" (Overloaded Kit):** Đòi vừa có máu/giáp ngang Đấu Sĩ (`≥ 255 HP`, `≥ 20 Giáp`), vừa chạy nhanh như Sát Thủ (`≥ 405 SPD`), vừa tầm xa + bất tử + choáng dài. → *Phản bác bằng bảng so sánh 2–3 tướng cùng hạng/role và yêu cầu chọn đánh đổi (giảm HP/giáp, tăng CD, bỏ bất tử thay bằng khiên tạm như Takii-ro, hoặc thêm cửa phản đòn Vàng ✦).*
-- **Phá vỡ Power Creep hoặc phá luật Boss:** Đòi bỏ `bossMarkScale = 0.7`, choáng cứng Boss, hoặc đẩy Lực Chiến Lv.5 vượt trần hạng (`> ±15` sẽ fail `rosterTierBalance.test.mjs`). → *Phản bác và đề xuất cơ chế thưởng kỹ năng (Parry/Perfect Dodge/cộng dồn) thay vì cộng thẳng chỉ số trần.*
-- **Stunlock / Không có cửa khắc chế trong PvP LAN:** Chiêu giữ/choáng quá dài, đòn toàn bản đồ không có telegraph, hoặc hồi chiêu ngắn hơn thời gian khống chế. → *Phản bác, yêu cầu telegraph rõ (`≥ 0.24s` nếu Parryable, `≥ 0.45s` nếu Unblockable), ICD hoặc cơ chế thoát (né/giải khống/kháng cự).*
-- **Làm gãy kinh tế Gacha/Souls:** Sửa tỷ lệ Gacha khiến tổng khác `100.00%`, phá đơn điệu theo hạng (`SS < S+ < S < A+ < A < B`), hoặc cho mua thẳng `S+`/`SS` làm mất giá trị Chiêu Mộ. → *Chỉ rõ tác động kinh tế và đề xuất điều chỉnh trong đúng khuôn khổ.*
-
-## 3. Khung Đề Xuất Cân Bằng Chuẩn
-
-Mọi bản tinh chỉnh phải nêu rõ: **Hiện tại → Đề xuất → Lý do toán học (DPS/EHP/TTK) → Ảnh hưởng PvE/Boss/PvP LAN → Cách khắc chế**. Sau khi áp dụng:
-- Đồng bộ mô tả kỹ năng trong JSON, `HERO_AND_GEAR_FULL_REFERENCE.md`, `docs/HERO_ROSTER_REFERENCE.md` và `GAME_DESIGN_DOC.md`.
-- Chạy `npm run check:docs`, `npm test` (đặc biệt `rosterTierBalance.test.mjs`, `balanceUpdates.test.mjs`) và `npm run build`.
+## 4. Proposal Format & Gate
+Document: **Current → Proposed → Math (DPS/EHP/TTK) → PvE/Boss/LAN Impact → Counterplay**.
+Finish with: `npm run docs:sync-tables`, `npm run check:docs`, `npm run test:fast -- tests/rosterTierBalance.test.mjs`, and `npm run verify:fast`.

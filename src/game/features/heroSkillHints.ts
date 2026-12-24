@@ -9,6 +9,7 @@ import {
 } from '../types';
 import { HeroStatusPillSource } from './heroStatusPills';
 import { hasCombatResolve } from './combatResolve';
+import { tx } from '../../i18n/i18n';
 
 export interface HeroSkillHintSource extends HeroStatusPillSource {
   moutteLockRemaining?: number;
@@ -769,25 +770,31 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
         : 'Quăng xích'
       : undefined;
 
+  const extraButtons = buildExtraButtons(s).map((btn) => ({
+    ...btn,
+    label: tx(btn.label),
+    title: tx(btn.title),
+  }));
+
   return {
-    basicLabel: buildBasicLabel(s),
+    basicLabel: tx(buildBasicLabel(s)),
     basicHighlight,
     basicHideCooldown: s.alkoneEmpoweredStabReady || s.denraiCoinActive || s.chindAimingE,
-    basicLegendText,
+    basicLegendText: basicLegendText ? tx(basicLegendText) : undefined,
     dodgeLabel: s.characterId === 'denrai' || s.characterId === 'tfuneon' ? 'ROLL+RLD' : 'DODGE',
-    skillELabel: buildSkillELabel(s),
+    skillELabel: tx(buildSkillELabel(s)),
     skillEHighlight,
     skillEShowAirTag,
     skillEHideCooldown,
-    skillQLabel: buildSkillQLabel(s),
+    skillQLabel: tx(buildSkillQLabel(s)),
     ultReady: s.ultReady,
     ultHighlight,
     skillQIconActive,
     skillQHideOverlay,
     accentHex: s.accentHex,
     hudThemeVariant: s.chindAberrationActive ? 'aberrant' : 'default',
-    extraButtons: buildExtraButtons(s),
-    ammoChamber,
+    extraButtons,
+    ammoChamber: ammoChamber ? { ...ammoChamber, label: tx(ammoChamber.label) } : null,
     coinGauge,
   };
 }

@@ -3,7 +3,16 @@ import { Fighter, JUMP_VELOCITY } from '../engineTypes';
 import { TelegraphKind } from '../types';
 import { classifyEnemyAttackTelegraph } from './combatFeel';
 import { EnemyHazardsManager } from './enemiesAndBosses';
-import { PVE_BALANCE, predictPlayerX } from './pveBalance';
+import { PVE_BALANCE } from './pveBalance';
+import {
+  DEFAULT_SMART_PROFILE,
+  EnemySmartProfile,
+  PlayerOpeningAssessment,
+  assessPlayerOpening,
+  computeSmartHeavyBias,
+  predictTargetXSmart,
+  selectSmartBossSkillIntent,
+} from './enemySmartAi';
 
 export interface EnemySpecialAiContext {
   enemy: Fighter;
@@ -15,6 +24,8 @@ export interface EnemySpecialAiContext {
   arenaRight: number;
   baseSpeed: number;
   hazards: EnemyHazardsManager;
+  smartProfile?: EnemySmartProfile;
+  playerOpening?: PlayerOpeningAssessment;
   beginAttack: (f: Fighter, spec: AttackSpec) => void;
   queueTelegraphedAttack: (f: Fighter, spec: AttackSpec, kind: TelegraphKind, duration: number, followups?: number) => void;
   spawnBlinkBeam: (x1: number, y1: number, x2: number, y2: number, outer: number, core: number) => void;
@@ -46,13 +57,16 @@ const BOSS_ARCHETYPES = new Set([
  */
 export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean {
   const { enemy: e, player, dt, wave, groundY, arenaLeft, arenaRight, baseSpeed, hazards } = ctx;
+  const smart = ctx.smartProfile ?? DEFAULT_SMART_PROFILE;
+  const opening = ctx.playerOpening ?? assessPlayerOpening(player, groundY);
   const distX = Math.abs(player.x - e.x);
   const hpRatio = e.hp / Math.max(1, e.maxHp);
   const phase2 = hpRatio <= 0.5;
   const isCaster = CASTER_ARCHETYPES.has(e.archetype);
   const isBoss = BOSS_ARCHETYPES.has(e.archetype);
 
-  e.specialCooldown -= dt * PVE_BALANCE.attackSpeed;
+  const punishCdBoost = opening.isRecovering ? smart.punishAggressionMult : 1;
+  e.specialCooldown -= dt * PVE_BALANCE.attackSpeed * smart.specialCooldownRate * punishCdBoost;
 
   // 1. CASTER ENEMIES (Ranger, Cryomancer, Chrono Warden, Necro Summoner)
   if (e.archetype === 'void_archer' && !e.pendingEnemyAttack && e.specialCooldown <= 0 &&
@@ -65,7 +79,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   if (e.archetype === 'pressure_sniper') {
     if (!e.pendingEnemyAttack && e.specialCooldown <= 0 && distX >= 170 && distX <= 860 && Math.abs(player.y - e.y) <= 300) {
       e.facing = player.x >= e.x ? 1 : -1;
-      e.sniperAimX = player.x;
+      e.sniperAimX = predictTargetXSmart(player.x, player.vx, arenaLeft, arenaRight, smart);
       e.sniperAimY = player.y - 48;
       ctx.spawnFloatingText(e.x, e.y - 114, '⚠ NGẮM ĐIỂM HUYỆT!', 0xfbbf24, 17);
       ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.enemySniperCritShot, 'unblockable', 0.95);
@@ -89,7 +103,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   if (e.archetype === 'trap_setter') {
     if (!e.pendingEnemyAttack && e.specialCooldown <= 0 && distX >= 90 && distX <= 540) {
       e.facing = player.x >= e.x ? 1 : -1;
-      const trapX = Math.max(arenaLeft + 90, Math.min(arenaRight - 90, predictPlayerX(player.x, player.vx, arenaLeft, arenaRight)));
+      const trapX = Math.max(arenaLeft + 90, Math.min(arenaRight - 90, predictTargetXSmart(player.x, player.vx, arenaLeft, arenaRight, smart)));
       hazards.spawnSlowTrap(e.id, trapX, groundY, Math.round(8 + wave * 0.7), 9.0);
       ctx.spawnFloatingText(e.x, e.y - 110, 'GÀI BẪY LÀM CHẬM!', 0xbef264, 15);
       ctx.beginAttack(e, ENEMY_ATTACKS.enemyCastSpell);
@@ -121,7 +135,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
         e.y,
         e.facing,
         hpRatio,
-        predictPlayerX(player.x, player.vx, arenaLeft, arenaRight),
+        predictTargetXSmart(player.x, player.vx, arenaLeft, arenaRight, smart),
         player.y,
         groundY,
         wave,
@@ -182,7 +196,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
         hazards.spawnFrostShard(
           e.id,
           { x: e.x + e.facing * 24, y: e.y - 52 },
-          { x: predictPlayerX(player.x, player.vx, arenaLeft, arenaRight), y: player.y - 46 },
+          { x: predictTargetXSmart(player.x, player.vx, arenaLeft, arenaRight, smart), y: player.y - 46 },
           Math.round(14 + wave * 1.1)
         );
         ctx.beginAttack(e, ENEMY_ATTACKS.enemyCastSpell);
@@ -265,9 +279,16 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
   if (isBoss && e.specialCooldown <= 0 && distX <= 740) {
     e.facing = player.x >= e.x ? 1 : -1;
 
-    // Close/Mid-range signature melee Boss skills (~42% chance when in melee/mid range)
-    const roll = Math.random();
-    if (e.archetype === 'boss_kurogane' && distX >= 130 && distX <= 380 && roll < 0.45) {
+    const intent = selectSmartBossSkillIntent({
+      archetype: e.archetype,
+      distX,
+      playerAirborne: opening.isAirborne,
+      playerRecovering: opening.isRecovering,
+      phase2,
+      profile: smart,
+    });
+
+    if (e.archetype === 'boss_kurogane' && intent === 'melee_signature' && distX >= 120 && distX <= 390) {
       e.vy = JUMP_VELOCITY * 0.72;
       ctx.spawnFloatingText(e.x, e.y - 122, '⚠ KUROGANE: THIÊN THẠCH BỔ!', 0xf87171, 18);
       const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.bossMeteorSlam, e.archetype, true, true);
@@ -276,7 +297,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       return true;
     }
 
-    if (e.archetype === 'boss_ignis' && distX <= 265 && roll < 0.5) {
+    if (e.archetype === 'boss_ignis' && intent === 'melee_signature' && distX <= 275) {
       ctx.spawnFloatingText(e.x, e.y - 124, '⚠ IGNIS TITAN: BÚA DUNG NHAM!', 0xf87171, 18);
       const t = classifyEnemyAttackTelegraph(ENEMY_ATTACKS.bossMagmaSlam, e.archetype, true, true);
       ctx.queueTelegraphedAttack(e, ENEMY_ATTACKS.bossMagmaSlam, t.kind, t.duration, 0);
@@ -285,7 +306,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       return true;
     }
 
-    if ((e.archetype === 'boss_raiden' || e.archetype === 'boss_eclipse') && distX <= 230 && roll < 0.42) {
+    if ((e.archetype === 'boss_raiden' || e.archetype === 'boss_eclipse') && intent === 'melee_signature' && distX <= 245) {
       ctx.spawnFloatingText(
         e.x,
         e.y - 122,
@@ -307,7 +328,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       e.y,
       e.facing,
       hpRatio,
-      predictPlayerX(player.x, player.vx, arenaLeft, arenaRight),
+      predictTargetXSmart(player.x, player.vx, arenaLeft, arenaRight, smart),
       player.y,
       groundY,
       wave,
@@ -317,8 +338,8 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
       ctx.beginAttack(e, ENEMY_ATTACKS.bossCastChannel);
       e.specialCooldown = phase2 ? 2.15 : 3.15;
 
-      // Phase 2 tactical reposition blinks (snapped safely onto floating rocks on Void Spire!)
-      if (e.archetype === 'boss_raiden' && phase2) {
+      // Tactical reposition blinks (Phase 2 or smart reposition intent, snapped safely onto floating rocks!)
+      if (e.archetype === 'boss_raiden' && (phase2 || intent === 'reposition_cast')) {
         const rawX = Math.max(
           arenaLeft + 80,
           Math.min(arenaRight - 80, player.x - player.facing * 125)
@@ -328,7 +349,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
         e.x = safe.x;
         e.y = safe.y;
         e.facing = player.x >= e.x ? 1 : -1;
-      } else if (e.archetype === 'boss_vexa' && phase2 && distX < 210) {
+      } else if (e.archetype === 'boss_vexa' && (phase2 || intent === 'reposition_cast') && distX < 220) {
         const retreatDir: 1 | -1 = e.x >= player.x ? 1 : -1;
         const rawX = Math.max(
           arenaLeft + 80,
@@ -339,7 +360,7 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
         e.x = safe.x;
         e.y = safe.y;
         e.facing = player.x >= e.x ? 1 : -1;
-      } else if (e.archetype === 'boss_eclipse' && phase2 && Math.random() < 0.55) {
+      } else if (e.archetype === 'boss_eclipse' && (phase2 || intent === 'reposition_cast') && Math.random() < 0.55 + smart.situationalBias * 0.2) {
         const rawX = Math.max(
           arenaLeft + 80,
           Math.min(arenaRight - 80, player.x - player.facing * 155)
@@ -361,24 +382,29 @@ export function tryRunEnemySpecialBehavior(ctx: EnemySpecialAiContext): boolean 
  * Picks an archetype-appropriate melee attack with 2-tier telegraph classification
  * (Gold Parryable vs Red Perilous Unblockable) and crisp 2-hit follow-up chains!
  */
-export function selectEnemyMeleeAttack(e: Fighter): {
+export function selectEnemyMeleeAttack(
+  e: Fighter,
+  opening?: PlayerOpeningAssessment,
+  smartProfile: EnemySmartProfile = DEFAULT_SMART_PROFILE
+): {
   spec: AttackSpec;
   telegraph: number;
   telegraphKind: TelegraphKind;
   comboFollowup: number;
 } {
   const roll = Math.random();
+  const heavyBias = computeSmartHeavyBias(opening, smartProfile);
   let spec: AttackSpec;
   let forceUnblockable = false;
   let comboFollowup = 0;
 
   if (e.archetype === 'slag_guard') {
-    const heavy = roll < 0.58;
+    const heavy = roll < 0.58 + heavyBias;
     spec = heavy ? ENEMY_ATTACKS.enemySlagSweep : ENEMY_ATTACKS.attack1;
     forceUnblockable = heavy;
     comboFollowup = heavy ? 0 : 1;
   } else if (e.archetype === 'armor_breaker') {
-    const heavy = roll < 0.55;
+    const heavy = roll < 0.55 + heavyBias;
     spec = heavy ? ENEMY_ATTACKS.enemyArmorBreakChop : ENEMY_ATTACKS.attack1;
     forceUnblockable = heavy;
     comboFollowup = heavy ? 0 : 1;
@@ -388,7 +414,7 @@ export function selectEnemyMeleeAttack(e: Fighter): {
     comboFollowup = thrust ? 1 : 0;
   } else if (e.archetype === 'mutant_cocoon') {
     if ((e.mutantForm ?? 'cocoon') === 'predator') {
-      const pounce = roll < 0.55;
+      const pounce = roll < 0.55 + heavyBias;
       spec = pounce ? ENEMY_ATTACKS.enemyPredatorPounce : ENEMY_ATTACKS.attack1;
       forceUnblockable = pounce;
       comboFollowup = pounce ? 0 : 1;
@@ -397,11 +423,11 @@ export function selectEnemyMeleeAttack(e: Fighter): {
       comboFollowup = 0;
     }
   } else if (e.archetype === 'berserker') {
-    const heavy = roll < 0.55;
+    const heavy = roll < 0.55 + heavyBias;
     spec = heavy ? ENEMY_ATTACKS.enemyBerserkerSlam : ENEMY_ATTACKS.attack2;
     forceUnblockable = heavy;
   } else if (e.archetype === 'shield') {
-    const bash = roll < 0.48;
+    const bash = roll < 0.48 + heavyBias;
     spec = bash ? ENEMY_ATTACKS.enemyShieldBash : ENEMY_ATTACKS.attack1;
     forceUnblockable = bash;
     comboFollowup = bash ? 0 : 1;
@@ -410,7 +436,7 @@ export function selectEnemyMeleeAttack(e: Fighter): {
     spec = ambush ? ENEMY_ATTACKS.enemyAssassinBlink : ENEMY_ATTACKS.attack1;
     comboFollowup = 1; // Fast 2-hit parry rhythm!
   } else if (e.archetype === 'boss_ignis') {
-    const slam = roll < 0.52;
+    const slam = roll < 0.52 + heavyBias;
     spec = slam ? ENEMY_ATTACKS.bossMagmaSlam : ENEMY_ATTACKS.attack2;
     forceUnblockable = slam;
     comboFollowup = slam ? 0 : 1;
@@ -418,18 +444,18 @@ export function selectEnemyMeleeAttack(e: Fighter): {
     if (roll < 0.34) {
       spec = ENEMY_ATTACKS.bossSpinCleave;
       comboFollowup = 1;
-    } else if (roll < 0.62) {
+    } else if (roll < 0.62 + heavyBias * 0.5) {
       spec = ENEMY_ATTACKS.attack2;
-      forceUnblockable = roll < 0.46; // Occasional perilous overhead heavy!
+      forceUnblockable = roll < 0.46 + heavyBias * 0.5; // Occasional perilous overhead heavy!
       comboFollowup = forceUnblockable ? 0 : 1;
     } else {
       spec = ENEMY_ATTACKS.attack1;
       comboFollowup = 1;
     }
   } else {
-    const useHeavy = roll < 0.34;
+    const useHeavy = roll < 0.34 + heavyBias * 0.7;
     spec = useHeavy ? ENEMY_ATTACKS.attack2 : ENEMY_ATTACKS.attack1;
-    forceUnblockable = useHeavy && roll < 0.14;
+    forceUnblockable = useHeavy && roll < 0.14 + Math.max(0, heavyBias * 0.6);
     comboFollowup = useHeavy ? 0 : 1;
   }
 

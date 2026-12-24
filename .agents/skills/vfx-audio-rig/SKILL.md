@@ -1,14 +1,14 @@
 ---
 name: vfx-audio-rig
-description: Chỉnh pose, animation, VFX cục bộ và âm thanh hybrid trong Stickman Battle.
+description: Rig poses, stickman animations, local PixiJS v8 VFX, and hybrid Web Audio/asset SFX tuning in Stickman Battle.
 ---
 
-# Rig, VFX và âm thanh
+# Rig, Local VFX & Audio
 
-Với minh họa, bối cảnh hoặc thiết kế silhouette, dùng [visual-art](../visual-art/SKILL.md). Với VFX nhiều lớp hoặc cinematic, dùng [advanced-vfx](../advanced-vfx/SKILL.md).
+For key art/silhouettes use `visual-art`; for multi-layer Q/Boss VFX use `advanced-vfx`.
 
-- **Dáng và vũ khí.** Tìm ID/state trong `src/game/rig/` và `src/game/render/` trước khi mở đoạn điều phối trong `rig.ts` hoặc `fighterRenderer.ts`. Giữ silhouette neon tương phản cao. Với nhân vật mới, tạo idle, vũ khí và phụ kiện chuyển động riêng.
-- **Nhịp đòn.** Đồng bộ wind-up, active và recovery với `AttackSpec`. Tham khảo `hitstop` 0.025–0.09s và `shake` 4–26 theo sức nặng. Đưa tín hiệu cơ chế quan trọng vào nhân vật hoặc chiến trường.
-- **VFX.** Dùng API Graphics của PixiJS v8 (`fill`, `stroke`). Giữ lõi sáng và viền dễ đọc, tôn trọng `stats.vfxScale` và giải phóng particle/đồ họa khi hết hạn hoặc reset trận.
-- **Audio.** Tra cue trong `src/game/audio.ts`. Dùng asset thật khi có và fallback Web Audio cho cue mới. Ghi đường dẫn trong `public/audio/README.md`, dùng `pitchJitter` nhẹ cho đòn lặp.
-- Chạy `npm run build`. Kiểm tra hiệu ứng trong trận, bật/tắt Rig bằng `T` với thay đổi rig, kiểm tra fallback với cue âm thanh mới.
+- **Rig & Weapons:** Check `src/game/rig/` and `src/game/render/` before touching `rig.ts` or `fighterRenderer.ts`. Preserve crisp neon silhouettes and unique idle/weapon motion.
+- **Combat Timing:** Sync wind-up, active, and recovery frames to `AttackSpec`. Tune `hitstop` (`0.025–0.09s`) and `shake` (`4–26`) by attack weight; place key mechanic cues directly on the fighter or arena.
+- **Local VFX:** Use PixiJS v8 `Graphics` (`fill`, `stroke`) with bright core + clean edge; honor `stats.vfxScale` and release graphics/particles on expiry or reset.
+- **Hybrid Audio:** Look up cues in `src/game/audio.ts` + `src/game/audio/*`; use real audio assets when present with Web Audio fallback for new cues, slight `pitchJitter` on repeats, and document paths in `public/audio/README.md`.
+- **Verify:** Run `npm run build:quiet`, check rig toggle (`T`) if poses changed, and verify fallback SFX.

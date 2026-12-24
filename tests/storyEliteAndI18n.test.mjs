@@ -74,7 +74,7 @@ test('i18n dictionaries vi and en have 100% key parity, non-empty values, and wo
   setLocale(prev);
 });
 
-test('all 27 playable heroes map to a valid Lore faction and Prologue adapts per faction', () => {
+test('all 30 playable heroes map to a valid Lore faction and Prologue adapts per faction', () => {
   const validFactions = new Set([
     'sword_order',
     'shadow_syndicate',

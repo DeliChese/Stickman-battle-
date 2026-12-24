@@ -5,6 +5,7 @@ import { HERO_TIER_META, SHARDS_PER_HERO, isHeroOwned } from '../game/features/h
 import type { CharacterDefinition, CharacterId } from '../game/types';
 import { useHeroPortraits } from '../hooks/useHeroPortraits';
 import { TierBadge } from './TierBadge';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface HeroShardExchangeProps {
   heroes: readonly CharacterDefinition[];
@@ -17,14 +18,15 @@ interface HeroShardExchangeProps {
 export function HeroShardExchange({
   heroes, heroLevels, heroCopies, heroShards, onExchange,
 }: HeroShardExchangeProps) {
+  const { tr } = useI18n();
   const heroIds = useMemo(() => heroes.map((hero) => hero.id), [heroes]);
   const portraits = useHeroPortraits(heroIds);
 
   return (
     <div className="shop-body-scroll">
       <div className="shard-exchange-header">
-        <h2 className="font-display">Đổi mảnh tướng</h2>
-        <p>{SHARDS_PER_HERO} mảnh để mở khóa hoặc nhận thêm một bản sao.</p>
+        <h2 className="font-display">{tr('Đổi mảnh tướng', 'Hero Shard Exchange')}</h2>
+        <p>{tr(`${SHARDS_PER_HERO} mảnh để mở khóa hoặc nhận thêm một bản sao.`, `${SHARDS_PER_HERO} shards to unlock or gain +1 duplicate copy.`)}</p>
       </div>
       <div className="shard-exchange-grid">
         {heroes.map((hero) => {
@@ -42,20 +44,20 @@ export function HeroShardExchange({
               )}
               <div className="shard-exchange-tags">
                 <TierBadge tier={hero.tier} size="sm" />
-                {owned && <span className="shard-owned-tag"><Check size={12} /> Đã có</span>}
+                {owned && <span className="shard-owned-tag"><Check size={12} /> {tr('Đã có', 'Owned')}</span>}
               </div>
               <div className="shard-exchange-info">
                 <h3 className="font-display">{hero.name}</h3>
-                <div className="shard-exchange-count"><Layers size={13} /> {shards}/{SHARDS_PER_HERO} mảnh</div>
-                <progress aria-label={`Mảnh ${hero.name}`} value={Math.min(shards, SHARDS_PER_HERO)} max={SHARDS_PER_HERO} />
+                <div className="shard-exchange-count"><Layers size={13} /> {shards}/{SHARDS_PER_HERO} {tr('mảnh', 'shards')}</div>
+                <progress aria-label={tr(`Mảnh ${hero.name}`, `${hero.name} shards`)} value={Math.min(shards, SHARDS_PER_HERO)} max={SHARDS_PER_HERO} />
                 <button
                   type="button"
                   className="shard-exchange-btn font-display"
                   disabled={shards < SHARDS_PER_HERO}
-                  aria-label={`Đổi ${SHARDS_PER_HERO} mảnh ${hero.name}`}
+                  aria-label={tr(`Đổi ${SHARDS_PER_HERO} mảnh ${hero.name}`, `Exchange ${SHARDS_PER_HERO} ${hero.name} shards`)}
                   onClick={() => onExchange(hero.id)}
                 >
-                  Đổi
+                  {tr('Đổi', 'Exchange')}
                 </button>
               </div>
             </article>

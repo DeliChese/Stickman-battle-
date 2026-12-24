@@ -1,23 +1,22 @@
 ---
 name: add-feature
-description: Quy trình thêm tính năng, chế độ chơi, hệ thống tiến trình hoặc refactor một hệ thống trong Stickman Battle.
+description: Studio pipeline for adding gameplay modes, progression systems, UI modals, save migrations, or modular refactors in Stickman Battle.
 ---
 
-# Quy Trình Thêm Tính Năng / Refactor Hệ Thống
+# Add Feature / Refactor System (Scale: Medium–Large)
 
-## Bước 1 — Thẩm Định Phạm Vi & Tác Động (Game Director + Balance)
-1. Nếu tính năng lớn hoặc chạm luật chơi lõi, áp dụng [game-director](../game-director/SKILL.md) để kiểm tra **Core Pillars**, **Scope Creep** và **Phản biện sớm** nếu có điểm bất hợp lý.
-2. Nếu tính năng chạm kinh tế (Linh Hồn, Ngọc Lục Bảo, Gacha, tỷ lệ rơi đồ, công thức sát thương/giáp), áp dụng [balance-and-audit](../balance-and-audit/SKILL.md) trước khi viết code.
-3. Xác định rõ luồng người chơi và điều kiện hoàn thành. Tra mục tương ứng trong `GAME_DESIGN_DOC.md` hoặc `docs/GAME_ARCHITECTURE_SPEC.md`.
+## 1. Scope & Impact Check
+- For core gameplay/mode additions, apply `game-director` (Core Pillars, scope check) and `balance-and-audit` (if touching Gold/Emeralds/Gacha/combat math).
+- Verify target flow against `GAME_DESIGN_DOC.md` and `docs/GAME_ARCHITECTURE_SPEC.md`.
 
-## Bước 2 — Triển Khai Đúng Kiến Trúc (Engineering)
-1. Đặt logic lớn ở `src/game/features/`, cấu hình cân bằng ở `src/config/balanceRules.ts` (hoặc cạnh module sở hữu), UI ở `src/components/`. Nối vòng đời qua điểm gọi gọn trong `src/game/engine.ts` hoặc `src/App.tsx`.
-2. Với UI trong trận, truyền dữ liệu qua `HudSnapshot` và cập nhật giá trị mặc định tương ứng.
-3. **Nền tảng Desktop-Only Web:** Kiểm tra xung đột phím bàn phím/chuột (`WASD`/mũi tên, `J/K/L`, `E/Q/R/F`, `Space/Shift`, `M` minimap, `N` mute, `Esc` tạm dừng) — không tạo nút cảm ứng mobile.
-4. Nếu thay đổi cấu trúc lưu (`stickman_battle_save_v1` ở `src/game/features/relicsAndSave.ts` hoặc tài khoản LAN SQLite ở `server/playerAccountsPlugin.mjs`), đảm bảo **tương thích ngược (migration)** với save cũ lẫn lượt chơi mới.
-5. Nếu đổi văn bản UI/toast/nút bấm, áp dụng [narrative-and-voice](../narrative-and-voice/SKILL.md) để giữ văn phong ngắn gọn, đúng thuật ngữ.
+## 2. Clean Modular Implementation
+- Place domain logic in `src/game/features/`, balance constants in `src/config/balanceRules.ts`, UI in `src/components/`, styles in `src/styles/*.css`. Keep `src/game/engine.ts` and `src/App.tsx` thin.
+- Pass in-combat UI data through `HudSnapshot` (`hudDefaults.ts`, `engineHudEmitter.ts`).
+- **Desktop-Only Controls:** Check key conflicts (`WASD`/Arrows, `J/K/L`, `E/Q/R/F`, `Space/Shift`, `1/2`, `M`, `N`, `Esc`); never add mobile touch controls.
+- **Backward-Compatible Saves:** Any change to `stickman_battle_save_v1` (`relicsAndSave.ts`) or LAN SQLite (`server/playerAccountsPlugin.mjs`) must migrate legacy saves cleanly without data loss.
+- **Full `vi`/`en` i18n:** Wire new UI copy via `useI18n()` (`t()`/`tx()`) with matching keys in `src/i18n/locales/` so zero untranslated strings leak in English mode.
 
-## Bước 3 — Kiểm Thử & Tự Động Đồng Bộ Tài Liệu (QA + Doc-Sync)
-1. Áp dụng [qa-tester](../qa-tester/SKILL.md): viết unit test trong `tests/` cho logic mới, kiểm tra luồng mới và hồi quy ở các chế độ liên quan (Chiến Dịch 5×15, Đột Kích 3×10, Survival, Boss Rush, PvP/LAN nếu liên quan).
-2. Áp dụng [lore-and-docs](../lore-and-docs/SKILL.md): cập nhật ngay `GAME_DESIGN_DOC.md`, `docs/GAME_ARCHITECTURE_SPEC.md`, `SYSTEM_MAP_FOR_AI.md` (nếu thêm/đổi module), và `AGENTS.md` (nếu đổi quy ước cốt lõi).
-3. **Cổng hoàn tất bắt buộc:** chạy `npm run check:docs`, `npm test` và `npm run build` — cả 3 phải xanh trước khi báo xong.
+## 3. QA & Auto Doc-Sync
+- Add `node:test` unit coverage in `tests/` (happy path + edge/regression cases across relevant modes).
+- Update `GAME_DESIGN_DOC.md`, `docs/GAME_ARCHITECTURE_SPEC.md`, `SYSTEM_MAP_FOR_AI.md`, and `AGENTS.md` (if invariants changed).
+- **Mandatory Gate:** `npm run ai:index` (if hot structure changed) + `npm run check:docs` + `npm run verify:fast` (Medium) or `verify:full` (Large).

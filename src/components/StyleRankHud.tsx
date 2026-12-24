@@ -1,6 +1,7 @@
 import { AlertTriangle, Crosshair, Layers, Sparkles } from 'lucide-react';
 import { STYLE_TIER_SPECS } from '../game/features/styleAndFinisher';
 import { HudSnapshot } from '../game/types';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface StyleRankHudProps {
   hud: HudSnapshot;
@@ -9,6 +10,7 @@ interface StyleRankHudProps {
 }
 
 export function StyleRankHud({ hud, onTriggerFinisher }: StyleRankHudProps) {
+  const { tx, tr } = useI18n();
   if (hud.phase !== 'playing' || hud.mode === 'pvp_local') return null;
 
   const style = hud.style;
@@ -26,18 +28,18 @@ export function StyleRankHud({ hud, onTriggerFinisher }: StyleRankHudProps) {
       {(hud.activeModifierLabel || (showTerrainInfo && hud.terrainPillarsTotal > 0)) && (
         <div className="arena-status-strip font-display">
           {hud.activeModifierLabel && (
-            <span className="arena-mod-item" title={hud.activeModifierDesc ?? ''}>
+            <span className="arena-mod-item" title={hud.activeModifierDesc ? tx(hud.activeModifierDesc) : ''}>
               <Sparkles size={12} color="#facc15" />
-              <strong>{hud.activeModifierLabel}</strong>
+              <strong>{tx(hud.activeModifierLabel)}</strong>
               {hud.activeModifierDesc && (
-                <span className="arena-mod-desc">· {hud.activeModifierDesc}</span>
+                <span className="arena-mod-desc">· {tx(hud.activeModifierDesc)}</span>
               )}
             </span>
           )}
           {showTerrainInfo && hud.terrainPillarsTotal > 0 && (
             <span className="arena-pillar-item">
-              <Layers size={12} color="#38bdf8" /> Trụ {hud.terrainPillarsIntact}/{hud.terrainPillarsTotal}
-              {<span className="arena-mod-desc">· [S+Space] Xuống tầng</span>}
+              <Layers size={12} color="#38bdf8" /> {tr('Trụ', 'Pillars')} {hud.terrainPillarsIntact}/{hud.terrainPillarsTotal}
+              {<span className="arena-mod-desc">{tr('· [S+Space] Xuống tầng', '· [S+Space] Drop down')}</span>}
             </span>
           )}
         </div>
@@ -58,12 +60,15 @@ export function StyleRankHud({ hud, onTriggerFinisher }: StyleRankHudProps) {
             </div>
             <div className="style-meta">
               <div className="style-title font-display" style={{ color: spec.accentHex }}>
-                {spec.titleVi}
+                {tx(spec.titleVi)}
               </div>
               <div className="style-bonus font-display">
                 {style.soulsBonusPct > 0
-                  ? `+${style.soulsBonusPct}% Xu Vàng · +${style.energyBonusPct}% NL`
-                  : `Đỉnh: ${style.peakGrade}`}
+                  ? tr(
+                      `+${style.soulsBonusPct}% Xu Vàng · +${style.energyBonusPct}% NL`,
+                      `+${style.soulsBonusPct}% Gold · +${style.energyBonusPct}% EN`
+                    )
+                  : tr(`Đỉnh: ${style.peakGrade}`, `Peak: ${style.peakGrade}`)}
               </div>
             </div>
           </div>
@@ -80,10 +85,10 @@ export function StyleRankHud({ hud, onTriggerFinisher }: StyleRankHudProps) {
 
           {style.staleMoveWarning ? (
             <div className="style-tag stale font-display">
-              <AlertTriangle size={11} /> SPAM ĐÒN (-50% ĐIỂM)
+              <AlertTriangle size={11} /> {tr('SPAM ĐÒN (-50% ĐIỂM)', 'MOVE SPAM (-50% PTS)')}
             </div>
           ) : style.lastTag ? (
-            <div className="style-tag font-display">{style.lastTag}</div>
+            <div className="style-tag font-display">{tx(style.lastTag)}</div>
           ) : null}
         </div>
       ) : null}
@@ -97,7 +102,7 @@ export function StyleRankHud({ hud, onTriggerFinisher }: StyleRankHudProps) {
         >
           <Crosshair size={18} />
           <span>
-            {'[X] KẾT LIỄU'} — {hud.finisherTargetName}
+            {tr('[X] KẾT LIỄU', '[X] FINISHER')} — {hud.finisherTargetName ? tx(hud.finisherTargetName) : ''}
           </span>
         </button>
       )}

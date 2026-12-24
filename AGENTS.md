@@ -1,35 +1,19 @@
-# Stickman Battle — AI Agent Core Rules
+# Stickman Battle — AI Agent Core Rules (v0.2.0)
 
-> Quy tắc gốc cho mọi IDE/AI. Phòng ban: [`SKILL.md`](SKILL.md) · Bản đồ: [`SYSTEM_MAP_FOR_AI.md`](SYSTEM_MAP_FOR_AI.md) · Tọa độ mã nóng: [`docs/AI_CODE_INDEX.md`](docs/AI_CODE_INDEX.md).
+> Canonical rulebook. Skills: `SKILL.md` · Map: `SYSTEM_MAP_FOR_AI.md` · Hot lines: `docs/AI_CODE_INDEX.md`.
 
-## 1. Luồng 3 Làn Linh Hoạt (Adaptive 3-Lane Workflow)
+## 1. 4-Scale Workflow (Declare `[Scale: Micro/Small/Medium/Large]`)
+- **Micro** (CSS, i18n copy, 1-file fix): Read `AGENTS.md` + `docs/AI_CODE_INDEX.md` (**0 skills**) → `npm run test:changed && npm run build:quiet`.
+- **Small** (stat tweak, 1 UI modal/panel, local AI/VFX fix): + `SYSTEM_MAP_FOR_AI.md` (**0–1 skill**) → `docs:sync-tables` (if stats) + `npm run verify:fast`.
+- **Medium** (feature module, AI system, multi-file refactor): + **1–2 skills** lazily → `docs:sync-tables` + `check:docs` + `npm run verify:fast`.
+- **Large** (new Hero, Enemy/Boss, Mode, Save migration): `game-director` → specialist → `qa-tester` → `lore-and-docs` → `docs:sync-tables` + `ai:index` + `check:docs` + `npm run verify:full`.
 
-AI tự chọn Làn, báo 1 dòng (`[Làn 1/2/3]`), linh hoạt nâng/hạ theo yêu cầu người dùng hoặc phạm vi thực tế:
+## 2. Mandatory Pushback (3 Points)
+Reject requests breaking Core Pillars (2D skill-based action, Gold `✦`/Red `⚠` telegraphs), `B→SS` Power Budget, Boss CC immunity, VFX/HUD clarity, legacy saves, or tests/docs: state **(1) Issue + evidence**, **(2) Impact**, **(3) 1–2 alternatives**.
 
-- **Làn 1 — Nhanh** *(CSS, chữ UI, lỗi cục bộ 1–2 file, VFX/audio nhỏ không đổi cân bằng/schema)*:
-  - Tra `docs/AI_CODE_INDEX.md`, mở đúng vùng cần sửa (không nạp thừa skill/file lớn).
-  - Chạy `npm run test:fast -- <test>` (nếu có) + `npm run build`. Không sửa doc nếu không đổi luật/số liệu.
-- **Làn 2 — Chuẩn** *(cân bằng tướng/quái, tính năng vừa, UI panel mới, refactor module)*:
-  - Chỉ mở 1–2 skill đúng chuyên môn trong `.agents/skills/`.
-  - Đổi chỉ số tướng/quái → chạy `npm run docs:sync-tables` (tự đồng bộ bảng số liệu).
-  - Chạy `npm run check:docs` + `npm run test:quiet` + `npm run build`.
-- **Làn 3 — Đầy đủ** *(tướng mới, quái/Boss mới, chế độ chơi, save migration, kiến trúc lớn)*:
-  - Phối hợp Studio theo `SKILL.md` (`game-director` → chuyên môn → `qa-tester` → `lore-and-docs`).
-  - Viết test mới, chạy `npm run docs:sync-tables` + `npm run ai:index` + `npm run check:docs` + `npm run test:quiet` + `npm run build`.
-
-## 2. Phản Biện Bắt Buộc (Mandatory Pushback)
-
-Không đồng ý mù quáng. Nếu yêu cầu phá Core Pillars (2D side-scrolling, đọc chiêu rõ, kỹ năng tay), vượt Power Budget `B→SS`, phá luật Boss, rối VFX/UI, hỏng save cũ hay bỏ test → phản biện theo 3 ý: **(1) Điểm bất hợp lý**, **(2) Hệ quả**, **(3) 1–2 phương án thay thế**.
-
-## 3. Bất Biến Runtime
-
-- **Dữ liệu:** **30 tướng** (`src/data/heroes/`), **21 thực thể** Bestiary (`src/data/enemies/`: 4 thường, 12 nâng cao, 5 Boss), cân bằng tại `src/config/balanceRules.ts`.
-- **Kiến trúc:** Tướng ở `src/game/heroes/<id>.ts`; hệ thống ở `src/game/features/<name>.ts`; CSS ở `src/styles/*.css`; giữ `engine.ts` gọn.
-- **Chế độ & Save:** Web **desktop-only** (`M` minimap, `N` mute). Chiến Dịch **8 map / 135 ải** (**5×15** + Map 6–8, 20 ải/map), Đột Kích **3×10**, Survival, Boss Rush, Training, PvP 1v1/2v2/LAN. Xu Vàng dùng số dư `souls` theo tỷ lệ 1:1; Save v2 khóa `stickman_battle_save_v1` (+ LAN SQLite).
-- **Combat & Boss:** `1m = 50px`; `attackSpeedMult > 1` nhanh hơn; `Q` cần `100` NL. Boss miễn choáng/trói/kéo cứng (→ chậm `25%`), nổ dấu ấn `bossMarkScale = 0.7`. Training Dummy không mở Bestiary. Tháp Hư Không đánh sét mỗi **`7s`** (`revivalBlocked`).
-- **Checkpoint solo Map 6–8:** Trong lượt; `≤80% +20%`, `>80% giữ nguyên`; không hồi sinh. Retry snapshot, không hồi/thưởng lặp. Chi tiết: `campaignJourney.ts`.
-
-## 4. Tiết Kiệm Token & Báo Cáo Trung Thực
-
-- Ưu tiên `npm run verify:fast`, `npm run test:changed` / `test:fast -- <file>`, `test:quiet`; tra `docs/AI_CODE_INDEX.md` trước khi mở vùng nhỏ của `engine.ts` hay `src/styles/`.
-- Báo cáo rõ bước đã kiểm chứng tự động và bước chưa thể playtest thủ công.
+## 3. Runtime Invariants (Code = Truth)
+- **Catalogs:** **30 heroes** (`src/data/heroes/`), **21 Bestiary** (`src/data/enemies/`: 4 common, 12 advanced, 5 Bosses), **68 gears / 15 runes / 4 Rainbow Cards**, balance in `src/config/balanceRules.ts`.
+- **Layout:** Hero kits `src/game/heroes/<id>.ts`; systems `src/game/features/*.ts`; CSS `src/styles/*.css`; keep `engine.ts` thin & jump via `docs/AI_CODE_INDEX.md`.
+- **Modes & Save:** Desktop-only (`M` minimap, `N` mute). Campaign **8 maps / 135 stages** (**5×15** + Map 6–8, 20/map), Expedition **3×10**, Survival, Boss Rush, Training, PvP 1v1/2v2/LAN. Gold (`Xu Vàng`) = 1:1 `souls`; Save v2 `stickman_battle_save_v1` (+ LAN SQLite).
+- **Combat, Boss & AI:** `1m = 50px`; `attackSpeedMult > 1` faster; `Q` = `100` Energy. Boss ignores hard CC (→ `25%` slow), `bossMarkScale = 0.7`. `+20 Smart AI` (`enemySmartAi.ts`) scales progressively while keeping telegraphs fair. Training Dummy never unlocks Bestiary. Void Tower strikes every **`7s`** (`revivalBlocked`). Map 6–8 solo checkpoints: `≤80% → +20%`, no revives/duplicate rewards (`campaignJourney.ts`).
+- **i18n & Docs:** Full `vi`/`en` parity (`src/i18n/`). Compact English AI docs; keep Vietnamese GDD/Lore. Prefer quiet CLI gates (`verify:fast`, `test:changed`, `bench:workflow`) and report automated vs. manual verification honestly.

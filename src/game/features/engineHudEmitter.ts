@@ -13,6 +13,7 @@ import { ARENA_MODIFIERS } from './expeditionMode';
 import { isSpecializationMaterialUnlocked } from './heroCircuitGrid';
 import { buildActiveMapDebuffHudItems } from './hazardManager';
 import { sound } from '../audio';
+import { tx } from '../../i18n/i18n';
 
 export function hudRt_buildLazyHeroHudReaders(eng: StickmanGameEngine) : HeroHudLazyReaders {
 
@@ -447,7 +448,7 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
             maxEnergy: 100,
             alive: eng.liveAlly.alive && eng.liveAlly.fighter.hp > 0,
             stance: eng.liveAlly.stance,
-            statusLabel: eng.liveAlly.statusLabel,
+            statusLabel: tx(eng.liveAlly.statusLabel),
             tankModeActive: eng.liveAlly.heroId === 'mscapetank' && eng.liveAlly.tankModeTimer > 0,
           }
         : null,
@@ -458,7 +459,7 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     wave: eng.wave,
     defeated: eng.defeated,
     enemiesAlive: alive,
-    bossName: boss ? boss.name : null,
+    bossName: boss ? tx(boss.name) : null,
     bossHp: boss ? Math.ceil(boss.hp) : 0,
     bossMaxHp: boss ? boss.maxHp : 0,
     bossPhase2: Boolean(boss && boss.hp / boss.maxHp <= 0.5),
@@ -466,7 +467,7 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     bossCallout: eng.activeBossCallout
       ? {
           id: eng.activeBossCallout.id,
-          speakerName: eng.activeBossCallout.speakerName,
+          speakerName: tx(eng.activeBossCallout.speakerName),
           textKey: eng.activeBossCallout.textKey,
           accentHex: eng.activeBossCallout.accentHex,
         }
@@ -484,11 +485,11 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
     highestStyleRank: eng.highestStyleRank,
     style: eng.styleFinisher.getHudSnapshot(),
     finisherReady: Boolean(eng.styleFinisher.readyTarget),
-    finisherTargetName: eng.styleFinisher.readyTarget ? eng.styleFinisher.readyTarget.name : null,
+    finisherTargetName: eng.styleFinisher.readyTarget ? tx(eng.styleFinisher.readyTarget.name) : null,
     finisherActive: eng.styleFinisher.finisher.active,
     activeModifier: eng.activeModifier,
-    activeModifierLabel: eng.activeModifier ? ARENA_MODIFIERS[eng.activeModifier].name : null,
-    activeModifierDesc: eng.activeModifier ? ARENA_MODIFIERS[eng.activeModifier].shortDesc : null,
+    activeModifierLabel: eng.activeModifier ? tx(ARENA_MODIFIERS[eng.activeModifier].name) : null,
+    activeModifierDesc: eng.activeModifier ? tx(ARENA_MODIFIERS[eng.activeModifier].shortDesc) : null,
     terrainPillarsIntact: pillarCounts.intact,
     terrainPillarsTotal: pillarCounts.total,
     terrainSeed: eng.campaignJourney.active ? eng.campaignJourney.seed : eng.terrain.currentSeed,
@@ -519,10 +520,12 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
         eng.activeExpansionMap ? eng.activeExpansionMode : eng.runDifficulty,
       eng.lastToxicCloudPlayerFlag,
       eng.mode
-    ),
-    hazardAlert: eng.lastHazardAlert,
+    ).map((d) => ({ ...d, labelVi: tx(d.labelVi), valueText: tx(d.valueText) })),
+    hazardAlert: eng.lastHazardAlert.label
+      ? { ...eng.lastHazardAlert, label: tx(eng.lastHazardAlert.label) }
+      : eng.lastHazardAlert,
     skillLockActive: skillLockState.active,
-    skillLockLabel: skillLockState.label,
+    skillLockLabel: skillLockState.label ? tx(skillLockState.label) : skillLockState.label,
     skillLockRemaining: skillLockState.remainingSec,
     lockedSkills: skillLockState.lockedSkills,
     bestiaryProgress: meta.bestiaryProgress,

@@ -3,6 +3,7 @@ import { Graphics } from 'pixi.js';
 import { AttackSpec, ENEMY_ATTACKS } from '../attacks';
 import { Fighter, MIN_AIR_Y } from '../engineTypes';
 import { PVE_BALANCE, resistSlow } from './pveBalance';
+import { DEFAULT_SMART_PROFILE, EnemySmartProfile } from './enemySmartAi';
 
 export const SKY_STALKER_TELEGRAPH_SEC = 0.68;
 export const SKY_STALKER_LOCK_FREEZE_AT = 0.26; // final 0.26s locks aim line so player can dodge cleanly
@@ -19,6 +20,7 @@ export interface FlyingEnemyAiContext {
   groundY: number;
   denraiStealthActive: boolean;
   aetherStormActive: boolean;
+  smartProfile?: EnemySmartProfile;
   beginAttack: (f: Fighter, spec: AttackSpec) => void;
   spawnFloatingText: (x: number, y: number, text: string, color: number, size?: number) => void;
   spawnAuraRing: (x: number, y: number, color: number, radius: number) => void;
@@ -36,6 +38,7 @@ export function isFlyingArchetype(archetype: Fighter['archetype']): boolean {
  */
 export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
   const { enemy: e, player, dt, arenaLeft, arenaRight, groundY } = ctx;
+  const smart = ctx.smartProfile ?? DEFAULT_SMART_PROFILE;
 
   if (
     e.state === 'death' ||
@@ -97,9 +100,10 @@ export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
     e.vx *= Math.pow(0.82, dt * 60);
     e.vy *= Math.pow(0.82, dt * 60);
 
-    // Track player slightly during early telegraph, then freeze aim line for fair reaction dodge!
+    // Track player with bounded predictive lead during early telegraph, then freeze aim line for fair reaction dodge!
     if (e.flyTimer > SKY_STALKER_LOCK_FREEZE_AT) {
-      e.flyLockX = player.x;
+      const leadX = Math.max(-140, Math.min(140, player.vx * smart.aerialLeadSeconds));
+      e.flyLockX = Math.max(arenaLeft + 65, Math.min(arenaRight - 65, player.x + leadX));
       e.flyLockY = Math.max(MIN_AIR_Y + 40, player.y - 34);
       e.facing = (e.flyLockX >= e.x ? 1 : -1) as 1 | -1;
     }
@@ -140,7 +144,7 @@ export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
     if (e.flyTimer <= 0 || !e.currentAttack) {
       e.flyPhase = 'recover';
       e.flyTimer = SKY_STALKER_RECOVER_DURATION;
-      e.flyCooldown = 1.6 + Math.random() * 0.65;
+      e.flyCooldown = Math.max(1.15, (1.6 - smart.norm * 0.25) + Math.random() * 0.55);
       // Flip flank side after swooping through so it circles dynamically!
       e.flyFlankSide = ((e.flyFlankSide ?? 1) * -1) as 1 | -1;
     }
@@ -167,9 +171,12 @@ export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
   }
 
   // CHASE PHASE: soar smoothly in 2D tracking player at aerial hunting altitude
-  e.flyCooldown = Math.max(0, (e.flyCooldown ?? 1.0) - dt * PVE_BALANCE.attackSpeed * gearAttackSpeedMultiplier(e));
+  e.flyCooldown = Math.max(
+    0,
+    (e.flyCooldown ?? 1.0) - dt * PVE_BALANCE.attackSpeed * smart.specialCooldownRate * gearAttackSpeedMultiplier(e)
+  );
 
-  const desiredFlankDist = 215;
+  const desiredFlankDist = 215 - smart.norm * 22;
   const hoverBob = Math.sin(e.animClock * 4.2 + e.id) * 16;
   const targetX = Math.max(
     arenaLeft + 105,
@@ -195,12 +202,13 @@ export function updateFlyingEnemyAI(ctx: FlyingEnemyAiContext): void {
     e.flyCooldown <= 0 &&
     player.state !== 'death' &&
     dist2D >= 115 &&
-    dist2D <= 410 &&
-    distX <= 360
+    dist2D <= 410 + smart.norm * 40 &&
+    distX <= 360 + smart.norm * 35
   ) {
     e.flyPhase = 'telegraph';
     e.flyTimer = SKY_STALKER_TELEGRAPH_SEC;
-    e.flyLockX = player.x;
+    const leadX = Math.max(-140, Math.min(140, player.vx * smart.aerialLeadSeconds));
+    e.flyLockX = Math.max(arenaLeft + 65, Math.min(arenaRight - 65, player.x + leadX));
     e.flyLockY = Math.max(MIN_AIR_Y + 40, player.y - 34);
     e.facing = (player.x >= e.x ? 1 : -1) as 1 | -1;
     // Slight upward recoil hop as wings fold to coil for the dive

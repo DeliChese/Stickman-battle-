@@ -79,14 +79,17 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
 
   // 1. Hero roster count & live Lv.1 stats across all hero docs
   const heroCount = CHARACTER_LIST.length;
+  const hasHeroCount = (doc) =>
+    doc.includes(`${heroCount} tướng`) || doc.includes(`${heroCount} heroes`);
   check(
     'hero-count-across-docs',
     gdd.includes(`${heroCount}`) &&
       heroRoster.includes(`${heroCount}`) &&
       fullRef.includes(`${heroCount}`) &&
       arch.includes(`Heroes (${heroCount})`) &&
-      agents.includes(`${heroCount} tướng`),
-    `Expected hero count ${heroCount} to appear in GAME_DESIGN_DOC.md, HERO_ROSTER_REFERENCE.md, HERO_AND_GEAR_FULL_REFERENCE.md, GAME_ARCHITECTURE_SPEC.md, and AGENTS.md.`,
+      hasHeroCount(agents) &&
+      hasHeroCount(systemMap),
+    `Expected hero count ${heroCount} to appear in GAME_DESIGN_DOC.md, HERO_ROSTER_REFERENCE.md, HERO_AND_GEAR_FULL_REFERENCE.md, GAME_ARCHITECTURE_SPEC.md, AGENTS.md, and SYSTEM_MAP_FOR_AI.md.`,
   );
 
   for (const hero of CHARACTER_LIST) {
@@ -198,10 +201,13 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
 
   const campaignWorldMaps = campaignMaps + EXPANSION_MAP_CONFIGS.length;
   const campaignWorldStages = campaignTotal + EXPANSION_MAP_CONFIGS.reduce((sum, map) => sum + map.stageCount, 0);
+  const hasCampaignWorldTotal = (doc) =>
+    doc.includes(`${campaignWorldMaps} map / ${campaignWorldStages} ải`) ||
+    doc.includes(`${campaignWorldMaps} maps / ${campaignWorldStages} stages`);
   check(
     'campaign-world-total-sync',
-    [gdd, arch, agents, systemMap].every((doc) => doc.includes(`${campaignWorldMaps} map / ${campaignWorldStages} ải`)),
-    `Expected unified campaign ${campaignWorldMaps} map / ${campaignWorldStages} ải in current documentation.`,
+    [gdd, arch, agents, systemMap].every(hasCampaignWorldTotal),
+    `Expected unified campaign ${campaignWorldMaps} maps / ${campaignWorldStages} stages (or VI equivalent) in current documentation.`,
   );
   check(
     'gold-presentation-save-compatibility',
@@ -314,6 +320,8 @@ export function runDocsSyncChecks(rootDir = DEFAULT_ROOT) {
     'styleRank.ts',
     'Chiến Dịch 5×10',
     'Đột Kích 3×5',
+    '27 tướng',
+    '27-hero',
   ];
 
   for (const [docName, content] of activeDocs) {

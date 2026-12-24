@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
+import { tx } from '../../i18n/i18n';
 
 export type EliteAffixId = 'iron_vanguard' | 'storm_step' | 'blood_cleaver';
 
@@ -134,7 +135,8 @@ export function computeSquadTacticalDirective(
   enemy: SquadEnemyLike,
   allEnemies: ReadonlyArray<SquadEnemyLike>,
   player: { x: number; y: number },
-  playerHasMapDisadvantage: boolean
+  playerHasMapDisadvantage: boolean,
+  smartNorm = 0
 ): SquadTacticalDirective {
   let escortTargetX: number | undefined;
   let guardBoost = false;
@@ -145,24 +147,28 @@ export function computeSquadTacticalDirective(
     if (enemy.archetype === 'shield' || enemy.archetype === 'slag_guard') {
       let closestCaster: SquadEnemyLike | null = null;
       let bestDist = Infinity;
+      const escortRange = 520 + Math.round(smartNorm * 140);
       for (const ally of allEnemies) {
         if (ally.id === enemy.id || ally.killed || ally.state === 'death' || ally.isDummy) continue;
         if (!RANGED_ALLY_ARCHETYPES.has(ally.archetype)) continue;
         const d = Math.abs(ally.x - enemy.x);
-        if (d < bestDist && d <= 520) {
+        if (d < bestDist && d <= escortRange) {
           bestDist = d;
           closestCaster = ally;
         }
       }
       if (closestCaster) {
         const towardPlayer = player.x >= closestCaster.x ? 1 : -1;
-        escortTargetX = closestCaster.x + towardPlayer * 110;
-        if (Math.abs(player.x - closestCaster.x) <= 240) {
+        escortTargetX = closestCaster.x + towardPlayer * (110 + Math.round(smartNorm * 24));
+        if (Math.abs(player.x - closestCaster.x) <= 240 + Math.round(smartNorm * 55)) {
           guardBoost = true;
         }
       }
-    } else if (enemy.archetype === 'assassin') {
-      flankBonusMult = playerHasMapDisadvantage ? 1.24 : 1.08;
+    } else if (enemy.archetype === 'assassin' || enemy.archetype === 'striker') {
+      const baseFlank = enemy.archetype === 'assassin' ? 1.08 : 1.04;
+      flankBonusMult = playerHasMapDisadvantage
+        ? baseFlank + 0.16 + smartNorm * 0.08
+        : baseFlank + smartNorm * 0.08;
     }
 
     const meleePeers = allEnemies.filter(
@@ -175,7 +181,8 @@ export function computeSquadTacticalDirective(
     );
     const idx = meleePeers.findIndex((a) => a.id === enemy.id);
     if (idx >= 0 && meleePeers.length >= 2) {
-      spacingOffsetX = idx % 2 === 0 ? 55 : -55;
+      const spread = 55 + Math.round(smartNorm * 35);
+      spacingOffsetX = idx % 2 === 0 ? spread : -spread;
     }
   }
 
@@ -249,8 +256,8 @@ export class SquadAiDirector {
     target.hp = target.maxHp;
     target.maxGuardHp = Math.round(target.maxGuardHp * meta.guardMult);
     target.guardHp = target.maxGuardHp;
-    if (!target.name.startsWith('[TINH ANH')) {
-      target.name = `[TINH ANH · ${meta.label}] ${target.name}`;
+    if (!target.name.startsWith('[TINH ANH') && !target.name.startsWith('[ELITE')) {
+      target.name = tx(`[TINH ANH · ${meta.label}] ${target.name}`);
     }
     this.elites.set(target.id, { affix, specialCd: meta.specialCooldownSec * 0.55 });
     return target.id;
@@ -270,7 +277,7 @@ export class SquadAiDirector {
       info.specialCd = meta.specialCooldownSec;
       return {
         kind: meta.specialKind,
-        label: meta.specialLabel,
+        label: tx(meta.specialLabel),
         color: meta.color,
         windupSec: meta.specialWindupSec,
       };

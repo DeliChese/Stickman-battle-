@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { HeroPillIcon, HeroPillTone, HeroStatusPill, HudSnapshot } from '../game/types';
+import { useI18n } from '../i18n/I18nProvider';
 
 export const HERO_PILL_ICONS: Record<HeroPillIcon, typeof Flame> = {
   sword: Swords,
@@ -42,15 +43,16 @@ export function getHeroPillClassName(pill: HeroStatusPill): string {
 }
 
 export function NewHeroStatusPills({ hud }: { hud: HudSnapshot }) {
+  const { tx } = useI18n();
   return (
     <>
       {hud.statusPills.map((pill) => {
         const Icon = HERO_PILL_ICONS[pill.icon] ?? Sparkles;
         return (
           <div key={pill.id} className={getHeroPillClassName(pill)}>
-            <Icon size={14} /> {pill.label}
-            {pill.value ? ` ${pill.value}` : ''}
-            {pill.detail ? ` ${pill.detail}` : ''}
+            <Icon size={14} /> {tx(pill.label)}
+            {pill.value ? ` ${tx(String(pill.value))}` : ''}
+            {pill.detail ? ` ${tx(pill.detail)}` : ''}
           </div>
         );
       })}
