@@ -264,7 +264,7 @@ export interface Fighter {
   legendaryAimAngle?: number;
   legendaryComboStep?: number;
   legendaryQPending?: {
-    id: 'onukatome' | 'mogolle';
+    id: 'onukatome' | 'mogolle' | 'shurunji';
     timer: number;
     aimX: number;
     aimY: number;

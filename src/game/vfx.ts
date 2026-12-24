@@ -5,6 +5,13 @@ import { FighterPalette, SkeletonJoints, Vec2 } from './types';
 import { RIG_DIMS } from './rig';
 import { publicUrl } from '../utils/publicUrl';
 import { tx } from '../i18n/i18n';
+import {
+  renderLegendarySignatureVfx,
+  type LegendaryArrowFx,
+  type LegendaryArrowTheme,
+  type LegendaryBurstFx,
+  type LegendaryBurstKind,
+} from './render/legendarySignatureVfx';
 
 let impactFlare: Promise<Texture | null> | undefined;
 let loadedFlare: Texture | null = null;
@@ -302,6 +309,8 @@ export class VfxManager {
   private groundShards: GroundShard[] = [];
   private blinkBeams: BlinkBeam[] = [];
   private sonicShots: SonicShotEffect[] = [];
+  private legendaryArrows: LegendaryArrowFx[] = [];
+  private legendaryBursts: LegendaryBurstFx[] = [];
   private labels: FloatingLabel[] = [];
   private dynamicGfx = new Graphics();
 
@@ -364,6 +373,8 @@ export class VfxManager {
     this.groundShards = [];
     this.blinkBeams = [];
     this.sonicShots = [];
+    this.legendaryArrows = [];
+    this.legendaryBursts = [];
     for (const l of this.labels) {
       this.textLayer.removeChild(l.text);
       l.text.destroy();
@@ -395,6 +406,61 @@ export class VfxManager {
         coreColor,
       });
     }
+  }
+
+  public spawnLegendaryArrow(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    theme: LegendaryArrowTheme,
+    giant = false,
+    duration = giant ? 0.34 : 0.24
+  ): void {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    this.legendaryArrows.push({
+      x1,
+      y1,
+      x2,
+      y2,
+      angle: Math.atan2(dy, dx),
+      dist: Math.hypot(dx, dy),
+      theme,
+      giant,
+      life: 0,
+      maxLife: duration,
+    });
+  }
+
+  public spawnLegendaryBurst(
+    kind: LegendaryBurstKind,
+    x: number,
+    y: number,
+    radius: number,
+    scale = 1,
+    opts?: { x2?: number; y2?: number; duration?: number }
+  ): void {
+    const defaultDur: Record<LegendaryBurstKind, number> = {
+      solar_corona: 0.48,
+      rising_sun_domain: 0.72,
+      eclipse_convergence: 0.46,
+      dimensional_rift: 0.56,
+      astral_singularity: 0.56,
+      supernova_implosion: 0.68,
+    };
+    this.legendaryBursts.push({
+      kind,
+      x,
+      y,
+      x2: opts?.x2,
+      y2: opts?.y2,
+      radius,
+      scale,
+      life: 0,
+      maxLife: opts?.duration ?? defaultDur[kind],
+      seed: battleRandom() * Math.PI * 2,
+    });
   }
 
   public spawnSonicShot(
@@ -1661,6 +1727,16 @@ export class VfxManager {
       if (this.sonicShots[i].life >= this.sonicShots[i].maxLife) this.sonicShots.splice(i, 1);
     }
 
+    for (let i = this.legendaryArrows.length - 1; i >= 0; i--) {
+      this.legendaryArrows[i].life += dt;
+      if (this.legendaryArrows[i].life >= this.legendaryArrows[i].maxLife) this.legendaryArrows.splice(i, 1);
+    }
+
+    for (let i = this.legendaryBursts.length - 1; i >= 0; i--) {
+      this.legendaryBursts[i].life += dt;
+      if (this.legendaryBursts[i].life >= this.legendaryBursts[i].maxLife) this.legendaryBursts.splice(i, 1);
+    }
+
     // Update additive sprite impact flares
     for (let i = this.flareEffects.length - 1; i >= 0; i--) {
       const fl = this.flareEffects[i];
@@ -1966,6 +2042,9 @@ export class VfxManager {
         g.circle(p.x, p.y, p.size * 1.9 * alpha).fill({ color: p.color, alpha: alpha * 0.22 });
       }
     }
+
+    // 10. Bespoke Legendary Arrows & Distinct SSS / SSS Max Burst Signatures
+    renderLegendarySignatureVfx(bg, g, this.legendaryArrows, this.legendaryBursts);
   }
 
   private drawCrescentArc(

@@ -94,57 +94,62 @@ export function evaluateLegendaryPose(
       };
     }
     if (state === 'attack1' || state === 'attack2' || state === 'airAttack1' || state === 'airAttack2') {
-      // Two-handed horizontal/sweeping Solar Halberd thrust firing ranged sunbeams!
-      const thrust = norm < 0.28 ? norm / 0.28 : 1 - (norm - 0.28) * 0.45;
-      const highSweep = state === 'attack2';
+      // Dynamic Solar Great-Bow draw & release (Achiko-style raised bow arm + cheek-drawn string arm!)
+      const drawPhase = norm < 0.36 ? clamp(norm / 0.36, 0, 1) : 1;
+      const recoilPhase = norm >= 0.36 ? clamp((norm - 0.36) / 0.32, 0, 1) : 0;
+      const highAngle = state === 'attack2' ? 0.14 : 0;
       return {
         ...pose,
-        hipY: 3.5,
-        torso: 0.24 * thrust,
-        head: -0.14 * thrust,
-        upperLegL: -0.62,
-        lowerLegL: -0.12,
-        upperLegR: 0.78,
-        lowerLegR: -0.55,
-        upperArmR: (highSweep ? 1.82 : 1.54) - (1 - thrust) * 0.42,
-        lowerArmR: 0.12 + (1 - thrust) * 0.48,
-        upperArmL: 1.08 * thrust + 0.15,
-        lowerArmL: 0.56,
+        hipY: 2.5,
+        torso: -0.05 - 0.08 * drawPhase + 0.06 * recoilPhase,
+        head: 0.06 * drawPhase,
+        upperLegL: -0.58,
+        lowerLegL: -0.14,
+        upperLegR: 0.72,
+        lowerLegR: -0.44,
+        // Front arm holds Solar Bow steady at shoulder height toward target
+        upperArmR: 1.56 + highAngle + recoilPhase * 0.1,
+        lowerArmR: 0.04 + recoilPhase * 0.04,
+        // Rear arm pulls Solar Bowstring back toward cheek, then snaps open on release!
+        upperArmL: -0.25 - 0.94 * drawPhase - 0.44 * recoilPhase,
+        lowerArmL: 1.82 + 0.56 * drawPhase - 0.56 * recoilPhase,
       };
     }
     if (state === 'attack3') {
-      // Heavy Supernova Solar Lance overhead slam-beam!
-      const wind = norm < 0.35 ? norm / 0.35 : 0;
-      const release = norm >= 0.35 ? clamp((norm - 0.35) / 0.3, 0, 1) : 0;
+      // Heavy full-draw Solar Great-Arrow charge & release!
+      const drawPhase = norm < 0.44 ? clamp(norm / 0.44, 0, 1) : 1;
+      const recoilPhase = norm >= 0.44 ? clamp((norm - 0.44) / 0.32, 0, 1) : 0;
       return {
         ...pose,
-        hipY: -4 * wind + 5 * release,
-        torso: -0.15 * wind + 0.38 * release,
-        head: -0.18 * release,
+        hipY: 4.5 - 1.5 * drawPhase + 1.5 * recoilPhase,
+        torso: -0.12 * drawPhase + 0.12 * recoilPhase,
+        head: 0.08 * drawPhase,
         upperLegL: -0.68,
         lowerLegL: -0.15,
-        upperLegR: 0.88,
-        lowerLegR: -0.68,
-        upperArmR: 2.55 * (1 - release) + 1.56 * release,
-        lowerArmR: 0.35 * (1 - release) + 0.08 * release,
-        upperArmL: 2.25 * (1 - release) + 1.22 * release,
-        lowerArmL: 0.48,
+        upperLegR: 0.86,
+        lowerLegR: -0.62,
+        upperArmR: 1.6 + recoilPhase * 0.14,
+        lowerArmR: 0.02 + recoilPhase * 0.05,
+        upperArmL: -0.35 - 1.05 * drawPhase - 0.48 * recoilPhase,
+        lowerArmL: 1.9 + 0.62 * drawPhase - 0.62 * recoilPhase,
       };
     }
     if (state === 'skillE') {
+      const draw = norm < 0.42 ? clamp(norm / 0.42, 0, 1) : 1;
+      const snap = norm >= 0.42 ? clamp((norm - 0.42) / 0.34, 0, 1) : 0;
       return {
         ...pose,
         hipY: 4 - castCurve * 5,
-        torso: 0.42 * castCurve + 0.12,
-        head: -0.24 * castCurve,
+        torso: 0.24 * castCurve + 0.08,
+        head: -0.16 * castCurve,
         upperLegL: -0.82,
         lowerLegL: -0.28,
         upperLegR: 0.92,
         lowerLegR: -0.78,
-        upperArmR: 1.58 + castCurve * 0.14,
-        lowerArmR: 0.08,
-        upperArmL: 1.15,
-        lowerArmL: 0.52,
+        upperArmR: 1.58 + snap * 0.12,
+        lowerArmR: 0.04,
+        upperArmL: -1.1 * draw - 0.45 * snap,
+        lowerArmL: 2.35 * draw + 1.4 * (1 - draw) - 0.5 * snap,
       };
     }
     if (state === 'skillQ') {

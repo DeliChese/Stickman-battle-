@@ -16,8 +16,8 @@ export const TIER_POWER_CAP_TARGET: Record<HeroTier, number> = {
   S: 955,
   'S+': 980,
   SS: 1005,
-  SSS: 1140,
-  'SSS Max': 1245,
+  SSS: 1122,
+  'SSS Max': 1215,
 };
 
 /**
@@ -30,8 +30,8 @@ const TIER_POWER_BASE_TARGET: Record<HeroTier, number> = {
   S: 536,
   'S+': 548,
   SS: 560,
-  SSS: 668,
-  'SSS Max': 743,
+  SSS: 638,
+  'SSS Max': 705,
 };
 
 /**
@@ -59,8 +59,8 @@ const TIER_GROWTH_SCALAR: Record<HeroTier, number> = {
   S: 1.42,
   'S+': 1.49,
   SS: 1.56,
-  SSS: 1.72,
-  'SSS Max': 1.88,
+  SSS: 1.62,
+  'SSS Max': 1.74,
 };
 
 /** Anti-inflation compression applied to base Lv.1→Lv.5 stat growth curves. */

@@ -397,9 +397,9 @@
     "description": "Đỉnh cao Sát Thủ bậc SSS Max chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức sát thương kết liễu, tốc độ và khả năng tốc biến cắt không gian vượt xa bậc SS ở cả PvE lẫn PvP.",
     "skills": {
       "passive": "Ấn Đoạn Không — +25% Xuyên Giáp, 28% ST chuẩn; mục tiêu ≤45% HP chịu +25% ST kết liễu; đánh từ Tàng Hình gây +25% Ám Sát & Choáng.",
-      "basic": "Song Nhận Đoạn Không — Liên hoàn 3 nhịp song đao cắt không gian độc bản, nhát thứ 3 lướt chéo X làm chậm & xuất huyết.",
-      "skillE": "Tốc Biến Liên Trảm (4.8s) — Xuyên ảnh đỏ qua tối đa 4 mục tiêu chém chí mạng, làm chậm và ẩn mình Tàng Hình 2.0s trên bản đồ PvE/PvP.",
-      "skillQ": "Tuyệt Sát Cắt Không Gian (100 NL · 11.5s) — Tung 9 nhát chém đoạn không miễn sát thương, gây Choáng 1.4s rồi ẩn mình Tàng Hình 2.5s."
+      "basic": "Song Nhận Đoạn Không — Liên hoàn 3 nhịp song đao để lại vết rách không gian gây sát thương chảy máu theo thời gian; nhát thứ 3 lướt chéo X làm chậm & xuất huyết.",
+      "skillE": "Tốc Biến Liên Trảm (4.8s) — Xuyên ảnh đỏ qua tối đa 4 mục tiêu, xé vết thương không gian gây ST rách, làm chậm và ẩn mình Tàng Hình 2.0s trên bản đồ PvE/PvP.",
+      "skillQ": "Tuyệt Sát Cắt Không Gian (100 NL · 11.5s) — Khắc 9 vết rách đoạn không miễn sát thương rồi kích nổ toàn bộ vết cắt gây ST cộng thêm, Choáng và Tàng Hình 2.5s."
     },
     "accentHex": "#f43f5e",
     "palette": {
@@ -419,25 +419,25 @@
       "scarfTrim": "#fda4af"
     },
     "stats": {
-      "maxHp": 314,
-      "baseAtk": 48,
+      "maxHp": 286,
+      "baseAtk": 45,
       "damageType": "physical",
-      "critRate": 0.38,
-      "critDamage": 2.15,
-      "armor": 20,
-      "magicArmor": 22,
-      "moveSpeed": 465,
+      "critRate": 0.32,
+      "critDamage": 1.96,
+      "armor": 16,
+      "magicArmor": 18,
+      "moveSpeed": 446,
       "baseCdE": 4.8,
       "baseCdQ": 11.5,
-      "damageMult": 1.58,
-      "attackSpeedMult": 1.28,
+      "damageMult": 1.40,
+      "attackSpeedMult": 1.20,
       "reachMult": 1.26,
-      "cooldownMult": 0.88,
+      "cooldownMult": 0.93,
       "bladeLengthMult": 1.16,
       "bladeCurvature": 5.5,
       "vfxScale": 1.46,
       "dodgeSpeedMult": 1.38,
-      "energyGainMult": 1.24,
+      "energyGainMult": 1.14,
       "armorPenPct": 0.25,
       "trueDamageChance": 0.28
     }

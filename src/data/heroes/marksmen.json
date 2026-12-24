@@ -342,7 +342,7 @@
       "passive": "Thiên Nhãn Nhật Thực — +20% Xuyên Giáp, 20% ST chuẩn; bắn >4 m tăng +25% ST chí mạng và tích tầng Băng Sương (3 tầng Đóng Băng 1.5s).",
       "basic": "Tinh Tiễn Dương Cung — Giương trường cung bắn tiễn ánh sao siêu xa (23 m) theo hướng ngắm; mũi thứ 3 gắn Ghim Nhật Thực & làm chậm/đóng băng.",
       "skillE": "Ảnh Bộ Ghim Tiễn (5.4s) — Lùi tốc biến và bắn quạt 5 mũi tên xuyên giáp tầm xa (19.6 m), gắn Ghim Nhật Thực, làm chậm & Đóng Băng.",
-      "skillQ": "Thiên Hà Quỹ Đạo (100 NL · 12.5s) — Bắn tia khóa định vị theo hướng ngắm để ghim địch rồi giáng mưa Trụ Sao Quỹ Đạo lên mục tiêu đã Ghim (+33% ST nếu đã ghim sẵn & Đóng Băng 1.8s)."
+      "skillQ": "Thiên Hà Quỹ Đạo (100 NL · 12.5s) — Bắn mũi tên khóa định vị ghim địch rồi tụ 4 mũi tên nguyệt băng hội tụ phát nổ Nhật Thực (+33% ST nếu đã ghim sẵn & Đóng Băng)."
     },
     "accentHex": "#38bdf8",
     "palette": {
@@ -362,25 +362,25 @@
       "scarfTrim": "#e0f2fe"
     },
     "stats": {
-      "maxHp": 295,
+      "maxHp": 272,
       "baseAtk": 43,
       "damageType": "physical",
-      "critRate": 0.34,
-      "critDamage": 2.05,
-      "armor": 18,
-      "magicArmor": 20,
+      "critRate": 0.30,
+      "critDamage": 1.90,
+      "armor": 14,
+      "magicArmor": 16,
       "moveSpeed": 410,
       "baseCdE": 5.4,
       "baseCdQ": 12.5,
-      "damageMult": 1.45,
-      "attackSpeedMult": 1.22,
+      "damageMult": 1.30,
+      "attackSpeedMult": 1.16,
       "reachMult": 1.38,
-      "cooldownMult": 0.92,
+      "cooldownMult": 0.95,
       "bladeLengthMult": 1.1,
       "bladeCurvature": 0,
       "vfxScale": 1.38,
       "dodgeSpeedMult": 1.26,
-      "energyGainMult": 1.18,
+      "energyGainMult": 1.10,
       "armorPenPct": 0.2,
       "trueDamageChance": 0.2
     }

@@ -332,9 +332,9 @@
     "description": "Chiến thần Đấu Sĩ bậc SSS Max chỉ có thể chiêu mộ qua Giải Cứu Huyền Thoại (không Gacha, không bán). Sức mạnh vượt xa bậc SS ở cả PvE lẫn PvP với Thiên Kích phá khiên tuyệt đối và Lĩnh Vực Mặt Trời hủy diệt.",
     "skills": {
       "passive": "Hỏa Dương Bất Diệt — +22% Xuyên Giáp, 25% ST chuẩn; đòn trúng thiêu đốt Hỏa Dương và hồi 4% HP khi phá Giáp Thế.",
-      "basic": "Thái Dương Quang Tiễn — Chuỗi 3 đòn phóng tia Mặt Trời tầm xa (18 m) từ Thiên Kích, tia thứ 3 bùng nổ trụ lửa làm choáng & thiêu đốt.",
-      "skillE": "Liệt Nhật Xung Kích (5.2s) — Lướt sao băng kéo theo 3 trụ lửa Mặt Trời nổ liên hoàn, phá 70% Giáp Thế, gây Choáng 1.25s và thiêu đốt.",
-      "skillQ": "Lĩnh Vực Thái Dương (100 NL · 12s) — Giáng 7 trụ quang Mặt Trời hủy diệt toàn vùng, gây Choáng 1.6s, thiêu đốt cực mạnh và lá chắn 36% HP."
+      "basic": "Thái Dương Quang Tiễn — Kéo Thái Dương Đại Cung phóng tên lửa Mặt Trời tầm xa (18 m), phát thứ 3 bùng nổ nhật hoa mặt đất gây choáng & thiêu đốt.",
+      "skillE": "Liệt Nhật Xung Kích (5.2s) — Lướt sao băng bung nhật hoa Mặt Trời liên hoàn, phá 70% Giáp Thế, gây Choáng 1.25s và thiêu đốt.",
+      "skillQ": "Lĩnh Vực Thái Dương (100 NL · 12s) — Triệu hồi vầng nhật quang sau lưng quét sóng hào quang ngang toàn vùng, gây Choáng, thiêu đốt và lá chắn 28% HP."
     },
     "accentHex": "#f59e0b",
     "palette": {
@@ -354,25 +354,25 @@
       "scarfTrim": "#fde047"
     },
     "stats": {
-      "maxHp": 374,
-      "baseAtk": 46,
+      "maxHp": 342,
+      "baseAtk": 44,
       "damageType": "physical",
-      "critRate": 0.28,
-      "critDamage": 2.0,
-      "armor": 30,
-      "magicArmor": 26,
+      "critRate": 0.25,
+      "critDamage": 1.88,
+      "armor": 24,
+      "magicArmor": 22,
       "moveSpeed": 395,
       "baseCdE": 5.2,
       "baseCdQ": 12,
-      "damageMult": 1.56,
-      "attackSpeedMult": 1.18,
+      "damageMult": 1.38,
+      "attackSpeedMult": 1.12,
       "reachMult": 1.32,
-      "cooldownMult": 0.9,
+      "cooldownMult": 0.94,
       "bladeLengthMult": 1.32,
       "bladeCurvature": 3.5,
       "vfxScale": 1.48,
       "dodgeSpeedMult": 1.22,
-      "energyGainMult": 1.22,
+      "energyGainMult": 1.12,
       "armorPenPct": 0.22,
       "trueDamageChance": 0.25
     }

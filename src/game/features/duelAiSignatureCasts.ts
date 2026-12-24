@@ -196,7 +196,7 @@ export function daiCast_castSignatureE(ctrl: DuelAiController, ctx: DuelUpdateCo
       ctx.playBurst();
       if (pointToSegDist(player.x, player.y - 48, startX, ai.y - 48, destX, ai.y - 48) <= 88) {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
-        else ctx.damagePlayer(28, dir * 320, -170, true, ctrl.computeDiminishedPlayerStun(0.75), 'LIỆT NHẬT CHOÁNG!');
+        else ctx.damagePlayer(24, dir * 290, -150, true, ctrl.computeDiminishedPlayerStun(0.65), 'LIỆT NHẬT CHOÁNG!');
       }
       break;
     }
@@ -217,12 +217,12 @@ export function daiCast_castSignatureE(ctrl: DuelAiController, ctx: DuelUpdateCo
           angle: a,
           spin: 0,
           radius: 11,
-          damage: 14,
+          damage: 12,
           color: 0x38bdf8,
           coreColor: 0xf0f9ff,
           life: 1.25,
           heavy: false,
-          stunSec: 0.2,
+          stunSec: 0.18,
           tag: 'GHIM BĂNG!',
           trail: [],
         });
@@ -244,7 +244,7 @@ export function daiCast_castSignatureE(ctrl: DuelAiController, ctx: DuelUpdateCo
       ctx.playDash();
       if (Math.abs(player.x - destX) <= 135) {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
-        else ctx.damagePlayer(25, dir * 260, -110, true, ctrl.computeDiminishedPlayerStun(0.45), 'ẢNH TRẢM!');
+        else ctx.damagePlayer(21, dir * 240, -100, true, ctrl.computeDiminishedPlayerStun(0.4), 'ẢNH TRẢM!');
       }
       break;
     }
@@ -419,24 +419,35 @@ export function daiCast_castSignatureQ(ctrl: DuelAiController, ctx: DuelUpdateCo
       break;
     }
     case 'ruanguang': {
-      ctrl.setStatus('Q: THÁI DƯƠNG PHÁN QUYẾT!', 2.4);
+      ctrl.setStatus('Q: LĨNH VỰC THÁI DƯƠNG!', 2.4);
       ctx.setAiState('skillQ', 0.85, 0.35);
-      ctx.spawnAuraRing(ai.x, ctx.groundY - 52, 0xfbbf24, 210);
-      ctx.addShake(16);
-      for (let k = -1; k <= 1; k++) {
-        ctrl.lightningStrikes.push({
-          x: Math.max(ctx.arenaLeft + 80, Math.min(ctx.arenaRight - 80, player.x + k * 105)),
-          delay: 0.34 + (k + 1) * 0.18,
-          maxDelay: 0.34 + (k + 1) * 0.18,
-          activeTime: 0.28,
-          damage: 28,
-          hitDone: false,
-          seed: Math.random() * 100,
+      ctx.spawnAuraRing(ai.x, ctx.groundY - 52, 0xfbbf24, 240);
+      ctx.spawnAuraRing(ai.x, ctx.groundY - 32, 0xf97316, 175);
+      ctx.addShake(14);
+      // Expanding horizontal solar wave arrows from Ruanguang (NOT sky lightning!)
+      for (const side of [-1, 1] as const) {
+        ctrl.projectiles.push({
+          kind: 'bullet',
+          x: ai.x + side * 36,
+          y: ai.y - 54,
+          vx: side * 980,
+          vy: 0,
+          angle: side === 1 ? 0 : Math.PI,
+          spin: 0,
+          radius: 18,
+          damage: 22,
+          color: 0xf59e0b,
+          coreColor: 0xfef9c3,
+          life: 0.8,
+          heavy: true,
+          stunSec: 0.5,
+          tag: 'THÁI DƯƠNG!',
+          trail: [],
         });
       }
       if (Math.abs(player.x - ai.x) <= 220) {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
-        else ctx.damagePlayer(32, dir * 320, -210, true, ctrl.computeDiminishedPlayerStun(0.85), 'THÁI DƯƠNG CHOÁNG!');
+        else ctx.damagePlayer(27, dir * 280, -180, true, ctrl.computeDiminishedPlayerStun(0.75), 'THÁI DƯƠNG CHOÁNG!');
       }
       break;
     }
@@ -445,23 +456,27 @@ export function daiCast_castSignatureQ(ctrl: DuelAiController, ctx: DuelUpdateCo
       ctx.setAiState('skillQ', 0.72, 0.2);
       ctrl.slashes.push({ x1: ai.x + dir * 28, y1: ai.y - 62, x2: player.x, y2: player.y - 48, color: 0x38bdf8, width: 12, life: 0.42, maxLife: 0.42 });
       ctx.spawnAuraRing(player.x, player.y - 48, 0x38bdf8, 125);
-      for (let k = -1; k <= 1; k++) {
-        const dropX = Math.max(ctx.arenaLeft + 65, Math.min(ctx.arenaRight - 65, player.x + k * 58));
+      // Converging angled Frost-Moon arrows toward target (NOT straight vertical drops!)
+      const convergeAngles = [-2.55, -2.1, -0.58];
+      for (const a of convergeAngles) {
+        const sx = Math.max(ctx.arenaLeft + 55, Math.min(ctx.arenaRight - 55, player.x + Math.cos(a) * 340));
+        const sy = Math.max(80, player.y - 48 + Math.sin(a) * 280);
+        const dirA = Math.atan2(player.y - 48 - sy, player.x - sx);
         ctrl.projectiles.push({
           kind: 'bullet',
-          x: dropX,
-          y: ctx.groundY - 460 - Math.abs(k) * 45,
-          vx: 0,
-          vy: 1380,
-          angle: Math.PI / 2,
+          x: sx,
+          y: sy,
+          vx: Math.cos(dirA) * 1120,
+          vy: Math.sin(dirA) * 1120,
+          angle: dirA,
           spin: 0,
-          radius: 18,
-          damage: 24,
+          radius: 16,
+          damage: 20,
           color: 0x38bdf8,
           coreColor: 0xffffff,
-          life: 0.9,
+          life: 0.85,
           heavy: true,
-          stunSec: 0.65,
+          stunSec: 0.55,
           tag: 'QUỸ ĐẠO ĐÓNG BĂNG!',
           trail: [],
         });
@@ -480,42 +495,45 @@ export function daiCast_castSignatureQ(ctrl: DuelAiController, ctx: DuelUpdateCo
       ctrl.slashes.push({ x1: player.x - 95, y1: player.y - 115, x2: player.x + 95, y2: player.y + 5, color: 0xc084fc, width: 14, life: 0.42, maxLife: 0.42 });
       ctrl.slashes.push({ x1: player.x + 95, y1: player.y - 115, x2: player.x - 95, y2: player.y + 5, color: 0xf43f5e, width: 14, life: 0.42, maxLife: 0.42 });
       ctx.spawnAuraRing(player.x, player.y - 48, 0xf43f5e, 165);
-      ctx.addShake(15);
+      ctx.addShake(14);
       if (Math.abs(player.x - dashX) <= 195 || pointToSegDist(player.x, player.y - 48, startX, ai.y - 48, dashX, ctx.groundY - 48) <= 84) {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
-        else ctx.damagePlayer(36, dir * 340, -180, true, ctrl.computeDiminishedPlayerStun(0.8), 'ĐOẠN KHÔNG!');
+        else ctx.damagePlayer(30, dir * 300, -160, true, ctrl.computeDiminishedPlayerStun(0.7), 'ĐOẠN KHÔNG!');
       }
       break;
     }
     case 'mogolle': {
-      ctrl.setStatus('Q: SIÊU TÂN TINH BÙNG CHÁY!', 2.3);
+      ctrl.setStatus('Q: SIÊU TÂN TINH BÙNG NỔ!', 2.3);
       ctx.setAiState('skillQ', 0.82, 0.25);
-      ctx.spawnAuraRing(player.x, ctx.groundY - 46, 0xf97316, 185);
-      ctx.spawnAuraRing(player.x, ctx.groundY - 46, 0xa855f7, 135);
-      ctx.addShake(16);
-      for (let k = -1; k <= 1; k++) {
+      const burstX = Math.max(ctx.arenaLeft + 80, Math.min(ctx.arenaRight - 80, player.x));
+      const burstY = ctx.groundY - 54;
+      ctx.spawnAuraRing(burstX, burstY, 0xa855f7, 210);
+      ctx.spawnAuraRing(burstX, burstY, 0xf97316, 130);
+      ctx.addShake(15);
+      for (const ang of [Math.PI, 0, Math.PI * 0.75, Math.PI * 0.25]) {
+        const speed = ang === Math.PI || ang === 0 ? 780 : 640;
         ctrl.projectiles.push({
           kind: 'bullet',
-          x: Math.max(ctx.arenaLeft + 65, Math.min(ctx.arenaRight - 65, player.x + k * 70)),
-          y: ctx.groundY - 420 - Math.abs(k) * 40,
-          vx: -k * 90,
-          vy: 1120,
-          angle: Math.PI / 2,
-          spin: 12,
-          radius: 22,
-          damage: 25,
-          color: 0xf97316,
+          x: burstX + Math.cos(ang) * 28,
+          y: burstY - 12 + Math.sin(ang) * 24,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed * 0.45,
+          angle: ang,
+          spin: 14,
+          radius: 19,
+          damage: 20,
+          color: ang % Math.PI === 0 ? 0xf97316 : 0xa855f7,
           coreColor: 0xfef08a,
-          life: 0.95,
+          life: 0.72,
           heavy: true,
-          stunSec: 0.65,
+          stunSec: 0.55,
           tag: 'SIÊU TÂN TINH!',
           trail: [],
         });
       }
-      if (Math.abs(player.x - ai.x) <= 580) {
+      if (Math.abs(player.x - ai.x) <= 560) {
         if (player.invincibleTimer > 0) ctx.triggerPlayerPerfectDodge();
-        else ctx.damagePlayer(30, -dir * 240, -170, true, ctrl.computeDiminishedPlayerStun(0.75), 'HỎA TINH NỔ!');
+        else ctx.damagePlayer(25, -dir * 220, -150, true, ctrl.computeDiminishedPlayerStun(0.65), 'HỎA TINH NỔ!');
       }
       break;
     }

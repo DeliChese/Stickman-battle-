@@ -169,6 +169,44 @@ export function renderLegendaryHeroVisuals(
     // Radiant blazing sun orb at halberd core
     gl.circle(bladeBaseX, bladeBaseY, (isAction ? 14 : 9 + pulse * 2.5) * s).fill({ color: 0xf97316, alpha: (isAction ? 0.55 : 0.28) * alpha });
     gl.circle(bladeBaseX, bladeBaseY, (isAction ? 6.5 : 4) * s).fill({ color: 0xfef9c3, alpha: 0.96 * alpha });
+
+    // Manifest dynamic Solar Great-Bow arc + flexing bowstring & nocked Solar Arrow during shots (Achiko-style!)
+    if (isAction && state !== 'skillQ') {
+      const bAng = typeof aimAngle === 'number' && Number.isFinite(aimAngle) ? aimAngle : (facing === 1 ? 0 : Math.PI);
+      const bCos = Math.cos(bAng);
+      const bSin = Math.sin(bAng);
+      const bNx = -bSin;
+      const bNy = bCos;
+      const drawAmt = progress < 0.38
+        ? progress / 0.38
+        : progress < 0.56
+          ? Math.max(0, 1 - (progress - 0.38) / 0.18)
+          : Math.sin(((progress - 0.56) / 0.44) * Math.PI) * 0.18;
+      const bp = (fwd: number, perp: number) => ({
+        x: rhx + (bCos * fwd + bNx * perp) * s,
+        y: rhy + (bSin * fwd + bNy * perp) * s,
+      });
+      const top = bp(-10 - drawAmt * 9, -40 + drawAmt * 3);
+      const mid = bp(18 - drawAmt * 2, 0);
+      const bot = bp(-10 - drawAmt * 9, 40 - drawAmt * 3);
+      const nock = bp(-10 - drawAmt * 28, 0);
+      gl.moveTo(top.x, top.y).quadraticCurveTo(mid.x, mid.y, bot.x, bot.y)
+        .stroke({ width: 7.5 * s, color: 0xf97316, alpha: 0.38 * alpha, cap: 'round' });
+      gl.moveTo(top.x, top.y).quadraticCurveTo(mid.x, mid.y, bot.x, bot.y)
+        .stroke({ width: 2.8 * s, color: 0xfef08a, alpha: 0.94 * alpha, cap: 'round' });
+      gl.moveTo(top.x, top.y).lineTo(nock.x, nock.y).lineTo(bot.x, bot.y)
+        .stroke({ width: 1.8 * s, color: 0xfff7ed, alpha: 0.95 * alpha });
+      if (progress < 0.46) {
+        const aTip = bp(32, 0);
+        const aL = bp(20, -4.5);
+        const aR = bp(20, 4.5);
+        gl.moveTo(nock.x, nock.y).lineTo(aTip.x, aTip.y)
+          .stroke({ width: 3.2 * s, color: 0xfef9c3, alpha: 0.95 * alpha });
+        gl.poly([aTip.x, aTip.y, aL.x, aL.y, aR.x, aR.y])
+          .fill({ color: 0xfbbf24, alpha: 0.96 * alpha });
+        gl.circle(aTip.x, aTip.y, (6 + drawAmt * 5) * s).fill({ color: 0xf97316, alpha: 0.48 * alpha });
+      }
+    }
     return;
   }
 
@@ -178,6 +216,15 @@ export function renderLegendaryHeroVisuals(
     const cy = j.neck.y - 6 * s;
     gl.circle(cx, cy, (19 + pulse * 2) * s).stroke({ width: 1.8 * s, color: 0x38bdf8, alpha: 0.72 * alpha });
     gl.circle(cx + facing * 3 * s, cy, 14 * s).stroke({ width: 1.3 * s, color: 0xe0f2fe, alpha: 0.52 * alpha });
+
+    // Dynamic bowstring draw & limb flex driven by attackProgress (matches Achiko's crisp archery motion!)
+    const drawAmt = isAction
+      ? (progress < 0.38
+          ? progress / 0.38
+          : progress < 0.54
+            ? Math.max(0, 1 - (progress - 0.38) / 0.16)
+            : Math.sin(((progress - 0.54) / 0.46) * Math.PI) * 0.2)
+      : 0;
 
     // Sculpted Silver-Azure Eclipse Longbow ROTATED cleanly along aimAngle at lead hand (raised chest/eye level)!
     const defaultAng = facing === 1 ? 0 : Math.PI;
@@ -192,9 +239,9 @@ export function renderLegendaryHeroVisuals(
     });
 
     const grip = pt(4, 0);
-    const mid = pt(15, 0);
-    const topTip = pt(-9, -38);
-    const botTip = pt(-9, 38);
+    const mid = pt(15 - drawAmt * 2.5, 0);
+    const topTip = pt(-9 - drawAmt * 10, -38 + drawAmt * 3);
+    const botTip = pt(-9 - drawAmt * 10, 38 - drawAmt * 3);
 
     // Ornate crystalline bow wings along rotated bow frame
     for (const sign of [-1, 1]) {
@@ -206,8 +253,8 @@ export function renderLegendaryHeroVisuals(
       const pInner = pt(5, sign * 12);
       bd.poly([p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, pTip.x, pTip.y, pInner.x, pInner.y])
         .fill({ color: 0x127ab0, alpha }).stroke({ width: 1.4 * s, color: 0x83faff, alpha });
-      const wingOut = pt(-18, sign * 44);
-      const wingIn = pt(-2, sign * 40);
+      const wingOut = pt(-18 - drawAmt * 8, sign * (44 - drawAmt * 3));
+      const wingIn = pt(-2 - drawAmt * 6, sign * (40 - drawAmt * 2));
       bd.poly([pTip.x, pTip.y, wingOut.x, wingOut.y, wingIn.x, wingIn.y, pInner.x, pInner.y])
         .fill({ color: 0x2463a2, alpha }).stroke({ width: 1.4 * s, color: 0xb9f6ff, alpha });
     }
@@ -220,29 +267,31 @@ export function renderLegendaryHeroVisuals(
     bd.poly([rTop.x, rTop.y, rFwd.x, rFwd.y, rBot.x, rBot.y, rBack.x, rBack.y])
       .fill({ color: 0x27bcff, alpha }).stroke({ width: 1.5 * s, color: 0xe8ffff, alpha });
 
-    // Bowstring drawn taut to actual draw hand (j.handL) during aim/draw, or resting straight when idle!
-    const drawHand = isAction ? j.handL : pt(-10, 0);
+    // Bowstring pulled smoothly deep backward during draw & rebounds after release!
+    const drawHand = isAction ? pt(-10 - drawAmt * 28, 0) : pt(-10, 0);
     gl.moveTo(topTip.x, topTip.y).lineTo(drawHand.x, drawHand.y).lineTo(botTip.x, botTip.y)
-      .stroke({ width: (isAction ? 1.8 : 1.2) * s, color: 0xe0f2fe, alpha: 0.92 * alpha });
+      .stroke({ width: (isAction ? 2.0 : 1.2) * s, color: 0xe0f2fe, alpha: 0.94 * alpha });
 
-    // Curved Eclipse Bow Limbs
+    // Curved flexing Eclipse Bow Limbs
     bd.moveTo(topTip.x, topTip.y).quadraticCurveTo(mid.x, mid.y, botTip.x, botTip.y)
       .stroke({ width: 4.4 * s, color: 0x0c4a6e, alpha });
     gl.moveTo(topTip.x, topTip.y).quadraticCurveTo(mid.x, mid.y, botTip.x, botTip.y)
       .stroke({ width: 2.2 * s, color: 0x38bdf8, alpha: 0.96 * alpha });
 
-    // Luminous Frost-Starlight Arrow nocked from drawHand straight through bow center!
-    const arrowTip = pt(isAction ? 36 : 26, 0);
-    const arrowL = pt(isAction ? 25 : 17, -4.5);
-    const arrowR = pt(isAction ? 25 : 17, 4.5);
-    gl.moveTo(drawHand.x, drawHand.y).lineTo(arrowTip.x, arrowTip.y)
-      .stroke({ width: (isAction ? 2.6 : 1.8) * s, color: 0xf0f9ff, alpha: (0.85 + pulse * 0.15) * alpha });
-    gl.moveTo(drawHand.x, drawHand.y).lineTo(arrowTip.x, arrowTip.y)
-      .stroke({ width: (isAction ? 6.5 : 3.5) * s, color: 0x38bdf8, alpha: (isAction ? 0.45 : 0.22) * alpha });
-    bd.poly([arrowTip.x, arrowTip.y, arrowL.x, arrowL.y, arrowR.x, arrowR.y])
-      .fill({ color: 0xe0faff, alpha });
-    if (isAction) {
-      gl.circle(arrowTip.x, arrowTip.y, (7 + pulse * 3) * s).fill({ color: 0x7dd3fc, alpha: 0.45 * alpha });
+    // Luminous Frost-Starlight Arrow nocked straight from drawHand until release frame!
+    if (!isAction || progress < 0.48) {
+      const arrowTip = pt(isAction ? 36 : 26, 0);
+      const arrowL = pt(isAction ? 25 : 17, -4.5);
+      const arrowR = pt(isAction ? 25 : 17, 4.5);
+      gl.moveTo(drawHand.x, drawHand.y).lineTo(arrowTip.x, arrowTip.y)
+        .stroke({ width: (isAction ? 2.6 : 1.8) * s, color: 0xf0f9ff, alpha: (0.85 + pulse * 0.15) * alpha });
+      gl.moveTo(drawHand.x, drawHand.y).lineTo(arrowTip.x, arrowTip.y)
+        .stroke({ width: (isAction ? 6.5 : 3.5) * s, color: 0x38bdf8, alpha: (isAction ? 0.45 : 0.22) * alpha });
+      bd.poly([arrowTip.x, arrowTip.y, arrowL.x, arrowL.y, arrowR.x, arrowR.y])
+        .fill({ color: 0xe0faff, alpha });
+      if (isAction) {
+        gl.circle(arrowTip.x, arrowTip.y, (7 + drawAmt * 4 + pulse * 2) * s).fill({ color: 0x7dd3fc, alpha: 0.48 * alpha });
+      }
     }
     return;
   }
