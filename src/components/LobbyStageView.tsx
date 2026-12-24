@@ -4,7 +4,6 @@ import {
   ArrowDownToLine,
   BookOpen,
   Flame,
-  Globe,
   Mail,
   Play,
   RefreshCw,
@@ -55,7 +54,6 @@ export interface LobbyStageViewProps {
   onOpenMailbox: () => void;
   onRefreshGame: () => void;
   onCheckUpdate: () => void;
-  onToggleLanguage: () => void;
   onOpenProfile: () => void;
   onOpenSettings: () => void;
   onOpenArmory: () => void;
@@ -74,7 +72,7 @@ export interface LobbyStageViewProps {
  * ticks never trigger unnecessary lobby reconciliation.
  */
 export const LobbyStageView = React.memo(function LobbyStageView(props: LobbyStageViewProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const {
     activeChar,
     activeHeroLevel,
@@ -98,7 +96,6 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
     onOpenMailbox,
     onRefreshGame,
     onCheckUpdate,
-    onToggleLanguage,
     onOpenProfile,
     onOpenSettings,
     onOpenArmory,
@@ -139,16 +136,6 @@ export const LobbyStageView = React.memo(function LobbyStageView(props: LobbySta
         <button type="button" title={t('lobby.profile')} onClick={onOpenProfile}>
           <UserRound size={18} />
           <span>{username}</span>
-        </button>
-        <button
-          type="button"
-          title={t('common.langToggleTitle')}
-          aria-label={t('common.langToggleTitle')}
-          onClick={onToggleLanguage}
-          style={{ gap: 5, fontWeight: 800, fontSize: 12 }}
-        >
-          <Globe size={16} />
-          <span>{locale === 'vi' ? 'VI' : 'EN'}</span>
         </button>
         <button
           type="button"

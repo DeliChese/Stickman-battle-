@@ -101,7 +101,7 @@ export function cmbDef_applyEnemyPostureDamage(eng: StickmanGameEngine, target: 
       eng.vfx.spawnFloatingText(target.x, target.y - 128 * target.scale, t('elite.guardBreakFloat'), 0xfef08a, 24);
       eng.hitstopTimer = Math.max(eng.hitstopTimer, 0.12);
       eng.combatFeel.addDirectionalImpact(dir, -0.3, 20, 14);
-      eng.pushEvent('guardBreak', t('elite.guardBreakFloat'));
+      eng.pushEvent('guardBreak', t('elite.guardBreakFloat'), target);
     } else {
       sound.playGuardBreak();
       eng.vfx.spawnGuardBreak(target.x, target.y - 56 * target.scale);
@@ -109,7 +109,7 @@ export function cmbDef_applyEnemyPostureDamage(eng: StickmanGameEngine, target: 
       eng.vfx.spawnFloatingText(target.x, target.y - 122 * target.scale, 'PHÁ THẾ! +35% ST', 0xfacc15, 22);
       eng.hitstopTimer = Math.max(eng.hitstopTimer, 0.095);
       eng.combatFeel.addDirectionalImpact(dir, -0.25, 16, 12);
-      eng.pushEvent('guardBreak', 'PHÁ THẾ — +35% SÁT THƯƠNG!');
+      eng.pushEvent('guardBreak', 'PHÁ THẾ — +35% SÁT THƯƠNG!', target);
     }
     if (eng.phase === 'playing' && eng.mode !== 'pvp_local') {
       const stRes = eng.styleFinisher.registerMove('posture_break', isElite ? 165 : 130, 'PHÁ THẾ!', true);
@@ -383,7 +383,7 @@ export function cmbDef_applyBlockedHit(eng: StickmanGameEngine, attacker: Fighte
     eng.vfx.spawnFloatingText(target.x, target.y - 122 * target.scale, 'GUARD BREAK!', 0xfef08a, 24);
     eng.hitstopTimer = Math.max(eng.hitstopTimer, 0.092);
     eng.shakeIntensity = Math.max(eng.shakeIntensity, 16);
-    eng.pushEvent('guardBreak', 'GUARD BREAK!');
+    eng.pushEvent('guardBreak', 'GUARD BREAK!', target);
 
     eng.applyHit(attacker, target, spec, true);
     return;

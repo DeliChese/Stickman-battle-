@@ -47,7 +47,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     jumpPadSummary: 'Không có bệ nhảy · Sàn thoáng tập trung phản đòn & né',
     movingPlatformSummary: 'Không có bệ di động · Chặt đèn dầu treo trần để tạo vũng lửa',
     explosivePropSummary: 'Thùng Hỏa Dược nổ 220px & đốt 3.5s',
-    difficultyLabel: 'Map 1 · Khởi Đầu',
+    difficultyLabel: 'Bản đồ 1 · Khởi Đầu',
   },
   {
     id: 'sakura_ruins',
@@ -65,7 +65,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     jumpPadSummary: 'Bệ Tre Đàn Hồi tự bật nảy mở Air Combo',
     movingPlatformSummary: 'Không có cầu trượt giữa sân',
     explosivePropSummary: 'Lồng Đèn nổ hất tung bầy địch',
-    difficultyLabel: 'Map 2 · Cơ Động',
+    difficultyLabel: 'Bản đồ 2 · Cơ Động',
   },
   {
     id: 'thunder_citadel',
@@ -83,7 +83,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     jumpPadSummary: '2 bệ biên né dòng điện mặt đất',
     movingPlatformSummary: 'Không có ray điện che tầm nhìn',
     explosivePropSummary: 'Cuộn Lôi nổ giật sét & choáng 1.4s',
-    difficultyLabel: 'Map 3 · Nguy Hiểm',
+    difficultyLabel: 'Bản đồ 3 · Nguy Hiểm',
   },
   {
     id: 'obsidian_foundry',
@@ -101,7 +101,7 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     jumpPadSummary: 'Dung nham hất tung người & quái lên không trung',
     movingPlatformSummary: '4 đoạn băng chuyền mặt sàn hướng về hố lửa',
     explosivePropSummary: 'Lõi Dung Nham nổ tạo vũng lửa',
-    difficultyLabel: 'Map 4 · Khắc Nghiệt',
+    difficultyLabel: 'Bản đồ 4 · Khắc Nghiệt',
   },
   {
     id: 'astral_void_spire',
@@ -115,11 +115,11 @@ export const ARENA_THEMES: ArenaThemeMeta[] = [
     particleStyle: 'star',
     tierSummary: 'Đá bay dốc trôi chậm · 3 tầng không trung',
     pillarEffectSummary: 'Không có sàn phẳng · rơi vực mất 1 mạng (3 mạng/màn)',
-    hazardSummary: 'Sét Boss mỗi 10s, ST ×3, cấm hồi sinh · Lốc xoáy hư không di động · Thiên tai 12s',
+    hazardSummary: 'Sét Boss mỗi 7s, ST ×3, cấm hồi sinh · Lốc xoáy hư không di động · Thiên tai 12s',
     jumpPadSummary: 'Cổng Tinh Tú gắn trên đá bay phóng lên tầng cao',
     movingPlatformSummary: 'Đá dày hơn · Sét lần 1 nứt, lần 2 vỡ mất chỗ đứng & che chắn',
     explosivePropSummary: 'Cầu Hư Không trôi theo đá · +22 NL Q',
-    difficultyLabel: 'Map 5 · Cực Hạn',
+    difficultyLabel: 'Bản đồ 5 · Cực Hạn',
   },
 ];
 

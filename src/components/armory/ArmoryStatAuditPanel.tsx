@@ -1,3 +1,5 @@
+import { isLegendaryRescueHeroId } from '../../game/features/rescueMode';
+import { artDescription } from '../../game/heroes/legendaryArts';
 import { AlertTriangle } from 'lucide-react';
 import type {
   StatCapAuditEntry,
@@ -170,6 +172,12 @@ export function ArmoryStatAuditPanel({
             </span>
             <p>{activeChar.skills.skillQ}</p>
           </div>
+          {isLegendaryRescueHeroId(activeChar.id) && (
+            <div className="arm-skill-item">
+              <span className="arm-skill-key font-display" style={{ color: activeChar.accentHex }}>R</span>
+              <p>{artDescription(activeChar.id)}</p>
+            </div>
+          )}
         </div>
       </section>
     </>

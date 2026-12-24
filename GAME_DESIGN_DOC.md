@@ -62,7 +62,7 @@
 
 ---
 
-## 4. Danh Sách Toàn Bộ 27 Nhân Vật Chơi Được (Live Runtime Sync)
+## 4. Danh Sách Toàn Bộ 34 Nhân Vật Chơi Được (Live Runtime Sync)
 
 > Chỉ số gốc dưới đây là giá trị **Lv.1** thực tế từ `src/data/heroes/*.json`. Bảng đầy đủ nội tại thức tỉnh Lv.2–Lv.5, lực chiến `Lv.1 → Lv.5` và tỷ lệ Gacha từng tướng xem tại [`HERO_AND_GEAR_FULL_REFERENCE.md`](HERO_AND_GEAR_FULL_REFERENCE.md).
 
@@ -195,6 +195,24 @@
 
 ## 5. Chế Độ Chơi, Kẻ Địch, Boss & Địa Hình
 
+### Giải cứu huyền thoại và Cổng 8 Đá Thiên Thể
+
+Trong **Chiến dịch**, mở cổng ở đầu danh sách bản đồ. Trùm cuối mỗi bản đồ 1–8 ở mức Hardcore có 15% cơ hội rơi viên đá riêng. Khảm đủ tám viên và chọn **Mở cổng**. Bản đồ 9–12 vẫn cần vượt ải 20 mức Thường của bản đồ liền trước.
+
+Từ **Chọn chế độ → Giải cứu huyền thoại**, xem các ấn ký còn thiếu, đọc manh mối của tướng và chọn đủ nhánh. Cả bốn nhiệm vụ cần mở cổng. Tướng SSS cần đúng ba ấn và hai lựa chọn, SSS Max cần đủ năm ấn và ba lựa chọn. Chỉ chiêu mộ tướng đã chọn nếu đi đúng nhánh, thắng trận và đạt thử thách.
+
+Tướng SSS có khung lam tím, SSS Max có khung vàng hồng. Mỗi tướng có dáng vũ khí và hiệu ứng riêng. Kim cương trên đường ngắm của Onu-katome đánh dấu mốc chí mạng 6 m. Vòng của Mogolle thu vào tâm hút, còn vòng của RuanGuang lan từ tâm ra ngoài. Hai vệt chéo của Shurunji cho biết đường lướt.
+
+Chiêu **R** tiêu hao 30 năng lượng ngay lúc nhấn, hồi trong 8 giây. Vùng báo trước giữ nguyên trong 0,46 giây. Nếu bị ngắt, chiêu không gây sát thương. Q vẫn cần 100 năng lượng.
+
+| Tướng | R | Cách dùng |
+|---|---|---|
+| Onu-katome · SSS | Xuyên Nguyệt | Bắn xuyên 12 m theo hướng ngắm, chắc chắn chí mạng từ 6 m. |
+| Mogolle · SSS | Hấp Tinh | Chọn tâm trong 7 m, gom địch trong bán kính 2,6 m. Trùm chỉ bị làm chậm. |
+| RuanGuang · SSS Max | Nhật Chấn | Dậm kích trong bán kính 3 m, phá 60 điểm Giáp Thế. |
+| Shurunji · SSS Max | Ảnh Trảm | Lướt chém 4 m, tăng 25% sát thương khi mục tiêu còn tối đa 45% HP. |
+
+
 ### A. Các Chế Độ Chơi
 1. **Chiến Dịch (`campaignMode.ts` & `CampaignMapPage.tsx`) — 5 Map Kinh Điển × 15 Stage (`75` ải) + 3 Map Mở Rộng:**
    - **5 Map Kinh Điển (`STAGES_PER_MAP = 15`):** *Đêm Trăng Đỏ* (`crimson_moon`), *Rừng Anh Đào Đêm* (`sakura_ruins`), *Đỉnh Lôi Đài Cổ* (`thunder_citadel`), *Hầm Lò Huyết Thiết* (`obsidian_foundry`), *Tháp Hư Không* (`astral_void_spire`). Stage 5 & 10 là Mini-Boss/Tinh Anh, **Stage 15 là Boss độc quyền mở khóa Map tiếp theo**.
@@ -285,7 +303,7 @@
 
 ---
 
-## Cốt Truyện Kiệm Lời, SFX Thoại/Elite, Elite Battle & i18n (`vi`/`en`)
+## Cốt Truyện Kiệm Lời, SFX Thoại/Elite, Elite Battle và giao diện tiếng Việt
 
 - **Cốt truyện kiệm lời (2 Hồi — gắn thẳng vào Chiến Dịch 8 Map):**
   - Mỗi cảnh chỉ **2 lượt thoại ngắn**, dùng chính tướng người chơi đang chọn (chân dung + tên thật, lời thề mở đầu thích ứng theo **5 phe phái Lore**), tự phát **1 lần duy nhất lần đầu** ở: Mở đầu game (Prologue), Ải 1 mỗi Map, Ải giữa/Miniboss (Ải 5 Map 1–5 · Ải 10 Map 6–8), Trước & Sau Boss cuối Map (Ải 15 / Ải 20).
@@ -297,4 +315,4 @@
   - Đội hình Tướng Lĩnh mang **2–3 Trait cố định** (Bậc III thêm Trait thứ 3) và **Arena Modifier** ở Bậc II–III.
   - **Phá Giáp Tinh Anh (`3.5s`):** Tướng Lĩnh mang cờ `isEliteCommander: true`, `isBoss: false` (giữ nguyên luật miễn khống chế cứng của Boss). Phá thanh Giáp gây Choáng Phá Giáp **`3.5s`** (`+35% ST`) kèm SFX/VFX.
   - **Thưởng:** Lần đầu mỗi bậc thưởng **Xu Vàng (`souls`) + Ngọc Lục Bảo (`emeralds`) + Mảnh Tướng (`heroShards` của tướng đang chọn)**; đánh lại chỉ thưởng **Xu Vàng** vừa phải.
-- **Đa ngôn ngữ i18n (`vi` mặc định / `en`):** Khung `src/i18n/` chuyển ngôn ngữ ngay không cần reload từ góc phải Sảnh Chính hoặc trong Cài Đặt; đồng bộ lưu `language` trong Save v2 và `localStorage`.
+- Giao diện và lời thoại dùng tiếng Việt có dấu. Bản lưu cũ được giữ nguyên tiến độ khi chuyển về tiếng Việt.

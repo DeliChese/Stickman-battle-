@@ -23,7 +23,6 @@ import {
   sanitizeBestiaryProgress,
 } from './bestiaryCatalog';
 import type { Locale } from '../../i18n/types';
-import { normalizeLocale } from '../../i18n/i18n';
 import {
   createDefaultStoryProgress,
   sanitizeStoryProgress,
@@ -561,7 +560,7 @@ export function normalizeSaveData(data: unknown): PersistentSaveData {
       campaignProgress: sanitizeCampaignProgress(parsed.campaignProgress),
       expansionProgress: sanitizeExpansionProgress(parsed.expansionProgress),
       bestiaryProgress: sanitizeBestiaryProgress(parsed.bestiaryProgress),
-      language: normalizeLocale(parsed.language),
+      language: 'vi', // Ignore retired language preferences in legacy saves.
       storyProgress: sanitizeStoryProgress(parsed.storyProgress),
       eliteProgress: sanitizeEliteProgress(parsed.eliteProgress),
       celestialGate: sanitizeCelestialGateState(parsed.celestialGate),

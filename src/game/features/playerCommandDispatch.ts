@@ -1,3 +1,4 @@
+import { startLegendaryArt, isLegendaryHeroId } from '../heroes/legendaryHeroes';
 import type { StickmanGameEngine } from '../engine';
 import type { Vec2 } from '../types';
 import { PLAYER_ATTACKS } from '../attacks';
@@ -192,7 +193,8 @@ export function cmdvirtualSkillR(eng: StickmanGameEngine): void {
   if (eng.isPlayerTimeFrozen()) return;
   if (eng.phase !== 'playing' || eng.paused || !eng.player) return;
   if (eng.mode === 'pvp_local' && eng.pvpSync.isInputLocked()) return;
-  if (eng.characterId === 'chind') eng.tryChindGrabThrow();
+  if (isLegendaryHeroId(eng.characterId)) startLegendaryArt(eng);
+  else if (eng.characterId === 'chind') eng.tryChindGrabThrow();
   else if (eng.characterId === 'alkone') eng.tryAlkoneBlinkToDagger();
   else if (eng.characterId === 'juraen') eng.tryJuraenTransform();
   else if (eng.characterId === 'mujinkafu') eng.tryMujinkafuSheathe();

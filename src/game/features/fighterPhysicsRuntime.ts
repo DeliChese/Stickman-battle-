@@ -1,3 +1,4 @@
+import { isLegendaryHeroId, stepLegendaryCast } from '../heroes/legendaryHeroes';
 import { creditStatusKill } from './soloParty';
 import { FROST_MARK_DECAY_SEC } from './newEnemyMechanics';
 import type { StickmanGameEngine } from '../engine';
@@ -81,6 +82,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     eng.clearFighterControl(f);
     f.combatResolveTimer = Math.max(0, f.combatResolveTimer! - dt);
   }
+  if (f.legendaryCooldown) f.legendaryCooldown = Math.max(0, f.legendaryCooldown - dt);
   if ((f.combatResolveCooldown ?? 0) > 0) f.combatResolveCooldown = Math.max(0, f.combatResolveCooldown! - dt);
   f.animClock += dt;
   f.stateTime += ['hit', 'knockback', 'impaled', 'grabbed', 'thrown'].includes(f.state) ? controlDt : dt;
@@ -247,6 +249,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   let onPlatform = eng.terrain.isStandingOnPlatform(f.x, f.y, activeDropTimer, fighterIdStr);
   const floorY = eng.aodawaFloorY(f.x);
   let onGround = (!voidMode && f.y >= floorY - 0.5 && f.vy >= 0) || onPlatform;
+  if (f === eng.player && isLegendaryHeroId(f.stance)) stepLegendaryCast(eng, f, onGround);
   if (!voidMode && f.y > floorY && f.vy >= 0) f.y = floorY;
 
   // Player Coyote Time & Jump Buffer (all maps!)
@@ -644,7 +647,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
         f.landSquash = Math.min(0.95, Math.max(0.24, Math.abs(f.vy) / 600));
         if (f.currentAttack && !f.plungeImpacted && f.currentAttack.plungeSpeed) {
           phyRt_triggerAerialLandingImpact(eng, f, f.currentAttack);
-        } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !f.roninSlamTriggered) {
+        } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !isLegendaryHeroId(f.stance) && !f.roninSlamTriggered) {
           eng.triggerRoninQLandingStun(f);
         } else if (f.isPlayer && eng.characterId === 'takayo' && eng.takayo.isRobotActive() && f.vy > 180) {
           phyRt_triggerTakayoRobotLandingQuake(eng, f, platLandY);
@@ -671,7 +674,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
         f.landSquash = Math.min(1, Math.max(0.28, Math.abs(f.vy) / 560));
         if (f.currentAttack && !f.plungeImpacted && f.currentAttack.plungeSpeed) {
           phyRt_triggerAerialLandingImpact(eng, f, f.currentAttack);
-        } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !f.roninSlamTriggered) {
+        } else if ((f.state === 'skillQ' || f.state === 'airSkillQ') && !isLegendaryHeroId(f.stance) && !f.roninSlamTriggered) {
           eng.triggerRoninQLandingStun(f);
         } else if (f.isPlayer && eng.characterId === 'takayo' && eng.takayo.isRobotActive() && f.vy > 180) {
           phyRt_triggerTakayoRobotLandingQuake(eng, f, landingY);
@@ -701,6 +704,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     } else if (
       !f.currentAttack &&
       f.aiAnimTimer <= 0 &&
+      !(f.isPlayer && isLegendaryHeroId(f.stance) && (f.state === 'skillE' || f.state === 'skillQ')) &&
       f.state !== 'dodge' &&
       f.state !== 'block' &&
       f.state !== 'stunned' &&

@@ -259,6 +259,8 @@ export interface Fighter {
   bossControlSlowTimer?: number;
   combatResolveTimer?: number;
   combatResolveCooldown?: number;
+  legendaryCooldown?: number;
+  legendaryCast?: import('./heroes/legendaryArts').ArtZone;
   aodawaWeaken?: number;
   aodawaLaunched?: boolean;
   aodawaColumnsLeft?: number;

@@ -79,7 +79,7 @@ function listLargestSrcFiles(rootDir, topN = 8) {
 
 const DIRECT_MODULE_MAP = [
   { domain: 'HUD & Training', paths: 'engineHudEmitter, hudDefaults, heroSkillHints, trainingTelemetry, CombatHudOverlay' },
-  { domain: 'i18n (vi/en)', paths: 'src/i18n/{i18n, I18nProvider, catalogLocalizer}, locales/{vi, en, uiExtra*}' },
+  { domain: 'Vietnamese UI', paths: 'src/i18n/{i18n, I18nProvider}, locales/{vi, uiExtraVi}' },
   { domain: 'Shell & Armory', paths: 'useGameEngineShell, ArmoryOverlay, components/armory/*' },
   { domain: 'Step Loop (4p)', paths: 'stepTimeAndWorldPhase, stepHeroControllersPhase, stepTerrainAndVfxRenderPhase, stepPostSimAndPvpSyncPhase' },
   { domain: 'Combat & AI', paths: 'combatHitExecutor, combatDefenseAndDirectDamage, enemySmartAi, enemyAiRuntime, enemyAiController, squadAiDirector' },

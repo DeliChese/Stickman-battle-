@@ -1,6 +1,19 @@
 import type { TranslationDictionary } from '../types';
 
 export const vi: TranslationDictionary = {
+  'gate.title': 'Cổng 8 Đá Thiên Thể',
+  'gate.progress': 'Sở hữu {owned}/8 · Đã khảm {socketed}/8',
+  'gate.source': 'Mỗi trùm cuối ở bản đồ 1–8 có 15% cơ hội rơi viên đá tương ứng khi chơi Hardcore.',
+  'gate.opened': 'Đã mở cổng · Bản đồ 9–12',
+  'gate.route': 'Mở cổng và vượt ải 20 bản đồ 8 ở mức Thường để vào bản đồ 9.',
+  'rescue.title': 'Giải cứu huyền thoại',
+  'rescue.picks': 'Đã chọn {count}/{total} nhánh',
+  'rescue.ready': 'Đã sẵn sàng xuất kích',
+  'rescue.exclusive': 'Cực khó · Độc quyền SSS / SSS Max',
+  'rescue.seals': 'Cần {count} ấn ký',
+  'rescue.rule': 'Mỗi lượt chỉ cứu được một tướng. Dựa vào lời thoại của kẻ địch để chọn đúng đường, hạ cai ngục và hoàn thành thử thách.',
+  'rescue.unknown': 'Chạm trán kẻ địch này để ghi lại lời thoại.',
+
   // Common
   'common.close': 'Đóng',
   'common.cancel': 'Hủy',
@@ -93,17 +106,17 @@ export const vi: TranslationDictionary = {
   'battleHub.backLobby': 'Về Sảnh',
   'battleHub.campaignTitle': 'Chiến Dịch',
   'battleHub.campaignKicker': '{total} BẢN ĐỒ · ĐÃ MỞ {unlocked}/{total}',
-  'battleHub.campaignDesc': 'Hạ Boss mở vùng đất mới. Có cả Sinh Tồn và Boss Rush.',
+  'battleHub.campaignDesc': 'Hạ trùm để mở bản đồ. Có cả Sinh Tồn và Liên Đấu Trùm.',
   'battleHub.campaignMeta': '{cleared}/{total} Ải · {diff}',
   'battleHub.campaignGo': 'MỞ BẢN ĐỒ →',
   'battleHub.expeditionTitle': 'Đột Kích',
   'battleHub.expeditionKicker': '3 CHƯƠNG × 10 TẦNG',
-  'battleHub.expeditionDesc': 'Chọn lối đi, vượt Biến Cố và Ấn Nguyền để gặp Boss mỗi Chương.',
+  'battleHub.expeditionDesc': 'Chọn lối đi, vượt biến cố và ấn nguyền để gặp trùm cuối chương.',
   'battleHub.expeditionMeta': 'Kết Liễu [X]',
   'battleHub.expeditionGo': 'BẮT ĐẦU →',
-  'battleHub.eliteTitle': 'Elite Battle',
+  'battleHub.eliteTitle': 'Đấu Tinh Anh',
   'battleHub.eliteKicker': 'TRUY NÃ TINH ANH · {unlocked}/{total} HỢP ĐỒNG',
-  'battleHub.eliteDesc': 'Đấu Tướng Lĩnh Nhật Thực đa Trait. Phá Giáp 3.5s để dứt điểm.',
+  'battleHub.eliteDesc': 'Phá giáp Thủ Lĩnh Nhật Thực rồi dứt điểm trong 3,5 giây.',
   'battleHub.eliteMeta': '{cleared}/{total} Bậc đã vượt',
   'battleHub.eliteGo': 'TRUY NÃ →',
   'battleHub.pvpTitle': 'Đấu PvP LAN',
@@ -118,9 +131,10 @@ export const vi: TranslationDictionary = {
   'battleHub.trainingGo': 'VÀO TẬP →',
 
   // Campaign Map Page
+  'campaign.requirement': 'Vượt ải {stage} bản đồ {map}',
   'campaign.backModes': 'Chọn Chế Độ',
   'campaign.title': 'BẢN ĐỒ CHIẾN DỊCH',
-  'campaign.subtitle': '8 Vùng Đất · 135 Ải · {diff}',
+  'campaign.subtitle': '12 Vùng Đất · 215 Ải · {diff}',
   'campaign.chronicleBtn': 'Biên Niên Sử',
   'campaign.normalMode': 'THƯỜNG',
   'campaign.hardcoreMode': 'HARDCORE',
@@ -162,7 +176,7 @@ export const vi: TranslationDictionary = {
   'postMatch.eliteBackBoard': 'Về Bảng Truy Nã',
   'postMatch.shardsEarned': '+{count} Mảnh {hero}',
 
-  // Maps (8 Regions)
+  // Maps (12 Regions)
   'maps.crimson_moon.name': 'Đêm Trăng Đỏ',
   'maps.crimson_moon.subtitle': 'Kinh thành cổ dưới ánh huyết nguyệt',
   'maps.sakura_ruins.name': 'Rừng Anh Đào Đêm',
@@ -561,7 +575,7 @@ export const vi: TranslationDictionary = {
   'postMatch.emeraldsOnlyHc': '0 (Chỉ mốc HC)',
   'campaign.stagesShort': '{count} Ải',
   'campaign.survivalTab': 'Sinh Tồn',
-  'campaign.bossRushTab': 'Boss Rush',
+  'campaign.bossRushTab': 'Liên Đấu Trùm',
   'campaign.mapsCount': '{unlocked}/{total} bản đồ',
   'campaign.stagesCount': '{cleared}/{total} ải',
   'campaign.difficultyGroup': 'Chế độ độ khó',
@@ -628,9 +642,9 @@ export const vi: TranslationDictionary = {
   'hud.dummyStand': 'Đứng yên',
   'hud.dummyGuard': 'Đỡ đòn',
   'hud.dummyCombat': 'Đánh thật',
-  'hud.testLowHp': 'Test <20% HP',
+  'hud.testLowHp': 'Thử máu <20%',
   'hud.infiniteCd': 'Vô hạn NL & CD',
-  'hud.resetTraining': 'Reset Tập',
+  'hud.resetTraining': 'Đặt lại',
   'hud.inspectGear': 'Soi Đồ 2 Bên [Tab]',
   'hud.pauseHint': 'Về Sảnh để đổi tướng, phối đồ hoặc mở Shop',
   'hud.pauseTip': 'TẠM DỪNG',

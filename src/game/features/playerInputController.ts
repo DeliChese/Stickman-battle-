@@ -1,3 +1,4 @@
+import { isLegendaryRescueHeroId } from './rescueMode';
 import type { StickmanGameEngine } from '../engine';
 import type { Vec2 } from '../types';
 import { PLAYER_ATTACKS } from '../attacks';
@@ -184,6 +185,7 @@ export function applyKeyDownInput(eng: StickmanGameEngine, code: string): void {
         (label) => eng.pushEvent('gnyx', label)
       );
     } else if (
+      isLegendaryRescueHeroId(eng.characterId) ||
       eng.characterId === 'kohano' ||
       eng.characterId === 'takiiro' ||
       eng.characterId === 'enader' ||

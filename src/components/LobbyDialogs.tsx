@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownToLine, Cloud, Copy, Download, Gift, Globe, KeyRound, LogOut, Music, RefreshCw, Settings, ShieldCheck, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDownToLine, Cloud, Copy, Download, Gift, KeyRound, LogOut, Music, RefreshCw, Settings, ShieldCheck, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
 import { formatAppVersion, type UpdateCheckResult } from '../game/features/appUpdates';
 import { accountErrorMessage, accountRequest, AccountRequestError, type SyncAccountProgress } from '../game/features/playerAccounts';
 import { loadSaveData, normalizeSaveData, saveProgress } from '../game/features/relicsAndSave';
 import { useI18n } from '../i18n/I18nProvider';
-import type { Locale } from '../i18n/types';
 import { PasswordField, RecoverySlip } from './AccountFields';
 
 function LobbyDialog({ title, icon, onClose, busy = false, children }: {
@@ -39,7 +38,6 @@ export function SettingsDialog({
   bgmMuted,
   bgmLabel,
   trackCount,
-  language,
   versionLabel,
   updateInfo,
   checkingUpdate,
@@ -50,7 +48,6 @@ export function SettingsDialog({
   onCheckUpdate,
   onApplyUpdate,
   onRefreshGame,
-  onChangeLanguage,
   onMute,
   onBgm,
   onNext,
@@ -61,7 +58,6 @@ export function SettingsDialog({
   bgmMuted: boolean;
   bgmLabel: string | null;
   trackCount: number;
-  language: Locale;
   versionLabel: string;
   updateInfo: UpdateCheckResult | null;
   checkingUpdate: boolean;
@@ -72,7 +68,6 @@ export function SettingsDialog({
   onCheckUpdate: () => void;
   onApplyUpdate: () => void;
   onRefreshGame: () => void;
-  onChangeLanguage: (locale: Locale) => void;
   onMute: () => void;
   onBgm: () => void;
   onNext: () => void;
@@ -99,27 +94,6 @@ export function SettingsDialog({
         {trackCount > 1 && <button type="button" className="settings-row account-button" onClick={onNext}>
           <SkipForward size={18} /> {t('settings.nextTrack')} <span>{bgmLabel}</span>
         </button>}
-        <div className="settings-progress">
-          <h3>{t('settings.language')}</h3>
-          <div className="account-actions">
-            <button
-              type="button"
-              className={`account-button ${language === 'vi' ? 'primary' : ''}`}
-              aria-pressed={language === 'vi'}
-              onClick={() => onChangeLanguage('vi')}
-            >
-              <Globe size={16} /> {t('settings.langVi')}
-            </button>
-            <button
-              type="button"
-              className={`account-button ${language === 'en' ? 'primary' : ''}`}
-              aria-pressed={language === 'en'}
-              onClick={() => onChangeLanguage('en')}
-            >
-              <Globe size={16} /> {t('settings.langEn')}
-            </button>
-          </div>
-        </div>
         <div className="settings-progress">
           <h3>{t('settings.version')}</h3>
           <div className="settings-version-meta">

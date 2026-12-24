@@ -1,3 +1,4 @@
+import { drawLegendaryMantle, isLegendaryVisualHero } from './render/legendaryHeroVisuals';
 import { Container, Graphics } from 'pixi.js';
 import { FighterPalette, SkeletonJoints, TelegraphKind, Vec2 } from './types';
 import { denraiMotion, type DenraiDrawState } from './rig/denraiMotion';
@@ -466,6 +467,9 @@ export class FighterRenderer {
       ? 0x10b981
       : palette.glow;
 
+    if (isLegendaryVisualHero(options.weaponHero)) {
+      drawLegendaryMantle(bd, joints, facing, scale, options.weaponHero, options.clock, alphaMult, options.fighterState);
+    }
     if (options.sonLamHero === 'moutte') {
       drawMoutteWings(bd, joints, facing, scale, palette, alphaMult, options.clock, options.fighterState);
     }

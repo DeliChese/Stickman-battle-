@@ -352,7 +352,7 @@ export function getCampaignStageDefinition(
     2: 'Đội Tuần Tra',
     3: 'Phục Kích Tầng Cao',
     4: 'Phòng Tuyến Thép',
-    5: `Mini-Boss · ${bossMeta.miniBossName}`,
+    5: `Trùm phụ · ${bossMeta.miniBossName}`,
     6: 'Hành Lang Lửa Đạn',
     7: 'Đột Kích Sát Thủ',
     8: 'Biến Dị Đấu Trường',
@@ -362,7 +362,7 @@ export function getCampaignStageDefinition(
     12: 'Bão Biến Dị',
     13: 'Tam Giác Sát Thủ',
     14: 'Cận Vệ Hoàng Gia',
-    15: `BOSS · ${bossMeta.bossName}`,
+    15: `TRÙM · ${bossMeta.bossName}`,
   };
 
   const hasFlyerMap = mapIdx >= 1;
@@ -381,7 +381,7 @@ export function getCampaignStageDefinition(
     12: mapId === 'astral_void_spire' ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Ảnh Tiễn' : hasFlyerMap ? '1 Cuồng Chiến · 1 Dạ Ưng Bay · 1 Pháp Sư (Biến Dị)' : '1 Cuồng Chiến · 1 Sát Thủ · 1 Pháp Sư (Biến Dị)',
     13: '2 Sát Thủ Hoàng Gia · 1 Pháp Sư',
     14: mapId === 'obsidian_foundry' ? '1 Vệ Binh Xỉ Lửa · 1 Cuồng Chiến · 1 Dạ Ưng' : hasFlyerMap ? '1 Tinh Nhuệ · 1 Cuồng Chiến · 1 Dạ Ưng Hoàng Gia' : '3 Cận Vệ Hoàng Gia Tinh Nhuệ',
-    15: `${bossMeta.bossName} (Đấu Boss 1v1)`,
+    15: `${bossMeta.bossName} (Đấu trùm 1 chọi 1)`,
   };
 
   const modifierId: ArenaModifierId | null =
@@ -406,15 +406,15 @@ export function getCampaignStageDefinition(
   return {
     mapId,
     stage,
-    title: stageTitles[stage] ?? `Stage ${stage}`,
+    title: stageTitles[stage] ?? `Ải ${stage}`,
     subtitle:
       kind === 'boss'
-        ? 'Hạ Boss mở khóa Map tiếp theo'
+        ? 'Hạ trùm mở khóa bản đồ tiếp theo'
         : kind === 'miniboss'
         ? 'Ải tinh nhuệ · Thưởng Xu Vàng lớn'
         : modifierId
         ? 'Có Biến Dị Đấu Trường'
-        : 'Địa hình biến hóa theo Seed · Tận dụng bệ & vật nổ',
+        : 'Địa hình thay đổi theo mã · Tận dụng bệ và vật nổ',
     kind,
     modifierId,
     recommendedPower: Math.round((115 + mapIdx * 95 + stage * 15) * (mapId === 'astral_void_spire' ? 0.9 : 1)),

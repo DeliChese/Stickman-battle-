@@ -990,59 +990,6 @@ main.account-entry {
   100% { background-position: 0% 50%; }
 }
 
-@keyframes mythicGlowPulse {
-  0%, 100% {
-    box-shadow: 0 0 18px rgba(192, 132, 252, 0.45), inset 0 0 14px rgba(56, 189, 248, 0.18);
-  }
-  50% {
-    box-shadow: 0 0 30px rgba(250, 204, 21, 0.65), inset 0 0 22px rgba(192, 132, 252, 0.3);
-  }
-}
-
-@keyframes mythicMaxEclipsePulse {
-  0%, 100% {
-    box-shadow: 0 0 22px rgba(245, 158, 11, 0.62), 0 0 42px rgba(244, 63, 94, 0.34), inset 0 0 18px rgba(251, 191, 36, 0.22);
-  }
-  50% {
-    box-shadow: 0 0 34px rgba(254, 240, 138, 0.85), 0 0 56px rgba(220, 38, 38, 0.52), inset 0 0 26px rgba(244, 63, 94, 0.34);
-  }
-}
-
-.hero-frame-sss {
-  position: relative;
-  border: 2px solid transparent !important;
-  background-image:
-    linear-gradient(rgba(10, 12, 26, 0.94), rgba(15, 16, 36, 0.96)),
-    linear-gradient(125deg, #38bdf8, #c084fc, #fde047, #6366f1, #38bdf8);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  background-size: 100% 100%, 260% 260%;
-  animation: mythicBorderShift 4.5s ease-in-out infinite, mythicGlowPulse 3.2s ease-in-out infinite;
-}
-
-.hero-frame-sss-max {
-  position: relative;
-  border: 2px solid transparent !important;
-  background-image:
-    linear-gradient(rgba(16, 7, 8, 0.95), rgba(24, 9, 10, 0.97)),
-    linear-gradient(125deg, #fef08a, #f59e0b, #f43f5e, #7f1d1d, #fbbf24, #fef08a);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  background-size: 100% 100%, 300% 300%;
-  animation: mythicBorderShift 3.1s linear infinite, mythicMaxEclipsePulse 2.4s ease-in-out infinite;
-}
-
-.hero-frame-sss-max::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 32%, rgba(254, 240, 138, 0.28) 50%, transparent 68%);
-  background-size: 240% 100%;
-  animation: mythicBorderShift 2.8s linear infinite;
-}
-
 /* =========================================================================
    CELESTIAL ECLIPSE STONE REVEAL & 8-SOCKET CIRCULAR GATE ANIMATIONS
    ========================================================================= */
@@ -1076,12 +1023,12 @@ main.account-entry {
 }
 
 .celestial-ring-outer {
-  transform-origin: 200px 200px;
+  transform-origin: 180px 180px;
   animation: celestialSlowSpin 32s linear infinite;
 }
 
 .celestial-ring-inner {
-  transform-origin: 200px 200px;
+  transform-origin: 180px 180px;
   animation: celestialCounterSpin 22s linear infinite;
 }
 

@@ -133,7 +133,7 @@ export function CombatHudOverlay({
                     ? `MAP ${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].mapNumber} · ẢI ${hud.activeExpansionStage.stage}/${EXPANSION_MAP_BY_ID[hud.activeExpansionStage.mapId].stageCount}`
                     : `ẢI ${hud.campaignStage}/${STAGES_PER_MAP}`
                   : hud.mode === 'rescue' && hud.activeRescueMission
-                  ? `GIẢI CỨU · ĐỢT ${hud.activeRescueMission.waveIndex}/${hud.activeRescueMission.totalWaves}`
+                  ? `${tr('GIẢI CỨU · ĐỢT', 'RESCUE · WAVE')} ${hud.activeRescueMission.waveIndex + 1}/${hud.activeRescueMission.totalWaves}`
                   : hud.mode === 'boss_rush'
                   ? `BOSS ${hud.wave}`
                   : `W${hud.wave} • KO ${hud.defeated}`}
@@ -400,7 +400,7 @@ export function CombatHudOverlay({
                   boxShadow: '0 0 12px rgba(250, 204, 21, 0.45)',
                 }}
               >
-                ✦ PHẢN CÔNG 100% CRIT ({hud.counterCritTimer.toFixed(1)}s)
+                ✦ PHẢN CÔNG 100% CHÍ MẠNG ({hud.counterCritTimer.toFixed(1)}s)
               </span>
             )}
             <NewHeroStatusPills hud={hud} />
@@ -667,7 +667,7 @@ export function CombatHudOverlay({
           </div>
         ) : hud.mode === 'training' ? (
           <div className="training-bar font-display">
-            <span style={{ fontSize: 10.5, color: '#7dd3fc', marginRight: 2, whiteSpace: 'nowrap', flexShrink: 0 }}>DUMMY:</span>
+            <span style={{ fontSize: 10.5, color: '#7dd3fc', marginRight: 2, whiteSpace: 'nowrap', flexShrink: 0 }}>BÙ NHÌN</span>
             {(['stand', 'guard', 'combat'] as const).map((dm) => (
               <button
                 key={dm}
@@ -788,7 +788,7 @@ export function CombatHudOverlay({
       {hud.combo > 1 && (
         <div ref={comboRef} className="combo-box">
           <div className="combo-num font-display">{hud.combo}</div>
-          <div className="combo-label font-display">HIT COMBO</div>
+          <div className="combo-label font-display">CHUỖI ĐÒN</div>
         </div>
       )}
 
@@ -834,7 +834,7 @@ export function CombatHudOverlay({
               }}
             >
               <span className="map-debuff-chip journey-goal">
-                {hud.activeRescueMission.targetHeroName} [{hud.activeRescueMission.tier}] · Đợt {hud.activeRescueMission.waveIndex + 1}/{hud.activeRescueMission.totalWaves}
+                {hud.activeRescueMission.targetHeroName} [{hud.activeRescueMission.tier}] · {tr('Đợt', 'Wave')} {hud.activeRescueMission.waveIndex + 1}/{hud.activeRescueMission.totalWaves}
               </span>
               <span className="map-debuff-chip">
                 {hud.activeRescueMission.elapsedSeconds.toFixed(0)}s
@@ -928,7 +928,7 @@ export function CombatHudOverlay({
             onClick={() => engineRef.current?.triggerAttackFromUi()}
           >
             <span className="skill-key font-display">LMB / J</span>
-            {hud.isAirborne && <span className="air-tag font-display">AIR</span>}
+            {hud.isAirborne && <span className="air-tag font-display">TRÊN KHÔNG</span>}
             {isDenrai ? (
               <Crosshair size={22} color={activeChar.accentHex} />
             ) : isAether ? (
@@ -957,7 +957,7 @@ export function CombatHudOverlay({
                   ? '#facc15'
                   : 'rgba(250, 204, 21, 0.36)',
             }}
-            title="Phản đòn (K / C / Chuột Phải) — Gạt đòn vàng ✦ để Phá Thế & 100% Crit đòn kế!"
+            title="Phản đòn (K / C / Chuột Phải) — Gạt đòn vàng ✦ để Phá Thế & 100% chí mạng ở đòn kế!"
             onClick={() => engineRef.current?.triggerDeflectFromUi()}
           >
             <span className="skill-key font-display">K / RMB</span>
@@ -966,7 +966,7 @@ export function CombatHudOverlay({
               color={hud.deflectActive || hud.counterCritTimer > 0 ? '#fef08a' : '#facc15'}
             />
             <span className="skill-name font-display">
-              {hud.counterCritTimer > 0 ? 'CRIT!' : 'PHẢN'}
+              {hud.counterCritTimer > 0 ? 'CHÍ MẠNG!' : 'PHẢN'}
             </span>
             {hud.deflectCooldown > 0 && !hud.deflectActive && (
               <div className="skill-cd-overlay font-display">{hud.deflectCooldown.toFixed(1)}</div>
@@ -992,7 +992,7 @@ export function CombatHudOverlay({
             onClick={() => engineRef.current?.triggerSkillEFromUi()}
           >
             <span className="skill-key font-display">E</span>
-            {skillHint.skillEShowAirTag && <span className="air-tag font-display">AIR</span>}
+            {skillHint.skillEShowAirTag && <span className="air-tag font-display">TRÊN KHÔNG</span>}
             <Zap size={22} color={activeChar.accentHex} />
             <span className="skill-name font-display">{skillHint.skillELabel}</span>
             {hud.skillLockActive && hud.lockedSkills.includes('E') ? (

@@ -810,7 +810,7 @@ export function PostMatchModals({
                 <div>
                   <span>{isEn ? 'CALL-TO-TEAM TRIAL' : 'THỬ THÁCH CHIÊU MỘ'}</span>
                   <strong style={{ color: rv.callToTeamMet ? '#4ade80' : '#fbbf24' }}>
-                    {rv.callToTeamMet ? 'PASSED' : 'FAILED'} · {rv.elapsedSeconds.toFixed(1)}s
+                    {rv.callToTeamMet ? (isEn ? 'PASSED' : 'ĐẠT') : (isEn ? 'FAILED' : 'CHƯA ĐẠT')} · {rv.elapsedSeconds.toFixed(1)}s
                   </strong>
                 </div>
                 <div>
@@ -836,7 +836,6 @@ export function PostMatchModals({
                   className="cta-btn font-display"
                   onClick={() => {
                     engineRef.current?.dismissRescueVictory();
-                    engineRef.current?.returnToLobby();
                     navigateLobby('battle_modes');
                     onOpenRescueModal?.();
                   }}
@@ -849,7 +848,6 @@ export function PostMatchModals({
                   style={{ padding: '11px 18px' }}
                   onClick={() => {
                     engineRef.current?.dismissRescueVictory();
-                    engineRef.current?.returnToLobby();
                   }}
                 >
                   <Home size={15} /> {t('hud.returnLobby')}

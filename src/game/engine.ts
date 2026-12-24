@@ -96,7 +96,7 @@ import {
   CHARACTER_DEFINITIONS,
   CHARACTER_LIST,
 } from './classes';
-import { tx } from '../i18n/i18n';
+import { tr, tx } from '../i18n/i18n';
 import { EMPTY_LOADOUT, STARTER_SOULS, createStarterInventory } from './features/gearCatalog';
 import { ComputedPlayerStats, DEFAULT_GACHA_PITY, computeHeroStatsWithLoadout, generateShopRotation, sanitizeLoadoutForInventory } from './features/gearEngine';
 import {
@@ -215,7 +215,6 @@ import { FinisherCandidate, StyleAndFinisherManager } from './features/styleAndF
 import { ComputedCursedMods, ExpeditionRunManager, computeCursedBoonMods } from './features/expeditionMode';
 import { STAGES_PER_MAP, createDefaultCampaignProgress, getCampaignStageDefinition, isCampaignStageUnlocked } from './features/campaignMode';
 import type { Locale } from '../i18n/types';
-import { setLocale as setGlobalLocale, normalizeLocale } from '../i18n/i18n';
 import {
   createDefaultStoryProgress,
   markStorySceneSeen as markStorySceneSeenPure,
@@ -241,6 +240,7 @@ import {
 import {
   RESCUE_MISSION_BY_HERO,
   canStartRescueMission,
+  isLegendaryRescueHeroId,
   createDefaultRescueProgress,
   discoverCluesForArchetype,
   evaluateEarnedCrossModeSeals,
@@ -466,7 +466,7 @@ export class StickmanGameEngine {
   /** @internal */ campaignVictory: CampaignVictorySummary | null = null;
   /** @internal */ expansionVictory: ExpansionVictorySummary | null = null;
   /** @internal */ eliteVictory: EliteVictorySummary | null = null;
-  /** @internal */ language: Locale = 'vi';
+  /** @internal */ readonly language: Locale = 'vi';
   /** @internal */ storyProgress: StoryProgressData = createDefaultStoryProgress();
   /** @internal */ eliteProgress: EliteProgressData = createDefaultEliteProgress();
   /** @internal */ celestialGate: CelestialGateState = createDefaultCelestialGateState();
@@ -660,8 +660,6 @@ export class StickmanGameEngine {
     this.campaignProgress = saved.campaignProgress;
     this.expansionProgress = saved.expansionProgress;
     this.bestiaryProgress = saved.bestiaryProgress ?? {};
-    this.language = normalizeLocale(saved.language);
-    setGlobalLocale(this.language);
     this.storyProgress = saved.storyProgress ?? createDefaultStoryProgress();
     this.eliteProgress = saved.eliteProgress ?? createDefaultEliteProgress();
     this.celestialGate = saved.celestialGate ?? createDefaultCelestialGateState();
@@ -1137,14 +1135,6 @@ export class StickmanGameEngine {
     this.returnToLobby();
   }
 
-  public setLanguage(locale: Locale): void {
-    const safe = normalizeLocale(locale);
-    this.language = safe;
-    setGlobalLocale(safe);
-    this.persistSave();
-    this.emitHud(true);
-  }
-
   public markStorySceneSeen(sceneId: string): void {
     const next = markStorySceneSeenPure(this.storyProgress, sceneId);
     if (next === this.storyProgress) return;
@@ -1216,7 +1206,8 @@ export class StickmanGameEngine {
 
   public startRescueMission(heroId: LegendaryHeroId, selectedBranchIds: string[]): boolean {
     const mission = RESCUE_MISSION_BY_HERO[heroId];
-    if (!mission) return false;
+    if (!mission || selectedBranchIds.length !== mission.branchSteps.length ||
+      mission.branchSteps.some((step, i) => !step.options.some(option => option.id === selectedBranchIds[i]))) return false;
     const earnedSeals = evaluateEarnedCrossModeSeals({
       expansionProgress: this.expansionProgress,
       celestialGate: this.celestialGate,
@@ -1420,8 +1411,6 @@ export class StickmanGameEngine {
     this.eliteProgress = fresh.eliteProgress;
     this.celestialGate = fresh.celestialGate;
     this.rescueProgress = fresh.rescueProgress;
-    this.language = fresh.language;
-    setGlobalLocale(this.language);
     this.bestiaryProgress = fresh.bestiaryProgress ?? {};
     this.stats = computeHeroStatsWithLoadout(
       this.characterId,
@@ -1638,6 +1627,7 @@ export class StickmanGameEngine {
     this.trainingSandbox = next;
     if (next) {
       this.energy = this.maxEnergy;
+      if (this.player) this.player.legendaryCooldown = 0;
       this.skillECooldown = 0;
       this.skillQCooldown = 0;
       this.dodgeCooldown = 0;
@@ -1654,6 +1644,7 @@ export class StickmanGameEngine {
     if (this.player) {
       this.player.hp = this.player.maxHp;
       this.energy = this.maxEnergy;
+      if (this.player) this.player.legendaryCooldown = 0;
       this.skillECooldown = 0;
       this.skillQCooldown = 0;
       this.dodgeCooldown = 0;
@@ -1781,7 +1772,7 @@ export class StickmanGameEngine {
   public startGame(): void {
     if (this.mode === 'campaign' && !this.coopBypassUnlock) {
       const unlocked = this.activeExpansionMap
-        ? isExpansionStageUnlocked(this.campaignProgress, this.expansionProgress, this.activeExpansionMap.id, this.activeExpansionStage)
+        ? isExpansionStageUnlocked(this.campaignProgress, this.expansionProgress, this.activeExpansionMap.id, this.activeExpansionStage, this.celestialGate.gateOpened)
         : isCampaignStageUnlocked(this.campaignProgress, this.campaignMapId, this.campaignStage);
       if (!unlocked) return;
     }
@@ -1797,6 +1788,8 @@ export class StickmanGameEngine {
         ? this.activeExpansionMap
           ? `${this.activeExpansionMap.name.toUpperCase()} · ẢI ${this.activeExpansionStage}/${this.activeExpansionMap.stageCount}`
           : `STAGE ${this.campaignStage} — ${getCampaignStageDefinition(this.campaignMapId, this.campaignStage).title.toUpperCase()}`
+        : this.mode === 'rescue' && this.activeRescueRun
+        ? tr(this.activeRescueRun.mission.titleVi, this.activeRescueRun.mission.titleEn)
         : this.mode === 'expedition'
         ? 'HÀNH TRÌNH ĐỘT KÍCH — CHƯƠNG I'
         : this.mode === 'boss_rush'
@@ -2109,6 +2102,7 @@ export class StickmanGameEngine {
   public refillEnergy(): void {
     this.energy = this.maxEnergy;
     this.attackCooldown = 0;
+    if (this.player) this.player.legendaryCooldown = 0;
     this.skillECooldown = 0;
     this.skillQCooldown = 0;
     this.chindGrabCooldown = 0;
@@ -2160,6 +2154,7 @@ export class StickmanGameEngine {
         this.beginAttack(this.player, PLAYER_ATTACKS.tfuneonFortifyE);
       }
     } else if (
+      isLegendaryRescueHeroId(this.characterId) ||
       this.characterId === 'kohano' ||
       this.characterId === 'takiiro' ||
       this.characterId === 'enader' ||
@@ -2803,11 +2798,11 @@ export class StickmanGameEngine {
 
   /** @internal */ spawnModeWave(waveNum: number) : void { spawnRt_spawnModeWave(this, waveNum); }
 
-  /** @internal */ pushEvent(type: NonNullable<HudSnapshot['lastEvent']>['type'], label: string): void {
+  /** @internal */ pushEvent(type: NonNullable<HudSnapshot['lastEvent']>['type'], label: string, target?: Fighter): void {
     if (this.mode === 'rescue' && this.activeRescueRun) {
       if (type === 'dodge' || type === 'deflect') {
         this.activeRescueRun.perfectCount += 1;
-      } else if (type === 'guardBreak') {
+      } else if (type === 'guardBreak' && target?.isBoss) {
         this.activeRescueRun.bossBreakCount += 1;
       }
     }

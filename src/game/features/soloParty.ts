@@ -203,6 +203,7 @@ export function withReserve(eng: Engine, update: () => void): void {
 function exchange(eng: Engine): void {
   const previous = slot(eng);
   const from = previous.player;
+  from.legendaryCast = undefined;
   from.bufferedAttack = false;
   previous.combatFeel.clearBuffer();
   if (from.joints) {
@@ -299,6 +300,7 @@ export function stepReserve(eng: Engine, ctx: StepPhaseContext): void {
   const dt = ctx.dt;
   eng.party.cooldown = Math.max(0, eng.party.cooldown - dt);
   withReserve(eng, () => {
+    if (eng.player.legendaryCooldown) eng.player.legendaryCooldown = Math.max(0, eng.player.legendaryCooldown - dt);
     eng.attackCooldown = Math.max(0, eng.attackCooldown - dt);
     eng.skillECooldown = Math.max(0, eng.skillECooldown - dt);
     eng.skillQCooldown = Math.max(0, eng.skillQCooldown - dt);

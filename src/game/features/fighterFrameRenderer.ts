@@ -71,6 +71,7 @@ export function rndRt_renderFighterFrame(
       sonLamAimAngle: f.stance === 'achiko' && isSonLamAction(f.state)
         ? (f.isPlayer ? eng.sonLam : eng.duelSonLam).getAimAngle(f) : undefined,
       weaponHero: f.stance,
+      legendaryCast: f.legendaryCast,
       attackProgress: progress,
       boeshokoCharged: Boolean(f.boeshokoCharge),
       centoneHarmonicStacks: f.stance === 'centone' && f.isPlayer ? eng.centone.harmonicStacks : 0,

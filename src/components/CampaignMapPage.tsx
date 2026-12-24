@@ -10,6 +10,7 @@ import {
   Flame,
   Hash,
   Layers,
+  Orbit,
   Lock,
   Play,
   ScrollText,
@@ -32,7 +33,6 @@ import {
   computeExpansionEnemyMultipliers,
   getExpansionClearedStage,
   getExpansionStageKey,
-  getExpansionUnlockRequirementLabel,
   isExpansionMapId,
   isExpansionMapUnlocked,
   isExpansionStageUnlocked,
@@ -59,7 +59,6 @@ import {
   countCampaignClears,
   getCampaignStageStyle,
   getCampaignStagesForMap,
-  getPreviousMapId,
   isCampaignMapUnlocked,
   isCampaignStageUnlocked,
 } from '../game/features/campaignMode';
@@ -109,7 +108,15 @@ export function CampaignMapPage({
   onOpenChronicle,
   onOpenCelestialGate,
 }: CampaignMapPageProps) {
-  const { t } = useI18n();
+  const { t, tr, tx } = useI18n();
+  const mapName = (id: ArenaThemeId | ExpansionMapId) => t(`maps.${id}.name`).toUpperCase();
+  const unlockHint = (number: number) => {
+    const previous = number - 1;
+    const stage = previous <= 5 ? STAGES_PER_MAP : EXPANSION_STAGE_SCALING.stagesPerMap;
+    const required = t('campaign.requirement', { stage, map: previous });
+    return number >= 9 && !hud.celestialGate.gateOpened
+      ? t('gate.title') + ' + ' + required : required;
+  };
   const [selectedMapId, setSelectedMapId] = useState<ArenaThemeId>(() => {
     if (isCampaignMapUnlocked(hud.campaignProgress, hud.campaignMapId)) {
       return hud.campaignMapId;
@@ -191,8 +198,6 @@ export function CampaignMapPage({
   );
 
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
-  const prevMapId = getPreviousMapId(selectedMapId);
-  const prevArena = prevMapId ? ARENA_THEMES.find((t) => t.id === prevMapId) : null;
 
   const selectedStageUnlocked = isCampaignStageUnlocked(
     hud.campaignProgress,
@@ -204,7 +209,7 @@ export function CampaignMapPage({
     : Boolean(getCampaignStageStyle(hud.campaignProgress, selectedMapId, stage, difficultyMode));
   const selectedStageCleared = stageCleared(selectedStage);
   const stageCounts = getCampaignStageCounts(hud.campaignProgress, hud.expansionProgress, difficultyMode);
-  const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress);
+  const maps = getCampaignMapCounts(hud.campaignProgress, hud.expansionProgress, hud.celestialGate.gateOpened);
 
   const stageRows = [stages.slice(0, 5), stages.slice(5, 10), stages.slice(10, 15)];
   const parsedCustomSeed = useMemo(() => parseTerrainSeedInput(customSeedInput), [customSeedInput]);
@@ -323,16 +328,24 @@ export function CampaignMapPage({
 
         {/* One campaign rail, preserving the existing progress keys for Maps 1–8. */}
         <div className="cmp-body">
-          {/* Left Rail: 5 Original Maps + 3 Expansion Config Maps */}
-          <aside className="cmp-map-rail" aria-label="Danh sách bản đồ">
+          <aside className="cmp-map-rail" aria-label={tr('Danh sách bản đồ', 'Campaign maps')}>
+            {onOpenCelestialGate && (
+              <button type="button" className="cmp-gate" onClick={onOpenCelestialGate} aria-haspopup="dialog">
+                <Orbit size={26} />
+                <span>{t('gate.title')}
+                  <small>{hud.celestialGate.gateOpened ? t('gate.opened') : t('gate.progress', {
+                    owned: hud.celestialGate.ownedStones.length, socketed: hud.celestialGate.socketedStones.length,
+                  })}</small>
+                </span>
+                <ArrowUpRight size={17} />
+              </button>
+            )}
             {CAMPAIGN_MAP_ORDER.map((mapId, index) => {
               const arena = ARENA_THEMES.find((t) => t.id === mapId)!;
               const unlocked = isCampaignMapUnlocked(hud.campaignProgress, mapId);
               const cleared = countCampaignClears(hud.campaignProgress, mapId, difficultyMode);
               const completed = cleared >= STAGES_PER_MAP;
               const selected = !activeExpansion && mapId === selectedMapId;
-              const reqPrevId = getPreviousMapId(mapId);
-              const reqPrevArena = reqPrevId ? ARENA_THEMES.find((t) => t.id === reqPrevId) : null;
 
               return (
                 <button
@@ -375,16 +388,16 @@ export function CampaignMapPage({
                         className="cmp-map-name font-display"
                         style={{ color: selected ? arena.accentHex : unlocked ? '#f8fafc' : '#94a3b8' }}
                       >
-                        {arena.name}
+                        {mapName(arena.id)}
                       </span>
                       <span className="cmp-map-progress font-display">
-                        {unlocked ? `${cleared}/${STAGES_PER_MAP}` : 'KHÓA'}
+                        {unlocked ? `${cleared}/${STAGES_PER_MAP}` : tr('KHÓA', 'LOCKED')}
                       </span>
                     </div>
                     <div className="cmp-map-sub">
                       {unlocked
-                        ? arena.subtitle
-                        : `Khóa · Vượt ải ${STAGES_PER_MAP} ${reqPrevArena?.name ?? 'Map trước'}`}
+                        ? t(`maps.${arena.id}.subtitle`)
+                        : unlockHint(index + 1)}
                     </div>
                     {unlocked && (
                       <div className="cmp-map-bar">
@@ -412,39 +425,10 @@ export function CampaignMapPage({
               );
               const expCleared = getExpansionClearedStage(hud.expansionProgress, exp.id, difficultyMode);
               const completed = expCleared >= exp.stageCount;
-              const reqLabel = getExpansionUnlockRequirementLabel(exp.id).replace('Stage', 'ải');
+              const reqLabel = unlockHint(exp.mapNumber);
               const thumbImage = EXPANSION_MAP_IMAGES[exp.id];
-              const isGateDivider = exp.id === 'map9';
-
               return (
                 <div key={exp.id}>
-                  {isGateDivider && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenCelestialGate?.()}
-                      className={`mb-2 w-full rounded-xl border-2 px-3 py-2.5 text-left transition ${
-                        hud.celestialGate.gateOpened
-                          ? 'border-emerald-400/50 bg-emerald-500/12 hover:bg-emerald-500/20'
-                          : 'border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-fuchsia-500/15 to-amber-500/15 hover:brightness-115'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
-                          {hud.celestialGate.gateOpened
-                            ? '✦ CỔNG 8 ĐÁ THIÊN THỂ ĐÃ MỞ'
-                            : '◉ CỔNG CHẶN 8 ĐÁ THIÊN THỂ'}
-                        </span>
-                        <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-black text-white tabular-nums">
-                          {hud.celestialGate.socketedStones.length}/8
-                        </span>
-                      </div>
-                      <div className="mt-1 text-[11px] font-semibold text-slate-200/90">
-                        {hud.celestialGate.gateOpened
-                          ? 'Hồi III (Map 9–12) đã khai mở — Nhấn để xem vòng cổng'
-                          : `Đang sở hữu ${hud.celestialGate.ownedStones.length}/8 viên (15% ải Boss cuối HC Map 1–8) · Nhấn để lắp đá`}
-                      </div>
-                    </button>
-                  )}
                 <button
                   aria-pressed={selected}
                   type="button"
@@ -488,14 +472,14 @@ export function CampaignMapPage({
                         className="cmp-map-name font-display"
                         style={{ color: selected ? exp.accentHex : unlocked ? '#f8fafc' : '#94a3b8' }}
                       >
-                        {exp.name}
+                        {mapName(exp.id)}
                       </span>
                       <span className="cmp-map-progress font-display">
-                        {unlocked ? `${expCleared}/${exp.stageCount}` : 'KHÓA'}
+                        {unlocked ? `${expCleared}/${exp.stageCount}` : tr('KHÓA', 'LOCKED')}
                       </span>
                     </div>
                     <div className="cmp-map-sub">
-                      {unlocked ? exp.subtitle : `Khóa · ${reqLabel}`}
+                      {unlocked ? t(`maps.${exp.id}.subtitle`) : reqLabel}
                     </div>
                     {unlocked && (
                       <div className="cmp-map-bar">
@@ -522,24 +506,24 @@ export function CampaignMapPage({
                 <div className="cmp-map-hero">
                   <div>
                     <div className="cmp-map-kicker font-display" style={{ color: activeExpansion.accentHex }}>
-                      {activeExpansion.difficultyLabel} · {activeExpansion.subtitle}
+                      {tx(activeExpansion.difficultyLabel)} · {t(`maps.${activeExpansion.id}.subtitle`)}
                     </div>
-                    <h2 className="cmp-hero-name font-display">{activeExpansion.name}</h2>
+                    <h2 className="cmp-hero-name font-display">{mapName(activeExpansion.id)}</h2>
                   </div>
 
                   {!activeExpansionUnlocked ? (
                     <div className="cmp-lock-banner font-display">
                       <Lock size={16} />
-                      <span>{getExpansionUnlockRequirementLabel(activeExpansion.id).replace('Stage', 'ải').toUpperCase()} ĐỂ MỞ</span>
+                      <span>{unlockHint(activeExpansion.mapNumber)}</span>
                     </div>
                   ) : (
                     <div className={`cmp-mode-indicator font-display ${difficultyMode === 'HARDCORE' ? 'hc' : ''}`}>
                       {difficultyMode === 'HARDCORE' ? (
                         <>
-                          <ShieldAlert size={15} /> {HARDCORE_RULES.labelHardcoreVi}
+                          <ShieldAlert size={15} /> {tr(HARDCORE_RULES.labelHardcoreVi, t('campaign.hcBadge'))}
                         </>
                       ) : (
-                        HARDCORE_RULES.labelNormalVi
+                        tr(HARDCORE_RULES.labelNormalVi, 'Normal mode')
                       )}
                     </div>
                   )}
@@ -595,7 +579,7 @@ export function CampaignMapPage({
                     </div>
                     <p>
                       {activeExpansion.worldWidth}px ({activeExpansion.worldWidthMeters}m) ·{' '}
-                      {activeExpansion.aiPacing} · Tối đa {activeExpansion.maxSimultaneousAttackers} địch tấn công cùng lúc.
+                      {tr('Nhịp chậm', 'Tactical pacing')} · Tối đa {activeExpansion.maxSimultaneousAttackers} địch tấn công cùng lúc.
                     </p>
                   </div>
                   <div className="cmp-terrain-card">
@@ -613,8 +597,8 @@ export function CampaignMapPage({
                       <Sparkles size={15} color="#fde047" /> MẢNH TƯỚNG HARDCORE
                     </div>
                     <p>
-                      Mốc HC rơi {activeExpansion.hardcoreMilestoneShardDrop.min}–{activeExpansion.hardcoreMilestoneShardDrop.max} mảnh
-                      (Mở khóa: {HERO_UNLOCK_BASELINE_SHARDS} mảnh).
+                      Mốc HC rơi {activeExpansion.hardcoreMilestoneShardDrop.min}–{activeExpansion.hardcoreMilestoneShardDrop.max} {tr('mảnh', 'shards')}
+                      ({tr('Mở khóa', 'Unlock at')} {HERO_UNLOCK_BASELINE_SHARDS} {tr('mảnh', 'shards')}).
                       <br />
                       Trùng tướng: A ({DUPLICATE_HERO_CONVERSION.A.shards} mảnh + <GoldAmount>{DUPLICATE_HERO_CONVERSION.A.souls}</GoldAmount>) · S ({DUPLICATE_HERO_CONVERSION.S.shards} + <GoldAmount>{DUPLICATE_HERO_CONVERSION.S.souls}</GoldAmount>) · S+ ({DUPLICATE_HERO_CONVERSION['S+'].shards} + <GoldAmount>{DUPLICATE_HERO_CONVERSION['S+'].souls}</GoldAmount>).
                     </p>
@@ -626,7 +610,7 @@ export function CampaignMapPage({
                 <div className="cmp-stage-section">
                   <div className="cmp-stage-section-head font-display">
                     <span>
-                      ẢI 1 → {activeExpansion.stageCount} ({difficultyMode === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'})
+                      {tr('ẢI', 'STAGES')} 1 → {activeExpansion.stageCount} ({difficultyMode === 'HARDCORE' ? 'HARDCORE' : 'THƯỜNG'})
                     </span>
                     <span className="cmp-stage-legend">
                       <span>
@@ -681,7 +665,7 @@ export function CampaignMapPage({
                             ) : null}
                           </div>
                           <div className="cmp-node-rank">
-                            {!unlocked ? 'Khóa' : cleared ? 'Đã vượt' : isBoss ? 'Boss' : isMilestone ? 'Mốc mảnh' : 'Chưa vượt'}
+                            {!unlocked ? 'Khóa' : cleared ? 'Đã vượt' : isBoss ? 'Trùm' : isMilestone ? 'Mốc mảnh' : 'Chưa vượt'}
                           </div>
                         </button>
                       );
@@ -692,21 +676,21 @@ export function CampaignMapPage({
                     <div className="cmp-stage-brief">
                       <div className="cmp-stage-brief-top font-display">
                         <span style={{ color: activeExpansion.accentHex }}>
-                          {activeExpansion.name} · ẢI {selectedExpansionStage}/20
+                          {mapName(activeExpansion.id)} · {tr('ẢI', 'STAGE')} {selectedExpansionStage}/20
                         </span>
-                        <span className="cmp-boss-tag">{selectedExpansionStage === activeExpansion.stageCount ? 'BOSS' : 'CHIẾN DỊCH'}</span>
+                        <span className="cmp-boss-tag">{selectedExpansionStage === activeExpansion.stageCount ? 'TRÙM' : 'CHIẾN DỊCH'}</span>
                       </div>
                       <p className="cmp-stage-brief-sub">
-                        {activeExpansion.hazardSummary} · Tiến độ Thường quyết định các ải được mở.
+                        {tx(activeExpansion.hazardSummary)} · {tr('Tiến độ Thường quyết định các ải được mở.', 'Normal progress unlocks stages.')}
                       </p>
                     </div>
 
                     <div className="cmp-launch-cluster">
-                      <label className="cmp-seed-box font-display" title="Để trống để chọn seed mới; checkpoint giữ nguyên seed">
+                      <label className="cmp-seed-box font-display" title={tr('Để trống để tạo địa hình mới. Điểm lưu giữ nguyên mã địa hình.', 'Leave blank to generate new terrain. Checkpoints keep the seed.')}>
                         <Hash size={13} color="#94a3b8" />
-                        <input type="text" className="cmp-seed-input font-display" placeholder="Seed ngẫu nhiên"
+                        <input type="text" className="cmp-seed-input font-display" placeholder="Mã ngẫu nhiên"
                           value={customSeedInput} onChange={(e) => setCustomSeedInput(e.target.value.slice(0, 16))}
-                          aria-label="Seed nền và cửa khóa tùy chọn" />
+                          aria-label="Mã tạo nền và cửa khóa tùy chọn" />
                       </label>
                       <button
                         type="button"
@@ -722,7 +706,7 @@ export function CampaignMapPage({
                         }
                         onClick={() => onStartCampaignStage(activeExpansion.id, selectedExpansionStage, parsedCustomSeed ?? undefined)}
                       >
-                        <Play size={16} /> VÀO ẢI {selectedExpansionStage}
+                        <Play size={16} /> {tr('VÀO ẢI', 'PLAY STAGE')} {selectedExpansionStage}
                       </button>
                     </div>
                   </div>
@@ -734,26 +718,26 @@ export function CampaignMapPage({
             <div className="cmp-map-hero">
               <div>
                 <div className="cmp-map-kicker font-display" style={{ color: selectedArena.accentHex }}>
-                  {selectedArena.difficultyLabel} · {selectedArena.subtitle}
+                  {tx(selectedArena.difficultyLabel)} · {t(`maps.${selectedArena.id}.subtitle`)}
                 </div>
-                <h2 className="cmp-hero-name font-display">{selectedArena.name}</h2>
+                <h2 className="cmp-hero-name font-display">{mapName(selectedArena.id)}</h2>
               </div>
 
               {!mapUnlocked ? (
                 <div className="cmp-lock-banner font-display">
                   <Lock size={16} />
                   <span>
-                    VƯỢT ẢI {STAGES_PER_MAP} {prevArena ? prevArena.name.toUpperCase() : 'MAP TRƯỚC'} ĐỂ MỞ
+                    {unlockHint(CAMPAIGN_MAP_ORDER.indexOf(selectedMapId) + 1)}
                   </span>
                 </div>
               ) : (
                 <div className={`cmp-mode-indicator font-display ${difficultyMode === 'HARDCORE' ? 'hc' : ''}`}>
                   {difficultyMode === 'HARDCORE' ? (
                     <>
-                      <ShieldAlert size={15} /> {HARDCORE_RULES.labelHardcoreVi}
+                      <ShieldAlert size={15} /> {tr(HARDCORE_RULES.labelHardcoreVi, t('campaign.hcBadge'))}
                     </>
                   ) : (
-                    HARDCORE_RULES.labelNormalVi
+                    tr(HARDCORE_RULES.labelNormalVi, 'Normal mode')
                   )}
                 </div>
               )}
@@ -810,14 +794,14 @@ export function CampaignMapPage({
             {playTab === 'campaign' ? (
               <div className="cmp-stage-section">
                 <div className="cmp-stage-section-head font-display">
-                  <span>ẢI 1 → {STAGES_PER_MAP}</span>
+                  <span>{tr('ẢI', 'STAGES')} 1 → {STAGES_PER_MAP}</span>
                   <span className="cmp-stage-legend">
                     <span className="cmp-leg-item">
                       <Check size={12} color="#4ade80" /> {clearedCount}/{STAGES_PER_MAP}
                     </span>
                     <span>·</span>
                     <span className="cmp-leg-item">
-                      <Skull size={12} color="#facc15" /> S5 &amp; S10 Tinh Anh · S{STAGES_PER_MAP} Boss
+                      <Skull size={12} color="#facc15" /> S5 &amp; S10 {tr('Tinh anh', 'Elite')} · S{STAGES_PER_MAP} Trùm
                     </span>
                   </span>
                 </div>
@@ -838,7 +822,7 @@ export function CampaignMapPage({
                           getCampaignStageStyle(hud.campaignProgress, selectedMapId, st.stage, difficultyMode);
 
                         return (
-                          <div key={st.stage} className="cmp-node-wrap" title={st.title}>
+                          <div key={st.stage} className="cmp-node-wrap" title={tx(st.title)}>
                             {idxInRow > 0 && (
                               <div
                                 className={`cmp-connector ${unlocked ? 'lit' : ''}`}
@@ -877,7 +861,7 @@ export function CampaignMapPage({
                                   <Check size={13} color="#4ade80" />
                                 ) : null}
                               </div>
-                              <div className="cmp-node-label">{st.title}</div>
+                              <div className="cmp-node-label">{tx(st.title)}</div>
                               <div className="cmp-node-rank">
                                 {bestRank ? (
                                   <span style={{ color: STYLE_COLORS[bestRank] ?? '#fde047' }}>
@@ -904,14 +888,14 @@ export function CampaignMapPage({
                   <div className="cmp-stage-brief">
                     <div className="cmp-stage-brief-top font-display">
                       <span style={{ color: selectedArena.accentHex }}>
-                        ẢI {activeStageDef.stage}/{STAGES_PER_MAP} · {activeStageDef.title}
+                        {tr('ẢI', 'STAGE')} {activeStageDef.stage}/{STAGES_PER_MAP} · {tx(activeStageDef.title)}
                       </span>
                       {activeStageDef.kind === 'boss' && (
-                        <span className="cmp-boss-tag">BOSS MỞ MAP</span>
+                        <span className="cmp-boss-tag">TRÙM MỞ BẢN ĐỒ</span>
                       )}
                     </div>
                     <p className="cmp-stage-brief-sub">
-                      {activeStageDef.subtitle} · <strong>{activeStageDef.enemySummary}</strong>
+                      {tx(activeStageDef.subtitle)} · <strong>{tx(activeStageDef.enemySummary)}</strong>
                     </p>
                     <div className="cmp-stage-rewards font-display">
                       <span>
@@ -922,8 +906,8 @@ export function CampaignMapPage({
                         Đánh lại: <strong><GoldAmount>+{activeStageDef.repeatSouls}</GoldAmount></strong>
                       </span>
                       <span>·</span>
-                      <span title="Seed địa hình mặc định của màn này">
-                        Seed mặc định: <strong style={{ color: '#cbd5e1' }}>#{activeStageDef.defaultSeed}</strong>
+                      <span title="Mã địa hình mặc định của ải này">
+                        Mã mặc định <strong style={{ color: '#cbd5e1' }}>#{activeStageDef.defaultSeed}</strong>
                       </span>
                       {selectedStageCleared && (
                         <>
@@ -941,10 +925,10 @@ export function CampaignMapPage({
                         type="text"
                         inputMode="numeric"
                         className="cmp-seed-input font-display"
-                        placeholder={`Seed #${activeStageDef.defaultSeed}`}
+                        placeholder={`Mã #${activeStageDef.defaultSeed}`}
                         value={customSeedInput}
                         onChange={(e) => setCustomSeedInput(e.target.value.slice(0, 16))}
-                        aria-label="Seed địa hình tùy chọn"
+                        aria-label="Mã địa hình tùy chọn"
                       />
                     </label>
 
@@ -967,7 +951,7 @@ export function CampaignMapPage({
                     >
                       {selectedStageUnlocked ? (
                         <>
-                          <Play size={18} fill="currentColor" /> VÀO ẢI {activeStageDef.stage}
+                          <Play size={18} fill="currentColor" /> {tr('VÀO ẢI', 'PLAY STAGE')} {activeStageDef.stage}
                         </>
                       ) : (
                         <>
@@ -987,17 +971,17 @@ export function CampaignMapPage({
                   </div>
                   <h3 className="cmp-freeplay-title font-display">
                     {playTab === 'boss_rush'
-                      ? `BOSS RUSH · ${selectedArena.name}`
-                      : `SURVIVAL · ${selectedArena.name}`}
+                      ? `LIÊN ĐẤU TRÙM · ${mapName(selectedArena.id)}`
+                      : `SINH TỒN · ${mapName(selectedArena.id)}`}
                   </h3>
                   <p className="cmp-freeplay-desc">
                     {playTab === 'boss_rush'
-                      ? 'Đấu liên tiếp các Boss trên địa hình tương tác của bản đồ này.'
-                      : 'Chống vô tận đợt địch, tích Style SSS, dùng Kết Liễu [X] với Đấu Sĩ và chọn Cổ Vật sau mỗi đợt.'}
+                      ? 'Đấu liên tiếp các trùm trên địa hình tương tác của bản đồ này.'
+                      : 'Trụ vững qua từng đợt địch, đạt hạng SSS, dùng Kết Liễu [X] với Đấu Sĩ và chọn Cổ Vật sau mỗi đợt.'}
                   </p>
                   {difficultyMode === 'HARDCORE' && (
                     <div className="cmp-mode-indicator hc font-display" style={{ marginTop: 8, width: 'fit-content' }}>
-                      <ShieldAlert size={14} /> {HARDCORE_RULES.labelHardcoreVi} · Elite/Boss có thể khóa chiêu
+                      <ShieldAlert size={14} /> {tr(HARDCORE_RULES.labelHardcoreVi, t('campaign.hcBadge'))} · Tinh anh và trùm có thể khóa chiêu
                     </div>
                   )}
                   <div className="cmp-freeplay-meta font-display">
@@ -1031,7 +1015,7 @@ export function CampaignMapPage({
                   {mapUnlocked ? (
                     <>
                       <Play size={18} fill="currentColor" />{' '}
-                      {playTab === 'boss_rush' ? 'VÀO BOSS RUSH' : 'VÀO SURVIVAL WAVES'}
+                      {playTab === 'boss_rush' ? 'VÀO LIÊN ĐẤU TRÙM' : 'VÀO SINH TỒN'}
                     </>
                   ) : (
                     <>

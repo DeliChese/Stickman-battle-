@@ -134,6 +134,8 @@ export interface HeroHudBaseFrame {
   isAirborne: boolean;
   attackCooldown: number;
   ultReady: boolean;
+  legendaryCooldown?: number;
+  legendaryEnergy?: number;
   combatResolveTimer: number;
   combatResolveCooldown: number;
   silencedByKohanoRemaining: number;

@@ -171,7 +171,7 @@ function measureLiveI18nCoverage(rootDir) {
   const dictKeysVi = Object.keys(FULL_VI_DICT).length;
   const dictKeysEn = Object.keys(FULL_EN_DICT).length;
 
-  // Count React components with direct useI18n + global MutationObserver fallback in I18nProvider
+  // Count views using the Vietnamese string helpers.
   const compDir = path.join(rootDir, 'src', 'components');
   let totalComponents = 0;
   let directUseI18nComponents = 0;
@@ -409,7 +409,7 @@ export function renderBenchmarkReportMarkdown(report) {
     '### Full `vi`/`en` i18n Coverage Audit',
     `- **Structured Dictionaries:** ${i18n.dictKeysVi} Vietnamese keys ↔ ${i18n.dictKeysEn} English keys (**${i18n.keyParityPct}%** key & placeholder parity).`,
     `- **Runtime Catalog & Combat Coverage:** Verified **${i18n.catalogStringsChecked}** live strings across all 30 heroes, 21 Bestiary entries, 68 gears, 15 runes, 4 Rainbow Cards, 77 circuit nodes, Boss profiles, and Elite affixes with **${i18n.catalogEnLeaks}** Vietnamese diacritic leaks in English mode (**${i18n.catalogEnParityPct}%** parity).`,
-    `- **Direct + Reversible DOM Guard:** ${i18n.directUseI18nComponents}/${i18n.totalComponents} React components wired with \`useI18n()\`, Canvas floating combat text + HUD emitter + skill hints routed via \`tx()\`, plus a reversible \`MutationObserver\` in \`I18nProvider\` guaranteeing zero untranslated UI text in EN mode while restoring exact VI on switchback.`,
+    `- **Vietnamese UI** — ${i18n.directUseI18nComponents}/${i18n.totalComponents} components use the shared text helpers. The English catalog is only audited offline.`,
     '',
     '## 5. Reproducibility',
     '',

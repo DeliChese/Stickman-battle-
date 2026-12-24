@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/I18nProvider';
 import {
   ArrowUpCircle,
   Check,
@@ -46,16 +47,17 @@ export function ArmoryHeroRoster({
   onTierFilterChange,
   onSelectHero,
 }: ArmoryHeroRosterProps) {
+  const { tx, tr } = useI18n();
   return (
-    <section className="arm-roster" aria-label="Danh sách tướng">
+    <section className="arm-roster" aria-label={tr('Danh sách tướng', 'Hero roster')}>
       <div className="arm-popover-search">
         <Search size={14} color="#94a3b8" />
         <input
           type="text"
           value={heroSearch}
           onChange={(e) => onSearchChange(e.target.value)}
-          aria-label="Tìm tướng"
-          placeholder="Tìm tên tướng, vũ khí, vai trò..."
+          aria-label={tr('Tìm tướng', 'Find a hero')}
+          placeholder={tr('Tìm tên tướng, vũ khí, vai trò...', 'Search heroes, weapons, roles...')}
         />
       </div>
 
@@ -78,7 +80,7 @@ export function ArmoryHeroRoster({
           className={`arm-role-btn ${tierFilter === 'all' ? 'active' : ''}`}
           onClick={() => onTierFilterChange('all')}
         >
-          Mọi Hạng
+          {tr('Mọi hạng', 'All tiers')}
         </button>
         {HERO_TIER_ORDER.map((t) => (
           <button
@@ -94,7 +96,7 @@ export function ArmoryHeroRoster({
       </div>
 
       <div className="arm-hero-picker-grid">
-        {!filteredHeroes.length && <p>Không tìm thấy tướng phù hợp.</p>}
+        {!filteredHeroes.length && <p>{tr('Không tìm thấy tướng phù hợp.', 'No matching heroes.')}</p>}
         {filteredHeroes.map((hero) => {
           const selected = hero.id === characterId;
           const owned = ownedHeroIds.has(hero.id);
@@ -108,10 +110,10 @@ export function ArmoryHeroRoster({
               disabled={!owned}
               title={
                 owned
-                  ? hero.titleVi
+                  ? tx(hero.titleVi)
                   : hero.rescueOnly
-                  ? `${hero.titleVi} · Chỉ mở khóa qua Giải Cứu Huyền Thoại (Không Gacha / Không Bán)`
-                  : hero.titleVi + ' · Chưa sở hữu'
+                  ? `${tx(hero.titleVi)} · ${tr('Chỉ mở khóa qua Giải Cứu Huyền Thoại', 'Exclusive to Legendary Rescue')}`
+                  : tx(hero.titleVi) + tr(' · Chưa sở hữu', ' · Locked')
               }
               style={{ ['--tint' as string]: hero.accentHex }}
               onClick={() => onSelectHero(hero.id)}

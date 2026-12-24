@@ -1,3 +1,6 @@
+import { battleRandom } from '../features/duelRandom';
+import { isLegendaryRescueHeroId, type LegendaryHeroId } from '../features/rescueMode';
+import { aimArt, artHits, LEGENDARY_ART, LEGENDARY_KITS, type ArtZone } from './legendaryArts';
 import type { StickmanGameEngine } from '../engine';
 import type { CharacterId, Vec2 } from '../types';
 import type { Fighter } from '../engineTypes';
@@ -5,16 +8,13 @@ import { PLAYER_ATTACKS } from '../attacks';
 import { CHARACTER_DEFINITIONS } from '../classes';
 import { sound } from '../audio';
 
-export type LegendaryHeroId = 'ruanguang' | 'onukatome' | 'shurunji' | 'mogolle';
-
-export function isLegendaryHeroId(id: CharacterId): id is LegendaryHeroId {
-  return id === 'ruanguang' || id === 'onukatome' || id === 'shurunji' || id === 'mogolle';
-}
+export type { LegendaryHeroId };
+export const isLegendaryHeroId = isLegendaryRescueHeroId;
 
 function getLivingTargets(eng: StickmanGameEngine): Fighter[] {
   const list: Fighter[] = [];
   for (const e of eng.enemies) {
-    if (!e.killed && e.state !== 'death' && e.hp > 0) list.push(e);
+    if (!e.killed && e.state !== 'death' && e.hp > 0 && !eng.isDenraiStealthed(e) && !(e.invincibleTimer > 0)) list.push(e);
   }
   return list;
 }
@@ -49,7 +49,7 @@ function dealLegendaryHit(
   if (opts.executeBonusUnder45 && target.hp / Math.max(1, target.maxHp) <= 0.45) {
     dmg = Math.round(dmg * 1.25);
   }
-  const critRoll = opts.guaranteedCrit || Math.random() < eng.stats.critRate;
+  const critRoll = opts.guaranteedCrit || battleRandom() < eng.stats.critRate;
   if (critRoll) {
     dmg = Math.round(dmg * Math.max(1.6, eng.stats.critDamage));
   }
@@ -59,18 +59,19 @@ function dealLegendaryHit(
   const resistRaw = opts.isMagic ? target.magicArmor : target.armor;
   const effectiveResist = Math.max(0, resistRaw * (1 - penPct));
   const mitig = 100 / (100 + effectiveResist);
-  const trueDmgProc = Math.random() < (def?.stats.trueDamageChance ?? 0.22);
+  const trueDmgProc = battleRandom() < (def?.stats.trueDamageChance ?? 0.22);
   const finalDmg = Math.max(1, Math.round(trueDmgProc ? dmg : dmg * mitig));
 
-  eng.subtractFighterHp(target, finalDmg);
+  eng.withDamageBucket(eng.inferPlayerDamageBucket(), () => eng.subtractFighterHp(target, finalDmg));
   target.flashTimer = 0.14;
 
   const prevGuard = target.guardHp;
   target.guardHp = Math.max(0, target.guardHp - opts.guardDmg);
   if (prevGuard > 0 && target.guardHp <= 0) {
-    target.staggerTimer = Math.max(target.staggerTimer, target.isBoss ? 1.8 : 2.1);
-    eng.vfx.spawnFloatingText(target.x, target.y - 122, 'PHÁ GIÁP THẾ!', 0xfde047, 19);
-    eng.pushEvent('deflect', `${attacker.name} PHÁ GIÁP THẾ!`);
+    if (target.isBoss) target.slowTimer = Math.max(target.slowTimer, 1.8);
+    else if (!eng.isFighterControlImmune(target)) target.staggerTimer = Math.max(target.staggerTimer, 2.1);
+    eng.vfx.spawnFloatingText(target.x, target.y - 151, 'PHÁ GIÁP THẾ!', 0xfde047, 19);
+    eng.pushEvent('guardBreak', 'PHÁ GIÁP THẾ!', target);
     // RuanGuang passive: heal 4% HP on guard break
     if (eng.characterId === 'ruanguang' && attacker.isPlayer) {
       eng.healFighter(attacker, Math.max(12, Math.round(attacker.maxHp * 0.04)));
@@ -93,8 +94,8 @@ function dealLegendaryHit(
     isCrit: critRoll,
     heavy: finalDmg >= 70,
   });
-  if (opts.label && critRoll) {
-    eng.vfx.spawnFloatingText(target.x, target.y - 114, opts.label, opts.color ?? 0xfde047, 15);
+  if (opts.label && critRoll && !(prevGuard > 0 && target.guardHp <= 0)) {
+    eng.vfx.spawnFloatingText(target.x, target.y - 145, opts.label, opts.color ?? 0xfde047, 15);
   }
 
   if (attacker.isPlayer) {
@@ -107,6 +108,85 @@ function dealLegendaryHit(
 
   if (target.hp <= 0 && !target.isDummy) {
     eng.handleEnemyKilled(attacker, target, dir);
+  }
+}
+
+export function startLegendaryArt(eng: StickmanGameEngine): void {
+  const id = eng.characterId;
+  const p = eng.player;
+  if (!isLegendaryHeroId(id) || !p || p.hp <= 0 || p.killed || p.currentAttack ||
+      p.state === 'dodge' || p.state === 'block' || eng.isPlayerActionLocked(p) ||
+      eng.energy < LEGENDARY_ART.energy || (p.legendaryCooldown ?? 0) > 0) return;
+
+  const aim = resolveAimPoint(eng, p, undefined, 260);
+  if (Math.abs(aim.x - p.x) > 8) p.facing = aim.x > p.x ? 1 : -1;
+  p.legendaryCast = aimArt(id, p.x, p.y - 48, p.facing, aim, eng.arena.arenaLeft + 48, eng.arena.arenaRight - 48);
+  eng.energy -= LEGENDARY_ART.energy;
+  p.legendaryCooldown = LEGENDARY_ART.cooldown;
+  p.state = 'skillE';
+  p.stateTime = 0;
+  p.stateDuration = LEGENDARY_ART.windup + LEGENDARY_ART.recovery;
+  p.vx = 0;
+  eng.applySkillHpCost();
+}
+
+function releaseArt(eng: StickmanGameEngine, p: Fighter, zone: ArtZone): void {
+  const { id, x, y, endX, endY, radius } = zone;
+  const { slashMid, slashCore } = p.palette;
+  if (id === 'ruanguang') {
+    eng.vfx.spawnAuraRing(x, y, slashMid, radius);
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      eng.vfx.spawnBlinkBeam(x + Math.cos(a) * 65, y + Math.sin(a) * 65,
+        x + Math.cos(a) * radius, y + Math.sin(a) * radius, slashMid, slashCore);
+    }
+  } else if (id === 'mogolle') {
+    eng.vfx.spawnAuraRing(x, y, slashMid, radius);
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      eng.vfx.spawnBlinkBeam(x + Math.cos(a) * radius, y + Math.sin(a) * radius, x, y, slashMid, slashCore);
+    }
+  } else if (id === 'onukatome') {
+    eng.vfx.spawnBlinkBeam(x, y, endX, endY, slashMid, slashCore);
+    eng.vfx.spawnAuraRing((x + endX) / 2, (y + endY) / 2, slashMid, 30);
+  } else {
+    eng.vfx.spawnAfterimage(p.joints, slashMid, p.scale);
+    p.x = endX;
+    for (const dy of [-radius, radius]) eng.vfx.spawnBlinkBeam(x, y + dy, endX, y - dy, slashMid, slashCore);
+  }
+
+  const kit = LEGENDARY_KITS[id];
+  for (const target of getLivingTargets(eng)) {
+    if (!artHits(zone, target.x, target.y - 48)) continue;
+    const pull = id === 'mogolle' && !target.isBoss && !eng.isFighterControlImmune(target);
+    if (pull) target.x += (x - target.x) * 0.6;
+    dealLegendaryHit(eng, p, target, {
+      baseDmg: id === 'mogolle' ? 26 : id === 'shurunji' ? 39 : 32,
+      guardDmg: id === 'ruanguang' ? 60 : 18,
+      knockbackX: id === 'ruanguang' ? Math.sign(target.x - x) * 210 : 0,
+      knockbackY: 0, energyGain: 0, isMagic: id === 'mogolle',
+      guaranteedCrit: id === 'onukatome' && Math.hypot(target.x - x, target.y - 48 - y) >= 300,
+      executeBonusUnder45: id === 'shurunji',
+      slowSec: id === 'mogolle' ? 1.4 : undefined,
+      label: kit.name, color: slashMid,
+    });
+  }
+}
+
+// E, Q and R resolve directly, without a generic AttackSpec driving recovery.
+export function stepLegendaryCast(eng: StickmanGameEngine, p: Fighter, grounded: boolean): void {
+  const cast = p.legendaryCast;
+  if (cast) {
+    if (p.state !== 'skillE' || p.hp <= 0 || p.killed || cast.id !== p.stance) {
+      p.legendaryCast = undefined;
+    } else if (p.stateTime >= LEGENDARY_ART.windup) {
+      p.legendaryCast = undefined;
+      eng.withDamageBucket('skillSpecial', () => releaseArt(eng, p, cast));
+    }
+  }
+  if (!p.currentAttack && (p.state === 'skillE' || p.state === 'skillQ') && p.stateTime >= p.stateDuration) {
+    p.state = grounded ? 'idle' : 'fall';
+    p.stateTime = 0;
   }
 }
 
@@ -126,8 +206,9 @@ export function dispatchLegendaryBasicAttack(eng: StickmanGameEngine, clickWorld
     // Solar Halberd melee combo + solar crescent wave on combo 3
     if (p.currentAttack && p.currentAttack.nextCombo) {
       if (p.stateTime >= p.currentAttack.cancelAfter / p.attackSpeedScale) {
-        eng.beginAttack(p, PLAYER_ATTACKS[p.currentAttack.nextCombo], facing);
-        if (p.currentAttack.nextCombo === 'attack3') {
+        const nextCombo = p.currentAttack.nextCombo;
+        eng.beginAttack(p, PLAYER_ATTACKS[nextCombo], facing);
+        if (nextCombo === 'attack3') {
           eng.vfx.spawnAuraRing(p.x + facing * 90, p.y - 48, 0xf59e0b, 145);
           for (const t of targets) {
             if (Math.abs(t.x - (p.x + facing * 120)) <= 165 && Math.abs(t.y - p.y) <= 130) {
@@ -272,7 +353,7 @@ export function dispatchLegendarySkillE(eng: StickmanGameEngine): boolean {
   const id = eng.characterId;
   if (!isLegendaryHeroId(id)) return false;
   const p = eng.player;
-  if (!p) return true;
+  if (!p || p.currentAttack || p.state === 'dodge' || eng.isPlayerActionLocked(p)) return true;
 
   const def = CHARACTER_DEFINITIONS[id];
   if (eng.phase === 'playing') {
@@ -445,7 +526,7 @@ export function dispatchLegendarySkillQ(eng: StickmanGameEngine): boolean {
   const id = eng.characterId;
   if (!isLegendaryHeroId(id)) return false;
   const p = eng.player;
-  if (!p) return true;
+  if (!p || p.currentAttack || p.state === 'dodge' || eng.isPlayerActionLocked(p)) return true;
   if (eng.phase === 'playing' && (eng.energy < eng.maxEnergy || eng.skillQCooldown > 0)) return true;
 
   const def = CHARACTER_DEFINITIONS[id];
@@ -467,6 +548,7 @@ export function dispatchLegendarySkillQ(eng: StickmanGameEngine): boolean {
     // Lĩnh Vực Thái Dương — 32% HP Solar Shield + 5 Solar Pillars + Massive Cataclysm
     const shieldGain = Math.round(p.maxHp * 0.32);
     eng.playerShield = Math.max(eng.playerShield, shieldGain);
+    eng.playerMaxShield = Math.max(eng.playerMaxShield, eng.playerShield);
     eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xfbbf24, 340);
     eng.vfx.spawnAuraRing(p.x, p.y - 52, 0xdc2626, 240);
     for (let i = -2; i <= 2; i++) {

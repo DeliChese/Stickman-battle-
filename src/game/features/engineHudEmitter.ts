@@ -317,6 +317,8 @@ export function hudRt_emitHud(eng: StickmanGameEngine, force: boolean) : void {
       isAirborne: isAirborneVal,
       attackCooldown: attackCdVal,
       ultReady: eng.characterId === 'kensei' || (energyVal >= eng.maxEnergy && skillQCdVal <= 0),
+      legendaryEnergy: energyVal,
+      legendaryCooldown: eng.player?.legendaryCooldown ?? 0,
       combatResolveTimer: eng.player?.combatResolveTimer ?? 0,
       combatResolveCooldown: eng.player?.combatResolveCooldown ?? 0,
       silencedByKohanoRemaining,

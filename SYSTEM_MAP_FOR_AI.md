@@ -7,13 +7,13 @@
 
 | Domain | Primary Files |
 |---|---|
-| **App Shell & Modals** | `src/App.tsx`, `src/hooks/useGameEngineShell.ts`, `src/components/*` (`CombatHudOverlay`, `ArmoryOverlay`, `BestiaryOverlay`, `CampaignSelectModal`, `ExpeditionOverlay`, `PvpLocalModal`, `CoopLanModal`, `MailboxModal`, `AccountModal`, `AdminPanel`) |
-| **Localization (`vi`/`en`)** | `src/i18n/{i18n.ts, I18nProvider.tsx, catalogLocalizer.ts, types.ts}`, `src/i18n/locales/{vi.ts, en.ts, uiExtraVi.ts, uiExtraEn.ts}` |
+| **App Shell & Modals** | `src/App.tsx`, `src/hooks/useGameEngineShell.ts`, `src/components/*` (`CombatHudOverlay`, `ArmoryOverlay`, `BestiaryOverlay`, `CampaignMapPage, LegendaryDialog, CelestialGateModal, RescueLegendaryModal`, `ExpeditionOverlay`, `PvpLocalModal`, `CoopLanModal`, `MailboxModal`, `AccountModal`, `AdminPanel`) |
+| **Vietnamese UI** | `src/i18n/{i18n.ts, I18nProvider.tsx, locales/vi.ts, locales/uiExtraVi.ts}`. English catalog retained for offline compatibility checks. Save v2 normalizes language to `vi`. |
 | **Engine Core (Thin)** | `src/game/engine.ts` (orchestrator only), `src/game/types.ts`, `src/game/classes.ts`, `src/game/features/enemiesAndBosses.ts` |
 | **Step Loop (4 Phases)** | `src/game/features/{stepTimeAndWorldPhase, stepHeroControllersPhase, stepTerrainAndVfxRenderPhase, stepPostSimAndPvpSyncPhase}.ts` |
 | **Combat & Physics** | `src/game/features/{combatHitExecutor, combatDefenseAndDirectDamage, combatFeel, fighterPhysicsRuntime, playerCommandDispatch, playerMovementAndAttackStart, styleAndFinisher, revivalRules}.ts` |
 | **Enemy AI (+20 Smart)** | `src/game/features/{enemySmartAi, enemyAiRuntime, enemyAiController, squadAiDirector, flyingEnemyAi, enemyTraits, pveBalance}.ts` |
-| **34 Hero Kits & Actions** | `src/data/heroes/*.json`, `src/data/meta.json`, `src/data/attacks/*.json`, `src/game/heroes/<id>.ts`, `src/game/heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}.ts` |
+| **34 Hero Kits & Actions** | `src/data/heroes/*.json`, `src/data/meta.json`, `src/data/attacks/*.json`, `src/game/heroes/<id>.ts`, `src/game/heroes/{legendaryHeroes, legendaryArts}.ts`, `src/game/heroes/actions/{heroActionRegistry, heroBasicActions, heroSkillEActions, heroSkillQActions}.ts` |
 | **Modes, Maps & Hazards** | `src/config/balanceRules.ts`, `src/game/features/{campaignMode, campaignJourney, celestialGate, rescueMode, rescueRuntime, expansionAndExpeditionRuntime, expeditionMode, eliteBattle, waveSpawner, stageTerrain, naturalHazards, voidTowerHazard}.ts` |
 | **Progression, Armory & Save** | `src/game/features/{heroTierSystem, heroProgression, heroCircuitGrid, gearCatalog, gearEngine, relicsAndSave, rewardSystem, soloParty, storyCatalog, storyProgress}.ts` |
 | **HUD, Telemetry & Minimap** | `src/game/features/{engineHudEmitter, hudDefaults, heroSkillHints, heroStatusPills, minimap, trainingTelemetry, matchSummary, frameTiming}.ts` |

@@ -123,7 +123,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
   );
   const activeChar = CHARACTER_DEFINITIONS[hud.characterId];
   const [partyOverlayOpen, setPartyOverlayOpen] = useState(false);
-  const { setLocale, t } = useI18n();
+  const { t } = useI18n();
   const [pendingStory, setPendingStory] = useState<{
     scene: StorySceneDef;
     onComplete: () => void;
@@ -332,12 +332,6 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
     [hud.storyProgress, hud.campaignProgress, hud.expansionProgress, hud.eliteProgress]
   );
 
-  const handleToggleLanguage = useCallback(() => {
-    const next = hud.language === 'vi' ? 'en' : 'vi';
-    setLocale(next);
-    engineRef.current?.setLanguage(next);
-  }, [hud.language, setLocale, engineRef]);
-
   const handleOpenChronicle = useCallback(() => setChronicleOpen(true), [setChronicleOpen]);
 
   useEffect(() => {
@@ -506,7 +500,6 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           }}
           onRefreshGame={handleRefreshGame}
           onCheckUpdate={handleOpenUpdateCheck}
-          onToggleLanguage={handleToggleLanguage}
           onOpenProfile={handleOpenProfile}
           onOpenSettings={handleOpenSettings}
           onOpenArmory={handleOpenArmory}
@@ -560,7 +553,6 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           bgmMuted={hud.bgmMuted}
           bgmLabel={hud.bgmLabel}
           trackCount={hud.bgmTrackCount}
-          language={hud.language}
           versionLabel={versionLabel}
           updateInfo={updateInfo}
           checkingUpdate={checkingUpdate}
@@ -571,10 +563,6 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           onCheckUpdate={() => void runUpdateCheck()}
           onApplyUpdate={() => void handleApplyUpdate()}
           onRefreshGame={handleRefreshGame}
-          onChangeLanguage={(next) => {
-            setLocale(next);
-            engineRef.current?.setLanguage(next);
-          }}
           onMute={() => engineRef.current?.toggleMute()}
           onBgm={() => engineRef.current?.toggleBgmMute()}
           onNext={() => engineRef.current?.nextBgmTrack()}
@@ -669,7 +657,6 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
             setPvpModalOpen(true);
           }}
           onOpenRescueModal={() => setRescueModalOpen(true)}
-          onOpenCelestialGate={() => setCelestialGateOpen(true)}
         />
       )}
 
@@ -895,14 +882,12 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
         open={rescueModalOpen}
         hud={hud}
         onLaunchRescue={(heroId, selectedBranchIds) => {
-          setRescueModalOpen(false);
-          navigateLobby('home');
-          engineRef.current?.startRescueMission(heroId, selectedBranchIds);
+          if (engineRef.current?.startRescueMission(heroId, selectedBranchIds)) {
+            setRescueModalOpen(false);
+            navigateLobby('home');
+          }
         }}
-        onOpenCelestialGate={() => {
-          setRescueModalOpen(false);
-          setCelestialGateOpen(true);
-        }}
+        onOpenCelestialGate={() => setCelestialGateOpen(true)}
         onClose={() => setRescueModalOpen(false)}
       />
 

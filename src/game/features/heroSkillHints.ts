@@ -1,3 +1,5 @@
+import { artDescription, LEGENDARY_ART, LEGENDARY_KITS } from '../heroes/legendaryArts';
+import { isLegendaryRescueHeroId } from './rescueMode';
 import {
   CharacterId,
   CoinZone,
@@ -13,6 +15,8 @@ import { tr, tx } from '../../i18n/i18n';
 
 export interface HeroSkillHintSource extends HeroStatusPillSource {
   moutteLockRemaining?: number;
+  legendaryCooldown?: number;
+  legendaryEnergy?: number;
   combatResolveTimer?: number;
   combatResolveCooldown?: number;
   achikoAimingQ?: boolean;
@@ -75,6 +79,7 @@ const HERO_AOV_LABELS: Record<CharacterId, { atk: string; e: string; q: string }
 };
 
 function buildBasicLabel(s: HeroSkillHintSource): string {
+  if (isLegendaryRescueHeroId(s.characterId)) return HERO_AOV_LABELS[s.characterId].atk;
   if (s.alkoneEmpoweredStabReady) return 'STAB!!';
   if (s.denraiCoinActive && s.denraiCoinZone === 'perfect') return 'VENOM!!';
   if (s.denraiCoinActive && s.denraiCoinZone === 'danger') return 'DANGER!';
@@ -201,6 +206,7 @@ function buildBasicLabel(s: HeroSkillHintSource): string {
 }
 
 function buildSkillELabel(s: HeroSkillHintSource): string {
+  if (isLegendaryRescueHeroId(s.characterId)) return HERO_AOV_LABELS[s.characterId].e;
   switch (s.characterId) {
     case 'achiko': return 'ƯNG TRUY';
     case 'centone':
@@ -275,6 +281,7 @@ function buildSkillELabel(s: HeroSkillHintSource): string {
 }
 
 function buildSkillQLabel(s: HeroSkillHintSource): string {
+  if (isLegendaryRescueHeroId(s.characterId)) return HERO_AOV_LABELS[s.characterId].q;
   switch (s.characterId) {
     case 'achiko': return s.achikoAimingQ ? 'THẢ ĐẠI TIỄN' : 'THIÊN KHÔNG LIỆP';
     case 'centone':
@@ -357,6 +364,20 @@ function buildSkillQLabel(s: HeroSkillHintSource): string {
 }
 
 function buildExtraButtons(s: HeroSkillHintSource): SkillExtraButtonHint[] {
+  if (isLegendaryRescueHeroId(s.characterId)) {
+    const kit = LEGENDARY_KITS[s.characterId];
+    const cooldown = s.legendaryCooldown ?? 0;
+    const ready = (s.legendaryEnergy ?? 0) >= LEGENDARY_ART.energy;
+    return [{
+      id: s.characterId + '.art', action: 'skillR', keyLabel: 'R',
+      label: kit.name, title: artDescription(s.characterId),
+      icon: kit.icon, iconColor: s.accentHex,
+      highlight: ready && cooldown <= 0 ? 'air-ready' : '',
+      overlayText: cooldown > 0 ? Math.ceil(cooldown * 10) / 10 + 's'
+        : !ready ? LEGENDARY_ART.energy + tr(' NL', ' EN') : undefined,
+      overlaySmall: !ready,
+    }];
+  }
   if (hasCombatResolve(s.characterId)) {
     const active = s.combatResolveTimer ?? 0;
     const cooldown = s.combatResolveCooldown ?? 0;
@@ -840,7 +861,7 @@ export function buildHeroSkillHint(s: HeroSkillHintSource): SkillHintSnapshot {
     basicHighlight,
     basicHideCooldown: s.alkoneEmpoweredStabReady || s.denraiCoinActive || s.chindAimingE,
     basicLegendText: basicLegendText ? tx(basicLegendText) : undefined,
-    dodgeLabel: s.characterId === 'denrai' || s.characterId === 'tfuneon' ? 'ROLL+RLD' : 'DODGE',
+    dodgeLabel: s.characterId === 'denrai' || s.characterId === 'tfuneon' ? tr('NÉ + NẠP', 'ROLL+RLD') : tr('NÉ', 'DODGE'),
     skillELabel: tx(buildSkillELabel(s)),
     skillEHighlight,
     skillEShowAirTag,

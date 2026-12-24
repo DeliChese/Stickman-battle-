@@ -347,6 +347,7 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
       eng.trainingTelemetry.tick(eng.clock);
       if (eng.trainingSandbox) {
         eng.energy = eng.maxEnergy;
+        eng.player.legendaryCooldown = 0;
         eng.skillECooldown = 0;
         eng.skillQCooldown = 0;
         eng.dodgeCooldown = 0;

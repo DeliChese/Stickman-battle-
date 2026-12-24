@@ -146,17 +146,17 @@ export const CROSS_MODE_SEALS: readonly CrossModeSealDefinition[] = Object.freez
     modeNameEn: 'Campaign',
     nameVi: 'Ấn Nhật Thực',
     nameEn: 'Eclipse Campaign Seal',
-    requirementVi: 'Vượt Map 8 Ải 20 (Hạ Daritod) hoặc mở Cổng 8 Đá Thiên Thể',
+    requirementVi: 'Vượt ải 20 bản đồ 8 hoặc mở cổng 8 đá',
     requirementEn: 'Clear Map 8 Stage 20 (Daritod) or open the 8-Stone Celestial Gate',
     accentHex: '#c084fc',
   }),
   Object.freeze({
     id: 'seal_expedition',
-    modeNameVi: 'Viễn Chinh',
+    modeNameVi: 'Đột Kích',
     modeNameEn: 'Expedition',
-    nameVi: 'Ấn Viễn Chinh',
+    nameVi: 'Ấn Đột Kích',
     nameEn: 'Expedition Vanguard Seal',
-    requirementVi: 'Chinh phục Viễn Chinh tới Chương 2 Ải 5+ (hoặc Chương 3)',
+    requirementVi: 'Đạt tầng 5 chương 2 hoặc tới chương 3',
     requirementEn: 'Reach Expedition Act 2 Stage 5+ (or Act 3)',
     accentHex: '#38bdf8',
   }),
@@ -166,18 +166,18 @@ export const CROSS_MODE_SEALS: readonly CrossModeSealDefinition[] = Object.freez
     modeNameEn: 'Survival',
     nameVi: 'Ấn Bất Khuất',
     nameEn: 'Endless Survival Seal',
-    requirementVi: 'Sống sót qua Đợt 10+ chế độ Sinh Tồn',
+    requirementVi: 'Sống sót tới đợt 10',
     requirementEn: 'Survive to Wave 10+ in Survival Mode',
     accentHex: '#4ade80',
   }),
   Object.freeze({
     id: 'seal_boss_rush',
-    modeNameVi: 'Boss Rush',
+    modeNameVi: 'Liên Đấu Trùm',
     modeNameEn: 'Boss Rush',
     nameVi: 'Ấn Sát Thủ Boss',
     nameEn: 'Boss Slayer Seal',
-    requirementVi: 'Đánh bại tổng cộng 5+ Boss trong chế độ Boss Rush',
-    requirementEn: 'Defeat 5+ Bosses in Boss Rush Mode',
+    requirementVi: 'Hạ 5 trùm trong một lượt',
+    requirementEn: 'Beat 5 bosses in one Boss Rush run',
     accentHex: '#fb923c',
   }),
   Object.freeze({
@@ -186,8 +186,8 @@ export const CROSS_MODE_SEALS: readonly CrossModeSealDefinition[] = Object.freez
     modeNameEn: 'Elite / Arena',
     nameVi: 'Ấn Đỉnh Cao Kỹ Thuật',
     nameEn: 'Mastery & Elite Seal',
-    requirementVi: 'Đạt Hạng Phong Cách S+ trở lên hoặc vượt 1 ải Truy Nã Tinh Anh',
-    requirementEn: 'Achieve Style Rank S+ or clear any Elite Bounty stage',
+    requirementVi: 'Đạt hạng S hoặc vượt 1 ải Đấu Tinh Anh',
+    requirementEn: 'Achieve Style Rank S or higher or clear any Elite Bounty stage',
     accentHex: '#facc15',
   }),
 ]);
@@ -848,14 +848,14 @@ export function canStartRescueMission(
   if (mission.requiresMap8Cleared && expansionProgress.map8_normal_stage < 20 && !celestialGate.gateOpened) {
     return {
       unlocked: false,
-      reasonVi: 'Cần hạ Daritod (Map 8 Ải 20) để mở khóa chiến dịch giải cứu.',
+      reasonVi: 'Hạ Daritod ở ải 20 bản đồ 8 và mở cổng 8 đá để giải cứu.',
       reasonEn: 'Defeat Daritod (Map 8 Stage 20) to unlock this rescue operation.',
     };
   }
   if (mission.requiresCelestialGate && !celestialGate.gateOpened) {
     return {
       unlocked: false,
-      reasonVi: 'Cần lắp đủ 8 Đá Thiên Thể và mở Cổng Nhật Thực (Map 9–12).',
+      reasonVi: 'Cần khảm đủ 8 Đá Thiên Thể và mở cổng trong Chiến Dịch.',
       reasonEn: 'Socket all 8 Celestial Eclipse Stones and open the Gate (Maps 9–12).',
     };
   }

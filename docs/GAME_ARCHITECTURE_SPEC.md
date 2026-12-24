@@ -160,6 +160,11 @@ Bản lưu Khách dùng khóa **`stickman_battle_save_v1`** (`version: 2`) trong
 
 ## 5. Điều Hướng Lobby, HUD Gọn & Phím Tắt
 
+- `CampaignMapPage` đặt Cổng 8 Đá ở đầu danh sách. Cả bước chọn ải và `startGame` dùng `celestialGate.gateOpened`. Hộp thoại `LegendaryDialog` dùng lớp trên cùng của trình duyệt. Đóng cổng trả về màn vừa mở cổng.
+- `legendaryArts.ts` định nghĩa vùng ngắm R, chi phí và tên chiêu. `legendaryHeroes.ts` lưu vùng theo từng đấu sĩ, giải quyết một lần sau 0,46 giây và kết thúc động tác sau 0,18 giây nữa. `fighterFrameRenderer` vẽ đúng vùng đã lưu. HUD đọc hồi chiêu và năng lượng từ engine.
+- `campaignText.ts` và `legendaryText.ts` cung cấp bản dịch nguyên câu cho dữ liệu cũ. Khi đổi về tiếng Việt, trình quan sát giao diện chỉ khôi phục văn bản còn khớp với bản dịch đã chèn.
+
+
 - `App.tsx` tách riêng giao diện sảnh vào `LobbyStageView.tsx` (`React.memo`) với chỉ số, trang bị và lối vào Kho Tướng (U) bên trái; bên phải có Chiêu Mộ, Cửa Hàng, Sổ Tay Địch (B) và Tổ Đội LAN; thanh trên giữ ví, hồ sơ và cài đặt; hàng dưới có thử chiêu và Chiến Đấu. `SkillHintSnapshot.hudThemeVariant` thay thế kiểm tra chuỗi pill cứng trong React.
 - `BattleMark.tsx` dùng chung cho đăng nhập và sảnh. `frontEnd.css` nạp sau `index.css` trong `main.tsx`. Engine đặt ảnh Đêm Trăng Đỏ dưới lớp nhân vật khi ở sảnh, giữ nền đấu trường nếu tải ảnh thất bại. Camera chuyển giữa tướng ở giữa, khung thử chiêu có Hình Nhân và sân khấu Kho Tướng bên trái. Khi vào trận, engine khôi phục nền đấu trường và góc nhìn chiến đấu.
 - `ArmoryOverlay` và `ShopGachaOverlay` dùng bộ nhớ đệm `useHeroPortraits`. Danh sách phân biệt tướng sở hữu bằng `isHeroOwned`. Vòng xem trước trong Chiêu Mộ dùng `getHeroEffectivePullRatePct` và chỉ thay đổi chỉ mục cục bộ. Các kệ mua trực tiếp dùng chung ví và hàm giao dịch của engine.
@@ -175,7 +180,7 @@ Bản lưu Khách dùng khóa **`stickman_battle_save_v1`** (`version: 2`) trong
 - **Phím tắt toàn cục:** `U` (Armory ở Lobby / Soi đồ trong trận), `B` (Sổ Tay Kẻ Địch ở Lobby), `Tab` (Soi đồ 2 bên), `M` (bản đồ nhỏ), `N` (tắt/bật âm thanh), `Esc` (đóng cửa sổ / tạm dừng).
 
 ### Cốt Truyện, Elite Battle, Hybrid SFX & i18n
-- **i18n (`src/i18n/`):** `types.ts`, `i18n.ts` (`getLocale`, `setLocale`, `t` với fallback `vi`, an toàn môi trường Node), `I18nProvider.tsx` (`useI18n` qua `useSyncExternalStore`), từ điển `locales/vi.ts` và `locales/en.ts` đồng bộ 100% key.
+- Giao diện chỉ dùng tiếng Việt. `useI18n` giữ các hàm tra cứu cho màn hình cũ. Khi đọc bản lưu, `relicsAndSave.ts` đặt `language` về `vi`. Bộ công cụ kiểm thử vẫn có thể tra cứu từ điển cũ trong Node.
 - **Cốt truyện & Biên Niên Sử:** `src/game/features/storyCatalog.ts` (`HERO_FACTION_BY_ID` cho 30 tướng, `ALL_STORY_SCENES`, `BOSS_PHASE_CALLOUT_KEYS`), `storyProgress.ts` (`deriveUnlockedStorySceneIds` tương thích save cũ). UI: `StoryDialogueOverlay.tsx`, `StoryChronicleModal.tsx`, `storyDialogue.css` (import trực tiếp từ component để giữ nguyên 9 `@import` của `src/index.css`).
 - **Elite Battle (`mode: 'elite_battle'`):** `src/game/features/eliteBattle.ts` (8 hợp đồng, `ELITE_BREAK_STAGGER_SECONDS = 3.5`, thưởng & mở khóa), `eliteBattleRuntime.ts` (`isBoss: false`, `isEliteCommander: true` để giữ nguyên bất biến Boss), `EliteBattleOverlay.tsx`, `eliteBattle.css`. Route `#/battle/elite`.
 - **Save v2 tương thích ngược (`stickman_battle_save_v1`):** Bổ sung các trường tùy chọn/có mặc định `language`, `storyProgress`, `eliteProgress` trong `PersistentSaveData` (`relicsAndSave.ts`); `HudMetaRawSource` để optional với fallback mặc định trong `HudMetaSliceCache`.

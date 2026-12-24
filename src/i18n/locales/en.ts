@@ -1,6 +1,19 @@
 import type { TranslationDictionary } from '../types';
 
 export const en: TranslationDictionary = {
+  'gate.title': '8-Stone Celestial Gate',
+  'gate.progress': 'Owned {owned}/8 · Socketed {socketed}/8',
+  'gate.source': 'Each final boss on maps 1–8 has a 15% chance to drop its stone on Hardcore.',
+  'gate.opened': 'Gate open · Maps 9–12',
+  'gate.route': 'Open the gate and clear map 8, stage 20 on Normal to enter map 9.',
+  'rescue.title': 'Legendary Rescue',
+  'rescue.picks': 'Branches selected · {count}/{total}',
+  'rescue.ready': 'Ready to launch',
+  'rescue.exclusive': 'Extreme · SSS / SSS Max exclusive',
+  'rescue.seals': 'Requires {count} seals',
+  'rescue.rule': 'Recruit one hero per run. Follow enemy clues to choose the right route, defeat the warden and complete the trial.',
+  'rescue.unknown': 'Encounter this enemy to record their dialogue.',
+
   // Common
   'common.close': 'Close',
   'common.cancel': 'Cancel',
@@ -118,9 +131,10 @@ export const en: TranslationDictionary = {
   'battleHub.trainingGo': 'ENTER →',
 
   // Campaign Map Page
+  'campaign.requirement': 'Clear map {map}, stage {stage}',
   'campaign.backModes': 'Modes',
   'campaign.title': 'CAMPAIGN MAP',
-  'campaign.subtitle': '8 Realms · 135 Stages · {diff}',
+  'campaign.subtitle': '12 Realms · 215 Stages · {diff}',
   'campaign.chronicleBtn': 'Chronicle',
   'campaign.normalMode': 'NORMAL',
   'campaign.hardcoreMode': 'HARDCORE',
@@ -162,7 +176,7 @@ export const en: TranslationDictionary = {
   'postMatch.eliteBackBoard': 'Bounty Board',
   'postMatch.shardsEarned': '+{count} {hero} Shards',
 
-  // Maps (8 Regions)
+  // Maps (12 Regions)
   'maps.crimson_moon.name': 'Crimson Moon',
   'maps.crimson_moon.subtitle': 'Ruined capital under the blood eclipse',
   'maps.sakura_ruins.name': 'Sakura Ruins',
