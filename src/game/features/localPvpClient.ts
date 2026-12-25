@@ -144,6 +144,7 @@ export class LocalPvpClient {
   } | null = null;
   private bcMyRoomId: string | null = null;
   private bcMySlot: PvpSlot | null = null;
+  private bcJoinTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(createRtcPeer?: (opts: WebRtcP2pPeerOptions) => WebRtcP2pPeer) {
     this.createRtcPeer = createRtcPeer ?? ((opts) => new WebRtcP2pPeer(opts));
@@ -285,6 +286,32 @@ export class LocalPvpClient {
 
   // ==================== Online P2P WebRTC Mode (Ban + Commit–Reveal Blind Pick) ====================
 
+  private closeLanTransports(): void {
+    this.stopPingLoop();
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.bcJoinTimeout !== null) {
+      clearTimeout(this.bcJoinTimeout);
+      this.bcJoinTimeout = null;
+    }
+    if (this.ws) {
+      const oldWs = this.ws;
+      this.ws = null;
+      try {
+        oldWs.close();
+      } catch {
+        // ignore
+      }
+    }
+    this.teardownBroadcastFallback();
+  }
+
+  public isConnectingOnline(): boolean {
+    return this.transport === 'webrtc' && this.rtcRole === 'p2' && !this.room;
+  }
+
   public createOnlineRoom(
     playerName: string,
     heroId: CharacterId,
@@ -297,7 +324,7 @@ export class LocalPvpClient {
     maxBans: PvpBanMode = 2
   ): string {
     this.teardownRtc(false);
-    this.stopPingLoop();
+    this.closeLanTransports();
     const roomId = (customRoomId?.trim().toUpperCase() || generateOnlineRoomCode(6)).slice(0, 8);
     this.rtcRoomId = roomId;
     this.rtcRole = 'p1';
@@ -351,8 +378,11 @@ export class LocalPvpClient {
       this.listeners.onRoomError?.('Hãy nhập mã Phòng ID!');
       return;
     }
+    if (this.transport === 'webrtc' && this.rtcRole === 'p2' && this.rtcRoomId === cleanId && this.rtcPeer) {
+      return;
+    }
     this.teardownRtc(false);
-    this.stopPingLoop();
+    this.closeLanTransports();
     this.rtcRoomId = cleanId;
     this.rtcRole = 'p2';
     this.transport = 'webrtc';
@@ -747,11 +777,11 @@ export class LocalPvpClient {
         loadout: r.p2.loadout,
       },
     };
-    this.handleServerMessage({ ...base, mySlot: 'p1' });
     this.rtcPeer?.sendReliable({
       kind: 'room',
       payload: { ...base, mySlot: 'p2' },
     });
+    this.handleServerMessage({ ...base, mySlot: 'p1' });
   }
 
   private async handleRtcRoomMessage(payload: Record<string, unknown>): Promise<void> {
@@ -1202,11 +1232,19 @@ export class LocalPvpClient {
       return;
     }
     if (type === 'room_update') {
+      if (this.bcJoinTimeout !== null) {
+        clearTimeout(this.bcJoinTimeout);
+        this.bcJoinTimeout = null;
+      }
       this.room = (msg.room as PvpRoomView) ?? null;
       this.listeners.onRoomUpdate?.(this.room);
       return;
     }
     if (type === 'room_error') {
+      if (this.bcJoinTimeout !== null) {
+        clearTimeout(this.bcJoinTimeout);
+        this.bcJoinTimeout = null;
+      }
       this.listeners.onRoomError?.(String(msg.message ?? 'Lỗi phòng PvP'));
       return;
     }
@@ -1242,7 +1280,13 @@ export class LocalPvpClient {
       return;
     }
     if (type === 'match_start') {
-      if (msg.roomId !== this.room?.roomId) return;
+      if (
+        msg.roomId !== this.room?.roomId &&
+        msg.roomId !== this.rtcRoomId &&
+        msg.roomId !== this.bcMyRoomId
+      ) {
+        return;
+      }
       this.listeners.onMatchStart?.(msg as unknown as PvpMatchStartPayload);
       return;
     }
@@ -1374,6 +1418,15 @@ export class LocalPvpClient {
   ): void {
     this.bcMyRoomId = roomId;
     this.bcMySlot = 'p2';
+    if (this.bcJoinTimeout !== null) clearTimeout(this.bcJoinTimeout);
+    this.bcJoinTimeout = setTimeout(() => {
+      this.bcJoinTimeout = null;
+      if (!this.room && this.bcMyRoomId === roomId && this.bcMySlot === 'p2') {
+        this.bcMyRoomId = null;
+        this.bcMySlot = null;
+        this.listeners.onRoomError?.(`Không tìm thấy phòng Local #${roomId} trên trình duyệt này.`);
+      }
+    }, 2500);
     this.bc?.postMessage({
       from: this.bcClientId,
       kind: 'join_req',

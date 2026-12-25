@@ -590,3 +590,117 @@ test('PvP 1v1 Ban Phase locks up to 2 any heroes, prevents Guest banLocked reset
   assert.equal(resolvePvpMapId('map8'), 'map8');
   assert.ok(PVP_START_HALF_SPACING_PX * 2 >= 2000, 'PvP fighters must spawn far apart (>=2000px)');
 });
+
+test('WebRTC host survives a failed guest handshake and accepts a subsequent retry', async () => {
+  const bus = createSignalingBus();
+  let peerCount = 0;
+  let hostPc;
+  let secondGuestPc;
+  let opened = false;
+
+  const hostPeer = new WebRtcP2pPeer({
+    namespace: 'pvp',
+    roomId: 'RETRY1',
+    role: 'host',
+    onOpen: () => { opened = true; },
+    signaling: bus.createAdapter(),
+    createPeerConnection: (cfg) => {
+      const pc = new MockPeerConnection(cfg);
+      hostPc = pc;
+      peerCount++;
+      if (secondGuestPc) {
+        pc.remotePc = secondGuestPc;
+        secondGuestPc.remotePc = pc;
+      }
+      return pc;
+    },
+  });
+  hostPeer.start();
+
+  // Guest 1 starts a handshake that stalls before DataChannel opens, then fails
+  const guest1 = new WebRtcP2pPeer({
+    namespace: 'pvp',
+    roomId: 'RETRY1',
+    role: 'guest',
+    signaling: bus.createAdapter(),
+    createPeerConnection: (cfg) => {
+      const pc = new MockPeerConnection(cfg);
+      pc.setRemoteDescription = async () => { /* stall before answer */ };
+      return pc;
+    },
+  });
+  guest1.start();
+  await flushMicrotasks(5);
+  assert.ok(hostPc, 'Host should have created a PeerConnection for guest1');
+  hostPc.iceConnectionState = 'failed';
+  hostPc.oniceconnectionstatechange?.();
+  guest1.close();
+  assert.equal(hostPeer.isSignalingActive(), true, 'Host must keep signaling open after pre-open failure');
+  assert.equal(opened, false);
+
+  // Guest 2 joins afterwards and connects cleanly to the surviving host room
+  const guest2 = new WebRtcP2pPeer({
+    namespace: 'pvp',
+    roomId: 'RETRY1',
+    role: 'guest',
+    signaling: bus.createAdapter(),
+    createPeerConnection: (cfg) => {
+      secondGuestPc = new MockPeerConnection(cfg);
+      if (hostPc) {
+        secondGuestPc.remotePc = hostPc;
+        hostPc.remotePc = secondGuestPc;
+      }
+      return secondGuestPc;
+    },
+  });
+  guest2.start();
+  await flushMicrotasks(15);
+  assert.equal(opened, true, 'Host should accept retry guest cleanly');
+  assert.ok(peerCount >= 2);
+  hostPeer.close();
+  guest2.close();
+});
+
+test('LocalPvpClient sends match_start to P2 before starting P1 ticks and accepts match_start before room sync', () => {
+  const host = new LocalPvpClient();
+  const events = [];
+  host.rtcRole = 'p1';
+  host.rtcRoomId = 'ORD123';
+  host.rtcHostRoom = {
+    id: 'ORD123',
+    phase: 'reveal',
+    arenaTheme: 'crimson_moon',
+    bestOf: 3,
+    teamMode: '1v1',
+    maxBans: 2,
+    draftStage: 'pick',
+    bannedHeroes: [],
+    draftSecondsLeft: 0,
+    draftTimer: null,
+    revealTimer: null,
+    revealSyncSent: true,
+    p1: { id: 'p1', name: 'P1', heroId: 'kazetsu', partnerHeroId: null, bannedHeroId: null, banLocked: true, loadout: null, locked: true, commit: 'c1', salt: 's1', revealed: true },
+    p2: { id: 'p2', name: 'P2', heroId: 'denrai', partnerHeroId: null, bannedHeroId: null, banLocked: true, loadout: null, locked: true, commit: 'c2', salt: 's2', revealed: true },
+  };
+  host.rtcPeer = {
+    isOpen: () => true,
+    sendReliable: (msg) => {
+      if (msg.kind === 'room' && msg.payload?.type === 'match_start') {
+        events.push(`send:${msg.payload.mySlot}`);
+      }
+      return true;
+    },
+  };
+  host.setListeners({
+    onMatchStart: (p) => events.push(`local:${p.mySlot}`),
+  });
+  host.rtcEmitMatchStart();
+  assert.deepEqual(events, ['send:p2', 'local:p1']);
+
+  const guest = new LocalPvpClient();
+  let guestStart = null;
+  guest.rtcRoomId = 'ORD123';
+  guest.setListeners({ onMatchStart: (p) => { guestStart = p; } });
+  guest.handleServerMessage({ type: 'match_start', roomId: 'ORD123', mySlot: 'p2' });
+  assert.equal(guestStart?.mySlot, 'p2', 'Guest must accept match_start matching rtcRoomId even before room view sync');
+});

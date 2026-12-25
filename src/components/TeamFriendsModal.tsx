@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { memo, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Check,
   Copy,
@@ -39,6 +39,7 @@ import {
 import type { CharacterId } from '../game/types';
 import { useI18n } from '../i18n/I18nProvider';
 import { buildOnlineShareUrl } from '../utils/publicShareUrl';
+import { TierBadge } from './TierBadge';
 
 export type TeamQuickMode = CoopModeId | 'pvp_1v1';
 
@@ -55,6 +56,7 @@ interface TeamFriendsModalProps {
   coopTransport: CoopTransportKind;
   coopPingMs: number;
   coopParty: CoopPartyView | null;
+  coopNotice?: { text: string; tone: 'info' | 'err' | 'ok' } | null;
   coopOnlineRoomId: string | null;
   friends: FriendRecord[];
   presenceMap: Record<string, OnlinePresenceEntry>;
@@ -99,6 +101,91 @@ const COOP_MODE_OPTIONS: { id: CoopModeId; label: string }[] = [
   { id: 'boss_rush', label: 'Săn Boss' },
 ];
 
+const INVITE_COOLDOWN_MS = 8000;
+
+interface FriendRowProps {
+  friend: FriendRecord;
+  presence?: OnlinePresenceEntry;
+  statusLabel: string;
+  teamFull: boolean;
+  teamInvited: boolean;
+  pvpInvited: boolean;
+  busy: boolean;
+  invitedLabel: string;
+  inviteTeamTitle: string;
+  invitePvpTitle: string;
+  removeLabel: string;
+  offlineMeta: string;
+  onInviteTeam: (userId: string) => void;
+  onInvitePvp: (userId: string) => void;
+  onRemove: (friendshipId: number, userId: string) => void;
+}
+
+const FriendRow = memo(function FriendRow({
+  friend,
+  presence,
+  statusLabel,
+  teamFull,
+  teamInvited,
+  pvpInvited,
+  busy,
+  invitedLabel,
+  inviteTeamTitle,
+  invitePvpTitle,
+  removeLabel,
+  offlineMeta,
+  onInviteTeam,
+  onInvitePvp,
+  onRemove,
+}: FriendRowProps) {
+  const status: OnlineActivityStatus | 'offline' = presence?.status ?? 'offline';
+  const isOnline = Boolean(presence);
+  const heroName = presence ? CHARACTER_DEFINITIONS[presence.heroId]?.name ?? presence.heroId : '';
+  return (
+    <div className={`friends-row ${isOnline ? 'is-online' : 'is-offline'}`} style={{ padding: '8px 10px' }}>
+      <div className="friends-row-main">
+        <div className="friends-row-name" style={{ fontSize: 12.5 }}>
+          <span className={`friends-status-dot ${status}`} />
+          {friend.username} <span className="friends-uid">#{friend.playerUid}</span>
+          <span className={`friends-status-tag ${status}`}>{statusLabel}</span>
+        </div>
+        <div className="friends-row-meta">
+          {isOnline && presence ? `${heroName} · Lv.${presence.heroLevel}` : offlineMeta}
+        </div>
+      </div>
+      <div className="friends-row-actions">
+        <button
+          type="button"
+          className={`friends-action-btn ok ${teamInvited ? 'is-cooldown' : ''}`}
+          disabled={!isOnline || teamFull || teamInvited}
+          onClick={() => onInviteTeam(friend.userId)}
+          title={inviteTeamTitle}
+        >
+          {teamInvited ? <Check size={12} /> : <Plus size={12} />} {teamInvited ? invitedLabel : 'Đội'}
+        </button>
+        <button
+          type="button"
+          className={`friends-action-btn pvp ${pvpInvited ? 'is-cooldown' : ''}`}
+          disabled={!isOnline || pvpInvited}
+          onClick={() => onInvitePvp(friend.userId)}
+          title={invitePvpTitle}
+        >
+          {pvpInvited ? <Check size={12} /> : <Swords size={12} />} {pvpInvited ? invitedLabel : 'PvP'}
+        </button>
+        <button
+          type="button"
+          className="friends-action-btn danger"
+          disabled={busy}
+          onClick={() => onRemove(friend.friendshipId, friend.userId)}
+          aria-label={removeLabel}
+        >
+          <Trash2 size={12} />
+        </button>
+      </div>
+    </div>
+  );
+});
+
 export function TeamFriendsModal({
   open,
   isCloudSignedIn,
@@ -112,6 +199,7 @@ export function TeamFriendsModal({
   coopTransport,
   coopPingMs,
   coopParty,
+  coopNotice = null,
   coopOnlineRoomId,
   friends,
   presenceMap,
@@ -145,6 +233,35 @@ export function TeamFriendsModal({
   const [copiedUid, setCopiedUid] = useState(false);
   const [copiedRoom, setCopiedRoom] = useState(false);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [friendFilter, setFriendFilter] = useState('');
+  const [onlyOnline, setOnlyOnline] = useState(false);
+  const [inviteCooldowns, setInviteCooldowns] = useState<Record<string, number>>({});
+  const [cooldownTick, setCooldownTick] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseKeepTeam();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onCloseKeepTeam]);
+
+  useEffect(() => {
+    const hasActive = Object.values(inviteCooldowns).some((until) => until > Date.now());
+    if (!hasActive) return;
+    const timer = window.setTimeout(() => setCooldownTick((c) => c + 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [inviteCooldowns, cooldownTick]);
+
+  const markInvited = (key: string) => {
+    setInviteCooldowns((prev) => ({ ...prev, [key]: Date.now() + INVITE_COOLDOWN_MS }));
+  };
+
+  const isInviteOnCooldown = (key: string) => (inviteCooldowns[key] ?? 0) > Date.now();
 
   const acceptedFriends = useMemo(() => {
     const list = friends.filter((f) => f.status === 'accepted');
@@ -156,6 +273,15 @@ export function TeamFriendsModal({
       return a.username.localeCompare(b.username);
     });
   }, [friends, presenceMap]);
+
+  const filteredFriends = useMemo(() => {
+    const q = friendFilter.trim().toLowerCase().replace(/^#/, '');
+    return acceptedFriends.filter((f) => {
+      if (onlyOnline && !presenceMap[f.userId]) return false;
+      if (!q) return true;
+      return f.username.toLowerCase().includes(q) || String(f.playerUid).includes(q);
+    });
+  }, [acceptedFriends, friendFilter, onlyOnline, presenceMap]);
 
   const incomingRequests = useMemo(
     () => friends.filter((f) => f.status === 'pending' && f.direction === 'incoming'),
@@ -423,6 +549,11 @@ export function TeamFriendsModal({
         <div className="moba-team-body">
           {/* LEFT: TEAMMATES & MODE + BATTLE */}
           <section className="moba-team-stage">
+            {coopNotice && (
+              <div className={`moba-status-banner ${coopNotice.tone}`} role="status">
+                <span>{coopNotice.text}</span>
+              </div>
+            )}
             <div className="moba-slots-grid">
               {/* Slot 1: Me */}
               <div
@@ -446,10 +577,10 @@ export function TeamFriendsModal({
                   }}
                 >
                   <div className="moba-member-hero font-display" style={{ color: myHeroDef.accentHex }}>
-                    {myHeroDef.name}
+                    {myHeroDef.name} <TierBadge tier={myHeroDef.tier} size="xs" />
                   </div>
                   <div className="moba-member-meta">
-                    Lv.{myHeroLevel} · {myCircuitPoints}/{CIRCUIT_MAX_POINTS}đ
+                    {myHeroDef.roleLabelVi} · Lv.{myHeroLevel} · {myCircuitPoints}/{CIRCUIT_MAX_POINTS}đ
                   </div>
                 </div>
                 <div className="moba-member-footer">
@@ -479,10 +610,10 @@ export function TeamFriendsModal({
                     }}
                   >
                     <div className="moba-member-hero font-display" style={{ color: mateHeroDef.accentHex }}>
-                      {mateHeroDef.name}
+                      {mateHeroDef.name} <TierBadge tier={mateHeroDef.tier} size="xs" />
                     </div>
                     <div className="moba-member-meta">
-                      Lv.{mateInParty.heroLevel} · {mateInParty.circuitPoints}/{CIRCUIT_MAX_POINTS}đ
+                      {mateHeroDef.roleLabelVi} · Lv.{mateInParty.heroLevel} · {mateInParty.circuitPoints}/{CIRCUIT_MAX_POINTS}đ
                     </div>
                   </div>
                   <div className="moba-member-footer">
@@ -508,6 +639,11 @@ export function TeamFriendsModal({
                       maxLength={8}
                       value={joinCode}
                       onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && joinCode.trim()) {
+                          onJoinOnlineTeam(joinCode.trim().toUpperCase());
+                        }
+                      }}
                       placeholder={t('online.roomPlaceholder')}
                       className="moba-code-input font-display"
                     />
@@ -783,74 +919,77 @@ export function TeamFriendsModal({
                     onClick={() => setTab('requests')}
                   >
                     {t('friends.tabRequests', { count: incomingRequests.length + outgoingRequests.length })}
+                    {incomingRequests.length > 0 && (
+                      <span className="moba-req-pulse" aria-hidden="true">{incomingRequests.length}</span>
+                    )}
                   </button>
                 </div>
+
+                {tab === 'friends' && acceptedFriends.length > 0 && (
+                  <div className="moba-friend-filter-row">
+                    <input
+                      type="text"
+                      className="moba-friend-filter-input"
+                      value={friendFilter}
+                      onChange={(e) => setFriendFilter(e.target.value)}
+                      placeholder={t('team.filterFriendsPlaceholder')}
+                      maxLength={24}
+                    />
+                    <button
+                      type="button"
+                      className={`moba-online-toggle ${onlyOnline ? 'active' : ''}`}
+                      onClick={() => setOnlyOnline((prev) => !prev)}
+                    >
+                      <span className="friends-status-dot online" />
+                      {t('team.onlyOnline')}
+                    </button>
+                  </div>
+                )}
 
                 <div className="friends-list-scroll" style={{ padding: '2px 12px 12px' }}>
                   {tab === 'friends' ? (
                     acceptedFriends.length === 0 ? (
                       <div className="friends-empty">{t('friends.emptyFriends')}</div>
+                    ) : filteredFriends.length === 0 ? (
+                      <div className="friends-empty">
+                        {onlyOnline && !friendFilter.trim() ? t('team.noOnlineFriends') : t('team.noMatchFriends')}
+                      </div>
                     ) : (
-                      acceptedFriends.map((f) => {
+                      filteredFriends.map((f) => {
                         const pres = presenceMap[f.userId];
                         const status: OnlineActivityStatus | 'offline' = pres?.status ?? 'offline';
-                        const isOnline = Boolean(pres);
-                        const heroName = pres ? CHARACTER_DEFINITIONS[pres.heroId]?.name ?? pres.heroId : '';
+                        const teamKey = `team:${f.userId}`;
+                        const pvpKey = `pvp:${f.userId}`;
                         return (
-                          <div
+                          <FriendRow
                             key={f.friendshipId}
-                            className={`friends-row ${isOnline ? 'is-online' : 'is-offline'}`}
-                            style={{ padding: '8px 10px' }}
-                          >
-                            <div className="friends-row-main">
-                              <div className="friends-row-name" style={{ fontSize: 12.5 }}>
-                                <span className={`friends-status-dot ${status}`} />
-                                {f.username} <span className="friends-uid">#{f.playerUid}</span>
-                                <span className={`friends-status-tag ${status}`}>{statusLabel(status)}</span>
-                              </div>
-                              <div className="friends-row-meta">
-                                {isOnline && pres
-                                  ? `${heroName} · Lv.${pres.heroLevel}`
-                                  : t('lobby.recordWave', { wave: f.bestWave })}
-                              </div>
-                            </div>
-                            <div className="friends-row-actions">
-                              <button
-                                type="button"
-                                className="friends-action-btn ok"
-                                disabled={!isOnline || Boolean(coopParty?.guest)}
-                                onClick={() => onInviteFriendToTeam(f.userId)}
-                                title={t('team.inviteTeam')}
-                              >
-                                <Plus size={12} /> Đội
-                              </button>
-                              <button
-                                type="button"
-                                className="friends-action-btn pvp"
-                                disabled={!isOnline}
-                                onClick={() =>
-                                  onInviteFriendToPvp(f.userId, {
-                                    teamMode: '1v1',
-                                    bestOf: pvpBestOf,
-                                    arenaTheme: pvpArena,
-                                    maxBans: pvpMaxBans,
-                                  })
-                                }
-                                title={t('friends.invitePvp')}
-                              >
-                                <Swords size={12} /> PvP
-                              </button>
-                              <button
-                                type="button"
-                                className="friends-action-btn danger"
-                                disabled={busyId === f.friendshipId}
-                                onClick={() => void handleRemove(f.friendshipId, f.userId)}
-                                aria-label={t('friends.remove')}
-                              >
-                                <Trash2 size={12} />
-                              </button>
-                            </div>
-                          </div>
+                            friend={f}
+                            presence={pres}
+                            statusLabel={statusLabel(status)}
+                            teamFull={Boolean(coopParty?.guest)}
+                            teamInvited={isInviteOnCooldown(teamKey)}
+                            pvpInvited={isInviteOnCooldown(pvpKey)}
+                            busy={busyId === f.friendshipId}
+                            invitedLabel={t('team.invitedBtn')}
+                            inviteTeamTitle={t('team.inviteTeam')}
+                            invitePvpTitle={t('friends.invitePvp')}
+                            removeLabel={t('friends.remove')}
+                            offlineMeta={t('lobby.recordWave', { wave: f.bestWave })}
+                            onInviteTeam={(uid) => {
+                              markInvited(teamKey);
+                              onInviteFriendToTeam(uid);
+                            }}
+                            onInvitePvp={(uid) => {
+                              markInvited(pvpKey);
+                              onInviteFriendToPvp(uid, {
+                                teamMode: '1v1',
+                                bestOf: pvpBestOf,
+                                arenaTheme: pvpArena,
+                                maxBans: pvpMaxBans,
+                              });
+                            }}
+                            onRemove={(fid, uid) => void handleRemove(fid, uid)}
+                          />
                         );
                       })
                     )

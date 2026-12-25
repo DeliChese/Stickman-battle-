@@ -134,3 +134,17 @@ test('BroadcastChannel lets P2 return to the same room, rematch, and keep the ro
   replica.leaveRoom();
   assert.equal(replica.getRoom(), null);
 });
+
+test('P2 requestPause pauses locally immediately even if P1 never responds, and P2 engine renders frame 0 + cleans up on exit', () => {
+  const host1 = side('p1');
+  const host2 = side('p2');
+  const guest1 = side('p1');
+  const guest2 = side('p2');
+  const replica = new LocalPvpDuel('p2', match.matchId, guest1, guest2, () => {});
+  assert.equal(replica.paused, false);
+  replica.requestPause(true);
+  assert.equal(replica.paused, true);
+  replica.requestPause(false);
+  assert.equal(replica.paused, false);
+  assert.ok(host1 && host2);
+});

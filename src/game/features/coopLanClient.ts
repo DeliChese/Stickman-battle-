@@ -213,8 +213,26 @@ export class CoopLanClient {
 
   // ==================== Online P2P WebRTC Mode ====================
 
+  private closeLanTransports(): void {
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      const oldWs = this.ws;
+      this.ws = null;
+      try {
+        oldWs.close();
+      } catch {
+        // ignore
+      }
+    }
+    this.teardownBroadcastFallback();
+  }
+
   public createOnlineParty(customRoomId?: string): string {
     this.teardownRtcPeer();
+    this.closeLanTransports();
     const roomId = (customRoomId?.trim().toUpperCase() || generateOnlineRoomCode(6)).slice(0, 8);
     this.rtcRoomId = roomId;
     this.rtcRole = 'host';
@@ -246,7 +264,11 @@ export class CoopLanClient {
       this.listeners.onNotice?.('Hãy nhập mã phòng Co-op Online!', 'err');
       return;
     }
+    if (this.transport === 'webrtc' && this.rtcRole === 'guest' && this.rtcRoomId === cleanId && this.rtcPeer) {
+      return;
+    }
     this.teardownRtcPeer();
+    this.closeLanTransports();
     this.rtcRoomId = cleanId;
     this.rtcRole = 'guest';
     if (!this.clientId) this.clientId = `rtc_g_${Math.random().toString(36).slice(2, 8)}`;

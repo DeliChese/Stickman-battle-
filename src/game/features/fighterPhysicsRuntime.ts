@@ -47,9 +47,9 @@ export function phyRt_updateScarf(eng: StickmanGameEngine, f: Fighter, dt: numbe
 }
 
 export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: number, draw: boolean) : void {
-
+  const isActivePlayer = f === eng.player;
   if (f.boeshokoCharge) f.boeshokoCharge = f.hp <= 0 ? 0 : Math.max(0, f.boeshokoCharge - dt);
-  if (f.isPlayer && eng.mode === 'pvp_local' && f.hp <= 0) eng.startLocalPvpKnockout(f);
+  if (isActivePlayer && eng.mode === 'pvp_local' && f.hp <= 0) eng.startLocalPvpKnockout(f);
   const controlDt = isPveEnemy(f) ? dt / (1 - PVE_BALANCE.ccResistance) : dt;
   const showMovementVfx = eng.showFighterMovementVfx(f);
   // Sanitize against NaN/Infinity poisoning
@@ -186,7 +186,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   }
 
   // Dynamic Giant Mecha Scale for Takayo Q (both Player & Duel AI!)
-  if (f.isPlayer && eng.characterId === 'takayo') {
+  if (isActivePlayer && eng.characterId === 'takayo') {
     const baseScale = eng.phase === 'lobby' ? 1.12 : 1.06;
     f.scale = baseScale * eng.takayo.robotScaleLerp;
     f.takayoRemoteRobot = eng.takayo.isRobotActive();
@@ -235,7 +235,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     f.aiJumpCooldown = Math.max(0, f.aiJumpCooldown - dt);
   }
 
-  const activeDropTimer = f.isPlayer ? eng.playerDropThroughTimer : f.dropThroughTimer;
+  const activeDropTimer = isActivePlayer ? eng.playerDropThroughTimer : f.dropThroughTimer;
   const fighterIdStr = String(f.id);
   const voidMode = eng.terrain.isVoidFloatingMode();
 
@@ -255,7 +255,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   if (!voidMode && f.y > floorY && f.vy >= 0) f.y = floorY;
 
   // Player Coyote Time & Jump Buffer (all maps!)
-  if (f.isPlayer && eng.phase === 'playing') {
+  if (isActivePlayer && eng.phase === 'playing') {
     if (onGround && f.vy >= 0) {
       eng.playerCoyoteTimer = 0.12;
     } else {
@@ -264,7 +264,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
     if (eng.playerJumpBufferTimer > 0) {
       eng.playerJumpBufferTimer = Math.max(0, eng.playerJumpBufferTimer - dt);
       if (
-        (onGround || eng.playerCoyoteTimer > 0) &&
+        (onGround || (eng.playerCoyoteTimer > 0 && f.vy >= -60)) &&
         !eng.isPlayerActionLocked(f) &&
         !f.currentAttack &&
         !(eng.characterId === 'aether' && eng.aetherStormTimer > 0)
@@ -331,7 +331,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
       f.state = onGround ? 'idle' : 'fall';
     }
   } else if (
-    f.isPlayer &&
+    isActivePlayer &&
     eng.phase === 'playing' &&
     !eng.isPlayerActionLocked(f) &&
     !f.currentAttack &&
@@ -523,7 +523,7 @@ export function phyRt_updateFighter(eng: StickmanGameEngine, f: Fighter, dt: num
   }
 
   const pvpEnemyMeteor =
-    f.isPlayer &&
+    isActivePlayer &&
     eng.mode === 'pvp_local' &&
     !f.killed &&
     f.hp > 0 &&

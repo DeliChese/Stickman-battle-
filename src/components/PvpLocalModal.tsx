@@ -117,6 +117,7 @@ export function PvpLocalModal({
   const [bestOf, setBestOf] = useState<1 | 3 | 5>(3);
   const [maxBans, setMaxBans] = useState<PvpBanMode>(2);
   const [networkInfo, setNetworkInfo] = useState<PvpNetworkInfo | null>(null);
+  const [joiningOnlineCode, setJoiningOnlineCode] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -222,19 +223,37 @@ export function PvpLocalModal({
   }, [room?.me?.heroId, room?.phase, room?.draftStage, safePickSet]);
 
   useEffect(() => {
-    if (!open) return;
+    if (room || errorMsg) {
+      setJoiningOnlineCode(null);
+    }
+  }, [room, errorMsg]);
+
+  useEffect(() => {
+    if (!open || netMode !== 'lan') return;
     let alive = true;
+    let misses = 0;
+    let timer: number | undefined;
     const poll = async () => {
       const info = await localPvpClient.fetchNetworkInfo();
-      if (alive && info) setNetworkInfo(info);
+      if (!alive) return;
+      if (info) {
+        misses = 0;
+        setNetworkInfo(info);
+      } else {
+        misses++;
+        if (misses >= 2 && timer !== undefined) {
+          window.clearInterval(timer);
+          timer = undefined;
+        }
+      }
     };
     void poll();
-    const timer = window.setInterval(poll, 3200);
+    timer = window.setInterval(poll, 3200);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      if (timer !== undefined) window.clearInterval(timer);
     };
-  }, [open, room?.roomId]);
+  }, [open, netMode, room?.roomId]);
 
   const playableHeroes = useMemo(
     () =>
@@ -330,6 +349,8 @@ export function PvpLocalModal({
     const target = (overrideCode ?? joinCode).trim().toUpperCase();
     const cleanName = playerName.trim() || 'Player 2';
     if (netMode === 'online' && !overrideCode) {
+      if (!target || joiningOnlineCode === target) return;
+      setJoiningOnlineCode(target);
       localPvpClient.joinOnlineRoom(
         target,
         cleanName,
@@ -1097,12 +1118,31 @@ export function PvpLocalModal({
                   />
                   <button
                     className="pvp-join-btn font-display"
-                    disabled={(netMode === 'lan' && transport === 'disconnected') || !joinCode.trim()}
+                    disabled={
+                      (netMode === 'lan' && transport === 'disconnected') ||
+                      !joinCode.trim() ||
+                      Boolean(netMode === 'online' && joiningOnlineCode)
+                    }
                     onClick={() => handleJoinRoom()}
                   >
-                    VÀO NGAY
+                    {netMode === 'online' && joiningOnlineCode ? 'ĐANG NỐI...' : 'VÀO NGAY'}
                   </button>
                 </div>
+                {netMode === 'online' && joiningOnlineCode && (
+                  <div
+                    role="status"
+                    style={{
+                      marginTop: 6,
+                      fontSize: 11.5,
+                      color: '#7dd3fc',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <span>Đang kết nối P2P tới phòng #{joiningOnlineCode}...</span>
+                  </div>
+                )}
 
                 {/* Live Open LAN Rooms */}
                 <div className="pvp-open-rooms">

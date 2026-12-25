@@ -221,4 +221,9 @@ export const uiExtraEn: TranslationDictionary = {
   'online.inviteBannerCoop': 'You are invited to Online Co-op - Room #{code}',
   'online.inviteJoinNow': 'Join room now (No account needed)',
   'online.joiningRoom': 'Connecting P2P to room #{code}...',
+  'team.filterFriendsPlaceholder': 'Filter friends by name or #UID...',
+  'team.onlyOnline': 'Online only',
+  'team.invitedBtn': 'Sent ✓',
+  'team.noMatchFriends': 'No friends match your filter.',
+  'team.noOnlineFriends': 'No friends are online right now.',
 };

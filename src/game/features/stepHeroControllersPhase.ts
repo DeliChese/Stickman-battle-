@@ -947,5 +947,5 @@ export function runStepHeroControllersPhase(eng: StickmanGameEngine, ctx: StepPh
     );
   }
   stepSupportHeroesRuntime(eng, dt, draw);
-  stepLiveAllyRuntime(eng, dt, draw);
+  if (!eng.party?.updatingReserve) stepLiveAllyRuntime(eng, dt, draw);
 }

@@ -29,11 +29,14 @@ export function resolveConfiguredIceServers(): RTCIceServer[] {
 
 export const WEBRTC_CONNECT_TIMEOUT_MS = 20_000;
 const ONLINE_ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const GUEST_JOIN_RETRY_MS = 1_000;
-const GUEST_JOIN_MAX_RETRIES = 14;
+const GUEST_JOIN_FAST_RETRY_MS = 450;
+const GUEST_JOIN_SLOW_RETRY_MS = 950;
+const GUEST_JOIN_FAST_COUNT = 3;
+const GUEST_JOIN_MAX_RETRIES = 16;
 const SIGNALING_GRACE_MS = 1_500;
 const PING_INTERVAL_MS = 1_500;
 const DISCONNECT_GRACE_MS = 3_000;
+const UNRELIABLE_MAX_BUFFERED_BYTES = 65_536;
 
 export function generateOnlineRoomCode(length = 6): string {
   const out: string[] = [];
@@ -61,7 +64,11 @@ export type RtcSignalMessage =
   | { type: 'sig_ice'; from: string; to: string; candidate: RTCIceCandidateInit };
 
 export interface RtcSignalingAdapter {
-  subscribe(onMessage: (msg: RtcSignalMessage) => void, onSubscribed?: () => void): void;
+  subscribe(
+    onMessage: (msg: RtcSignalMessage) => void,
+    onSubscribed?: () => void,
+    onError?: (reason: string) => void
+  ): void;
   send(msg: RtcSignalMessage): Promise<void> | void;
   close(): void;
 }
@@ -75,7 +82,7 @@ export function createSupabaseSignalingAdapter(
   let closed = false;
 
   return {
-    subscribe(onMessage, onSubscribed) {
+    subscribe(onMessage, onSubscribed, onError) {
       if (closed) return;
       const supabase = getSupabaseClient();
       const ch = supabase.channel(topic, {
@@ -92,6 +99,8 @@ export function createSupabaseSignalingAdapter(
         if (closed) return;
         if (status === 'SUBSCRIBED') {
           onSubscribed?.();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          onError?.('Không thể kết nối kênh signaling P2P. Kiểm tra mạng Internet rồi thử lại.');
         }
       });
     },
@@ -170,7 +179,7 @@ export class WebRtcP2pPeer {
   private closed = false;
   private pingMs = 0;
 
-  private joinRetryTimer: ReturnType<typeof setInterval> | null = null;
+  private joinRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private joinRetries = 0;
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private signalingGraceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -205,6 +214,11 @@ export class WebRtcP2pPeer {
           this.sendGuestJoin();
           this.startGuestJoinRetry();
         }
+      },
+      (reason) => {
+        if (this.closed || this.hasOpened) return;
+        this.close();
+        this.opts.onError?.(reason);
       }
     );
 
@@ -240,6 +254,12 @@ export class WebRtcP2pPeer {
     const payload = JSON.stringify(data);
     try {
       if (this.unreliableDc?.readyState === 'open') {
+        if (
+          typeof this.unreliableDc.bufferedAmount === 'number' &&
+          this.unreliableDc.bufferedAmount > UNRELIABLE_MAX_BUFFERED_BYTES
+        ) {
+          return false;
+        }
         this.unreliableDc.send(payload);
         return true;
       }
@@ -278,9 +298,52 @@ export class WebRtcP2pPeer {
     this.pc = null;
   }
 
+  private resetPeerConnection(): void {
+    if (this.connectTimer !== null) {
+      clearTimeout(this.connectTimer);
+      this.connectTimer = null;
+    }
+    if (this.disconnectGraceTimer !== null) {
+      clearTimeout(this.disconnectGraceTimer);
+      this.disconnectGraceTimer = null;
+    }
+    const oldRel = this.reliableDc;
+    const oldUnrel = this.unreliableDc;
+    const oldPc = this.pc;
+    this.reliableDc = null;
+    this.unreliableDc = null;
+    this.pc = null;
+    this.remotePeerId = null;
+    this.pendingRemoteIce = [];
+    this.offerReceived = false;
+
+    for (const dc of [oldRel, oldUnrel]) {
+      if (!dc) continue;
+      dc.onopen = null;
+      dc.onmessage = null;
+      dc.onclose = null;
+      try {
+        dc.close();
+      } catch {
+        // ignore
+      }
+    }
+    if (oldPc) {
+      oldPc.onicecandidate = null;
+      oldPc.oniceconnectionstatechange = null;
+      oldPc.onconnectionstatechange = null;
+      oldPc.ondatachannel = null;
+      try {
+        oldPc.close();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   private clearTimers(): void {
     if (this.joinRetryTimer !== null) {
-      clearInterval(this.joinRetryTimer);
+      clearTimeout(this.joinRetryTimer);
       this.joinRetryTimer = null;
     }
     if (this.connectTimer !== null) {
@@ -307,7 +370,7 @@ export class WebRtcP2pPeer {
       this.signalingGraceTimer = null;
     }
     if (this.joinRetryTimer !== null) {
-      clearInterval(this.joinRetryTimer);
+      clearTimeout(this.joinRetryTimer);
       this.joinRetryTimer = null;
     }
     if (!this.signalingActive) return;
@@ -319,6 +382,10 @@ export class WebRtcP2pPeer {
     if (this.connectTimer !== null) clearTimeout(this.connectTimer);
     this.connectTimer = setTimeout(() => {
       if (this.closed || this.hasOpened) return;
+      if (this.role === 'host') {
+        this.resetPeerConnection();
+        return;
+      }
       this.close();
       this.opts.onError?.('Không thể thiết lập kết nối P2P (hết thời gian chờ).');
     }, this.connectTimeoutMs);
@@ -335,17 +402,21 @@ export class WebRtcP2pPeer {
   private startGuestJoinRetry(): void {
     if (this.joinRetryTimer !== null) return;
     this.joinRetries = 0;
-    this.joinRetryTimer = setInterval(() => {
+    const scheduleNext = () => {
       if (this.closed || this.offerReceived || this.joinRetries >= GUEST_JOIN_MAX_RETRIES) {
-        if (this.joinRetryTimer !== null) {
-          clearInterval(this.joinRetryTimer);
-          this.joinRetryTimer = null;
-        }
+        this.joinRetryTimer = null;
         return;
       }
-      this.joinRetries++;
-      this.sendGuestJoin();
-    }, GUEST_JOIN_RETRY_MS);
+      const delay = this.joinRetries < GUEST_JOIN_FAST_COUNT ? GUEST_JOIN_FAST_RETRY_MS : GUEST_JOIN_SLOW_RETRY_MS;
+      this.joinRetryTimer = setTimeout(() => {
+        this.joinRetryTimer = null;
+        if (this.closed || this.offerReceived) return;
+        this.joinRetries++;
+        this.sendGuestJoin();
+        scheduleNext();
+      }, delay);
+    };
+    scheduleNext();
   }
 
   private ensurePeerConnection(): RTCPeerConnection {
@@ -386,6 +457,10 @@ export class WebRtcP2pPeer {
         return;
       }
       if (state === 'failed' || state === 'closed') {
+        if (this.role === 'host' && !this.hasOpened) {
+          this.resetPeerConnection();
+          return;
+        }
         this.close();
         if (this.hasOpened) {
           this.opts.onDisconnect?.('Kết nối P2P bị gián đoạn.');
@@ -541,7 +616,7 @@ export class WebRtcP2pPeer {
       this.offerReceived = true;
       this.remotePeerId = msg.from;
       if (this.joinRetryTimer !== null) {
-        clearInterval(this.joinRetryTimer);
+        clearTimeout(this.joinRetryTimer);
         this.joinRetryTimer = null;
       }
 

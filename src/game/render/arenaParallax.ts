@@ -165,7 +165,11 @@ export class ArenaParallaxBackdrop {
     switch (this.themeId) {
       case 'map6':
       case 'map7':
-      case 'map8': {
+      case 'map8':
+      case 'map9':
+      case 'map10':
+      case 'map11':
+      case 'map12': {
         const { sky, mist, dark } = EXPANSION_PALETTES[this.themeId];
         this.drawSmoothSkyGradient([
           { y: -1800, color: sky[0] }, { y: -180, color: sky[0] },

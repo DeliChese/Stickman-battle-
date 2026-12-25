@@ -71,7 +71,6 @@ export function PartyPresetOverlay({
   heroCircuits,
   onSelectPreset,
   onUpdatePreset,
-  onSetLiveAllyStance,
   onEquipHero,
   onClose,
 }: PartyPresetOverlayProps) {
@@ -93,7 +92,6 @@ export function PartyPresetOverlay({
   const [editingSlot, setEditingSlot] = useState<1 | 2>(partyReserve ? 1 : 2);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | HeroRole>('all');
-  const [allyStance, setAllyStance] = useState<LiveAllyStance>('follow');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -246,35 +244,8 @@ export function PartyPresetOverlay({
               );
             })}
             <div className="ppo-presets-tip">
-              Tướng ô <strong>[2]</strong> sẽ <strong>trực tiếp ra sân sát cánh cùng bạn</strong> bằng <strong>AI Bậc Thầy (Master)</strong> (biết né đòn đỏ, phản đòn vàng và buff Trợ Thủ). Bấm <strong>1 / 2</strong> để hoán đổi điều khiển bất cứ lúc nào!
+              Bấm phím <strong>1 / 2</strong> khi rảnh tay để chuyển đổi giữa 2 tướng ngay trên sân; khi 1 tướng gục, tướng dự bị tự động tiếp ứng!
             </div>
-            {onSetLiveAllyStance && (
-              <div style={{ marginTop: 8 }}>
-                <div className="ppo-col-label" style={{ marginBottom: 6 }}>Lối Chơi AI Đồng Đội</div>
-                <div style={{ display: 'flex', gap: 5 }}>
-                  {(
-                    [
-                      ['follow', 'Theo Chủ Lực'],
-                      ['peel', 'Bảo Vệ'],
-                      ['aggressive', 'Đột Kích'],
-                    ] as const
-                  ).map(([st, label]) => (
-                    <button
-                      key={st}
-                      type="button"
-                      className={`ppo-role-chip ${allyStance === st ? 'is-active' : ''}`}
-                      style={{ flex: 1 }}
-                      onClick={() => {
-                        setAllyStance(st);
-                        onSetLiveAllyStance(st);
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </aside>
 
           {/* CENTER: POWER BANNER + 2 HERO CARDS */}

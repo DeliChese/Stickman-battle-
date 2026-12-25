@@ -14,7 +14,6 @@ import {
 } from './partyPresets';
 import { runStepHeroControllersPhase } from './stepHeroControllersPhase';
 import type { StepPhaseContext } from './stepTimeAndWorldPhase';
-import { syncLiveAllyWithSoloReserve } from './liveAllyAi';
 
 export const SWITCH_SECONDS = 2;
 
@@ -173,14 +172,13 @@ export function setupSoloParty(eng: Engine, spawn: () => void): void {
     eng.sonLam = new SonLamController();
     eng.combatFeel = new CombatFeelController();
     spawn();
-    eng.player.x = lead.player.x - lead.player.facing * 92;
-    eng.player.renderer.container.visible = eng.mode !== 'training';
+    eng.player.renderer.container.visible = false;
     team.reserve = slot(eng);
     eng.matchSummary.trackParty(lead.player.name, eng.player.name);
   } finally {
     Object.assign(eng, lead);
   }
-  syncLiveAllyWithSoloReserve(eng);
+  eng.liveAlly = null;
 }
 
 // Run only the owner's skill simulation. World time, input, AI, passive gains and
@@ -203,6 +201,7 @@ export function withReserve(eng: Engine, update: () => void): void {
 function exchange(eng: Engine): void {
   const previous = slot(eng);
   const from = previous.player;
+  from.renderer.container.visible = false;
   from.legendaryCast = undefined;
   from.bufferedAttack = false;
   previous.combatFeel.clearBuffer();
@@ -213,14 +212,18 @@ function exchange(eng: Engine): void {
   eng.party.reserve = previous;
   const to = eng.player;
   to.renderer.container.visible = true;
-  // Keep Live Ally visible on battlefield in real combat modes; keep benched in Training mode for deterministic DPS/swap tests.
-  from.renderer.container.visible = eng.mode !== 'training' && from.hp > 0;
+  to.x = from.x;
+  to.y = from.y;
+  to.facing = from.facing;
+  to.vx = from.vx;
+  to.vy = from.vy;
+  from.vx = from.vy = 0;
   to.state = eng.isAirborne(to) ? 'fall' : 'idle';
   to.stateTime = 0;
   to.flashTimer = Math.max(to.flashTimer, 0.08);
   eng.party.hasSwitched = true;
   eng.party.cooldown = SWITCH_SECONDS;
-  syncLiveAllyWithSoloReserve(eng);
+  eng.liveAlly = null;
 }
 
 function announce(eng: Engine, isRescue = false): void {

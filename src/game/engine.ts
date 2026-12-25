@@ -387,6 +387,7 @@ export class StickmanGameEngine {
   /** @internal */ duelPartner?: StickmanGameEngine;
   /** @internal */ duelAim?: Vec2;
   /** @internal */ sharedScreen?: { width: number; height: number };
+  private pendingPvpPackets: DuelWire[] = [];
   /** @internal */ readonly pvpVfx = new LocalPvpVfxRenderer();
   /** @internal */ pvpPlayerMarker?: Text;
   /** @internal */ readonly pvpBridge = new PvpHeroBridge();
@@ -607,6 +608,8 @@ export class StickmanGameEngine {
   private boundMouseMove: (e: MouseEvent) => void;
   private boundContextMenu: (e: MouseEvent) => void;
   private boundResize: () => void;
+  private boundContextLost: (e: Event) => void;
+  private boundContextRestored: () => void;
 
   constructor(hostEl: HTMLElement, onHudUpdate: (snapshot: HudSnapshot) => void,
     /** @internal */ readonly secondary = false, private readonly progressStorage?: ProgressStorage) {
@@ -680,6 +683,27 @@ export class StickmanGameEngine {
     this.boundMouseMove = this.handleMouseMove.bind(this);
     this.boundContextMenu = (e: MouseEvent) => e.preventDefault();
     this.boundResize = this.handleResize.bind(this);
+    this.boundContextLost = (e: Event) => {
+      e.preventDefault();
+    };
+    this.boundContextRestored = () => {
+      if (this.destroyed || !this.app) return;
+      try {
+        if (this.hostEl.clientWidth > 0 && this.hostEl.clientHeight > 0) {
+          this.app.renderer.resize(this.hostEl.clientWidth, this.hostEl.clientHeight);
+        }
+        this.arena.setTheme(this.arenaTheme);
+        if (this.player) {
+          this.updateCamera(0);
+          this.arena.update(0, this.camX, this.clock, true, Infinity);
+          this.renderFighterFrame(this.player);
+          this.renderScreenFlash(0);
+        }
+        this.app.render();
+      } catch (err) {
+        console.error('[StickmanBattle] WebGL context restore failed:', err);
+      }
+    };
     this.bindLocalPvpSyncCallbacks();
     this.vfx.onMirrorVfx = (evt) => {
       if (this.mode === 'pvp_local' && this.phase === 'playing') {
@@ -781,6 +805,8 @@ export class StickmanGameEngine {
     app.canvas.addEventListener('mousedown', this.boundMouseDown);
     app.canvas.addEventListener('mousemove', this.boundMouseMove);
     app.canvas.addEventListener('contextmenu', this.boundContextMenu);
+    app.canvas.addEventListener('webglcontextlost', this.boundContextLost, false);
+    app.canvas.addEventListener('webglcontextrestored', this.boundContextRestored, false);
     window.addEventListener('resize', this.boundResize);
 
     const preferredResolution = app.renderer.resolution;
@@ -796,7 +822,20 @@ export class StickmanGameEngine {
       if (!steps) return;
       try {
         if (this.duelSession) {
-          if (this.phase === 'playing' && !this.pvpSync.disconnected && !this.duelSession.advance(steps)) return;
+          if (this.phase === 'playing' && !this.pvpSync.disconnected) {
+            const advanced = this.duelSession.advance(steps);
+            if (!advanced && this.player) {
+              const dtSec = Math.min(0.05, elapsedMs / 1000);
+              this.updateCamera(dtSec);
+              this.arena.update(0, this.camX, this.clock, true, Infinity);
+              this.renderScreenFlash(0);
+            }
+          } else if (this.player) {
+            const dtSec = Math.min(0.05, elapsedMs / 1000);
+            this.updateCamera(dtSec);
+            this.arena.update(0, this.camX, this.clock, true, Infinity);
+            this.renderScreenFlash(dtSec);
+          }
         } else {
           for (let i = 0; i < steps; i++) this.step(STEP_SECONDS, i === steps - 1);
         }
@@ -820,7 +859,11 @@ export class StickmanGameEngine {
         const target = this.frameMonitor.nextResolution(resolution, preferredResolution, adaptive);
         if (target !== resolution) app.renderer.resize(this.hostEl.clientWidth, this.hostEl.clientHeight, target);
       }
-      app.render();
+      try {
+        app.render();
+      } catch (renderErr) {
+        console.error('[StickmanBattle] Render error recovered:', renderErr);
+      }
     });
 
     this.emitHud(true);
@@ -840,6 +883,8 @@ export class StickmanGameEngine {
       this.app.canvas.removeEventListener('mousedown', this.boundMouseDown);
       this.app.canvas.removeEventListener('mousemove', this.boundMouseMove);
       this.app.canvas.removeEventListener('contextmenu', this.boundContextMenu);
+      this.app.canvas.removeEventListener('webglcontextlost', this.boundContextLost, false);
+      this.app.canvas.removeEventListener('webglcontextrestored', this.boundContextRestored, false);
       destroyPixiAppSafely(this.app);
       this.app = null;
     }
@@ -1695,6 +1740,7 @@ export class StickmanGameEngine {
   /** @internal */ releaseDuel(): void {
     this.duelSession = undefined;
     this.lanTimeFrozen = false;
+    this.pendingPvpPackets = [];
     const peer = this.otherSide;
     if (!peer) return;
     this.otherSide = undefined;
@@ -1703,18 +1749,49 @@ export class StickmanGameEngine {
     peer.duelSession = undefined;
     peer.cinematicMotion.reset();
     peer.vfx.clear();
-    peer.screenFlash.destroy();
+    peer.arenaEnv?.clear();
+    peer.hazardManager?.dispose();
+    peer.mapPhysics?.clear();
+    peer.terrain?.clear();
+    peer.screenFlash.removeFromParent();
+    try { peer.screenFlash.destroy(); } catch { /* ignore */ }
     peer.world.removeFromParent();
-    peer.world.destroy({ children: true });
+    try { peer.world.destroy({ children: true }); } catch { /* ignore */ }
+    try { peer.arena.root.destroy({ children: true }); } catch { /* ignore */ }
+    try { peer.terrain.root.destroy({ children: true }); } catch { /* ignore */ }
   }
 
   /** @internal */ duelSide() : DuelSide { return pvpSes_duelSide(this); }
 
-  public stopLocalPvpMatch() : void { pvpSes_stopLocalPvpMatch(this); }
+  public stopLocalPvpMatch() : void {
+    this.pendingPvpPackets = [];
+    pvpSes_stopLocalPvpMatch(this);
+  }
+
+  /** @internal */ flushPendingPvpPackets(matchId: string): void {
+    const session = this.duelSession;
+    if (!session || this.pendingPvpPackets.length === 0) return;
+    const queued = this.pendingPvpPackets;
+    this.pendingPvpPackets = [];
+    for (const pkt of queued) {
+      if (pkt.match === matchId) {
+        session.receive(pkt);
+      }
+    }
+  }
 
   public handleLocalPvpPacket(packet: DuelWire): void {
     const session = this.duelSession;
-    if (!session || this.phase !== 'playing' || this.pvpSync.disconnected) return;
+    if (!session) {
+      if (this.pendingPvpPackets.length > 0 && this.pendingPvpPackets[0].match !== packet.match) {
+        this.pendingPvpPackets = [];
+      }
+      if (this.pendingPvpPackets.length < 60) {
+        this.pendingPvpPackets.push(packet);
+      }
+      return;
+    }
+    if (this.phase !== 'playing' || this.pvpSync.disconnected) return;
     const wasPaused = session.paused;
     session.receive(packet);
     if (session.paused !== wasPaused) this.emitHud(true);
@@ -1814,11 +1891,25 @@ export class StickmanGameEngine {
     this.arenaEnv?.clear();
     this.arena.setBattleWidth?.(DEFAULT_CLASSIC_WIDTH);
     this.arena.setFloorElevation?.(null, this.arenaTheme, false);
+    this.arena.setOverrideScene(null);
+    this.arena.root.renderable = true;
+    this.wideMapCamera.dispose();
+    this.screenFlash.clear();
+    this.screenFlashAlpha = 0;
+    this.ultimateDimAlpha = 0;
+    this.highNoonSunsetAlpha = 0;
+    this.world.rotation = 0;
     this.disposeExpansionSystems();
     this.phase = 'lobby';
     this.paused = false;
     this.setupLobbyStage();
     this.syncBgmScene();
+    if (this.player) {
+      this.updateCamera(0);
+      this.arena.update(0, this.camX, this.clock, true, Infinity);
+      this.renderScreenFlash(0);
+    }
+    try { this.app?.render(); } catch { /* ignore */ }
     this.emitHud(true);
   }
 

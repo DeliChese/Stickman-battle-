@@ -84,6 +84,9 @@ export class OnlineSocialClient {
   private lastTrackedSignature = '';
   private connected = false;
   private trackDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private presenceEmitTimer: ReturnType<typeof setTimeout> | null = null;
+  private refreshPromise: Promise<FriendRecord[]> | null = null;
+  private lastRefreshAt = 0;
 
   public setListeners(listeners: OnlineSocialListeners): void {
     this.listeners = listeners;
@@ -128,21 +131,46 @@ export class OnlineSocialClient {
     this.presenceChannel = pCh;
 
     const emitPresenceState = () => {
-      const raw = pCh.presenceState<OnlinePresenceEntry>();
-      const next: Record<string, OnlinePresenceEntry> = {};
-      for (const [key, entries] of Object.entries(raw)) {
-        if (!Array.isArray(entries) || entries.length === 0) continue;
-        // Pick the most recent session for a user if multiple tabs are open
-        const sorted = [...entries].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
-        const latest = sorted[0];
-        if (latest && latest.userId) {
-          next[latest.userId] = latest;
-        } else if (latest) {
-          next[key] = { ...latest, userId: key };
+      if (this.presenceEmitTimer !== null) return;
+      this.presenceEmitTimer = setTimeout(() => {
+        this.presenceEmitTimer = null;
+        if (this.presenceChannel !== pCh) return;
+        const raw = pCh.presenceState<OnlinePresenceEntry>();
+        const next: Record<string, OnlinePresenceEntry> = {};
+        for (const [key, entries] of Object.entries(raw)) {
+          if (!Array.isArray(entries) || entries.length === 0) continue;
+          // Pick the most recent session for a user if multiple tabs are open
+          const sorted = [...entries].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+          const latest = sorted[0];
+          if (latest && latest.userId) {
+            next[latest.userId] = latest;
+          } else if (latest) {
+            next[key] = { ...latest, userId: key };
+          }
         }
-      }
-      this.presenceMap = next;
-      this.listeners.onPresenceChange?.(next);
+        const prevKeys = Object.keys(this.presenceMap);
+        const nextKeys = Object.keys(next);
+        let changed = prevKeys.length !== nextKeys.length;
+        if (!changed) {
+          for (const k of nextKeys) {
+            const p = this.presenceMap[k];
+            const n = next[k];
+            if (
+              !p ||
+              p.status !== n.status ||
+              p.heroId !== n.heroId ||
+              p.heroLevel !== n.heroLevel ||
+              p.username !== n.username
+            ) {
+              changed = true;
+              break;
+            }
+          }
+        }
+        if (!changed) return;
+        this.presenceMap = next;
+        this.listeners.onPresenceChange?.(next);
+      }, 300);
     };
 
     pCh
@@ -179,11 +207,11 @@ export class OnlineSocialClient {
         this.listeners.onInviteReceived?.(invite);
       })
       .on('broadcast', { event: 'friends_changed' }, () => {
-        void this.refreshFriends();
+        void this.refreshFriends(true);
       })
       .subscribe();
 
-    void this.refreshFriends();
+    void this.refreshFriends(true);
   }
 
   public disconnect(): void {
@@ -191,6 +219,12 @@ export class OnlineSocialClient {
       clearTimeout(this.trackDebounceTimer);
       this.trackDebounceTimer = null;
     }
+    if (this.presenceEmitTimer !== null) {
+      clearTimeout(this.presenceEmitTimer);
+      this.presenceEmitTimer = null;
+    }
+    this.refreshPromise = null;
+    this.lastRefreshAt = 0;
     this.presenceSubscribed = false;
     this.connected = false;
     this.lastTrackedSignature = '';
@@ -310,32 +344,43 @@ export class OnlineSocialClient {
     await this.sendInboxBroadcast(targetUserId, 'friends_changed', { at: Date.now() });
   }
 
-  public async refreshFriends(): Promise<FriendRecord[]> {
-    try {
-      const supabase = getSupabaseClient();
-      const { data, error } = await supabase.rpc('friends_list_all');
-      if (error) {
-        this.listeners.onError?.(error.message);
+  public async refreshFriends(force = false): Promise<FriendRecord[]> {
+    const now = Date.now();
+    if (!force && this.refreshPromise) return this.refreshPromise;
+    if (!force && now - this.lastRefreshAt < 1500) return this.friends;
+    this.lastRefreshAt = now;
+    let task: Promise<FriendRecord[]> | null = null;
+    task = (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        const { data, error } = await supabase.rpc('friends_list_all');
+        if (error) {
+          this.listeners.onError?.(error.message);
+          return this.friends;
+        }
+        const rows = Array.isArray(data) ? data : [];
+        const mapped: FriendRecord[] = rows.map((r: Record<string, unknown>) => ({
+          friendshipId: Number(r.friendship_id),
+          userId: String(r.user_id),
+          playerUid: Number(r.player_uid ?? 0),
+          username: String(r.username ?? 'Chiến Binh'),
+          bestWave: Number(r.best_wave ?? 1),
+          ownedHeroesCount: Number(r.owned_heroes_count ?? 1),
+          status: r.status === 'accepted' ? 'accepted' : 'pending',
+          direction: r.direction === 'incoming' ? 'incoming' : 'outgoing',
+          updatedAt: String(r.updated_at ?? ''),
+        }));
+        this.friends = mapped;
+        this.listeners.onFriendsChange?.(mapped);
+        return mapped;
+      } catch {
         return this.friends;
+      } finally {
+        if (this.refreshPromise === task) this.refreshPromise = null;
       }
-      const rows = Array.isArray(data) ? data : [];
-      const mapped: FriendRecord[] = rows.map((r: Record<string, unknown>) => ({
-        friendshipId: Number(r.friendship_id),
-        userId: String(r.user_id),
-        playerUid: Number(r.player_uid ?? 0),
-        username: String(r.username ?? 'Chiến Binh'),
-        bestWave: Number(r.best_wave ?? 1),
-        ownedHeroesCount: Number(r.owned_heroes_count ?? 1),
-        status: r.status === 'accepted' ? 'accepted' : 'pending',
-        direction: r.direction === 'incoming' ? 'incoming' : 'outgoing',
-        updatedAt: String(r.updated_at ?? ''),
-      }));
-      this.friends = mapped;
-      this.listeners.onFriendsChange?.(mapped);
-      return mapped;
-    } catch {
-      return this.friends;
-    }
+    })();
+    this.refreshPromise = task;
+    return task;
   }
 
   public async searchPlayers(query: string): Promise<PlayerSearchResult[]> {
@@ -377,7 +422,7 @@ export class OnlineSocialClient {
       targetPlayerUid: Number(row.target_player_uid ?? 0),
     };
     void this.notifyFriendsChanged(result.targetUserId);
-    void this.refreshFriends();
+    void this.refreshFriends(true);
     return result;
   }
 
@@ -391,7 +436,7 @@ export class OnlineSocialClient {
     const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
     const otherUserId = row?.other_user_id ? String(row.other_user_id) : '';
     if (otherUserId) void this.notifyFriendsChanged(otherUserId);
-    await this.refreshFriends();
+    await this.refreshFriends(true);
   }
 
   public async removeFriend(friendshipId: number, otherUserId?: string): Promise<void> {
@@ -401,7 +446,7 @@ export class OnlineSocialClient {
     });
     if (error) throw new Error(error.message);
     if (otherUserId) void this.notifyFriendsChanged(otherUserId);
-    await this.refreshFriends();
+    await this.refreshFriends(true);
   }
 }
 

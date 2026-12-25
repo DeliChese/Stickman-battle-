@@ -9,7 +9,7 @@ import {
   createHeroScarfNodes,
   stepHeroScarfNodes,
 } from './heroRenderOptions';
-import { destroyPixiAppSafely, initPixiAppWithFallback } from './pixiBootstrap';
+import { destroyPixiAppSafely } from './pixiBootstrap';
 
 export const HERO_PORTRAIT_FRAME = { width: 280, height: 236, groundY: 214, scale: 1.35 } as const;
 const listeners = new Set<() => void>();
@@ -48,17 +48,18 @@ async function captureQueuedPortraits(): Promise<void> {
 }
 
 async function capturePortraits(useCanvas = false): Promise<void> {
+  if (typeof document !== 'undefined' && document.hidden) return;
   const { width, height } = HERO_PORTRAIT_FRAME;
   let app: Application | undefined;
   const failed: CharacterId[] = [];
   try {
     const options = { width, height, backgroundAlpha: 0, antialias: true, autoStart: false };
+    app = new Application();
     if (useCanvas) {
-      app = new Application();
       await app.init({ ...options, preference: 'canvas' });
     } else {
-      // Match the lobby's backend to keep Pixi's shared batch shaders compatible.
-      ({ app } = await initPixiAppWithFallback(options));
+      // Prefer WebGL (not WebGPU) so temporary offscreen capture never contends with the main WebGPU device.
+      await app.init({ ...options, preference: 'webgl' });
     }
 
     const canvas = document.createElement('canvas');

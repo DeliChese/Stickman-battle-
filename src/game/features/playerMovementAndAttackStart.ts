@@ -292,7 +292,7 @@ export function movRt_tryJump(eng: StickmanGameEngine) : void {
   const canJumpNow =
     !movRt_isPlayerActionLocked(eng, p) &&
     !p.currentAttack &&
-    (movRt_isFighterGrounded(eng, p) || eng.playerCoyoteTimer > 0);
+    (movRt_isFighterGrounded(eng, p) || (eng.playerCoyoteTimer > 0 && p.vy >= -60));
 
   if (canJumpNow) {
     movRt_performPlayerJump(eng);

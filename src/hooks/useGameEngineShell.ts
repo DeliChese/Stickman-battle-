@@ -405,7 +405,17 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
     };
   }, []);
 
+  const resetLobbyOverlays = () => {
+    setArmoryOpen(false);
+    setShopTab(null);
+    setBestiaryOpen(false);
+    setChronicleOpen(false);
+    setMatchInspectorOpen(false);
+    setLobbyDialog(null);
+  };
+
   const waitInPvpRoom = () => {
+    resetLobbyOverlays();
     engineRef.current?.returnToLobby();
     localPvpClient.waitInRoom();
     setPvpModalOpen(true);
@@ -413,6 +423,8 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
 
   const leavePvpRoom = () => {
     localPvpClient.leaveRoom();
+    resetLobbyOverlays();
+    navigateLobby('home');
     engineRef.current?.returnToLobby();
     setPvpError(null);
     setPvpModalOpen(false);

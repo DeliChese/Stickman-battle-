@@ -710,6 +710,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
           coopTransport={coopTransport}
           coopPingMs={coopPingMs}
           coopParty={coopParty}
+          coopNotice={coopNotice}
           coopOnlineRoomId={coopClientRef.current?.getOnlineRoomId() ?? null}
           friends={friendsList}
           presenceMap={presenceMap}

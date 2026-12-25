@@ -221,4 +221,9 @@ export const uiExtraVi: TranslationDictionary = {
   'online.inviteBannerCoop': 'Bạn được mời tổ đội Co-op Online · Phòng #{code}',
   'online.inviteJoinNow': 'Vào phòng ngay (Không cần tài khoản)',
   'online.joiningRoom': 'Đang kết nối P2P tới phòng #{code}...',
+  'team.filterFriendsPlaceholder': 'Lọc nhanh bạn bè theo tên hoặc #UID...',
+  'team.onlyOnline': 'Chỉ Online',
+  'team.invitedBtn': 'Đã mời ✓',
+  'team.noMatchFriends': 'Không tìm thấy bạn bè khớp bộ lọc.',
+  'team.noOnlineFriends': 'Chưa có bạn bè nào đang Online.',
 };

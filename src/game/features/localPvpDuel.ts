@@ -158,10 +158,8 @@ export class LocalPvpDuel {
 
   requestPause(paused: boolean) {
     if (this.finished() || (paused && this.sides.p1.sync.matchWinnerSlot)) return;
-    if (this.local === 'p1') {
-      if (this.paused === paused) return;
-      this.paused = paused;
-    }
+    if (this.paused === paused) return;
+    this.paused = paused;
     this.send({ type: 'pvp_pause', match: this.match, paused });
   }
 

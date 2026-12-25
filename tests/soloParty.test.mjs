@@ -302,3 +302,40 @@ test('no off-field controller runs before first deployment, and a storm survives
   assert.ok(game.stormStrikes.length > 0);
   assert.equal(puppet.mock.callCount(),1);
 });
+
+test('solo 2-hero party stays strict tag-swap (no liveAlly summon) and Space cannot fly infinitely mid-air', t => {
+  const {game} = fixture(t, 'kazetsu', 'denrai');
+  game.startMatchWithMode('survival');
+  game.entryPortal.clear();
+  const lead = game.player;
+  const reserve = game.party.reserve.player;
+
+  assert.equal(game.liveAlly, null);
+  assert.equal(lead.renderer.container.visible, true);
+  assert.equal(reserve.renderer.container.visible, false);
+
+  lead.x = 640;
+  lead.facing = 1;
+  lead.vx = 120;
+  assert.ok(game.switchPartyHero(2));
+  assert.equal(game.liveAlly, null);
+  assert.equal(game.player, reserve);
+  assert.equal(lead.renderer.container.visible, false);
+  assert.equal(reserve.renderer.container.visible, true);
+  assert.equal(reserve.x, 640);
+  assert.equal(reserve.facing, 1);
+
+  // Settle on uneven terrain before jumping, then spam Space mid-air — must NEVER re-launch vy
+  game.player.y = game.aodawaFloorY(game.player.x);
+  game.step(1 / 60, false);
+  game.tryJump();
+  const launchVy = game.player.vy;
+  assert.ok(launchVy < -500);
+  for (let i = 0; i < 12; i++) {
+    game.step(1 / 60, false);
+  }
+  const midAirVy = game.player.vy;
+  game.tryJump();
+  game.step(1 / 60, false);
+  assert.ok(game.player.vy > midAirVy, 'spamming Space mid-air must not reset upward jump velocity');
+});

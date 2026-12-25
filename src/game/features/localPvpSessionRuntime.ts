@@ -65,12 +65,21 @@ export function pvpSes_startLocalPvpMatch(
     const host = payload.mySlot === 'p1';
     peer.startLocalPvpMatch({ ...payload, mySlot: host ? 'p2' : 'p1' });
     peer.attachFighterLayers();
-    const index = eng.world.getChildIndex(host ? eng.chindMarks.container : eng.fighterLayer);
-    eng.world.addChildAt(peer.world, host ? index + 1 : index);
+    const anchor = host ? eng.chindMarks.container : eng.fighterLayer;
+    if (anchor.parent === eng.world) {
+      const index = eng.world.getChildIndex(anchor);
+      eng.world.addChildAt(peer.world, host ? index + 1 : index);
+    } else {
+      eng.world.addChild(peer.world);
+    }
     if (eng.app) {
       peer.sharedScreen = eng.app.screen;
-      const flashIndex = eng.app.stage.getChildIndex(eng.screenFlash);
-      eng.app.stage.addChildAt(peer.screenFlash, host ? flashIndex + 1 : flashIndex);
+      if (eng.screenFlash.parent === eng.app.stage) {
+        const flashIndex = eng.app.stage.getChildIndex(eng.screenFlash);
+        eng.app.stage.addChildAt(peer.screenFlash, host ? flashIndex + 1 : flashIndex);
+      } else {
+        eng.app.stage.addChild(peer.screenFlash);
+      }
     }
     const first = host ? eng : peer;
     const second = host ? peer : eng;
@@ -79,6 +88,18 @@ export function pvpSes_startLocalPvpMatch(
     eng.duelSession = peer.duelSession = new LocalPvpDuel(payload.mySlot, payload.matchId,
       first.duelSide(), second.duelSide(), packet => localPvpClient.sendCombatPacket(packet),
       localPvpClient.getTransport() === 'webrtc' ? 2 : 0);
+    eng.flushPendingPvpPackets(payload.matchId);
+    if (eng.lobbyArt) eng.lobbyArt.visible = false;
+    eng.arena.root.renderable = true;
+    eng.wideMapCamera.dispose();
+    eng.camX = eng.player.x;
+    eng.camY = eng.arena.groundY - 125;
+    eng.updateCamera(0);
+    eng.arena.update(0, eng.camX, eng.clock, true, Infinity);
+    eng.renderFighterFrame(eng.player);
+    if (eng.otherSide?.player) eng.otherSide.renderFighterFrame(eng.otherSide.player);
+    eng.renderScreenFlash(0);
+    try { eng.app?.render(); } catch { /* ignore */ }
   }
   eng.syncBgmScene();
   eng.pushEvent('wave', `PVP LOCAL — ${me.name} VS ${opp.name}!`);
@@ -182,6 +203,14 @@ export function pvpSes_stopLocalPvpMatch(eng: StickmanGameEngine) : void {
   eng.arena.setBattleWidth?.(DEFAULT_CLASSIC_WIDTH);
   eng.arena.setFloorElevation?.(null, eng.arenaTheme, false);
   eng.arena.setFlatFloorVisible(true);
+  eng.arena.setOverrideScene(null);
+  eng.arena.root.renderable = true;
+  eng.wideMapCamera.dispose();
+  eng.screenFlash.clear();
+  eng.screenFlashAlpha = 0;
+  eng.ultimateDimAlpha = 0;
+  eng.highNoonSunsetAlpha = 0;
+  eng.duelPartner = undefined;
   if (eng.prePvpSelection) {
     eng.characterId = eng.prePvpSelection.character;
     eng.arenaTheme = eng.prePvpSelection.arena;
