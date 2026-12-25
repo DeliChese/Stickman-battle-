@@ -8,8 +8,10 @@ import { COMBAT_RESOLVE } from './combatResolve';
 
 export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerrainCallbacks {
 
+  const isPvp = eng.mode === 'pvp_local';
   return {
     onWallCrash: (targetId, pillarX, pillarY, bounceVx, bonusDamage, _effectKind, shattered) => {
+      if (isPvp) return;
       const target = eng.enemies.find((e) => String(e.id) === targetId && e.state !== 'death');
       if (!target || !eng.player) return;
       const scaledDmg = Math.round(bonusDamage * eng.getEffectiveDamageMult());
@@ -59,7 +61,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
       }
     },
     onPillarShatterEffect: (x, y, effectKind: PillarEffectKind) => {
-      if (!eng.player) return;
+      if (!eng.player || isPvp) return;
       const dmgMult = eng.getEffectiveDamageMult();
       if (effectKind === 'ember_blast') {
         eng.vfx.spawnAuraRing(x, y - 48, 0xf43f5e, 195);
@@ -142,8 +144,8 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
       const half = width * 0.5;
       const color = kind === 'lightning' ? 0x38bdf8 : 0xf97316;
       eng.vfx.spawnAuraRing(x, eng.arena.groundY - 40, color, Math.max(90, half * 1.15));
-      eng.shakeIntensity = Math.max(eng.shakeIntensity, kind === 'molten_pool' ? 4 : 11);
-      for (const en of eng.enemies) {
+      if (!eng.secondary) eng.shakeIntensity = Math.max(eng.shakeIntensity, kind === 'molten_pool' ? 4 : 11);
+      if (!isPvp) for (const en of eng.enemies) {
         if (en.state === 'death') continue;
         if (Math.abs(en.x - x) <= half + 24 && Math.abs(en.y - eng.arena.groundY) <= (kind === 'molten_pool' ? 28 : 190)) {
           const eDmg = Math.round(damage * 1.15);
@@ -174,6 +176,11 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
           eng.styleFinisher.onPlayerHit();
         }
         if (eng.player.hp <= 0) {
+          if (isPvp) {
+            eng.startLocalPvpKnockout(eng.player);
+            eng.pvpSync.notifyLocalPlayerKo();
+            return;
+          }
           if (rescueParty(eng)) return;
           eng.phase = 'gameover';
           eng.slowMoTimer = 0.45;
@@ -194,6 +201,8 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
       const fighter =
         eng.player && String(eng.player.id) === targetId
           ? eng.player
+          : isPvp
+          ? undefined
           : eng.enemies.find((e) => String(e.id) === targetId && e.state !== 'death');
       if (!fighter) return;
       fighter.vy = boostVy;
@@ -242,7 +251,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
         eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 122, '+22 NĂNG LƯỢNG Q!', 0xd8b4fe, 18);
       }
 
-      for (const en of eng.enemies) {
+      for (const en of (isPvp ? [] : eng.enemies)) {
         if (en.state === 'death' || en.killed) continue;
         const dist = Math.hypot(en.x - prop.x, en.y - 40 - (prop.y - 26));
         if (dist > blastRadius) continue;
@@ -309,7 +318,7 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
       eng.vfx.spawnFloatingText(targetX, targetY - 125, '⚡ SÉT TÍM HƯ KHÔNG!', 0xf0abfc, 22);
 
       // Strikes BOTH living enemies/Boss AND the player if caught in the pinned blast zone!
-      for (const en of eng.enemies) {
+      if (!isPvp) for (const en of eng.enemies) {
         if (en.state === 'death' || en.killed) continue;
         const distX = Math.abs(en.x - targetX);
         const distY = Math.abs(en.y - targetY);
@@ -386,6 +395,11 @@ export function terRt_buildTerrainCallbacks(eng: StickmanGameEngine) : StageTerr
             eng.styleFinisher.onPlayerHit();
           }
           if (eng.player.hp <= 0) {
+            if (isPvp) {
+              eng.startLocalPvpKnockout(eng.player);
+              eng.pvpSync.notifyLocalPlayerKo();
+              return;
+            }
             eng.player.state = 'knockback';
             eng.player.stateTime = 0;
             eng.player.stateDuration = 0.7;

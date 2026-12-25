@@ -498,7 +498,7 @@ test('LocalPvpDuel jitter buffer primes for 2 ticks on WebRTC while default LAN 
   assert.equal(p2b.steps, 1);
 });
 
-test('PvP Ban Phase locks up to 2 any heroes, blocks picking them in 1v1 and 2v2 Bot Master, and resolves random maps', async () => {
+test('PvP 1v1 Ban Phase locks up to 2 any heroes, prevents Guest banLocked reset on timer ticks, and resolves random maps', async () => {
   const bus = createSignalingBus();
   let hostPc;
   let guestPc;
@@ -533,17 +533,22 @@ test('PvP Ban Phase locks up to 2 any heroes, blocks picking them in 1v1 and 2v2
   guest.setListeners({ onRoomUpdate: (v) => { guestView = v; } });
 
   try {
-    host.createOnlineRoom('Host', 'kazetsu', 'random', 3, null, '2v2', 'pilera', 'BAN222', 2);
-    guest.joinOnlineRoom('BAN222', 'Guest', 'denrai', null, 'lortencha');
+    host.createOnlineRoom('Host', 'kazetsu', 'random', 3, null, '1v1', null, 'BAN222', 2);
+    guest.joinOnlineRoom('BAN222', 'Guest', 'denrai', null, null);
     await flushMicrotasks(15);
 
     assert.equal(hostView?.draftStage, 'ban');
     assert.equal(guestView?.draftStage, 'ban');
+    assert.equal(hostView?.teamMode, '1v1');
     assert.deepEqual(hostView?.bannedHeroes, []);
 
-    // Ban any two heroes (even unowned) — visible on topbar for both players
-    host.lockBanHero('ruanguang');
+    // Guest bans first — subsequent host updates must NOT reset guest banLocked
     guest.lockBanHero('shurunji');
+    await flushMicrotasks(10);
+    assert.equal(guestView?.me?.banLocked, true);
+    assert.equal(guestView?.draftStage, 'ban');
+
+    host.lockBanHero('ruanguang');
     await flushMicrotasks(10);
 
     assert.equal(hostView?.draftStage, 'pick');
@@ -551,20 +556,26 @@ test('PvP Ban Phase locks up to 2 any heroes, blocks picking them in 1v1 and 2v2
     assert.deepEqual(hostView?.bannedHeroes, ['ruanguang', 'shurunji']);
     assert.deepEqual(guestView?.bannedHeroes, ['ruanguang', 'shurunji']);
 
-    // Banned hero blocked for main pick AND 2v2 Bot Master partner pick
-    host.lockDraftHero('ruanguang', null, 'kazetsu');
-    host.lockDraftHero('kazetsu', null, 'shurunji');
-    assert.equal(hostErrors.length, 2);
+    // Banned hero blocked for pick
+    host.lockDraftHero('ruanguang', null, null);
+    assert.equal(hostErrors.length, 1);
 
-    // Valid owned unbanned 2v2 picks succeed and resolve 'random' to one of 12 concrete Campaign maps
-    host.lockDraftHero('kazetsu', null, 'ronin');
-    guest.lockDraftHero('denrai', null, 'aether');
+    // Valid Guest selection updates local room view immediately
+    guest.selectDraftHero('aether', null, null);
+    assert.equal(guestView?.me?.heroId, 'aether');
+
+    // Valid owned unbanned 1v1 picks succeed and resolve 'random' to one of 12 concrete Campaign maps
+    host.lockDraftHero('kazetsu', null, null);
+    guest.lockDraftHero('aether', null, null);
     await flushMicrotasks(15);
     assert.equal(hostView?.phase, 'reveal');
 
     // Wait for automatic reveal -> match_start transition (2300ms)
     await new Promise((r) => setTimeout(r, 2450));
     assert.ok(hostStart, 'match_start should fire after reveal countdown');
+    assert.equal(hostStart.teamMode, '1v1');
+    assert.equal(hostStart.p1.partnerHeroId, null);
+    assert.equal(hostStart.p2.partnerHeroId, null);
     assert.ok(PVP_CONCRETE_MAP_IDS.includes(hostStart.arenaTheme));
     assert.deepEqual(hostStart.bannedHeroes, ['ruanguang', 'shurunji']);
   } finally {

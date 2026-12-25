@@ -7,7 +7,7 @@ import { NATURAL_HAZARDS } from './naturalHazards';
 import { battleRandom } from './duelRandom';
 import { sound } from '../audio';
 import type { HazardTargetEntity } from './hazardManager';
-import { HARDCORE_RULES } from '../../config/balanceRules';
+import { HARDCORE_RULES, isExpansionMapId } from '../../config/balanceRules';
 import { MAP_PHYSICS_CONFIG } from './mapPhysics';
 import { PVE_BALANCE, getMapEnemyPowerMult } from './pveBalance';
 import { applyPlayerCritAndBurstMitigation } from './combatDamageResolver';
@@ -396,23 +396,26 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
       }
     : null;
 
-  // Phase 2 expansion systems (Maps 6–8 ONLY; zero overhead and zero behavior change on Maps 1–5)
-  if (!chronosTimeStopped && eng.activeExpansionMap && eng.phase === 'playing') {
-    if (eng.triggerZones.isActive()) {
+  // Phase 2 expansion systems (Maps 6–12 in PvE and synced PvP 1v1 geography; zero monsters in PvP)
+  const pvpExpansionMap =
+    eng.mode === 'pvp_local' &&
+    Boolean(eng.pvpMatchPayload && isExpansionMapId(eng.pvpMatchPayload.arenaTheme));
+  if (!chronosTimeStopped && (eng.activeExpansionMap || pvpExpansionMap) && eng.phase === 'playing') {
+    if (!pvpExpansionMap && eng.triggerZones.isActive()) {
       const playerX = eng.campaignJourney.active ? eng.campaignJourney.constrainX(eng.player.x) : eng.player.x;
       eng.triggerZones.update(playerX, (zone) => eng.spawnExpansionTriggerZone(zone));
     }
-    if (eng.tacticalAi.isActive()) {
+    if (!pvpExpansionMap && eng.tacticalAi.isActive()) {
       eng.tacticalAi.refreshTokens(eng.enemies, eng.player.x, dt);
     }
     if (eng.hazardManager.isActive()) {
       eng.hazardManager.update(dt, {
         player: Object.assign(eng.player, { stunResistPct: eng.stats.stunResistPct }),
-        enemies: eng.enemies as unknown as HazardTargetEntity[],
+        enemies: pvpExpansionMap ? [] : (eng.enemies as unknown as HazardTargetEntity[]),
         groundY: eng.arena.groundY,
         onDamagePlayer: (dmg, kbX, label) => {
           if (!eng.player || eng.player.state === 'death' || eng.player.invincibleTimer > 0) return;
-          if (eng.tryChindSubstitute()) return;
+          if (!pvpExpansionMap && eng.tryChindSubstitute()) return;
           const burstMit = applyPlayerCritAndBurstMitigation({
             damage: Math.max(1, Math.round(dmg * eng.hazardDamageMultiplier())),
             maxHp: eng.player.maxHp,
@@ -425,8 +428,13 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
           eng.player.flashTimer = 0.12;
           if (Math.abs(kbX) > 1 && !eng.resistsHitReaction(eng.player)) eng.player.vx = kbX;
           eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 118, `${label} -${actual}`, 0xf87171, 17);
+          if (pvpExpansionMap && eng.player.hp <= 0) {
+            eng.startLocalPvpKnockout(eng.player);
+            eng.pvpSync.notifyLocalPlayerKo();
+          }
         },
         onDamageEnemy: (target, dmg, kbX, label) => {
+          if (pvpExpansionMap) return;
           const enemy = eng.enemies.find((e) => e.id === target.id);
           if (!enemy || enemy.killed || enemy.state === 'death') return;
           eng.subtractFighterHp(enemy, Math.max(1, Math.round(dmg)));
@@ -438,18 +446,20 @@ export function runStepTimeAndWorldPhase(eng: StickmanGameEngine, rawDt: number,
           }
         },
         onCameraShake: (intensity) => {
-          eng.shakeIntensity = Math.max(eng.shakeIntensity, intensity);
+          if (!eng.secondary) eng.shakeIntensity = Math.max(eng.shakeIntensity, intensity);
         },
         onFloatingText: (x, y, text, color, size) => eng.vfx.spawnFloatingText(x, y, text, color, size),
         onHazardAlertChange: (alert) => {
-          eng.lastHazardAlert = alert;
-          eng.emitHud(true);
+          if (!eng.secondary) {
+            eng.lastHazardAlert = alert;
+            eng.emitHud(true);
+          }
         },
       });
       const inToxicNow = eng.hazardManager.isEntityInsideToxicCloud(eng.player.x, eng.player.y);
       if (inToxicNow !== eng.lastToxicCloudPlayerFlag) {
         eng.lastToxicCloudPlayerFlag = inToxicNow;
-        eng.emitHud(true);
+        if (!eng.secondary) eng.emitHud(true);
       }
     }
   }

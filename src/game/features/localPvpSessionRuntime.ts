@@ -8,8 +8,8 @@ import {
   PvpHeroVisualMeta,
   PvpLiveFxItem,
 } from './localPvpTypes';
-import { getPvpFallbackClassicTheme } from './pvpMaps';
-import { isExpansionMapId } from '../../config/balanceRules';
+import { computePvpMapSeed, getPvpFallbackClassicTheme } from './pvpMaps';
+import { EXPANSION_MAP_BY_ID, isExpansionMapId } from '../../config/balanceRules';
 import { sound } from '../audio';
 import { LocalPvpDuel, type DuelSide } from './localPvpDuel';
 import { localPvpClient } from './localPvpClient';
@@ -20,14 +20,12 @@ import { DEFAULT_CLASSIC_WIDTH } from './arenaEnvironment';
 import { computeRelicModifiers } from './relicsAndSave';
 import { computeCursedBoonMods } from './expeditionMode';
 import { computeHeroStatsWithLoadout } from './gearEngine';
-import { ARENA_CENTER_X } from '../engineTypes';
 import { buildPvpVisualMeta, collectPvpLiveFxSnapshot } from './pvpFxSnapshot';
 import { buildHeroSkeletonOptions, buildHeroRenderOptions } from '../render/heroRenderOptions';
 import { FighterRenderer } from '../fighterRenderer';
 import { evaluateTargetPose, computeSkeleton } from '../rig';
 import { isSonLam } from '../heroes/sonLamAttacks';
 import { createTeamSupportBuffState } from '../heroes/supportTeamBus';
-import { spawnLiveAllyForSide } from './liveAllyAi';
 
 export function pvpSes_startLocalPvpMatch(
   eng: StickmanGameEngine,
@@ -41,12 +39,11 @@ export function pvpSes_startLocalPvpMatch(
   if (eng.pvpMatchPayload?.matchId !== payload.matchId) eng.pvpMatchReward = null;
   eng.pvpMatchPayload = payload;
   eng.mode = 'pvp_local';
+  const mapSeed = computePvpMapSeed(payload.matchId, payload.arenaTheme);
   if (isExpansionMapId(payload.arenaTheme)) {
     eng.arenaTheme = getPvpFallbackClassicTheme(payload.arenaTheme);
     eng.arena.setTheme(eng.arenaTheme);
-    let seed = 0;
-    for (const ch of payload.matchId) seed = Math.imul(31, seed) + ch.charCodeAt(0);
-    eng.arena.setExpansionBackdrop(payload.arenaTheme, Math.abs(seed) || 1);
+    eng.arena.setExpansionBackdrop(payload.arenaTheme, mapSeed);
   } else {
     eng.arenaTheme = payload.arenaTheme;
     eng.arena.setTheme(eng.arenaTheme);
@@ -63,7 +60,6 @@ export function pvpSes_startLocalPvpMatch(
   eng.campaignVictory = null;
   eng.expansionVictory = null;
   pvpSes_startLocalPvpRound(eng, 1);
-  eng.configureBattleArenaGeometry(eng.arenaTheme, false);
   if (!eng.secondary) {
     const peer = eng.otherSide = createSecondary();
     const host = payload.mySlot === 'p1';
@@ -177,6 +173,15 @@ export function pvpSes_stopLocalPvpMatch(eng: StickmanGameEngine) : void {
   eng.pvpBridge.clear();
   eng.pvpMatchPayload = null;
   eng.pvpMatchReward = null;
+  eng.terrain.clear();
+  eng.mapPhysics.clear();
+  eng.arenaEnv?.clear();
+  eng.hazardManager.dispose();
+  eng.entryPortal?.clear();
+  eng.squadAi?.clear();
+  eng.arena.setBattleWidth?.(DEFAULT_CLASSIC_WIDTH);
+  eng.arena.setFloorElevation?.(null, eng.arenaTheme, false);
+  eng.arena.setFlatFloorVisible(true);
   if (eng.prePvpSelection) {
     eng.characterId = eng.prePvpSelection.character;
     eng.arenaTheme = eng.prePvpSelection.arena;
@@ -339,14 +344,28 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
   const char = CHARACTER_DEFINITIONS[me.heroId];
   const oppDef = CHARACTER_DEFINITIONS[opp.heroId];
 
+  const pvpMapId = payload.arenaTheme;
+  const mapSeed = computePvpMapSeed(payload.matchId, pvpMapId);
   eng.terrain.clear();
   eng.mapPhysics.clear();
   eng.arenaEnv?.clear();
-  eng.arena.setBattleWidth?.(DEFAULT_CLASSIC_WIDTH);
-  eng.arena.setFloorElevation?.(null, eng.arenaTheme, false);
+  eng.hazardManager.dispose();
   eng.entryPortal?.clear();
   eng.squadAi?.clear();
-  eng.arena.setFlatFloorVisible(true);
+
+  // Copy exact Campaign map geography (width, floor elevation, platforms, hazards, physics) — zero monsters!
+  eng.configureBattleArenaGeometry(pvpMapId, true);
+  const arenaCenterX = (eng.arena.arenaLeft + eng.arena.arenaRight) * 0.5;
+  if (isExpansionMapId(pvpMapId)) {
+    eng.syncArenaFloorAndVoidState(true);
+    const expCfg = EXPANSION_MAP_BY_ID[pvpMapId];
+    if (expCfg) eng.hazardManager.setup(expCfg, eng.arena.groundY);
+    eng.mapPhysics.setup(pvpMapId, eng.arena.groundY, eng.arena.arenaLeft, eng.arena.arenaRight, arenaCenterX);
+  } else {
+    eng.terrain.setupForTheme(pvpMapId, null, true, arenaCenterX, mapSeed);
+    eng.syncArenaFloorAndVoidState(true);
+    eng.mapPhysics.setup(pvpMapId, eng.arena.groundY, eng.arena.arenaLeft, eng.arena.arenaRight, arenaCenterX);
+  }
   eng.activeModifier = null;
   eng.vfx.clear();
   eng.clock = 0;
@@ -430,8 +449,16 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
     ? { unlockedNodes: me.loadout.circuitNodes, resetCount: 0 }
     : null;
   eng.stats = computeHeroStatsWithLoadout(me.heroId, me.loadout, me.loadout?.heroLevel, myCircuitState);
-  const myStartX = isP1 ? ARENA_CENTER_X - PVP_START_HALF_SPACING_PX : ARENA_CENTER_X + PVP_START_HALF_SPACING_PX;
-  const oppStartX = isP1 ? ARENA_CENTER_X + PVP_START_HALF_SPACING_PX : ARENA_CENTER_X - PVP_START_HALF_SPACING_PX;
+  const minSpawnX = eng.arena.arenaLeft + 260;
+  const maxSpawnX = eng.arena.arenaRight - 260;
+  const myStartX = Math.max(
+    minSpawnX,
+    Math.min(maxSpawnX, isP1 ? arenaCenterX - PVP_START_HALF_SPACING_PX : arenaCenterX + PVP_START_HALF_SPACING_PX)
+  );
+  const oppStartX = Math.max(
+    minSpawnX,
+    Math.min(maxSpawnX, isP1 ? arenaCenterX + PVP_START_HALF_SPACING_PX : arenaCenterX - PVP_START_HALF_SPACING_PX)
+  );
   const myHp = eng.stats.maxHp;
   const oppCircuitState = opp.loadout?.circuitNodes?.length
     ? { unlockedNodes: opp.loadout.circuitNodes, resetCount: 0 }
@@ -503,6 +530,16 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
     dodgeChance: 0,
     blockChance: 0,
   });
+  // Snap fighters cleanly onto curved Campaign floor elevation or Map 5 floating Void rocks
+  if (eng.terrain.isVoidFloatingMode()) {
+    eng.snapFighterToVoidRockIfNeeded(eng.player);
+    eng.snapFighterToVoidRockIfNeeded(remoteOpp);
+  } else {
+    eng.player.y = eng.aodawaFloorY(eng.player.x);
+    remoteOpp.y = eng.aodawaFloorY(remoteOpp.x);
+  }
+  eng.chronos.reset(eng.player.x, eng.player.y, myHp);
+  eng.zhiming.reset(eng.player.x, eng.player.y);
   eng.enemies = [remoteOpp];
   eng.opponentGear = {
     sourceKind: 'duel',
@@ -528,17 +565,6 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
   eng.prevZhiMingDragonActive = false;
   eng.prevMujinkafuDrawingQ = false;
 
-  // 2v2 Team PvP: each side's engine spawns & simulates its own Live Master AI partner on its own layer
-  if (payload.teamMode === '2v2' && me.partnerHeroId && CHARACTER_DEFINITIONS[me.partnerHeroId]) {
-    spawnLiveAllyForSide(
-      eng,
-      me.partnerHeroId,
-      'player',
-      myStartX - (isP1 ? 90 : -90),
-      eng.liveAllyPreferredStance
-    );
-  }
-
   const winsNeeded = eng.pvpSync.getWinsNeeded();
   const isFinal =
     eng.pvpSync.p1Rounds === winsNeeded - 1 &&
@@ -551,7 +577,7 @@ export function pvpSes_startLocalPvpRound(eng: StickmanGameEngine, roundNumber: 
   eng.lastRemotePvpState = 'idle';
   eng.lastRemotePvpStateTime = 0;
   eng.vfx.mirrorEnabled = false;
-  eng.camX = myStartX;
+  eng.camX = eng.player.x;
   eng.emitHud(true);
 }
 

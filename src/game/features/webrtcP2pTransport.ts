@@ -7,13 +7,33 @@ export const DEFAULT_WEBRTC_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.cloudflare.com:3478' },
 ];
 
-export const WEBRTC_CONNECT_TIMEOUT_MS = 12_000;
+export function resolveConfiguredIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [...DEFAULT_WEBRTC_ICE_SERVERS];
+  const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
+  const turnUrlRaw = env?.VITE_WEBRTC_TURN_URL?.trim();
+  if (!turnUrlRaw) return servers;
+  const urls = turnUrlRaw
+    .split(',')
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+  if (urls.length === 0) return servers;
+  const username = env?.VITE_WEBRTC_TURN_USERNAME?.trim();
+  const credential = env?.VITE_WEBRTC_TURN_CREDENTIAL?.trim();
+  servers.push({
+    urls,
+    ...(username ? { username } : {}),
+    ...(credential ? { credential } : {}),
+  });
+  return servers;
+}
+
+export const WEBRTC_CONNECT_TIMEOUT_MS = 20_000;
 const ONLINE_ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const GUEST_JOIN_RETRY_MS = 1_200;
-const GUEST_JOIN_MAX_RETRIES = 6;
+const GUEST_JOIN_RETRY_MS = 1_000;
+const GUEST_JOIN_MAX_RETRIES = 14;
 const SIGNALING_GRACE_MS = 1_500;
 const PING_INTERVAL_MS = 1_500;
-const DISCONNECT_GRACE_MS = 2_500;
+const DISCONNECT_GRACE_MS = 3_000;
 
 export function generateOnlineRoomCode(length = 6): string {
   const out: string[] = [];
@@ -164,7 +184,7 @@ export class WebRtcP2pPeer {
     this.roomId = opts.roomId.trim().toUpperCase();
     this.role = opts.role;
     this.localPeerId = opts.localPeerId ?? randomPeerId();
-    this.iceServers = opts.iceServers ?? DEFAULT_WEBRTC_ICE_SERVERS;
+    this.iceServers = opts.iceServers ?? resolveConfiguredIceServers();
     this.connectTimeoutMs = opts.connectTimeoutMs ?? WEBRTC_CONNECT_TIMEOUT_MS;
     this.signaling = opts.signaling ?? createSupabaseSignalingAdapter(this.namespace, this.roomId);
     this.createPeerConnection =
@@ -370,7 +390,7 @@ export class WebRtcP2pPeer {
         if (this.hasOpened) {
           this.opts.onDisconnect?.('Kết nối P2P bị gián đoạn.');
         } else {
-          this.opts.onError?.('Không thể kết nối P2P trực tiếp giữa hai mạng Wi-Fi.');
+          this.opts.onError?.('Không thể kết nối P2P trực tiếp giữa hai mạng khác nhau (tường lửa/4G chặn NAT). Thử đổi mạng Wi-Fi hoặc bật TURN server.');
         }
       }
     };

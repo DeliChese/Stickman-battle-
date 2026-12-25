@@ -230,3 +230,135 @@
   border-radius: 10px;
   font-size: 13px;
 }
+
+.account-invite-banner {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.45), rgba(14, 116, 144, 0.32));
+}
+
+.account-invite-banner strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #a7f3d0;
+  font-size: 13.5px;
+}
+
+.account-invite-banner p {
+  margin: 0;
+  color: #d1fae5;
+  font-size: 12px;
+}
+
+.platform-choice-panel {
+  width: min(100%, 720px);
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(99, 121, 156, 0.45);
+  background: rgba(11, 17, 32, 0.88);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+}
+
+.platform-choice-title {
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+
+.platform-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .platform-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.platform-choice-card {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(71, 85, 105, 0.65);
+  background: rgba(15, 23, 42, 0.86);
+}
+
+.platform-choice-card.is-current {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(150deg, rgba(12, 42, 66, 0.55), rgba(15, 23, 42, 0.92));
+}
+
+.platform-choice-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  color: #f8fafc;
+}
+
+.platform-choice-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.platform-choice-badge.ok {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.48);
+  color: #a7f3d0;
+}
+
+.platform-choice-card p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.platform-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.platform-choice-actions a.account-button {
+  text-decoration: none;
+}
+
+.platform-ios-hint {
+  color: #93c5fd;
+  font-size: 11px;
+}
+
+.platform-ios-hint.ok {
+  color: #86efac;
+}
+
+.settings-platform-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-platform-actions a.account-button {
+  text-decoration: none;
+}

@@ -4,6 +4,7 @@ import {
   Copy,
   Crown,
   Globe,
+  Link2,
   LogOut,
   Play,
   Plus,
@@ -37,8 +38,9 @@ import {
 } from '../game/features/onlineSocialClient';
 import type { CharacterId } from '../game/types';
 import { useI18n } from '../i18n/I18nProvider';
+import { buildOnlineShareUrl } from '../utils/publicShareUrl';
 
-export type TeamQuickMode = CoopModeId | 'pvp_1v1' | 'pvp_2v2';
+export type TeamQuickMode = CoopModeId | 'pvp_1v1';
 
 interface TeamFriendsModalProps {
   open: boolean;
@@ -142,6 +144,7 @@ export function TeamFriendsModal({
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
   const [copiedUid, setCopiedUid] = useState(false);
   const [copiedRoom, setCopiedRoom] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   const acceptedFriends = useMemo(() => {
     const list = friends.filter((f) => f.status === 'accepted');
@@ -196,7 +199,7 @@ export function TeamFriendsModal({
       : coopParty.host
     : null;
   const bothReady = Boolean(coopParty?.guest && coopParty.host.ready && coopParty.guest.ready);
-  const isPvpQuick = quickMode === 'pvp_1v1' || quickMode === 'pvp_2v2';
+  const isPvpQuick = quickMode === 'pvp_1v1';
   const myHeroDef = CHARACTER_DEFINITIONS[myHeroId];
   const mateHeroDef = mateInParty ? CHARACTER_DEFINITIONS[mateInParty.heroId] : null;
   const mapOptions =
@@ -225,6 +228,15 @@ export function TeamFriendsModal({
     navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedRoom(true);
     window.setTimeout(() => setCopiedRoom(false), 1600);
+  };
+
+  const handleCopyShareLink = () => {
+    const code = coopOnlineRoomId || coopParty?.id;
+    if (!code) return;
+    const shareUrl = buildOnlineShareUrl('coop_online', code);
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    setCopiedShareLink(true);
+    window.setTimeout(() => setCopiedShareLink(false), 1800);
   };
 
   const handleSearch = async (e: FormEvent) => {
@@ -316,7 +328,7 @@ export function TeamFriendsModal({
 
   const handleSelectQuickMode = (next: TeamQuickMode) => {
     setQuickMode(next);
-    if (next !== 'pvp_1v1' && next !== 'pvp_2v2' && coopParty && isHost) {
+    if (next !== 'pvp_1v1' && coopParty && isHost) {
       onUpdateCoopConfig({
         ...coopParty.config,
         mode: next,
@@ -328,7 +340,7 @@ export function TeamFriendsModal({
   const handlePrimaryBattleClick = () => {
     if (isPvpQuick) {
       onLaunchPvpWithSettings({
-        teamMode: quickMode === 'pvp_2v2' ? '2v2' : '1v1',
+        teamMode: '1v1',
         bestOf: pvpBestOf,
         arenaTheme: pvpArena,
         maxBans: pvpMaxBans,
@@ -349,11 +361,7 @@ export function TeamFriendsModal({
   };
 
   const primaryBattleLabel = isPvpQuick
-    ? quickMode === 'pvp_2v2'
-      ? teammateFriendUserId
-        ? 'MỜI PVP 2V2 & CHIẾN'
-        : 'VÀO PVP 2V2'
-      : teammateFriendUserId
+    ? teammateFriendUserId
       ? 'MỜI PVP 1V1 & CHIẾN'
       : 'VÀO PVP 1V1'
     : coopParty?.guest
@@ -387,9 +395,20 @@ export function TeamFriendsModal({
 
           <div className="moba-team-header-actions">
             {coopParty && (
-              <button type="button" className="util-btn" onClick={handleCopyRoom}>
-                {copiedRoom ? <Check size={13} /> : <Copy size={13} />} #{coopOnlineRoomId || coopParty.id}
-              </button>
+              <>
+                <button type="button" className="util-btn" onClick={handleCopyRoom}>
+                  {copiedRoom ? <Check size={13} /> : <Copy size={13} />} #{coopOnlineRoomId || coopParty.id}
+                </button>
+                <button
+                  type="button"
+                  className="util-btn active"
+                  title={t('online.shareHint')}
+                  onClick={handleCopyShareLink}
+                >
+                  {copiedShareLink ? <Check size={13} /> : <Link2 size={13} />}
+                  {copiedShareLink ? t('online.shareLinkCopied') : t('online.shareLink')}
+                </button>
+              </>
             )}
             <button type="button" className="util-btn" onClick={onOpenLanCoopModal}>
               LAN Co-op
@@ -525,13 +544,6 @@ export function TeamFriendsModal({
                   onClick={() => handleSelectQuickMode('pvp_1v1')}
                 >
                   <Swords size={12} /> PvP 1v1 Solo
-                </button>
-                <button
-                  type="button"
-                  className={`moba-mode-pill pvp ${quickMode === 'pvp_2v2' ? 'active' : ''}`}
-                  onClick={() => handleSelectQuickMode('pvp_2v2')}
-                >
-                  <Swords size={12} /> PvP 2v2 + Bot Master
                 </button>
               </div>
 
@@ -818,7 +830,7 @@ export function TeamFriendsModal({
                                 disabled={!isOnline}
                                 onClick={() =>
                                   onInviteFriendToPvp(f.userId, {
-                                    teamMode: quickMode === 'pvp_2v2' ? '2v2' : '1v1',
+                                    teamMode: '1v1',
                                     bestOf: pvpBestOf,
                                     arenaTheme: pvpArena,
                                     maxBans: pvpMaxBans,

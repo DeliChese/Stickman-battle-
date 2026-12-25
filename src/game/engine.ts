@@ -1596,7 +1596,8 @@ export class StickmanGameEngine {
         this.mode === 'campaign' ||
         this.mode === 'survival' ||
         this.mode === 'boss_rush' ||
-        this.mode === 'training')
+        this.mode === 'training' ||
+        (this.mode === 'pvp_local' && this.terrain.enabled))
     );
   }
 

@@ -1021,7 +1021,7 @@ export default function App({ progress, staticWebMode = false, grantNotices = []
         defaultArenaTheme={hud.arenaTheme}
         initialJoinRoomId={initialRoomCode}
         initialOnlineRoomId={initialOnlinePvpCode}
-        defaultOnlineMode={isCloudSignedIn}
+        defaultOnlineMode={isCloudSignedIn || staticWebMode || !initialRoomCode}
         onlineFriends={onlineFriends}
         onInviteFriend={(uid) => void inviteFriendToPvp(uid)}
         ownedHeroIds={ownedHeroIds}

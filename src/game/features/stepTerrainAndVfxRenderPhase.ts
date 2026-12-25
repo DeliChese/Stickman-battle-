@@ -32,7 +32,10 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
   const { dt, rawDt, draw, chronosTimeStopped } = ctx;
   void rawDt; void chronosTimeStopped;
   // Update Interactive Multi-Tier Terrain, Pillars & Dynamic Stage Hazards + Finisher Sigil!
-  if (eng.phase === 'playing' && eng.mode !== 'pvp_local') {
+  // In PvP 1v1, copy Campaign geography (zero monsters): each fighter's engine handles only its own player.
+  if (eng.phase === 'playing') {
+    const isPvp = eng.mode === 'pvp_local';
+    const envDraw = draw && !eng.secondary;
     if (eng.terrain.enabled && eng.player) {
       const terrainFighters = [
         {
@@ -46,32 +49,36 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           alive: eng.player.hp > 0,
           knockbackActive: eng.player.state === 'knockback',
         },
-        ...eng.enemies.map((e) => ({
-          id: String(e.id),
-          x: e.x,
-          y: e.y,
-          vx: e.vx,
-          vy: e.vy,
-          isPlayer: false,
-          isBoss: e.isBoss,
-          alive: e.state !== 'death' && !e.killed,
-          knockbackActive: e.state === 'knockback' || e.state === 'thrown',
-        })),
+        ...(isPvp
+          ? []
+          : eng.enemies.map((e) => ({
+              id: String(e.id),
+              x: e.x,
+              y: e.y,
+              vx: e.vx,
+              vy: e.vy,
+              isPlayer: false,
+              isBoss: e.isBoss,
+              alive: e.state !== 'death' && !e.killed,
+              knockbackActive: e.state === 'knockback' || e.state === 'thrown',
+            }))),
       ];
       const tCb = eng.buildTerrainCallbacks();
       if (!chronosTimeStopped) {
-        eng.updateNaturalHazards(dt);
-        eng.terrain.update(dt, eng.player.x, terrainFighters, tCb, rawDt);
+        if (!isPvp) eng.updateNaturalHazards(dt);
+        eng.terrain.update(dt, eng.player.x, terrainFighters, tCb, envDraw ? rawDt : 0);
       }
-      for (const tf of terrainFighters) {
-        if (!chronosTimeStopped && !tf.isPlayer && tf.alive && tf.knockbackActive) {
-          eng.terrain.checkWallCrash(tf, tCb);
+      if (!isPvp) {
+        for (const tf of terrainFighters) {
+          if (!chronosTimeStopped && !tf.isPlayer && tf.alive && tf.knockbackActive) {
+            eng.terrain.checkWallCrash(tf, tCb);
+          }
         }
       }
     }
 
-    // Update Stage Entry Gate / Dimensional Portal & Squad Elite Auras
-    if (eng.player) {
+    // Update Stage Entry Gate / Dimensional Portal & Squad Elite Auras (PvE only)
+    if (!isPvp && eng.player) {
       let nearestDist = Infinity;
       for (const e of eng.enemies) {
         if (e.killed || e.state === 'death' || e.isDummy) continue;
@@ -81,11 +88,20 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
       if (eng.player.currentAttack) eng.entryPortal?.breakGraceEarly();
       eng.entryPortal?.update(dt, eng.player.x, nearestDist, draw);
     }
-    if (draw) eng.squadAi?.render(eng.enemies, eng.clock);
+    if (!isPvp && draw) eng.squadAi?.render(eng.enemies, eng.clock);
 
-    // Phase 2 Universal Map Physics (Maps 1–8), Domino Knockback & Arena Wall Bounce
+    // Phase 2 Universal Map Physics (Maps 1–12), Domino Knockback & Arena Wall Bounce
     if (!chronosTimeStopped && eng.player && eng.mode !== 'training' && eng.mode !== 'duel') {
       const playerGrounded = eng.isFighterGrounded(eng.player);
+      const mapEnemies = isPvp ? [] : eng.enemies;
+      const handleHazardPlayerKo = () => {
+        if (isPvp) {
+          eng.startLocalPvpKnockout(eng.player);
+          eng.pvpSync.notifyLocalPlayerKo();
+        } else {
+          eng.handleCoopOrSoloPlayerDeath();
+        }
+      };
       eng.mapPhysics.update(
         dt,
         {
@@ -100,7 +116,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           blockTime: eng.player.stateTime,
           facing: eng.player.facing,
         },
-        eng.enemies,
+        mapEnemies,
         {
           onDamagePlayer: (dmg, launchVy, label, color) => {
             if (!eng.player || eng.player.state === 'death' || eng.player.invincibleTimer > 0) return;
@@ -116,7 +132,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
             }
             eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 118, `${label} -${adj}`, color, 17);
             if (eng.player.hp <= 0) {
-              eng.handleCoopOrSoloPlayerDeath();
+              handleHazardPlayerKo();
             }
           },
           onDrainPlayerEnergy: (amount) => {
@@ -127,6 +143,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
             eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 118, label, 0xfacc15, 20);
           },
           onDamageEnemy: (enemyId, dmg, launchVy, guardDmg, label, color, electrifySec) => {
+            if (isPvp) return;
             const enemy = eng.enemies.find((en) => en.id === enemyId && !en.killed && en.state !== 'death');
             if (!enemy) return;
             eng.subtractFighterHp(enemy, Math.max(1, Math.round(dmg)));
@@ -141,10 +158,10 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           },
           onFloatingText: (x, y, text, color, size) => eng.vfx.spawnFloatingText(x, y, text, color, size),
           onCameraShake: (intensity) => {
-            eng.shakeIntensity = Math.max(eng.shakeIntensity, intensity);
+            if (!eng.secondary) eng.shakeIntensity = Math.max(eng.shakeIntensity, intensity);
           },
         },
-        draw
+        envDraw
       );
 
       // Player basic/skill attacks on Map 1 can cut down Hanging Oil Lanterns
@@ -156,8 +173,8 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
           (tx, ty, txt, col, sz) => eng.vfx.spawnFloatingText(tx, ty, txt, col, sz)
         );
       }
-      // Player attacks can smash visible Trap Setter slow traps!
-      if (eng.player.currentAttack) {
+      // Player attacks can smash visible Trap Setter slow traps! (PvE only)
+      if (!isPvp && eng.player.currentAttack) {
         eng.hazards.damageSlowTrapsInRadius(
           eng.player.x + eng.player.facing * 75,
           eng.player.y - 24,
@@ -169,48 +186,50 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
         );
       }
 
-      // Universal Domino / Bowling Knockback
-      const dominoEvents = resolveDominoCollisions(
-        eng.enemies,
-        eng.mapPhysics.getClock(),
-        eng.mapPhysics.dominoCooldowns,
-        Math.max(18, Math.round(eng.stats.baseAtk * 0.8 * (eng.mode === 'expedition' ? (eng.mutationMods?.dominoDmgMult ?? 1) : 1)))
-      );
-      for (const ev of dominoEvents) {
-        const victim = eng.enemies.find((en) => en.id === ev.victimId && !en.killed && en.state !== 'death');
-        if (!victim) continue;
-        eng.subtractFighterHp(victim, ev.damage);
-        victim.guardHp = Math.max(0, victim.guardHp - ev.guardDamage);
-        victim.vx = ev.vx;
-        if (!ev.isBoss) {
-          victim.vy = ev.vy;
-          victim.state = 'knockback';
-          victim.stateTime = 0;
-        } else {
-          victim.slowTimer = Math.max(victim.slowTimer, 1.4);
+      // Universal Domino / Bowling Knockback (PvE only)
+      if (!isPvp) {
+        const dominoEvents = resolveDominoCollisions(
+          eng.enemies,
+          eng.mapPhysics.getClock(),
+          eng.mapPhysics.dominoCooldowns,
+          Math.max(18, Math.round(eng.stats.baseAtk * 0.8 * (eng.mode === 'expedition' ? (eng.mutationMods?.dominoDmgMult ?? 1) : 1)))
+        );
+        for (const ev of dominoEvents) {
+          const victim = eng.enemies.find((en) => en.id === ev.victimId && !en.killed && en.state !== 'death');
+          if (!victim) continue;
+          eng.subtractFighterHp(victim, ev.damage);
+          victim.guardHp = Math.max(0, victim.guardHp - ev.guardDamage);
+          victim.vx = ev.vx;
+          if (!ev.isBoss) {
+            victim.vy = ev.vy;
+            victim.state = 'knockback';
+            victim.stateTime = 0;
+          } else {
+            victim.slowTimer = Math.max(victim.slowTimer, 1.4);
+          }
+          victim.flashTimer = 0.12;
+          eng.vfx.spawnFloatingText(victim.x, victim.y - 108, `DOMINO! -${ev.damage}`, 0xfef08a, 17);
+          if (victim.hp <= 0 && !victim.isDummy) {
+            eng.handleEnemyKilled(eng.player, victim, ev.vx >= 0 ? 1 : -1);
+          }
         }
-        victim.flashTimer = 0.12;
-        eng.vfx.spawnFloatingText(victim.x, victim.y - 108, `DOMINO! -${ev.damage}`, 0xfef08a, 17);
-        if (victim.hp <= 0 && !victim.isDummy) {
-          eng.handleEnemyKilled(eng.player, victim, ev.vx >= 0 ? 1 : -1);
-        }
-      }
 
-      // Universal Arena Wall Bounce for non-boss enemies
-      const wallLeft = eng.activeExpansionMap ? 0 : eng.arena.arenaLeft;
-      const wallRight = eng.activeExpansionMap ? eng.activeExpansionMap.worldWidth : eng.arena.arenaRight;
-      for (const enemy of eng.enemies) {
-        const bounce = resolveWallBounce(enemy, wallLeft, wallRight);
-        if (!bounce) continue;
-        enemy.x = bounce.x;
-        enemy.vx = bounce.bounceVx;
-        enemy.vy = bounce.bounceVy;
-        eng.subtractFighterHp(enemy, bounce.bonusDamage);
-        enemy.flashTimer = 0.14;
-        eng.shakeIntensity = Math.max(eng.shakeIntensity, 8);
-        eng.vfx.spawnFloatingText(enemy.x, enemy.y - 116, `DỘI TƯỜNG! -${bounce.bonusDamage}`, 0xf97316, 17);
-        if (enemy.hp <= 0 && !enemy.isDummy) {
-          eng.handleEnemyKilled(eng.player, enemy, bounce.bounceVx >= 0 ? 1 : -1);
+        // Universal Arena Wall Bounce for non-boss enemies
+        const wallLeft = eng.activeExpansionMap ? 0 : eng.arena.arenaLeft;
+        const wallRight = eng.activeExpansionMap ? eng.activeExpansionMap.worldWidth : eng.arena.arenaRight;
+        for (const enemy of eng.enemies) {
+          const bounce = resolveWallBounce(enemy, wallLeft, wallRight);
+          if (!bounce) continue;
+          enemy.x = bounce.x;
+          enemy.vx = bounce.bounceVx;
+          enemy.vy = bounce.bounceVy;
+          eng.subtractFighterHp(enemy, bounce.bonusDamage);
+          enemy.flashTimer = 0.14;
+          eng.shakeIntensity = Math.max(eng.shakeIntensity, 8);
+          eng.vfx.spawnFloatingText(enemy.x, enemy.y - 116, `DỘI TƯỜNG! -${bounce.bonusDamage}`, 0xf97316, 17);
+          if (enemy.hp <= 0 && !enemy.isDummy) {
+            eng.handleEnemyKilled(eng.player, enemy, bounce.bounceVx >= 0 ? 1 : -1);
+          }
         }
       }
 
@@ -229,7 +248,7 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
             grounded: playerGrounded,
             invincible: eng.player.invincibleTimer > 0,
           },
-          eng.enemies,
+          mapEnemies,
           {
             onDamagePlayer: (dmg, launchVy, staggerSec, label, color, stunSec) => {
               if (!eng.player || eng.player.state === 'death' || eng.player.invincibleTimer > 0) return;
@@ -256,10 +275,11 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
               }
               eng.vfx.spawnFloatingText(eng.player.x, eng.player.y - 118, `${label} -${adj}`, color, 17);
               if (eng.player.hp <= 0) {
-                eng.handleCoopOrSoloPlayerDeath();
+                handleHazardPlayerKo();
               }
             },
             onDamageEnemy: (enemyId, dmg, launchVy, guardDmg, slowSec, label, color, stunSec) => {
+              if (isPvp) return;
               const enemy = eng.enemies.find((en) => en.id === enemyId && !en.killed && en.state !== 'death');
               if (!enemy) return;
               eng.subtractFighterHp(enemy, Math.max(1, Math.round(dmg)));
@@ -285,29 +305,30 @@ export function runStepTerrainAndVfxRenderPhase(eng: StickmanGameEngine, ctx: St
               }
             },
             onCameraShake: (intensity) => {
-              eng.shakeIntensity = Math.max(eng.shakeIntensity, intensity);
+              if (!eng.secondary) eng.shakeIntensity = Math.max(eng.shakeIntensity, intensity);
             },
             onFloatingText: (x, y, text, color, size) => eng.vfx.spawnFloatingText(x, y, text, color, size),
           },
           envScreenW,
           envScreenH,
-          draw
+          envDraw
         );
       }
     }
 
     // Phase 5 Real-Time Co-op LAN Sync (Host-Authoritative / Guest interpolation)
-    eng.stepCoopSync(dt, draw);
+    if (!isPvp) eng.stepCoopSync(dt, draw);
 
     // Evaluate & draw Tử Ấn (Cinematic Finisher Execution Sigil)
-    if (eng.player && eng.player.hp > 0 && eng.mode !== 'training') {
+    if (!isPvp && eng.player && eng.player.hp > 0 && eng.mode !== 'training') {
       eng.renderFinisherSigil(eng.findFinisherCandidate());
     } else {
       eng.finisherSigilGfx.clear();
     }
 
     // Render Flying Enemy (`sky_stalker`) aerial dive lock-on telegraphs
-    renderFlyingEnemyTelegraphs(eng.flyingTelegraphGfx, eng.enemies, eng.clock);
+    if (!isPvp) renderFlyingEnemyTelegraphs(eng.flyingTelegraphGfx, eng.enemies, eng.clock);
+    else eng.flyingTelegraphGfx.clear();
   } else {
     eng.flyingTelegraphGfx.clear();
   }

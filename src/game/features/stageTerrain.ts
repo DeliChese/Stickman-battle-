@@ -4,6 +4,7 @@ import { computeStageTerrainSeed, generateSeededTerrain } from './terrainGenerat
 import { VoidFloatingRockField, VoidRockJumpTarget } from './voidFloatingRocks';
 import { AbandonedVoidTowerHazard } from './voidTowerHazard';
 import { NATURAL_HAZARDS, NaturalHazardController } from './naturalHazards';
+import { battleRandom } from './duelRandom';
 
 export interface ArenaPlatform {
   id: string;
@@ -886,9 +887,9 @@ export class StageTerrainManager {
             : 5.2;
         const enemies = fighters.filter((f) => !f.isPlayer && f.alive);
         const anchor =
-          enemies.length > 0 && Math.random() < 0.6
-            ? enemies[Math.floor(Math.random() * enemies.length)].x
-            : playerX + (Math.random() - 0.5) * 340;
+          enemies.length > 0 && battleRandom() < 0.6
+            ? enemies[Math.floor(battleRandom() * enemies.length)].x
+            : playerX + (battleRandom() - 0.5) * 340;
         const clampedX = Math.max(350, Math.min(4650, anchor));
         this.hazards.push({
           id: this.hazardSeq++,

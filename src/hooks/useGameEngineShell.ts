@@ -23,6 +23,7 @@ import {
 } from '../game/features/onlineSocialClient';
 import type { SyncAccountProgress } from '../game/features/playerAccounts';
 import type { HudSnapshot } from '../game/types';
+import { parseInviteFromSearch } from '../utils/publicShareUrl';
 import type { LobbyRoute } from '../components/BattleHubOverlay';
 
 export function useGameEngineShell(progress: SyncAccountProgress | null) {
@@ -102,30 +103,18 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const [initialRoomCode] = useState<string>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return (params.get('room') ?? '').trim().toUpperCase().slice(0, 6);
-    } catch {
-      return '';
-    }
-  });
-  const [initialOnlinePvpCode] = useState<string>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return (params.get('pvp_online') ?? '').trim().toUpperCase().slice(0, 8);
-    } catch {
-      return '';
-    }
-  });
-  const [initialOnlineCoopCode] = useState<string>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return (params.get('coop_online') ?? '').trim().toUpperCase().slice(0, 8);
-    } catch {
-      return '';
-    }
-  });
+  const [initialInvite] = useState(() =>
+    typeof window !== 'undefined' ? parseInviteFromSearch(window.location.search) : null
+  );
+  const [initialRoomCode] = useState<string>(() =>
+    initialInvite?.kind === 'room' ? initialInvite.roomId : ''
+  );
+  const [initialOnlinePvpCode] = useState<string>(() =>
+    initialInvite?.kind === 'pvp_online' ? initialInvite.roomId : ''
+  );
+  const [initialOnlineCoopCode] = useState<string>(() =>
+    initialInvite?.kind === 'coop_online' ? initialInvite.roomId : ''
+  );
   const [pvpModalOpen, setPvpModalOpen] = useState<boolean>(() => Boolean(initialRoomCode || initialOnlinePvpCode));
   const [pvpRoom, setPvpRoom] = useState<PvpRoomView | null>(null);
   const [pvpTransport, setPvpTransport] = useState<PvpTransportKind>('disconnected');
@@ -257,7 +246,7 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
           opts?.arenaTheme ?? 'random',
           opts?.bestOf ?? 3,
           engineRef.current?.getPvpLoadout(hud.characterId) ?? null,
-          opts?.teamMode ?? '1v1',
+          '1v1',
           null,
           undefined,
           opts?.maxBans ?? 2
@@ -270,7 +259,7 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
       await onlineSocialClient.sendGameInvite(friendUserId, {
         kind: 'pvp',
         roomId,
-        teamMode: opts?.teamMode ?? pvpRoom?.teamMode ?? '1v1',
+        teamMode: '1v1',
         bestOf: opts?.bestOf ?? pvpRoom?.bestOf ?? 3,
       });
     },
@@ -292,7 +281,7 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
         opts.arenaTheme,
         opts.bestOf,
         engineRef.current?.getPvpLoadout(hud.characterId) ?? null,
-        opts.teamMode,
+        '1v1',
         null,
         undefined,
         opts.maxBans
@@ -305,7 +294,7 @@ export function useGameEngineShell(progress: SyncAccountProgress | null) {
         await onlineSocialClient.sendGameInvite(opts.targetFriendUserId, {
           kind: 'pvp',
           roomId,
-          teamMode: opts.teamMode,
+          teamMode: '1v1',
           bestOf: opts.bestOf,
         });
       }

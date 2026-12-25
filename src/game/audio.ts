@@ -456,7 +456,11 @@ export class SoundEngine {
     return discovery;
   }
 
-  /** Load and decode audio before the first action, even while playback is suspended. */
+  /**
+   * Lightweight startup audio warm-up: loads only the manifest + tiny common SFX
+   * so zero-install Web browsers do not download ~15 MB of BGM and 34-hero SFX at boot.
+   * Scene BGM tracks and hero-specific SFX decode lazily on first use.
+   */
   public preload(): void {
     if (this.preloaded) return;
     const ctx = this.ensureContext(true, false);
@@ -464,22 +468,15 @@ export class SoundEngine {
     this.preloaded = true;
 
     const manifest = this.ensureManifestLoaded();
-    this.preloadKnownSfx(ctx);
-    void manifest.then(async () => {
-      this.preloadKnownSfx(ctx);
-
-      // Prioritize the lobby song, then warm the first song for each match scene.
-      for (const scene of BGM_SCENES) {
-        const discovery = this.discoverSceneTracks(scene);
-        if (this.bgmPoolByScene[scene].length === 0) await discovery;
-        const first = this.getPoolForScene(scene)[0];
-        if (first) await this.decodeBgmUrl(first, ctx);
-      }
+    this.preloadCommonSfx(ctx);
+    void manifest.then(() => {
+      this.preloadCommonSfx(ctx);
     });
   }
 
-  private preloadKnownSfx(ctx: AudioContext): void {
+  private preloadCommonSfx(ctx: AudioContext): void {
     for (const [key, urls] of this.sfxVariantsByKey) {
+      if (!key.startsWith('common/')) continue;
       const base = publicUrl(`audio/sfx/${key}.mp3`);
       for (const url of urls) {
         if (url === base) this.loadBaseSfx(key, ctx);

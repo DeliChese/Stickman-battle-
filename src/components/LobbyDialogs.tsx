@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownToLine, Cloud, Copy, Download, Gift, KeyRound, LogOut, Music, RefreshCw, Settings, ShieldCheck, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDownToLine, Cloud, Copy, Download, Gift, Globe, KeyRound, LogOut, MonitorDown, Music, RefreshCw, Settings, ShieldCheck, SkipForward, Trash2, Upload, UserRound, Volume2, VolumeX, X } from 'lucide-react';
 import { formatAppVersion, type UpdateCheckResult } from '../game/features/appUpdates';
+import { usePwaInstallState } from '../game/features/pwaInstall';
+import { getClientInstallUrl, resolvePublicWebBaseUrl } from '../utils/publicShareUrl';
 import { accountErrorMessage, accountRequest, AccountRequestError, type SyncAccountProgress } from '../game/features/playerAccounts';
 import { loadSaveData, normalizeSaveData, saveProgress } from '../game/features/relicsAndSave';
 import { useI18n } from '../i18n/I18nProvider';
@@ -76,6 +78,10 @@ export function SettingsDialog({
 }) {
   const { t } = useI18n();
   const [confirmReset, setConfirmReset] = useState(false);
+  const { canPromptInstall, isInstalled, isIos, promptInstall } = usePwaInstallState();
+  const [copiedWebLink, setCopiedWebLink] = useState(false);
+  const publicWebUrl = resolvePublicWebBaseUrl();
+  const winInstallUrl = getClientInstallUrl();
   const busyUpdate = Boolean(updatingStatus);
   const latestLabel = updateInfo
     ? formatAppVersion(updateInfo.latestVersion || updateInfo.currentVersion, updateInfo.latestCommit)
@@ -164,6 +170,37 @@ export function SettingsDialog({
               <ShieldCheck size={14} /> Điều hành hệ thống
             </button>
           )}
+        </div>
+        <div className="settings-progress">
+          <h3>{t('platform.choiceTitle')}</h3>
+          <p className="settings-update-note">{t('platform.webDesc')}</p>
+          <div className="settings-platform-actions">
+            {canPromptInstall && !isInstalled && (
+              <button type="button" className="account-button primary" onClick={() => void promptInstall()}>
+                <MonitorDown size={16} /> {t('platform.installPwa')}
+              </button>
+            )}
+            <a
+              className="account-button"
+              href={winInstallUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Download size={16} /> {t('platform.installWin')}
+            </a>
+            <button
+              type="button"
+              className="account-button"
+              onClick={() => {
+                navigator.clipboard?.writeText(publicWebUrl).catch(() => {});
+                setCopiedWebLink(true);
+                window.setTimeout(() => setCopiedWebLink(false), 1800);
+              }}
+            >
+              <Globe size={16} /> {copiedWebLink ? t('platform.copiedWebLink') : t('platform.copyWebLink')}
+            </button>
+          </div>
+          {isIos && !isInstalled && <p className="settings-update-note">{t('platform.iosHint')}</p>}
         </div>
         <div className="settings-progress">
           <h3>{t('settings.progress')}</h3>

@@ -247,7 +247,7 @@ class PvpRoomHub {
           hostName: room.p1.name,
           arenaTheme: room.arenaTheme,
           bestOf: room.bestOf,
-          teamMode: room.teamMode || '1v1',
+          teamMode: '1v1',
           createdAt: room.createdAt,
         });
       }
@@ -273,7 +273,7 @@ class PvpRoomHub {
         phase: room.phase,
         arenaTheme: room.arenaTheme,
         bestOf: room.bestOf,
-        teamMode: room.teamMode || '1v1',
+        teamMode: '1v1',
         maxBans: room.maxBans ?? 2,
         draftStage: room.draftStage || 'pick',
         bannedHeroes: Array.isArray(room.bannedHeroes) ? room.bannedHeroes : [],
@@ -283,7 +283,7 @@ class PvpRoomHub {
           ? {
               name: me.name,
               heroId: me.heroId,
-              partnerHeroId: me.partnerHeroId ?? null,
+              partnerHeroId: null,
               bannedHeroId: me.bannedHeroId ?? null,
               banLocked: Boolean(me.banLocked),
               locked: me.locked,
@@ -295,7 +295,7 @@ class PvpRoomHub {
               name: opp.name,
               // STRICT BLIND PICK: NEVER leak opponent's heroId or partnerHeroId until BOTH players lock in!
               heroId: revealOpponentHero ? opp.heroId : null,
-              partnerHeroId: revealOpponentHero ? opp.partnerHeroId ?? null : null,
+              partnerHeroId: null,
               bannedHeroId: opp.banLocked ? opp.bannedHeroId ?? null : null,
               banLocked: Boolean(opp.banLocked),
               hasPicked: Boolean(opp.heroId),
@@ -354,13 +354,21 @@ class PvpRoomHub {
           this._broadcastRoom(room);
           return;
         }
-        // Auto-lock both players if time expires
+        // Auto-lock both players if time expires (pick unbanned fallback if current hero is banned)
+        const fallbackPool = ['kazetsu', 'ronin', 'denrai', 'alkone', 'chind', 'aether'];
+        const activeBans = Array.isArray(room.bannedHeroes) ? room.bannedHeroes : [];
+        const pickSafe = (heroId) => {
+          if (heroId && !activeBans.includes(heroId)) return heroId;
+          return fallbackPool.find((id) => !activeBans.includes(id)) || 'kazetsu';
+        };
         if (room.p1 && !room.p1.locked) {
-          room.p1.heroId = room.p1.heroId || 'ronin';
+          room.p1.heroId = pickSafe(room.p1.heroId || 'kazetsu');
+          room.p1.partnerHeroId = null;
           room.p1.locked = true;
         }
         if (room.p2 && !room.p2.locked) {
-          room.p2.heroId = room.p2.heroId || 'denrai';
+          room.p2.heroId = pickSafe(room.p2.heroId || 'denrai');
+          room.p2.partnerHeroId = null;
           room.p2.locked = true;
         }
         this._triggerRevealIfReady(room);
@@ -398,13 +406,13 @@ class PvpRoomHub {
         p1: {
           name: room.p1.name,
           heroId: room.p1.heroId,
-          partnerHeroId: room.teamMode === '2v2' ? room.p1.partnerHeroId || 'pilera' : null,
+          partnerHeroId: null,
           loadout: room.p1.loadout ?? null,
         },
         p2: {
           name: room.p2.name,
           heroId: room.p2.heroId,
-          partnerHeroId: room.teamMode === '2v2' ? room.p2.partnerHeroId || 'lortencha' : null,
+          partnerHeroId: null,
           loadout: room.p2.loadout ?? null,
         },
       };
@@ -477,7 +485,7 @@ class PvpRoomHub {
         const playerName = sanitizeName(msg.playerName, 'Player 1');
         const arenaTheme = msg.arenaTheme || 'crimson_moon';
         const bestOf = [1, 3, 5].includes(msg.bestOf) ? msg.bestOf : 3;
-        const teamMode = msg.teamMode === '2v2' ? '2v2' : '1v1';
+        const teamMode = '1v1';
         const maxBans = msg.maxBans === 0 ? 0 : 2;
         const room = {
           id: roomId,
@@ -497,7 +505,7 @@ class PvpRoomHub {
             client,
             name: playerName,
             heroId: msg.heroId || 'ronin',
-            partnerHeroId: typeof msg.partnerHeroId === 'string' ? msg.partnerHeroId : null,
+            partnerHeroId: null,
             bannedHeroId: null,
             banLocked: false,
             loadout: msg.loadout ?? null,
@@ -532,7 +540,7 @@ class PvpRoomHub {
           client,
           name: playerName,
           heroId: msg.heroId || 'denrai',
-          partnerHeroId: typeof msg.partnerHeroId === 'string' ? msg.partnerHeroId : null,
+          partnerHeroId: null,
           bannedHeroId: null,
           banLocked: false,
           loadout: msg.loadout ?? null,
@@ -558,7 +566,7 @@ class PvpRoomHub {
         if (!room || room.phase === 'playing') return;
         if (msg.arenaTheme) room.arenaTheme = msg.arenaTheme;
         if ([1, 3, 5].includes(msg.bestOf)) room.bestOf = msg.bestOf;
-        if (msg.teamMode === '1v1' || msg.teamMode === '2v2') room.teamMode = msg.teamMode;
+        if (msg.teamMode === '1v1') room.teamMode = '1v1';
         if (msg.maxBans === 0 || msg.maxBans === 2) room.maxBans = msg.maxBans;
         this._broadcastRoom(room);
         return;
@@ -587,18 +595,14 @@ class PvpRoomHub {
       case 'draft_select': {
         if (!client.roomId) return;
         const room = this.rooms.get(client.roomId);
-        if (!room || room.phase !== 'draft') return;
+        if (!room || room.phase !== 'draft' || room.draftStage === 'ban') return;
         const player = room[client.slot];
         if (!player || player.locked) return;
         const bans = Array.isArray(room.bannedHeroes) ? room.bannedHeroes : [];
         if (typeof msg.heroId === 'string' && !bans.includes(msg.heroId)) {
           player.heroId = msg.heroId;
         }
-        if (typeof msg.partnerHeroId === 'string' || msg.partnerHeroId === null) {
-          if (!msg.partnerHeroId || !bans.includes(msg.partnerHeroId)) {
-            player.partnerHeroId = msg.partnerHeroId;
-          }
-        }
+        player.partnerHeroId = null;
         if (msg.loadout !== undefined) {
           player.loadout = msg.loadout;
         }
@@ -610,21 +614,17 @@ class PvpRoomHub {
       case 'draft_lock': {
         if (!client.roomId) return;
         const room = this.rooms.get(client.roomId);
-        if (!room || room.phase !== 'draft') return;
+        if (!room || room.phase !== 'draft' || room.draftStage === 'ban') return;
         const player = room[client.slot];
         if (!player) return;
         const bans = Array.isArray(room.bannedHeroes) ? room.bannedHeroes : [];
         const reqHero = typeof msg.heroId === 'string' ? msg.heroId : player.heroId;
-        const reqPartner =
-          typeof msg.partnerHeroId === 'string' || msg.partnerHeroId === null
-            ? msg.partnerHeroId
-            : player.partnerHeroId;
-        if (bans.includes(reqHero) || (room.teamMode === '2v2' && reqPartner && bans.includes(reqPartner))) {
+        if (bans.includes(reqHero)) {
           client.send({ type: 'room_error', message: 'Không thể chọn tướng đang bị cấm (khóa)!' });
           return;
         }
         player.heroId = reqHero;
-        player.partnerHeroId = reqPartner;
+        player.partnerHeroId = null;
         if (msg.loadout !== undefined) {
           player.loadout = msg.loadout;
         }
@@ -661,18 +661,18 @@ class PvpRoomHub {
           roomId: room.id,
           arenaTheme: resolveRelayMap(room.arenaTheme),
           bestOf: room.bestOf,
-          teamMode: room.teamMode || '1v1',
+          teamMode: '1v1',
           bannedHeroes: Array.isArray(room.bannedHeroes) ? room.bannedHeroes : [],
           p1: {
             name: room.p1.name,
             heroId: room.p1.heroId,
-            partnerHeroId: room.teamMode === '2v2' ? room.p1.partnerHeroId || 'pilera' : null,
+            partnerHeroId: null,
             loadout: room.p1.loadout ?? null,
           },
           p2: {
             name: room.p2.name,
             heroId: room.p2.heroId,
-            partnerHeroId: room.teamMode === '2v2' ? room.p2.partnerHeroId || 'lortencha' : null,
+            partnerHeroId: null,
             loadout: room.p2.loadout ?? null,
           },
         };

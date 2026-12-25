@@ -139,6 +139,11 @@ export function movRt_handleVoidAbyssFall(eng: StickmanGameEngine, f: Fighter) :
       f.state = 'death';
       f.stateTime = 0;
       f.stateDuration = 0.6;
+      if (eng.mode === 'pvp_local') {
+        eng.startLocalPvpKnockout(f);
+        eng.pvpSync.notifyLocalPlayerKo();
+        return;
+      }
       if (rescueParty(eng)) return;
       eng.phase = 'gameover';
       eng.slowMoTimer = 0.45;

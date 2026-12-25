@@ -10,6 +10,7 @@ import type {
 } from '../../types/mapExpansion';
 import { computeEffectiveDebuffs } from '../../config/balanceRules';
 import { resolvePlayerStunResist } from './combatDamageResolver';
+import { battleRandom } from './duelRandom';
 
 export interface HazardTargetEntity {
   id: number;
@@ -364,7 +365,7 @@ export class HazardManager {
             inst.x + (Math.random() - 0.5) * inst.config.radius * 1.6,
             this.groundY - 12 - Math.random() * 55,
             1,
-            Math.random() < 0.5 ? 0x4ade80 : 0xa3e635,
+            battleRandom() < 0.5 ? 0x4ade80 : 0xa3e635,
             45,
             -55
           );
@@ -449,7 +450,7 @@ export class HazardManager {
         y: arcY,
         life: 0,
         maxLife: 0.42,
-        seed: Math.random() * 1000,
+        seed: battleRandom() * 1000,
       });
       const midX = (inst.x + endX) * 0.5;
       this.spawnParticles(midX, arcY, 16, 0x38bdf8, 240, 260);
@@ -491,7 +492,7 @@ export class HazardManager {
         const stunRes = resolvePlayerStunResist(
           BALANCE_RULES.pillarStunNormalSec,
           ctx.player.stunResistPct ?? 0,
-          Math.random
+          battleRandom
         );
         if (stunRes.resisted || stunRes.stunSec <= 0) {
           ctx.onFloatingText(ctx.player.x, ctx.player.y - 118, 'KHÁNG CHOÁNG!', 0x34d399, 16);

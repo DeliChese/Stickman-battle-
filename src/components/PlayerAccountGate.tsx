@@ -1,9 +1,16 @@
-﻿import { useEffect, useState, type FormEvent } from 'react';
-import { Cloud, HardDrive, WifiOff } from 'lucide-react';
+﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Cloud, Download, Globe, HardDrive, Link2, MonitorDown, WifiOff } from 'lucide-react';
 import { BattleMark } from './BattleMark';
 import App from '../App';
 import { isSupabaseConfigured } from '../config/supabaseConfig';
 import { hasLocalSave, loadSaveData } from '../game/features/relicsAndSave';
+import { usePwaInstallState } from '../game/features/pwaInstall';
+import {
+  getClientInstallUrl,
+  isRunningDesktopLocalHost,
+  parseInviteFromSearch,
+  resolvePublicWebBaseUrl,
+} from '../utils/publicShareUrl';
 import {
   accountErrorMessage,
   accountRequest,
@@ -355,6 +362,88 @@ function LocalAccountForm({
   );
 }
 
+function PlayModeChoiceCard({
+  onPlayWeb,
+  showWebButton,
+}: {
+  onPlayWeb: () => void;
+  showWebButton: boolean;
+}) {
+  const { canPromptInstall, isInstalled, isIos, promptInstall } = usePwaInstallState();
+  const [copiedWeb, setCopiedWeb] = useState(false);
+  const [installNote, setInstallNote] = useState('');
+  const desktopHost = isRunningDesktopLocalHost();
+  const webUrl = resolvePublicWebBaseUrl();
+  const winInstallUrl = getClientInstallUrl();
+
+  const handlePwaInstall = async () => {
+    const outcome = await promptInstall();
+    if (outcome === 'accepted') {
+      setInstallNote('Đã cài ứng dụng thành công!');
+    }
+  };
+
+  const handleCopyWeb = () => {
+    navigator.clipboard?.writeText(webUrl).catch(() => {});
+    setCopiedWeb(true);
+    window.setTimeout(() => setCopiedWeb(false), 1800);
+  };
+
+  return (
+    <section className="platform-choice-panel" aria-label="Chọn cách chơi Web hoặc Cài về máy">
+      <div className="platform-choice-title">Chọn cách chơi</div>
+      <div className="platform-choice-grid">
+        <div className={`platform-choice-card ${!desktopHost ? 'is-current' : ''}`}>
+          <div className="platform-choice-head">
+            <Globe size={18} />
+            <strong>Chơi trên Web</strong>
+            {!desktopHost && <span className="platform-choice-badge">Đang dùng</span>}
+          </div>
+          <p>Không cần cài bất kỳ gì. Mở thẳng bằng trình duyệt trên máy tính hoặc điện thoại, vẫn ghép phòng khác mạng bình thường.</p>
+          <div className="platform-choice-actions">
+            {showWebButton && (
+              <button type="button" className="account-button primary" onClick={onPlayWeb}>
+                <Globe size={15} /> Chơi ngay trên Web
+              </button>
+            )}
+            <button type="button" className="account-button" onClick={handleCopyWeb}>
+              <Link2 size={14} /> {copiedWeb ? 'Đã chép link Web' : 'Chép link Web'}
+            </button>
+          </div>
+        </div>
+
+        <div className={`platform-choice-card ${isInstalled || desktopHost ? 'is-current' : ''}`}>
+          <div className="platform-choice-head">
+            <MonitorDown size={18} />
+            <strong>Cài về máy</strong>
+            {(isInstalled || desktopHost) && <span className="platform-choice-badge ok">Đã cài</span>}
+          </div>
+          <p>Mở nhanh từ màn hình chính như ứng dụng riêng, lưu cache offline &amp; tự động cập nhật bản mới.</p>
+          <div className="platform-choice-actions">
+            {canPromptInstall && !isInstalled && (
+              <button type="button" className="account-button primary" onClick={() => void handlePwaInstall()}>
+                <Download size={15} /> Cài ứng dụng nhanh (PWA)
+              </button>
+            )}
+            <a
+              className="account-button"
+              href={winInstallUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Download size={14} /> Tải bản Windows (.zip)
+            </a>
+          </div>
+          {isIos && !isInstalled && (
+            <small className="platform-ios-hint">Trên iPhone/iPad: bấm Chia sẻ → &ldquo;Thêm vào MH chính&rdquo;.</small>
+          )}
+          {installNote && <small className="platform-ios-hint ok">{installNote}</small>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function PlayerAccountGate() {
   const cloudEnabled = isSupabaseConfigured();
   const [progress, setProgress] = useState<SyncAccountProgress | null | undefined>(undefined);
@@ -365,6 +454,10 @@ export default function PlayerAccountGate() {
   const [grantNotices, setGrantNotices] = useState<string[]>([]);
   const [localError, setLocalError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const incomingInvite = useMemo(
+    () => (typeof window !== 'undefined' ? parseInviteFromSearch(window.location.search) : null),
+    []
+  );
 
   function enterLocal(profile: PlayerProfile) {
     const account = new AccountProgress(profile);
@@ -462,6 +555,20 @@ export default function PlayerAccountGate() {
         <p>KỶ NGUYÊN NHẬT THỰC</p>
       </div>
       <section className="account-panel" aria-label="Tài khoản Stickman Battle">
+        {incomingInvite && (incomingInvite.kind === 'pvp_online' || incomingInvite.kind === 'coop_online') && (
+          <div className="account-invite-banner" role="status">
+            <strong>
+              <Globe size={15} />{' '}
+              {incomingInvite.kind === 'pvp_online'
+                ? `Bạn được mời đấu PvP Online · Phòng #${incomingInvite.roomId}`
+                : `Bạn được mời tổ đội Co-op Online · Phòng #${incomingInvite.roomId}`}
+            </strong>
+            <p>Không cần cài đặt hay tạo tài khoản — vào thẳng phòng khác mạng ngay trên trình duyệt.</p>
+            <button type="button" className="account-button primary" onClick={() => setGuest(true)}>
+              Vào phòng ngay (Web • Không cần tài khoản)
+            </button>
+          </div>
+        )}
         {cloudEnabled && hasLocalBackend && (
           <div className="account-tabs" role="tablist">
             <button
@@ -500,6 +607,10 @@ export default function PlayerAccountGate() {
           />
         )}
       </section>
+      <PlayModeChoiceCard
+        showWebButton={true}
+        onPlayWeb={() => setGuest(true)}
+      />
     </main>
   );
 }

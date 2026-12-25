@@ -72,3 +72,17 @@ export function getPvpFallbackClassicTheme(mapId: PvpMapId): ArenaThemeId {
 export function getPvpMapOption(id: PvpMapSelection | string | undefined): PvpMapOption {
   return PVP_MAP_OPTIONS.find((m) => m.id === id) ?? CLASSIC_PVP_MAPS[0];
 }
+
+/**
+ * Deterministic positive terrain/backdrop seed shared by Host, Guest, and Secondary engines
+ * for a given PvP match and map ID. Range matches computeStageTerrainSeed ([100000, 999999]).
+ */
+export function computePvpMapSeed(matchId: string, mapId: PvpMapId): number {
+  const input = `${matchId}:${mapId}`;
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return 100000 + ((h >>> 0) % 899999);
+}

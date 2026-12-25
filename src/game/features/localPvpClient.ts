@@ -82,6 +82,13 @@ function collectBannedHeroes(p1Ban?: CharacterId | null, p2Ban?: CharacterId | n
   return out.slice(0, 2);
 }
 
+const FALLBACK_HERO_POOL: readonly CharacterId[] = ['kazetsu', 'ronin', 'denrai', 'alkone', 'chind', 'aether'];
+
+function resolveUnbannedFallbackHero(current: CharacterId, bans: readonly CharacterId[]): CharacterId {
+  if (!bans.includes(current)) return current;
+  return FALLBACK_HERO_POOL.find((id) => !bans.includes(id)) ?? 'kazetsu';
+}
+
 /**
  * Tri-transport Realtime PvP Client:
  * 1. LAN: /ws/pvp WebSocket (Vite dev/preview or standalone LAN server)
@@ -284,8 +291,8 @@ export class LocalPvpClient {
     arenaTheme: PvpMapSelection,
     bestOf: 1 | 3 | 5,
     loadout: PvpLoadout | null,
-    teamMode: PvpTeamMode = '1v1',
-    partnerHeroId: CharacterId | null = 'pilera',
+    _teamMode: PvpTeamMode = '1v1',
+    _partnerHeroId: CharacterId | null = null,
     customRoomId?: string,
     maxBans: PvpBanMode = 2
   ): string {
@@ -302,7 +309,7 @@ export class LocalPvpClient {
       phase: 'waiting',
       arenaTheme,
       bestOf,
-      teamMode,
+      teamMode: '1v1',
       maxBans,
       draftStage: maxBans > 0 ? 'ban' : 'pick',
       bannedHeroes: [],
@@ -314,7 +321,7 @@ export class LocalPvpClient {
         id: this.bcClientId,
         name: playerName.trim().slice(0, 16) || 'Player 1',
         heroId,
-        partnerHeroId,
+        partnerHeroId: null,
         bannedHeroId: null,
         banLocked: false,
         loadout,
@@ -337,7 +344,7 @@ export class LocalPvpClient {
     playerName: string,
     heroId: CharacterId,
     loadout: PvpLoadout | null,
-    partnerHeroId: CharacterId | null = 'lortencha'
+    _partnerHeroId: CharacterId | null = null
   ): void {
     const cleanId = roomId.trim().toUpperCase();
     if (!cleanId) {
@@ -353,7 +360,7 @@ export class LocalPvpClient {
     this.rtcGuestProfile = {
       name: playerName.trim().slice(0, 16) || 'Player 2',
       heroId,
-      partnerHeroId,
+      partnerHeroId: null,
       bannedHeroId: null,
       banLocked: false,
       loadout,
@@ -398,6 +405,7 @@ export class LocalPvpClient {
             payload: {
               type: 'rtc_join',
               playerName: this.rtcGuestProfile.name,
+              heroId: this.rtcGuestProfile.heroId,
             },
           });
         }
@@ -609,11 +617,12 @@ export class LocalPvpClient {
           return;
         }
         if (!this.rtcHostRoom.p1.locked) {
-          void this.rtcLockLocal(
+          const safeHero = resolveUnbannedFallbackHero(
             this.rtcHostRoom.p1.heroId,
-            this.rtcHostRoom.p1.loadout,
-            this.rtcHostRoom.p1.partnerHeroId ?? null
+            this.rtcHostRoom.bannedHeroes
           );
+          this.rtcHostRoom.p1.heroId = safeHero;
+          void this.rtcLockLocal(safeHero, this.rtcHostRoom.p1.loadout, null);
         }
         if (this.rtcHostRoom.p2 && !this.rtcHostRoom.p2.locked) {
           this.rtcPeer?.sendReliable({ kind: 'room', payload: { type: 'draft_force_lock' } });
@@ -627,7 +636,7 @@ export class LocalPvpClient {
   private async rtcLockLocal(
     heroId: CharacterId,
     loadout: PvpLoadout | null,
-    partnerHeroId: CharacterId | null
+    _partnerHeroId: CharacterId | null
   ): Promise<void> {
     if (!this.rtcRoomId || !this.rtcRole) return;
     const activeBans = this.room?.bannedHeroes ?? this.rtcHostRoom?.bannedHeroes ?? [];
@@ -635,23 +644,19 @@ export class LocalPvpClient {
       this.listeners.onRoomError?.('Tướng này đang bị cấm (khóa)! Hãy chọn tướng khác.');
       return;
     }
-    if (partnerHeroId && activeBans.includes(partnerHeroId)) {
-      this.listeners.onRoomError?.('Đồng đội AI đang bị cấm (khóa)! Hãy chọn tướng khác.');
-      return;
-    }
     const salt = generateDraftSalt();
     const commit = await computeDraftCommitHash(
       this.rtcRoomId,
       this.rtcRole,
       heroId,
-      partnerHeroId,
+      null,
       salt
     );
 
     if (this.rtcRole === 'p1' && this.rtcHostRoom) {
       const p1 = this.rtcHostRoom.p1;
       p1.heroId = heroId;
-      p1.partnerHeroId = partnerHeroId;
+      p1.partnerHeroId = null;
       p1.loadout = loadout;
       p1.salt = salt;
       p1.commit = commit;
@@ -664,7 +669,7 @@ export class LocalPvpClient {
     if (this.rtcRole === 'p2' && this.rtcGuestProfile) {
       const g = this.rtcGuestProfile;
       g.heroId = heroId;
-      g.partnerHeroId = partnerHeroId;
+      g.partnerHeroId = null;
       g.loadout = loadout;
       g.salt = salt;
       g.commit = commit;
@@ -675,7 +680,7 @@ export class LocalPvpClient {
           me: {
             ...this.rtcGuestLastView.me,
             heroId,
-            partnerHeroId,
+            partnerHeroId: null,
             locked: true,
           },
         };
@@ -727,18 +732,18 @@ export class LocalPvpClient {
       roomId: r.id,
       arenaTheme: resolvedArena,
       bestOf: r.bestOf,
-      teamMode: r.teamMode,
+      teamMode: '1v1' as PvpTeamMode,
       bannedHeroes: [...r.bannedHeroes],
       p1: {
         name: r.p1.name,
         heroId: r.p1.heroId,
-        partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? null : null,
+        partnerHeroId: null,
         loadout: r.p1.loadout,
       },
       p2: {
         name: r.p2.name,
         heroId: r.p2.heroId,
-        partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? null : null,
+        partnerHeroId: null,
         loadout: r.p2.loadout,
       },
     };
@@ -765,7 +770,7 @@ export class LocalPvpClient {
         r.p2 = {
           id: 'p2',
           name: String(payload.playerName || 'Player 2').slice(0, 16),
-          heroId: 'denrai',
+          heroId: typeof payload.heroId === 'string' && payload.heroId ? (payload.heroId as CharacterId) : 'kazetsu',
           partnerHeroId: null,
           bannedHeroId: null,
           banLocked: false,
@@ -811,10 +816,7 @@ export class LocalPvpClient {
           this.rtcStartDraft();
           return;
         }
-        if (
-          r.bannedHeroes.includes(heroId) ||
-          (r.teamMode === '2v2' && partnerHeroId && r.bannedHeroes.includes(partnerHeroId))
-        ) {
+        if (r.bannedHeroes.includes(heroId)) {
           this.listeners.onRoomError?.('Đối thủ chọn tướng đang bị cấm — bắt đầu lại chọn tướng!');
           this.rtcPeer?.sendReliable({
             kind: 'room',
@@ -827,7 +829,7 @@ export class LocalPvpClient {
           return;
         }
         r.p2.heroId = heroId;
-        r.p2.partnerHeroId = partnerHeroId;
+        r.p2.partnerHeroId = null;
         r.p2.loadout = (payload.loadout as PvpLoadout | null) ?? null;
         r.p2.salt = salt;
         r.p2.revealed = true;
@@ -862,11 +864,11 @@ export class LocalPvpClient {
     if (this.rtcRole === 'p2') {
       if (type === 'room_update' && payload.room) {
         const incoming = payload.room as PvpRoomView;
-        const resetGuestDraft =
+        const enteredFreshDraft =
           incoming.phase === 'draft' &&
-          ((incoming.draftStage === 'ban' && !incoming.me?.banLocked && this.rtcGuestLastView?.draftStage !== 'ban') ||
-            (this.rtcGuestLastView?.phase !== 'draft' && !incoming.me?.locked));
-        if (resetGuestDraft && this.rtcGuestProfile) {
+          (this.rtcGuestLastView?.phase !== 'draft' ||
+            (incoming.draftStage === 'ban' && this.rtcGuestLastView?.draftStage === 'pick'));
+        if (enteredFreshDraft && this.rtcGuestProfile) {
           this.rtcGuestProfile.locked = false;
           this.rtcGuestProfile.banLocked = false;
           this.rtcGuestProfile.bannedHeroId = null;
@@ -880,10 +882,10 @@ export class LocalPvpClient {
                 me: {
                   ...incoming.me,
                   heroId: this.rtcGuestProfile.heroId,
-                  partnerHeroId: this.rtcGuestProfile.partnerHeroId,
+                  partnerHeroId: null,
                   bannedHeroId: incoming.me.bannedHeroId ?? this.rtcGuestProfile.bannedHeroId,
-                  banLocked: incoming.me.banLocked ?? this.rtcGuestProfile.banLocked,
-                  locked: this.rtcGuestProfile.locked,
+                  banLocked: Boolean(incoming.me.banLocked || this.rtcGuestProfile.banLocked),
+                  locked: Boolean(incoming.me.locked || this.rtcGuestProfile.locked),
                 },
               }
             : incoming;
@@ -893,11 +895,10 @@ export class LocalPvpClient {
         return;
       }
       if (type === 'draft_force_lock' && this.rtcGuestProfile && !this.rtcGuestProfile.locked) {
-        await this.rtcLockLocal(
-          this.rtcGuestProfile.heroId,
-          this.rtcGuestProfile.loadout,
-          this.rtcGuestProfile.partnerHeroId
-        );
+        const activeBans = this.rtcGuestLastView?.bannedHeroes ?? [];
+        const safeHero = resolveUnbannedFallbackHero(this.rtcGuestProfile.heroId, activeBans);
+        this.rtcGuestProfile.heroId = safeHero;
+        await this.rtcLockLocal(safeHero, this.rtcGuestProfile.loadout, null);
         return;
       }
       if (type === 'draft_reveal_sync' && this.rtcGuestProfile && this.rtcRoomId) {
@@ -948,18 +949,18 @@ export class LocalPvpClient {
     arenaTheme: PvpMapSelection,
     bestOf: 1 | 3 | 5,
     loadout: PvpLoadout | null,
-    teamMode: PvpTeamMode = '1v1',
-    partnerHeroId: CharacterId | null = 'pilera',
+    _teamMode: PvpTeamMode = '1v1',
+    _partnerHeroId: CharacterId | null = null,
     maxBans: PvpBanMode = 2
   ): void {
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(
-        JSON.stringify({ type: 'create_room', playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId, maxBans })
+        JSON.stringify({ type: 'create_room', playerName, heroId, arenaTheme, bestOf, loadout, teamMode: '1v1', partnerHeroId: null, maxBans })
       );
       return;
     }
     if (this.transport === 'broadcast') {
-      this.bcCreateRoom(playerName, heroId, arenaTheme, bestOf, loadout, teamMode, partnerHeroId, maxBans);
+      this.bcCreateRoom(playerName, heroId, arenaTheme, bestOf, loadout, '1v1', null, maxBans);
     }
   }
 
@@ -968,7 +969,7 @@ export class LocalPvpClient {
     playerName: string,
     heroId: CharacterId,
     loadout: PvpLoadout | null,
-    partnerHeroId: CharacterId | null = 'lortencha'
+    _partnerHeroId: CharacterId | null = null
   ): void {
     const cleanId = roomId.trim().toUpperCase();
     if (!cleanId) {
@@ -976,11 +977,11 @@ export class LocalPvpClient {
       return;
     }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'join_room', roomId: cleanId, playerName, heroId, loadout, partnerHeroId }));
+      this.ws.send(JSON.stringify({ type: 'join_room', roomId: cleanId, playerName, heroId, loadout, partnerHeroId: null }));
       return;
     }
     if (this.transport === 'broadcast') {
-      this.bcJoinRoom(cleanId, playerName, heroId, loadout, partnerHeroId);
+      this.bcJoinRoom(cleanId, playerName, heroId, loadout, null);
     }
   }
 
@@ -1054,50 +1055,54 @@ export class LocalPvpClient {
   public selectDraftHero(
     heroId: CharacterId,
     loadout: PvpLoadout | null,
-    partnerHeroId?: CharacterId | null
+    _partnerHeroId?: CharacterId | null
   ): void {
     if (this.transport === 'webrtc') {
       if (this.rtcRole === 'p1' && this.rtcHostRoom && !this.rtcHostRoom.p1.locked) {
         this.rtcHostRoom.p1.heroId = heroId;
         this.rtcHostRoom.p1.loadout = loadout;
-        if (partnerHeroId !== undefined) this.rtcHostRoom.p1.partnerHeroId = partnerHeroId;
+        this.rtcHostRoom.p1.partnerHeroId = null;
         this.rtcBroadcastHostRoom();
       } else if (this.rtcRole === 'p2' && this.rtcGuestProfile && !this.rtcGuestProfile.locked) {
         this.rtcGuestProfile.heroId = heroId;
         this.rtcGuestProfile.loadout = loadout;
-        if (partnerHeroId !== undefined) this.rtcGuestProfile.partnerHeroId = partnerHeroId;
+        this.rtcGuestProfile.partnerHeroId = null;
+        if (this.rtcGuestLastView?.me) {
+          this.room = {
+            ...this.rtcGuestLastView,
+            me: { ...this.rtcGuestLastView.me, heroId, partnerHeroId: null },
+          };
+          this.rtcGuestLastView = this.room;
+          this.listeners.onRoomUpdate?.(this.room);
+        }
       }
       return;
     }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'draft_select', heroId, loadout, partnerHeroId }));
+      this.ws.send(JSON.stringify({ type: 'draft_select', heroId, loadout, partnerHeroId: null }));
     } else if (this.transport === 'broadcast') {
-      this.bcSendToHost({ type: 'draft_select', heroId, loadout, partnerHeroId });
+      this.bcSendToHost({ type: 'draft_select', heroId, loadout, partnerHeroId: null });
     }
   }
 
   public lockDraftHero(
     heroId: CharacterId,
     loadout: PvpLoadout | null,
-    partnerHeroId?: CharacterId | null
+    _partnerHeroId?: CharacterId | null
   ): void {
     const bans = this.room?.bannedHeroes ?? [];
     if (bans.includes(heroId)) {
       this.listeners.onRoomError?.('Tướng này đang bị cấm (khóa)! Hãy chọn tướng khác.');
       return;
     }
-    if (partnerHeroId && bans.includes(partnerHeroId)) {
-      this.listeners.onRoomError?.('Đồng đội AI đang bị cấm (khóa)! Hãy chọn tướng khác.');
-      return;
-    }
     if (this.transport === 'webrtc') {
-      void this.rtcLockLocal(heroId, loadout, partnerHeroId ?? null);
+      void this.rtcLockLocal(heroId, loadout, null);
       return;
     }
     if (this.transport === 'ws' && this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: 'draft_lock', heroId, loadout, partnerHeroId }));
+      this.ws.send(JSON.stringify({ type: 'draft_lock', heroId, loadout, partnerHeroId: null }));
     } else if (this.transport === 'broadcast') {
-      this.bcSendToHost({ type: 'draft_lock', heroId, loadout, partnerHeroId });
+      this.bcSendToHost({ type: 'draft_lock', heroId, loadout, partnerHeroId: null });
     }
   }
 
@@ -1521,8 +1526,20 @@ export class LocalPvpClient {
           this.bcBroadcastHostRoom();
           return;
         }
-        if (this.bcHostRoom.p1) this.bcHostRoom.p1.locked = true;
-        if (this.bcHostRoom.p2) this.bcHostRoom.p2.locked = true;
+        if (this.bcHostRoom.p1) {
+          this.bcHostRoom.p1.heroId = resolveUnbannedFallbackHero(
+            this.bcHostRoom.p1.heroId,
+            this.bcHostRoom.bannedHeroes
+          );
+          this.bcHostRoom.p1.locked = true;
+        }
+        if (this.bcHostRoom.p2) {
+          this.bcHostRoom.p2.heroId = resolveUnbannedFallbackHero(
+            this.bcHostRoom.p2.heroId,
+            this.bcHostRoom.bannedHeroes
+          );
+          this.bcHostRoom.p2.locked = true;
+        }
         this.bcCheckReveal();
       } else {
         this.bcBroadcastHostRoom();
@@ -1554,18 +1571,18 @@ export class LocalPvpClient {
         roomId: this.bcHostRoom.id,
         arenaTheme: resolvedArena,
         bestOf: this.bcHostRoom.bestOf,
-        teamMode: this.bcHostRoom.teamMode,
+        teamMode: '1v1' as PvpTeamMode,
         bannedHeroes: [...(this.bcHostRoom.bannedHeroes ?? [])],
         p1: {
           name: this.bcHostRoom.p1.name,
           heroId: this.bcHostRoom.p1.heroId,
-          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p1.partnerHeroId ?? null : null,
+          partnerHeroId: null,
           loadout: this.bcHostRoom.p1.loadout,
         },
         p2: {
           name: this.bcHostRoom.p2.name,
           heroId: this.bcHostRoom.p2.heroId,
-          partnerHeroId: this.bcHostRoom.teamMode === '2v2' ? this.bcHostRoom.p2.partnerHeroId ?? null : null,
+          partnerHeroId: null,
           loadout: this.bcHostRoom.p2.loadout,
         },
       };
@@ -1636,18 +1653,18 @@ export class LocalPvpClient {
         roomId: r.id,
         arenaTheme: resolvedArena,
         bestOf: r.bestOf,
-        teamMode: r.teamMode,
+        teamMode: '1v1' as PvpTeamMode,
         bannedHeroes: [...(r.bannedHeroes ?? [])],
         p1: {
           name: r.p1.name,
           heroId: r.p1.heroId,
-          partnerHeroId: r.teamMode === '2v2' ? r.p1.partnerHeroId ?? null : null,
+          partnerHeroId: null,
           loadout: r.p1.loadout,
         },
         p2: {
           name: r.p2.name,
           heroId: r.p2.heroId,
-          partnerHeroId: r.teamMode === '2v2' ? r.p2.partnerHeroId ?? null : null,
+          partnerHeroId: null,
           loadout: r.p2.loadout,
         },
       };

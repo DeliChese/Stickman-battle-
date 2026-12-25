@@ -47,6 +47,20 @@ export default defineConfig({
   optimizeDeps: {
     include: ['pixi.js', '@esotericsoftware/spine-pixi-v8', 'gsap', 'lucide-react', 'recharts'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('pixi.js') || id.includes('@esotericsoftware/spine-pixi-v8')) return 'vendor-pixi';
+          if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+          if (id.includes('@supabase/')) return 'vendor-supabase';
+          if (id.includes('react-dom') || id.includes('/react/') || id.includes('\\react\\')) return 'vendor-react';
+          if (id.includes('lucide-react') || id.includes('gsap')) return 'vendor-ui';
+        },
+      },
+    },
+  },
   server: {
     port: 47200,
     host: '0.0.0.0',

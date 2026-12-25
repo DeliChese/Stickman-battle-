@@ -5,7 +5,7 @@ import { HeroLoadout } from './gearTypes';
 import type { CircuitNodeId } from './heroCircuitGrid';
 
 export type PvpSlot = 'p1' | 'p2';
-export type PvpTeamMode = '1v1' | '2v2';
+export type PvpTeamMode = '1v1';
 export type PvpBanMode = 0 | 2;
 export type PvpDraftStage = 'ban' | 'pick';
 export type PvpMapId = ArenaThemeId | ExpansionMapId;

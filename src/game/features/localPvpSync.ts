@@ -120,14 +120,14 @@ export class LocalPvpSyncController {
     this.roomId = payload.roomId;
     this.mySlot = payload.mySlot;
     this.bestOf = payload.bestOf;
-    this.teamMode = payload.teamMode === '2v2' ? '2v2' : '1v1';
+    this.teamMode = '1v1';
     const me = payload.mySlot === 'p1' ? payload.p1 : payload.p2;
     const opp = payload.mySlot === 'p1' ? payload.p2 : payload.p1;
     this.myName = me.name;
     this.opponentName = opp.name;
     this.opponentHeroId = opp.heroId;
-    this.myPartnerHeroId = this.teamMode === '2v2' ? me.partnerHeroId ?? null : null;
-    this.opponentPartnerHeroId = this.teamMode === '2v2' ? opp.partnerHeroId ?? null : null;
+    this.myPartnerHeroId = null;
+    this.opponentPartnerHeroId = null;
 
     this.p1Rounds = 0;
     this.p2Rounds = 0;

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
-import { Check, Copy, Globe, Play, ShieldCheck, UserPlus, Users, Wifi, X } from 'lucide-react';
+import { Check, Copy, Globe, Link2, Play, ShieldCheck, UserPlus, Users, Wifi, X } from 'lucide-react';
+import { buildOnlineShareUrl, stripInviteParamsFromUrl } from '../utils/publicShareUrl';
 import { ARENA_THEMES } from '../game/arena';
 import { EXPANSION_MAP_CONFIGS } from '../config/balanceRules';
 import { CHARACTER_DEFINITIONS } from '../game/classes';
@@ -79,10 +80,18 @@ export function CoopLanLobbyModal({
   const [copiedIp, setCopiedIp] = useState(false);
   const [joinOnlineCode, setJoinOnlineCode] = useState(initialOnlineCode);
   const [copiedRoom, setCopiedRoom] = useState(false);
+  const [copiedOnlineLink, setCopiedOnlineLink] = useState(false);
+  const autoJoinedCodeRef = useRef<string>('');
 
   useEffect(() => {
-    if (initialOnlineCode) setJoinOnlineCode(initialOnlineCode);
-  }, [initialOnlineCode]);
+    const clean = initialOnlineCode.trim().toUpperCase();
+    if (!clean) return;
+    setJoinOnlineCode(clean);
+    if (party || autoJoinedCodeRef.current === clean || !onJoinOnlineParty) return;
+    autoJoinedCodeRef.current = clean;
+    stripInviteParamsFromUrl();
+    onJoinOnlineParty(clean);
+  }, [initialOnlineCode, party, onJoinOnlineParty]);
 
   useEffect(() => {
     fetchCoopNetworkInfo().then((info) => {
@@ -292,29 +301,57 @@ export function CoopLanLobbyModal({
                     <Globe size={13} /> {t('online.modeP2p')}
                   </span>
                   {onlineRoomId && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(onlineRoomId).catch(() => {});
-                        setCopiedRoom(true);
-                        window.setTimeout(() => setCopiedRoom(false), 1500);
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        padding: '2px 7px',
-                        borderRadius: '6px',
-                        border: '1px solid rgba(52,211,153,0.45)',
-                        background: 'rgba(15,23,42,0.8)',
-                        color: '#a7f3d0',
-                        fontSize: '10.5px',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {copiedRoom ? <Check size={11} /> : <Copy size={11} />} #{onlineRoomId}
-                    </button>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(onlineRoomId).catch(() => {});
+                          setCopiedRoom(true);
+                          window.setTimeout(() => setCopiedRoom(false), 1500);
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '2px 7px',
+                          borderRadius: '6px',
+                          border: '1px solid rgba(52,211,153,0.45)',
+                          background: 'rgba(15,23,42,0.8)',
+                          color: '#a7f3d0',
+                          fontSize: '10.5px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {copiedRoom ? <Check size={11} /> : <Copy size={11} />} #{onlineRoomId}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const shareUrl = buildOnlineShareUrl('coop_online', onlineRoomId);
+                          navigator.clipboard?.writeText(shareUrl).catch(() => {});
+                          setCopiedOnlineLink(true);
+                          window.setTimeout(() => setCopiedOnlineLink(false), 1800);
+                        }}
+                        title={t('online.shareHint')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '2px 7px',
+                          borderRadius: '6px',
+                          border: '1px solid rgba(56,189,248,0.5)',
+                          background: 'rgba(14,116,144,0.28)',
+                          color: '#bae6fd',
+                          fontSize: '10.5px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {copiedOnlineLink ? <Check size={11} /> : <Link2 size={11} />}
+                        {copiedOnlineLink ? t('online.shareLinkCopied') : t('online.shareLink')}
+                      </button>
+                    </div>
                   )}
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
